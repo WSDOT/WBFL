@@ -454,7 +454,21 @@ STDMETHODIMP CMultiWebSection2::get_TopWidth(Float64* pLeft, Float64* pRight)
 
 STDMETHODIMP CMultiWebSection2::get_BottomWidth(Float64* pLeft, Float64* pRight)
 {
-   return get_TopWidth(pLeft, pRight);
+   CHECK_RETVAL(pLeft);
+   CHECK_RETVAL(pRight);
+
+   // bottom width is measured between the outside faces of the exterior webs at the bottom of the section
+   Float64 W, w1, t1;
+   m_Beam->get_TopFlangeWidth(&W);
+   m_Beam->get_W1(&w1);
+   m_Beam->get_T1(&t1);
+
+   Float64 width = (W - 2 * (w1 + t1)) / 2.0;
+
+   *pLeft = width;
+   *pRight = width;
+
+   return S_OK;
 }
 
 STDMETHODIMP CMultiWebSection2::get_ShearWidth(Float64* shearwidth)
