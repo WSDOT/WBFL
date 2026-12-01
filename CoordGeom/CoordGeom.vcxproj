@@ -315,6 +315,9 @@
     <ProjectReference Include="..\Math\Math.vcxproj">
       <Project>{9c7b0108-aa89-413c-9d75-5d700f0aece1}</Project>
     </ProjectReference>
+    <ProjectReference Include="..\Units\Units.vcxproj">
+      <Project>{9f2be387-53f3-4ed3-b343-f49f803e73df}</Project>
+    </ProjectReference>
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">

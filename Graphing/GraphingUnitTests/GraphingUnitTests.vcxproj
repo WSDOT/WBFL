@@ -119,6 +119,9 @@
     <ProjectReference Include="..\Graphing.vcxproj">
       <Project>{753feb16-ebca-4e67-9c3b-d0b9c4ec23f1}</Project>
     </ProjectReference>
+    <ProjectReference Include="..\..\Units\Units.vcxproj">
+      <Project>{9f2be387-53f3-4ed3-b343-f49f803e73df}</Project>
+    </ProjectReference>
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">
