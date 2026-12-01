@@ -521,6 +521,9 @@ void HaulingStabilityReporter::BuildSpecCheckChapter(const IGirder* pGirder,cons
 
    pPara = new rptParagraph;
    *pChapter << pPara;
+   *pPara << _T("The following summarizes the hauling configuration and whether it meets the typical hauling criteria.") << rptNewLine;
+   *pPara << _T("Parameters that exceed the typical threshold values, which are set in the haul truck definition, are not necessarily unacceptable.") << rptNewLine;
+   *pPara << _T("Engineers are encouraged to consult with their local precast manufacturers and girder hauling companies to evaluate the feasibility of the hauling configuration.") << rptNewLine;
 
    rptRcTable* pTable = rptStyleManager::CreateTableNoHeading(2,_T("Spacing Between Truck Supports for Hauling"));
    pTable->SetColumnStyle(0,rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
@@ -529,8 +532,8 @@ void HaulingStabilityReporter::BuildSpecCheckChapter(const IGirder* pGirder,cons
    pTable->SetStripeRowColumnStyle(1,rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_RIGHT));
    *pPara << pTable;
    (*pTable)(0,0) << _T("Distance Between Supports");
-   (*pTable)(1,0) << _T("Max. Allowable Distance Between Supports");
-   (*pTable)(2,0) << _T("Status");
+   (*pTable)(1,0) << _T("Typical Distance Between Supports Threshold");
+   (*pTable)(2,0) << _T("Exceeds Threshold");
 
    Float64 span_length  = results.Ls;
    Float64 allowable_span_length = criteria.MaxClearSpan;
@@ -540,11 +543,11 @@ void HaulingStabilityReporter::BuildSpecCheckChapter(const IGirder* pGirder,cons
 
    if ( IsLE(span_length,allowable_span_length) )
    {
-      (*pTable)(2,1) << RPT_PASS;
+      (*pTable)(2,1) << _T("No");
    }
    else
    {
-      (*pTable)(2,1) << RPT_FAIL;
+      (*pTable)(2,1) << Bold(_T("Yes"));
    }
 
    pTable = rptStyleManager::CreateTableNoHeading(2,_T("Girder Support Configuration"));
@@ -555,31 +558,31 @@ void HaulingStabilityReporter::BuildSpecCheckChapter(const IGirder* pGirder,cons
    *pPara << pTable;
 
    (*pTable)(0,0) << _T("Leading Overhang (closest to cab of truck)");
-   (*pTable)(1,0) << _T("Max. Allowable Leading Overhang");
-   (*pTable)(2,0) << _T("Status");
+   (*pTable)(1,0) << _T("Typical Leading Overhang Threshold");
+   (*pTable)(2,0) << _T("Exceeds Threshold");
    Float64 oh  = results.Lr;
    Float64 all_oh = criteria.MaxLeadingOverhang;
    (*pTable)(0,1) << location.SetValue(oh);
    (*pTable)(1,1) << location.SetValue(all_oh);
    if ( IsLE(oh,all_oh) )
    {
-      (*pTable)(2,1) << RPT_PASS;
+      (*pTable)(2,1) << _T("No");
    }
    else
    {
-      (*pTable)(2,1) << RPT_FAIL;
+      (*pTable)(2,1) << Bold(_T("Yes"));
    }
 
    // Max Girder Weight
-   pTable = rptStyleManager::CreateTableNoHeading(2,_T("Maximum Girder Weight"));
+   pTable = rptStyleManager::CreateTableNoHeading(2,_T("Hauling Weight"));
    pTable->SetColumnStyle(0,rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
    pTable->SetStripeRowColumnStyle(0,rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
    pTable->SetColumnStyle(1,rptStyleManager::GetTableCellStyle(CB_NONE | CJ_RIGHT));
    pTable->SetStripeRowColumnStyle(1,rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_RIGHT));
    *pPara << pTable;
    (*pTable)(0,0) << _T("Girder Weight");
-   (*pTable)(1,0) << _T("Maximum Weight");
-   (*pTable)(2,0) << _T("Status");
+   (*pTable)(1,0) << _T("Typical Weight Threshold");
+   (*pTable)(2,0) << _T("Exceeds Threshold");
    Float64 wgt  = results.Wg;
    Float64 maxwgt = criteria.MaxGirderWeight;
    force.ShowUnitTag(true);
@@ -587,11 +590,11 @@ void HaulingStabilityReporter::BuildSpecCheckChapter(const IGirder* pGirder,cons
    (*pTable)(1,1) << force.SetValue(maxwgt);
    if ( IsLE(wgt,maxwgt) )
    {
-      (*pTable)(2,1) << RPT_PASS;
+      (*pTable)(2,1) << _T("No");
    }
    else
    {
-      (*pTable)(2,1) << RPT_FAIL;
+      (*pTable)(2,1) << Bold(_T("Yes"));
    }
 }
 
