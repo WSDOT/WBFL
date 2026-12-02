@@ -161,7 +161,7 @@ STDMETHODIMP CDirectionDisplayUnitFormatter::Format(Float64 val, BSTR tag, BSTR*
             s << strSecTag;
       }
 
-      s << _T(" ") << std::setw(1) << (e == ewEast ? _T('E') : _T('W') ) << std::ends;
+      s << _T(" ") << std::setw(1) << (e == ewEast ? _T('E') : _T('W') );
    }
    else
    {
@@ -186,8 +186,6 @@ STDMETHODIMP CDirectionDisplayUnitFormatter::Format(Float64 val, BSTR tag, BSTR*
          if ( bShowTag )
             s << strSecTag;
       }
-
-      s << std::ends;
    }
 
    CComBSTR bstrFormattedValue(s.str().c_str());

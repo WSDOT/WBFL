@@ -1380,21 +1380,21 @@ void LiftingStabilityReporter::BuildDetailsChapter(const IGirder* pGirder, const
          if ( bLabelImpact && !bLabelWind )
          {
             // more than one impact case but no wind
-            os << strImpact[impactCase] << std::ends;
+            os << strImpact[impactCase];
          }
          else if ( !bLabelImpact && bLabelWind )
          {
             // only one impact case and wind cases
-            os << _T("Wind towards the ") << strWindDir[+wind] << _T("(") << strWindDirEx[+wind] << _T(")") << std::ends;
+            os << _T("Wind towards the ") << strWindDir[+wind] << _T("(") << strWindDirEx[+wind] << _T(")");
          }
          else if ( bLabelImpact && bLabelWind )
          {
             // more than one impact case and wind cases
-            os << strImpact[impactCase] << _T(", Wind towards the ") << strWindDir[+wind] << _T("(") << strWindDirEx[+wind] << _T(")") << std::ends;
+            os << strImpact[impactCase] << _T(", Wind towards the ") << strWindDir[+wind] << _T("(") << strWindDirEx[+wind] << _T(")");
          }
          else
          {
-            os << _T("") << std::ends;
+            os << _T("");
          }
 
          auto strTitle = os.str();
@@ -2115,21 +2115,21 @@ void LiftingStabilityReporter::BuildDetailsChapter(const IGirder* pGirder, const
       if (bLabelImpact && !bLabelWind)
       {
          // more than one impact case but no wind
-         os << strImpact[impactIndex[+pResults->FScrMinImpactDirection]] << std::ends;
+         os << strImpact[impactIndex[+pResults->FScrMinImpactDirection]];
       }
       else if (!bLabelImpact && bLabelWind)
       {
          // only one impact case and wind cases
-         os << _T("Wind towards the ") << strWindDir[+pResults->FScrMinWindDirection] << std::ends;
+         os << _T("Wind towards the ") << strWindDir[+pResults->FScrMinWindDirection];
       }
       else if (bLabelImpact && bLabelWind)
       {
          // more than one impact case and wind cases
-         os << strImpact[impactIndex[+pResults->FScrMinImpactDirection]] << _T(", Wind towards the ") << strWindDir[+pResults->FScrMinWindDirection] << std::ends;
+         os << strImpact[impactIndex[+pResults->FScrMinImpactDirection]] << _T(", Wind towards the ") << strWindDir[+pResults->FScrMinWindDirection];
       }
       else
       {
-         os << _T("") << std::ends;
+         os << _T("");
       }
 
       auto strTitle = os.str();
@@ -2153,21 +2153,21 @@ void LiftingStabilityReporter::BuildDetailsChapter(const IGirder* pGirder, const
       if (bLabelImpact && !bLabelWind)
       {
          // more than one impact case but no wind
-         os << strImpact[impactIndex[+pResults->FSfImpactDirection]] << std::ends;
+         os << strImpact[impactIndex[+pResults->FSfImpactDirection]];
       }
       else if (!bLabelImpact && bLabelWind)
       {
          // only one impact case and wind cases
-         os << _T("Wind towards the ") << strWindDir[+pResults->FSfWindDirection] << std::ends;
+         os << _T("Wind towards the ") << strWindDir[+pResults->FSfWindDirection];
       }
       else if (bLabelImpact && bLabelWind)
       {
          // more than one impact case and wind cases
-         os << strImpact[impactIndex[+pResults->FSfImpactDirection]] << _T(", Wind towards the ") << strWindDir[+pResults->FSfWindDirection] << std::ends;
+         os << strImpact[impactIndex[+pResults->FSfImpactDirection]] << _T(", Wind towards the ") << strWindDir[+pResults->FSfWindDirection];
       }
       else
       {
-         os << _T("") << std::ends;
+         os << _T("");
       }
 
       strTitle = os.str();

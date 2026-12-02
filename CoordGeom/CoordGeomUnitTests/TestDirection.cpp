@@ -418,5 +418,19 @@ namespace CoordGeomUnitTest
          angle = d1.AngleBetween(d1);
          Assert::IsTrue(IsEqual(angle.GetValue(), 0.0));
       }
+
+      TEST_METHOD(AsString)
+      {
+         // compare std::_tstring objects (not C strings) so embedded characters, such as a null, are detected
+         Direction dir(Direction::NSDirection::North, 45, 15, 22.5, Direction::EWDirection::East);
+
+         auto str = dir.AsString(_T("d,m,s"), true); // bearing
+         Assert::IsTrue(str.find(_T('\0')) == std::_tstring::npos);
+         Assert::IsTrue(str == std::_tstring(_T("N 45d 15m 22.50s E")));
+
+         str = dir.AsString(_T("d,m,s"), false); // azimuth
+         Assert::IsTrue(str.find(_T('\0')) == std::_tstring::npos);
+         Assert::IsTrue(str == std::_tstring(_T("45d 15m 22.50s")));
+      }
 	};
 }

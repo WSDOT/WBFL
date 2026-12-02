@@ -1362,17 +1362,17 @@ void OneEndSeatedStabilityReporter::BuildDetailsChapter(const IGirder* pGirder,c
          if (bLabelImpact && !bLabelWind)
          {
             // more than one impact case but no wind
-            os << strImpact[impactCase] << std::ends;
+            os << strImpact[impactCase];
          }
          else if (!bLabelImpact && bLabelWind)
          {
             // only one impact case and wind cases
-            os << _T("Wind towards the ") << strWindDir[+wind] << _T("(") << strWindDirEx[+wind] << _T(")") << std::ends;
+            os << _T("Wind towards the ") << strWindDir[+wind] << _T("(") << strWindDirEx[+wind] << _T(")");
          }
          else if (bLabelImpact && bLabelWind)
          {
             // more than one impact case and wind cases
-            os << strImpact[impactCase] << _T(", Wind towards the ") << strWindDir[+wind] << _T("(") << strWindDirEx[+wind] << _T(")") << std::ends;
+            os << strImpact[impactCase] << _T(", Wind towards the ") << strWindDir[+wind] << _T("(") << strWindDirEx[+wind] << _T(")");
          }
          else
          {
@@ -2243,21 +2243,21 @@ void OneEndSeatedStabilityReporter::BuildDetailsChapter(const IGirder* pGirder,c
       if (bLabelImpact && !bLabelWind)
       {
          // more than one impact case but no wind
-         os << strImpact[impactIndex[+pResults->FScrImpactDirection]] << std::ends;
+         os << strImpact[impactIndex[+pResults->FScrImpactDirection]];
       }
       else if (!bLabelImpact && bLabelWind)
       {
          // only one impact case and wind cases
-         os << _T("Wind towards the ") << strWindDir[+pResults->FScrWindDirection] << std::ends;
+         os << _T("Wind towards the ") << strWindDir[+pResults->FScrWindDirection];
       }
       else if (bLabelImpact && bLabelWind)
       {
          // more than one impact case and wind cases
-         os << strImpact[impactIndex[+pResults->FScrImpactDirection]] << _T(", Wind towards the ") << strWindDir[+pResults->FScrWindDirection] << std::ends;
+         os << strImpact[impactIndex[+pResults->FScrImpactDirection]] << _T(", Wind towards the ") << strWindDir[+pResults->FScrWindDirection];
       }
       else
       {
-         os << _T("") << std::ends;
+         os << _T("");
       }
 
       auto strTitle = os.str();

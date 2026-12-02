@@ -245,8 +245,6 @@ std::_tstring Angle::AsString(const std::_tstring& strFormat, bool bSigned, bool
       os << _T(" ") << dir;
    }
 
-   os << std::ends;
-
    return os.str();
 }
 

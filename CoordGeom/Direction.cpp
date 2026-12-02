@@ -307,7 +307,7 @@ std::_tstring Direction::AsString(const std::_tstring& strFormat, bool bAsBearin
          os << _T(" ") << std::setw(5) << std::setfill(_T('0')) << std::showpoint << std::fixed << std::setprecision(2) << sec << strSecTag;
       }
 
-      os << _T(" ") << std::setw(1) << (ew == EWDirection::East? _T('E') : _T('W')) << std::ends;
+      os << _T(" ") << std::setw(1) << (ew == EWDirection::East? _T('E') : _T('W'));
    }
    else
    {
@@ -324,8 +324,6 @@ std::_tstring Direction::AsString(const std::_tstring& strFormat, bool bAsBearin
          os << _T(" ") << std::setw(2) << std::setfill(_T('0')) << min << strMinTag;
          os << _T(" ") << std::setw(5) << std::setfill(_T('0')) << std::showpoint << std::fixed << std::setprecision(2) << sec << strSecTag;
       }
-
-      os << std::ends;
    }
 
    return os.str();

@@ -301,5 +301,14 @@ namespace CoordGeomUnitTest
          Assert::IsTrue(IsEqual(s, 14.15));
          Assert::IsTrue(IsEqual(angle.GetValue(), ToRadians(BinarySign(d) * (fabs(d) + m / 60. + s / 3600.))));
       }
+
+      TEST_METHOD(AsString)
+      {
+         // compare std::_tstring objects (not C strings) so embedded characters, such as a null, are detected
+         Angle angle(14, 25, 13.5);
+         auto str = angle.AsString(_T("d,m,s"));
+         Assert::IsTrue(str.find(_T('\0')) == std::_tstring::npos);
+         Assert::IsTrue(str == std::_tstring(_T("14d 25m 13.50s L")));
+      }
 	};
 }
