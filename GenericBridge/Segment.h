@@ -70,7 +70,7 @@ private:
    ISegment* m_pPrevSegment; // weak reference to previous segment
    ISegment* m_pNextSegment; // weak reference to next segment
 
-   Float64 m_Orientation; // orientation of girder... plumb = 0... rotated CW is +... radians
+   Float64 m_Orientation; // orientation of girder... plumb = 0... rotated CCW is + (right side higher, looking ahead on station)... radians
 
    struct ShapeData
    {
