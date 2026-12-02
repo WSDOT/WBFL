@@ -704,7 +704,7 @@ STDMETHODIMP CSectionCutTool::CreateSlabShape(IGenericBridge* bridge,Float64 sta
             CComPtr<ISuperstructureMemberSegment> segment;
             ssmbr->get_Segment(girderPoint.segIdx,&segment);
 
-            // orientation of girder in radians... 0 = plumb, rotated CW is +
+            // orientation of girder in radians... 0 = plumb, rotated CCW is + (right side higher, looking ahead on station)
             Float64 orientation;
             segment->get_Orientation(&orientation); // section view orientation
 
