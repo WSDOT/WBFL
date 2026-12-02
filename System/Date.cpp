@@ -390,7 +390,7 @@ Date::PrintFormat Date::DatePrintFormat = Date::PrintFormat::Normal;
 std::_tstring Date::AsString() const
 {
    std::_tostringstream os;
-   os << (*this) << std::ends;
+   os << (*this);
    return os.str();
 }
 
@@ -503,7 +503,7 @@ SYSCLASS std::_tostream&  WBFL::System::operator<<( std::_tostream  & s, const D
     case Date::PrintFormat::Normal:
             out << d.NameOfMonth() << _T(" ") 
                 << d.DayOfMonth()  << _T(", ")
-                << d.Year() << std::ends;
+                << d.Year();
             break;
         case Date::PrintFormat::Terse:
            {
@@ -519,17 +519,17 @@ SYSCLASS std::_tostream&  WBFL::System::operator<<( std::_tostream  & s, const D
         case Date::PrintFormat::Numbers:
             out << d.Month() << _T("/")
                 << d.DayOfMonth() << _T("/")
-                << (d.Year() % 100) << std::ends;
+                << (d.Year() % 100);
             break;
         case Date::PrintFormat::EuropeanNumbers:
             out << d.DayOfMonth()   << _T("/")
                 << d.Month() << _T("/")
-                << (d.Year() % 100) << std::ends;
+                << (d.Year() % 100);
             break;
         case Date::PrintFormat::European:
             out << d.DayOfMonth() << _T(" ")
                 << d.NameOfMonth() << _T(" ")
-                << d.Year() << std::ends;
+                << d.Year();
             break;
         };
 
