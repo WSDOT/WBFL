@@ -53,5 +53,29 @@ namespace SystemUnitTests
          Assert::IsTrue(d8.Day() == 366);
          Assert::IsTrue(d9.Day() == 365);
       }
+
+      TEST_METHOD(AsString)
+      {
+         // compare std::_tstring objects (not C strings) so embedded characters, such as a null, are detected
+         Date d(28, 2, 2023);
+         auto format = Date::GetPrintFormat();
+
+         Date::SetPrintFormat(Date::PrintFormat::Normal);
+         Assert::IsTrue(d.AsString() == std::_tstring(_T("February 28, 2023")));
+
+         Date::SetPrintFormat(Date::PrintFormat::Terse);
+         Assert::IsTrue(d.AsString() == std::_tstring(_T("28-Feb-23")));
+
+         Date::SetPrintFormat(Date::PrintFormat::Numbers);
+         Assert::IsTrue(d.AsString() == std::_tstring(_T("2/28/23")));
+
+         Date::SetPrintFormat(Date::PrintFormat::EuropeanNumbers);
+         Assert::IsTrue(d.AsString() == std::_tstring(_T("28/2/23")));
+
+         Date::SetPrintFormat(Date::PrintFormat::European);
+         Assert::IsTrue(d.AsString() == std::_tstring(_T("28 February 2023")));
+
+         Date::SetPrintFormat(format);
+      }
 	};
 }

@@ -100,7 +100,7 @@ namespace SystemUnitTests
 		{
 			Assert::IsTrue(Time::PrintDate());
 			Time t(Date(28, 2, 2023), 5, 15, 34);
-			Assert::AreEqual(_T("February 28, 2023\0 5:15:34 am"), t.AsString().c_str());
+			Assert::IsTrue(t.AsString() == std::_tstring(_T("February 28, 2023 5:15:34 am"))); // std::_tstring comparison detects embedded nulls
 
 			Assert::IsTrue(Time::PrintDate(false));
 			Assert::IsFalse(Time::PrintDate());
