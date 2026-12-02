@@ -1559,21 +1559,21 @@ void HaulingStabilityReporter::BuildDetailsChapter(const IGirder* pGirder,const 
             if (bLabelImpact && !bLabelWind)
             {
                // more than one impact case but no wind
-               os << _T("Analysis at ") << strSlope[+slope] << _T(" - ") <<  strImpact[impactCase] << std::ends;
+               os << _T("Analysis at ") << strSlope[+slope] << _T(" - ") <<  strImpact[impactCase];
             }
             else if (!bLabelImpact && bLabelWind)
             {
                // only one impact case and wind cases
-               os << _T("Analysis at ") << strSlope[+slope] << _T("- Wind towards the ") << strWindDir[+wind] << _T("(") << strWindDirEx[+wind] << _T(")") << std::ends;
+               os << _T("Analysis at ") << strSlope[+slope] << _T("- Wind towards the ") << strWindDir[+wind] << _T("(") << strWindDirEx[+wind] << _T(")");
             }
             else if (bLabelImpact && bLabelWind)
             {
                // more than one impact case and wind cases
-               os << _T("Analysis at ") << strSlope[+slope] << _T(" - ") << strImpact[impactCase] << _T(", Wind towards the ") << strWindDir[+wind] << _T("(") << strWindDirEx[+wind] << _T(")") << std::ends;
+               os << _T("Analysis at ") << strSlope[+slope] << _T(" - ") << strImpact[impactCase] << _T(", Wind towards the ") << strWindDir[+wind] << _T("(") << strWindDirEx[+wind] << _T(")");
             }
             else
             {
-               os << _T("Analysis at ") << strSlope[+slope] << std::ends;
+               os << _T("Analysis at ") << strSlope[+slope];
             }
 
             pPara = new rptParagraph(rptStyleManager::GetHeadingStyle());
@@ -2556,17 +2556,17 @@ void HaulingStabilityReporter::BuildDetailsChapter(const IGirder* pGirder,const 
          if (bLabelImpact && !bLabelWind)
          {
             // more than one impact case but no wind
-            os << strImpact[impactIndex[+pResults->FScrImpactDirection[+slope]]] << std::ends;
+            os << strImpact[impactIndex[+pResults->FScrImpactDirection[+slope]]];
          }
          else if (!bLabelImpact && bLabelWind)
          {
             // only one impact case and wind cases
-            os << _T("Wind towards the ") << strWindDir[+pResults->FScrWindDirection[+slope]] << std::ends;
+            os << _T("Wind towards the ") << strWindDir[+pResults->FScrWindDirection[+slope]];
          }
          else if (bLabelImpact && bLabelWind)
          {
             // more than one impact case and wind cases
-            os << strImpact[impactIndex[+pResults->FScrImpactDirection[+slope]]] << _T(", Wind towards the ") << strWindDir[+pResults->FScrWindDirection[+slope]] << std::ends;
+            os << strImpact[impactIndex[+pResults->FScrImpactDirection[+slope]]] << _T(", Wind towards the ") << strWindDir[+pResults->FScrWindDirection[+slope]];
          }
          else
          {

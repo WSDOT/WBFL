@@ -252,7 +252,7 @@ DECLARE_DIAG_GROUP(Def, SYSCLASS);
     #define WATCHX(g,l,m)\
             {\
                 std::_tostringstream Out; \
-                Out << m << std::ends;\
+                Out << m;\
                 dbgDiagGroup##g::Watch(l,Out.str().c_str(),_T(__FILE__),__LINE__);\
             }
 #else
@@ -266,7 +266,7 @@ DECLARE_DIAG_GROUP(Def, SYSCLASS);
             if(c)\
             {\
                 std::_tostringstream Out; \
-                Out << m << std::ends;\
+                Out << m;\
                 dbgDiagGroup##g::Warn(l,Out.str().c_str(),_T(__FILE__),__LINE__);\
             }
 #else
