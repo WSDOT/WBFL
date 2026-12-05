@@ -27,6 +27,7 @@
 #include <Stability\Results.h>
 #include <WBFLGenericBridgeTools\AlternativeTensileStressCalculator.h>
 #include <array>
+#include <vector>
 
 namespace WBFL
 {
@@ -46,6 +47,7 @@ namespace WBFL
          Float64 Mcf; ///< transverse moment due to CF
 
          std::array<Float64, 4> fps;   ///< corner stresses due to prestressing (array indices are [+corner])
+         std::vector<PrestressResult> vPrestress; ///< effective prestress force and eccentricities. Vector indices match IStabilityProblem::GetPrestressNames()
          std::array<Float64, 4> fg;    ///< corner stresses due to girder weight without impact (array indices are [+corner])
          std::array<Float64, 4> fw;    ///< corner stresses due to wind towards the left (array indices are [+corner])
          std::array<Float64, 4> fcf;   ///< corner stresses due to centrifugal towards the left (array indices are [+corner])

@@ -47,6 +47,43 @@
 using namespace WBFL::Stability;
 using namespace WBFL::FEA2D;
 
+namespace
+{
+   // Records the effective prestress force and its eccentricities for each prestress name and adds the
+   // corner stresses due to prestressing to the section results.
+   // SectionResult is LiftingSectionResult, HaulingSectionResult, or OneEndSeatedSectionResult
+   template <class SectionResult>
+   void ComputePrestressStresses(const IStabilityProblem* pStabilityProblem, Float64 X, Float64 Ag, Float64 Ixx, Float64 Iyy, Float64 Ixy, Float64 Xleft, Float64 Ytop, const std::array<Point, 4>& pntStress, SectionResult& sectionResult)
+   {
+      Float64 D = Ixx*Iyy - Ixy*Ixy;
+
+      std::vector<LPCTSTR> vNames = pStabilityProblem->GetPrestressNames();
+      sectionResult.vPrestress.clear();
+      sectionResult.vPrestress.reserve(vNames.size());
+      for (const auto strName : vNames)
+      {
+         Float64 Fpe, Xps, Yps;
+         pStabilityProblem->GetFpe(strName, X, &Fpe, &Xps, &Yps);
+
+         PrestressResult prestress;
+         prestress.Fpe = Fpe;
+         prestress.ex = Xps - Xleft; // lateral eccentricity of strands (positive values means ps force is right of the CG)
+         prestress.ey = Ytop - Yps; // eccentricity of strands (positive values means ps force is below CG)
+         sectionResult.vPrestress.push_back(prestress);
+
+         Float64 Mxps = -Fpe*prestress.ey;
+         Float64 Myps = -Fpe*prestress.ex;
+
+         for (int c = 0; c < 4; c++)
+         {
+            Corner corner = (Corner)c;
+            Float64 f = ((Myps*Ixx + Mxps*Ixy)*pntStress[+corner].X() - (Mxps*Iyy + Myps*Ixy)*pntStress[+corner].Y()) / D - (Fpe/Ag);
+            sectionResult.fps[+corner] += f;
+         }
+      }
+   }
+}
+
 StabilityEngineer::StabilityEngineer()
 {
 }
@@ -404,28 +441,7 @@ void StabilityEngineer::AnalyzeLifting(const IGirder* pGirder,const ILiftingStab
       pGirder->GetStressPoints(X, &pntStress[+Corner::TopLeft], &pntStress[+Corner::TopRight], &pntStress[+Corner::BottomLeft], &pntStress[+Corner::BottomRight]);
 
       // stress due to prestressing
-      std::vector<LPCTSTR> vNames = pStabilityProblem->GetPrestressNames();
-      for(const auto strName : vNames)
-      {
-         Float64 Fpe, Xps, Yps;
-         pStabilityProblem->GetFpe(strName, X, &Fpe, &Xps, &Yps);
-      
-         if (!IsZero(Fpe))
-         {
-            Float64 eyps = Ytop - Yps; // eccentricity of strands (positive values means ps force is below CG)
-            Float64 exps = Xps - Xleft; // lateral eccentricity of strands (positive values means ps force is right of the CG)
-
-            Float64 Mxps = -Fpe*eyps;
-            Float64 Myps = -Fpe*exps;
-
-            for (int c = 0; c < 4; c++)
-            {
-               Corner corner = (Corner)c;
-               Float64 f = ((Myps*Ixx + Mxps*Ixy)*pntStress[+corner].X() - (Mxps*Iyy + Myps*Ixy)*pntStress[+corner].Y()) / D - (Fpe/Ag);
-               sectionResult.fps[+corner] += f;
-            }
-         }
-      }
+      ComputePrestressStresses(pStabilityProblem, X, Ag, Ixx, Iyy, Ixy, Xleft, Ytop, pntStress, sectionResult);
 
       // stress due to inclined lift cable
       Float64 Plift = results.Plift;
@@ -981,24 +997,7 @@ void StabilityEngineer::AnalyzeOneEndSeated(const IGirder * pGirder, const IOneE
       pGirder->GetStressPoints(X, &pntStress[+Corner::TopLeft], &pntStress[+Corner::TopRight], &pntStress[+Corner::BottomLeft], &pntStress[+Corner::BottomRight]);
 
       // stress due to prestressing
-      std::vector<LPCTSTR> vNames = pStabilityProblem->GetPrestressNames();
-      for (const auto strName : vNames)
-      {
-         Float64 Fpe, Xps, Yps;
-         pStabilityProblem->GetFpe(strName, X, &Fpe, &Xps, &Yps);
-         Float64 eyps = Ytop - Yps; // eccentricity of strands (positive values means ps force is below CG)
-         Float64 exps = Xps - Xleft; // lateral eccentricity of strands (positive values means ps force is right of the CG)
-
-         Float64 Mxps = -Fpe * eyps;
-         Float64 Myps = -Fpe * exps;
-
-         for (int c = 0; c < 4; c++)
-         {
-            Corner corner = (Corner)c;
-            Float64 f = ((Myps * Ixx + Mxps * Ixy) * pntStress[+corner].X() - (Mxps * Iyy + Myps * Ixy) * pntStress[+corner].Y()) / D - (Fpe / Ag);
-            sectionResult.fps[+corner] += f;
-         }
-      }
+      ComputePrestressStresses(pStabilityProblem, X, Ag, Ixx, Iyy, Ixy, Xleft, Ytop, pntStress, sectionResult);
 
       Float64 MxCF = 0;
       Float64 MyCF = sectionResult.Mcf;
@@ -1538,24 +1537,7 @@ void StabilityEngineer::AnalyzeHauling(const IGirder* pGirder,const IHaulingStab
       pGirder->GetStressPoints(X, &pntStress[+Corner::TopLeft], &pntStress[+Corner::TopRight], &pntStress[+Corner::BottomLeft], &pntStress[+Corner::BottomRight]);
 
       // stress due to prestressing
-      std::vector<LPCTSTR> vNames = pStabilityProblem->GetPrestressNames();
-      for(const auto strName : vNames)
-      {
-         Float64 Fpe, Xps, Yps;
-         pStabilityProblem->GetFpe(strName,X,&Fpe,&Xps,&Yps);
-         Float64 eyps = Ytop - Yps; // eccentricity of strands (positive values means ps force is below CG)
-         Float64 exps = Xps - Xleft; // lateral eccentricity of strands (positive values means ps force is right of the CG)
-
-         Float64 Mxps = -Fpe*eyps;
-         Float64 Myps = -Fpe*exps;
-
-         for (int c = 0; c < 4; c++)
-         {
-            Corner corner = (Corner)c;
-            Float64 f = ((Myps*Ixx + Mxps*Ixy)*pntStress[+corner].X() - (Mxps*Iyy + Myps*Ixy)*pntStress[+corner].Y()) / D - (Fpe / Ag);
-            sectionResult.fps[+corner] += f;
-         }
-      }
+      ComputePrestressStresses(pStabilityProblem, X, Ag, Ixx, Iyy, Ixy, Xleft, Ytop, pntStress, sectionResult);
 
       Float64 MxCF = 0;
       Float64 MyCF = sectionResult.Mcf;

@@ -31,6 +31,14 @@ namespace WBFL
    namespace Stability
    {
 
+      /// Effective prestress force and its eccentricities at a section
+      struct PrestressResult
+      {
+         Float64 Fpe{ 0.0 }; ///< effective prestress force
+         Float64 ex{ 0.0 };  ///< lateral eccentricity of the prestress force (positive values means the force is right of the CG)
+         Float64 ey{ 0.0 };  ///< vertical eccentricity of the prestress force (positive values means the force is below the CG)
+      };
+
       /// Base class for analysis results
       class STABILITYCLASS Results
       {

@@ -1149,19 +1149,15 @@ void LiftingStabilityReporter::BuildDetailsChapter(const IGirder* pGirder, const
 
       (*pPrestressTable)(row, col++) << rptRcStringLiteral(pAnalysisPoint->AsString(pDisplayUnits->SpanLength, offset, false));
 
-      Float64 Ag, Ixx, Iyy, Ixy, Xleft, Ytop, Hg, Wtop, Wbot;
-      pGirder->GetSectionProperties(pAnalysisPoint->GetLocation(), &Ag, &Ixx, &Iyy, &Ixy, &Xleft, &Ytop, &Hg, &Wtop, &Wbot);
-
-      for (const auto strName : vNames)
+      CHECK(sectionResult.vPrestress.size() == vNames.size());
+      for (const auto& prestress : sectionResult.vPrestress)
       {
-         Float64 Fpe, Xps, Yps;
-         pStabilityProblem->GetFpe(strName, pAnalysisPoint->GetLocation(), &Fpe, &Xps, &Yps);
-         (*pPrestressTable)(row, col++) << force.SetValue(Fpe);
+         (*pPrestressTable)(row, col++) << force.SetValue(prestress.Fpe);
          if (!bSimpleFormat)
          {
-            (*pPrestressTable)(row, col++) << shortLength.SetValue(Xps - Xleft);
+            (*pPrestressTable)(row, col++) << shortLength.SetValue(prestress.ex);
          }
-         (*pPrestressTable)(row, col++) << shortLength.SetValue(Ytop - Yps);
+         (*pPrestressTable)(row, col++) << shortLength.SetValue(prestress.ey);
       }
 
       if (bSimpleFormat)
