@@ -413,7 +413,7 @@ void StabilityEngineer::AnalyzeLifting(const IGirder* pGirder,const ILiftingStab
          if (!IsZero(Fpe))
          {
             Float64 eyps = Ytop - Yps; // eccentricity of strands (positive values means ps force is below CG)
-            Float64 exps = Xleft - Xps; // lateral eccentricity of strands (positive values means ps force is left of the CG)
+            Float64 exps = Xps - Xleft; // lateral eccentricity of strands (positive values means ps force is right of the CG)
 
             Float64 Mxps = -Fpe*eyps;
             Float64 Myps = -Fpe*exps;
@@ -987,7 +987,7 @@ void StabilityEngineer::AnalyzeOneEndSeated(const IGirder * pGirder, const IOneE
          Float64 Fpe, Xps, Yps;
          pStabilityProblem->GetFpe(strName, X, &Fpe, &Xps, &Yps);
          Float64 eyps = Ytop - Yps; // eccentricity of strands (positive values means ps force is below CG)
-         Float64 exps = Xleft - Xps; // lateral eccentricity of strands (positive values means ps force is left of the CG)
+         Float64 exps = Xps - Xleft; // lateral eccentricity of strands (positive values means ps force is right of the CG)
 
          Float64 Mxps = -Fpe * eyps;
          Float64 Myps = -Fpe * exps;
@@ -1544,7 +1544,7 @@ void StabilityEngineer::AnalyzeHauling(const IGirder* pGirder,const IHaulingStab
          Float64 Fpe, Xps, Yps;
          pStabilityProblem->GetFpe(strName,X,&Fpe,&Xps,&Yps);
          Float64 eyps = Ytop - Yps; // eccentricity of strands (positive values means ps force is below CG)
-         Float64 exps = Xleft - Xps; // lateral eccentricity of strands (positive values means ps force is left of the CG)
+         Float64 exps = Xps - Xleft; // lateral eccentricity of strands (positive values means ps force is right of the CG)
 
          Float64 Mxps = -Fpe*eyps;
          Float64 Myps = -Fpe*exps;

@@ -1159,7 +1159,7 @@ void LiftingStabilityReporter::BuildDetailsChapter(const IGirder* pGirder, const
          (*pPrestressTable)(row, col++) << force.SetValue(Fpe);
          if (!bSimpleFormat)
          {
-            (*pPrestressTable)(row, col++) << shortLength.SetValue(Xleft - Xps);
+            (*pPrestressTable)(row, col++) << shortLength.SetValue(Xps - Xleft);
          }
          (*pPrestressTable)(row, col++) << shortLength.SetValue(Ytop - Yps);
       }
