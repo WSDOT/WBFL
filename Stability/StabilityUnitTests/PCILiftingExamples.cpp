@@ -160,5 +160,74 @@ namespace StabilityUnitTest
             }
          }
       }
+
+      TEST_METHOD(LateralPrestress)
+      {
+         // Prestress stresses with the strands laterally offset from the centroid.
+         // Uses the girder from the PCI examples, with the strands 2 inches to the right of the centroid.
+         // The expected stresses are computed with f = -P/A + P*ey*Y/Ix - P*ex*X/Iy, where ex is positive to the right
+         // and ey is positive below the centroid. Tension is positive.
+         Girder girder;
+         Float64 Hg = WBFL::Units::ConvertToSysUnits(72, WBFL::Units::Measure::Inch);
+         Float64 Wtf = WBFL::Units::ConvertToSysUnits(42, WBFL::Units::Measure::Inch);
+         Float64 Wbf = WBFL::Units::ConvertToSysUnits(26, WBFL::Units::Measure::Inch);
+
+         Float64 Ag = WBFL::Units::ConvertToSysUnits(767, WBFL::Units::Measure::Inch2);
+         Float64 Ix = WBFL::Units::ConvertToSysUnits(545894, WBFL::Units::Measure::Inch4);
+         Float64 Iy = WBFL::Units::ConvertToSysUnits(37634, WBFL::Units::Measure::Inch4);
+         Float64 Ixy = 0;
+         Float64 Xleft = Wtf / 2;
+         Float64 Ytop = WBFL::Units::ConvertToSysUnits(36.6 - 72, WBFL::Units::Measure::Inch); // want neg because we are in section coordinates
+         Float64 L = WBFL::Units::ConvertToSysUnits(136, WBFL::Units::Measure::Feet);
+         girder.AddSection(L, Ag, Ix, Iy, Ixy, Xleft, Ytop, Hg, Wtf, Wbf);
+
+         WBFL::Materials::SimpleConcrete concrete;
+         Float64 fci = 5.5;
+         concrete.SetFc(WBFL::Units::ConvertToSysUnits(fci, WBFL::Units::Measure::KSI));
+         concrete.SetDensity(WBFL::Units::ConvertToSysUnits(0.150, WBFL::Units::Measure::KipPerFeet3));
+         concrete.SetDensityForWeight(WBFL::Units::ConvertToSysUnits(0.155, WBFL::Units::Measure::KipPerFeet3));
+         Float64 Eci = WBFL::LRFD::ConcreteUtil::ModE(concrete.GetType(), concrete.GetFc(), concrete.GetDensity(), false);
+         concrete.SetE(Eci);
+         concrete.SetFlexureFr(WBFL::Units::ConvertToSysUnits(0.24 * sqrt(fci), WBFL::Units::Measure::KSI));
+
+         LiftingStabilityProblem stabilityProblem;
+         stabilityProblem.SetConcrete(concrete);
+         stabilityProblem.AddAnalysisPoint(std::move(std::make_unique<AnalysisPoint>(0.4 * L)));
+
+         Float64 fpe = WBFL::Units::ConvertToSysUnits(1232.0, WBFL::Units::Measure::Kip);
+         Float64 ex = WBFL::Units::ConvertToSysUnits(2.0, WBFL::Units::Measure::Inch); // strands are right of the centroid
+         Float64 Yps = -Hg + WBFL::Units::ConvertToSysUnits(5.0, WBFL::Units::Measure::Inch);
+         stabilityProblem.AddFpe(_T("Prestress"), 0.0, fpe, Xleft + ex, Yps);
+
+         stabilityProblem.SetCamber(WBFL::Units::ConvertToSysUnits(2.92, WBFL::Units::Measure::Inch));
+         stabilityProblem.SetSupportLocations(WBFL::Units::ConvertToSysUnits(9, WBFL::Units::Measure::Feet), WBFL::Units::ConvertToSysUnits(9, WBFL::Units::Measure::Feet));
+         stabilityProblem.SetSweepTolerance(0.000520833333);
+         stabilityProblem.SetSupportPlacementTolerance(WBFL::Units::ConvertToSysUnits(0.25, WBFL::Units::Measure::Inch));
+         stabilityProblem.SetLiftAngle(PI_OVER_2);
+         stabilityProblem.SetYRollAxis(WBFL::Units::ConvertToSysUnits(0.0, WBFL::Units::Measure::Inch));
+         stabilityProblem.SetImpact(0.0, 0.0);
+
+         StabilityEngineer engineer;
+         LiftingResults result = engineer.AnalyzeLifting(&girder, &stabilityProblem);
+
+         // corner locations relative to the centroid, X positive to the right and Y positive up
+         Float64 Xtop = Wtf / 2;
+         Float64 Xbot = Wbf / 2;
+         Float64 Yt = -Ytop;
+         Float64 Yb = -(Ytop + Hg);
+         Float64 ey = Ytop - Yps;
+         auto expected = [&](Float64 X, Float64 Y) { return -fpe / Ag + fpe * ey * Y / Ix - fpe * ex * X / Iy; };
+
+         const auto& sectionResult = result.vSectionResults.front();
+         Float64 tolerance = WBFL::Units::ConvertToSysUnits(0.001, WBFL::Units::Measure::KSI);
+         Assert::IsTrue(::IsEqual(sectionResult.fps[+Corner::TopLeft], expected(-Xtop, Yt), tolerance));
+         Assert::IsTrue(::IsEqual(sectionResult.fps[+Corner::TopRight], expected(Xtop, Yt), tolerance));
+         Assert::IsTrue(::IsEqual(sectionResult.fps[+Corner::BottomLeft], expected(-Xbot, Yb), tolerance));
+         Assert::IsTrue(::IsEqual(sectionResult.fps[+Corner::BottomRight], expected(Xbot, Yb), tolerance));
+
+         // the strands are right of the centroid, so the right side has more compression
+         Assert::IsTrue(sectionResult.fps[+Corner::TopRight] < sectionResult.fps[+Corner::TopLeft]);
+         Assert::IsTrue(sectionResult.fps[+Corner::BottomRight] < sectionResult.fps[+Corner::BottomLeft]);
+      }
 	};
 }
