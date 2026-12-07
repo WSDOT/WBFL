@@ -169,9 +169,6 @@
     <ClCompile Include="ToolBar.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="EAFUnits.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
     <ClCompile Include="EAFUtilities.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -508,9 +505,6 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\Include\EAF\EAFUIIntegration.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Include\EAF\EAFUnits.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\Include\EAF\EAFUtilities.h">

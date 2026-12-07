@@ -47,6 +47,7 @@
 #include "TestAppUnitSystem.h"
 #include "TestDocUnitSystem.h"
 #include "TestCustomBaseUnits.h"
+#include "TestUnitSystemHelpers.h"
 
 #include <System\Checks.h>
 
@@ -83,6 +84,7 @@ int main(int argc, TCHAR* argv[])
       CTestDocUnitSystem::Test();
 
       CTestCustomBaseUnits::Test();
+      CTestUnitSystemHelpers::Test();
    }
 
    ::CoUninitialize();

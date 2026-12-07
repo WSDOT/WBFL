@@ -221,6 +221,7 @@
   <ItemGroup>
     <ClCompile Include="AnnotatedDisplayUnitFormatter.cpp" />
     <ClCompile Include="AppUnitSystem.cpp" />
+    <ClCompile Include="UnitSystemHelpers.cpp" />
     <ClCompile Include="DisplayUnit.cpp" />
     <ClCompile Include="DisplayUnitFormatter.cpp" />
     <ClCompile Include="DisplayUnitGroup.cpp" />
@@ -270,6 +271,7 @@
     <ClInclude Include="..\Include\WBFLUnitServer\UnitServerExp.h" />
     <ClInclude Include="AnnotatedDisplayUnitFormatter.h" />
     <ClInclude Include="AppUnitSystem.h" />
+    <ClInclude Include="..\Include\WBFLUnitServer\UnitSystemHelpers.h" />
     <ClInclude Include="DisplayUnit.h" />
     <ClInclude Include="DisplayUnitFormatter.h" />
     <ClInclude Include="DisplayUnitGroup.h" />

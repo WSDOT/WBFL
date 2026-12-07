@@ -201,6 +201,7 @@
     <ClCompile Include="TestDisplayUnitMgr.cpp" />
     <ClCompile Include="TestDisplayUnitMgr2.cpp" />
     <ClCompile Include="TestDocUnitSystem.cpp" />
+    <ClCompile Include="TestUnitSystemHelpers.cpp" />
     <ClCompile Include="TestUnit.cpp" />
     <ClCompile Include="TestUnitModeController.cpp" />
     <ClCompile Include="TestUnits.cpp" />
@@ -221,6 +222,7 @@
     <ClInclude Include="TestDisplayUnitMgr.h" />
     <ClInclude Include="TestDisplayUnitMgr2.h" />
     <ClInclude Include="TestDocUnitSystem.h" />
+    <ClInclude Include="TestUnitSystemHelpers.h" />
     <ClInclude Include="TestUnit.h" />
     <ClInclude Include="TestUnitModeController.h" />
     <ClInclude Include="TestUnits.h" />

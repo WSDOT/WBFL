@@ -1,5 +1,5 @@
 ///////////////////////////////////////////////////////////////////////
-// EAF - Extensible Application Framework
+// UnitServer - Unit Conversion and Display Unit Management Library
 // Copyright © 1999-2026  Washington State Department of Transportation
 //                        Bridge and Structures Office
 //
@@ -23,8 +23,18 @@
 
 #pragma once
 
-#include <EAF\EAFExp.h>
+#include <WBFLUnitServer\UnitServerExp.h>
 #include <WBFLUnitServer.h>
 
-BOOL EAFFUNC EAFCreateAppUnitSystem(IAppUnitSystem** ppAppUnitSystem);
-void EAFFUNC EAFCreateDocUnitSystem(IAppUnitSystem* pAppUnitSystem,IDocUnitSystem** ppDocUnitSystem);
+// Helpers that create the application and document unit systems used by the applications
+// (formerly EAFCreateAppUnitSystem/EAFCreateDocUnitSystem in EAF).
+// The application unit system uses kg, m, sec, C and rad as its system units and has two
+// display unit groups: "SpanLength" (m, ft) and "Station" (m, ft, with station formatting).
+// These go away when UnitServer is replaced by native WBFL::Units.
+
+// Creates and configures an application unit system.
+// Returns FALSE, after telling the user, if the unit system can't be created.
+BOOL UNITSERVERFUNC WBFLCreateAppUnitSystem(IAppUnitSystem** ppAppUnitSystem);
+
+// Creates a document unit system attached to the application unit system
+void UNITSERVERFUNC WBFLCreateDocUnitSystem(IAppUnitSystem* pAppUnitSystem,IDocUnitSystem** ppDocUnitSystem);

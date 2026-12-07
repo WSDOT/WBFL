@@ -28,7 +28,6 @@
 #include <afxdllx.h>
 
 #include "BackDoor.h"
-#include <WBFLUnitServer.h>
 
 #include <initguid.h>
 #include <EAF\PluginApp.h>
@@ -42,7 +41,6 @@
 #include "ReportManagerAgent.h"
 
 #include <WBFLTools_i.c>
-#include <WBFLUnitServer_i.c>
 
 #include "WBCmdGroup.h"
 

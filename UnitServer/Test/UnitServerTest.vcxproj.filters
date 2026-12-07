@@ -34,6 +34,9 @@
     <ClCompile Include="TestDocUnitSystem.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="TestUnitSystemHelpers.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="TestUnit.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -88,6 +91,9 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="TestDocUnitSystem.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="TestUnitSystemHelpers.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="TestUnit.h">

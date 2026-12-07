@@ -33,8 +33,6 @@
 #include <EAF\EAFUtilities.h>
 #include <EAF/EAFStrings.h>
 #include <EAF\PluginApp.h>
-#include <atlcomcli.h>
-
 #include <comcat.h>
 #include <map>
 

@@ -278,7 +278,6 @@
     <ClCompile Include="ToolBar.cpp" />
     <ClCompile Include="Transaction.cpp" />
     <ClCompile Include="TxnManager.cpp" />
-    <ClCompile Include="EAFUnits.cpp" />
     <ClCompile Include="EAFUtilities.cpp" />
     <ClCompile Include="EAFView.cpp" />
     <ClCompile Include="EAFViewController.cpp" />
@@ -395,7 +394,6 @@
     <ClInclude Include="..\Include\EAF\TxnManager.h" />
     <ClInclude Include="..\Include\EAF\EAFTypes.h" />
     <ClInclude Include="..\Include\EAF\EAFUIIntegration.h" />
-    <ClInclude Include="..\Include\EAF\EAFUnits.h" />
     <ClInclude Include="..\Include\EAF\ComponentObject.h" />
     <ClInclude Include="..\Include\EAF\EAFUtilities.h" />
     <ClInclude Include="..\Include\EAF\EAFView.h" />

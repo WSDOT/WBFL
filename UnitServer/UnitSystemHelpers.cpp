@@ -1,5 +1,5 @@
 ///////////////////////////////////////////////////////////////////////
-// EAF - Extensible Application Framework
+// UnitServer - Unit Conversion and Display Unit Management Library
 // Copyright © 1999-2026  Washington State Department of Transportation
 //                        Bridge and Structures Office
 //
@@ -21,15 +21,15 @@
 // Olympia, WA 98503, USA or e-mail Bridge_Support@wsdot.wa.gov
 ///////////////////////////////////////////////////////////////////////
 
-// EAFUnits.cpp : implementation file
+// UnitSystemHelpers.cpp : implementation file
 //
 
 #include "stdafx.h"
-#include <EAF\EAFUnits.h>
+#include <WBFLUnitServer\UnitSystemHelpers.h>
 
 
 
-void ConfigureSpanLengthUnitGroup(IDisplayUnitMgr2* pDisplayUnitsMgr)
+static void ConfigureSpanLengthUnitGroup(IDisplayUnitMgr2* pDisplayUnitsMgr)
 {
    HRESULT hr; 
 
@@ -49,7 +49,7 @@ void ConfigureSpanLengthUnitGroup(IDisplayUnitMgr2* pDisplayUnitsMgr)
    ATLASSERT(SUCCEEDED(hr));
 }
 
-void ConfigureStationUnitGroup(IDisplayUnitMgr2* pDisplayUnitsMgr)
+static void ConfigureStationUnitGroup(IDisplayUnitMgr2* pDisplayUnitsMgr)
 {
    CComPtr<IDisplayUnitGroup> dispUnitGroup;
    HRESULT hr = pDisplayUnitsMgr->Add(CComBSTR("Station"),CComBSTR("Length"),&dispUnitGroup);
@@ -79,7 +79,7 @@ void ConfigureStationUnitGroup(IDisplayUnitMgr2* pDisplayUnitsMgr)
    ATLASSERT(SUCCEEDED(hr));
 }
 
-BOOL EAFCreateAppUnitSystem(IAppUnitSystem** ppAppUnitSystem)
+BOOL WBFLCreateAppUnitSystem(IAppUnitSystem** ppAppUnitSystem)
 {
    CComPtr<IAppUnitSystem> appUnitSystem;
    HRESULT hr = appUnitSystem.CoCreateInstance(CLSID_AppUnitSystem);
@@ -108,7 +108,7 @@ BOOL EAFCreateAppUnitSystem(IAppUnitSystem** ppAppUnitSystem)
    return TRUE;
 }
 
-void EAFCreateDocUnitSystem(IAppUnitSystem* pAppUnitSystem,IDocUnitSystem** ppDocUnitSystem)
+void WBFLCreateDocUnitSystem(IAppUnitSystem* pAppUnitSystem,IDocUnitSystem** ppDocUnitSystem)
 {
    CComPtr<IDocUnitSystem> docUnitSystem;
    docUnitSystem.CoCreateInstance(CLSID_DocUnitSystem);

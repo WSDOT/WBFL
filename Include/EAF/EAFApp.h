@@ -38,8 +38,6 @@
 #include <EAF\EAFMDISnapper.h>
 #include <EAF\EAFLegalNoticeWiz.h>
 
-#include <WBFLTools.h>
-
 #include <Units\Units.h>
 
 typedef void(*DocCallback)(CDocument* pDoc,void* pStuff); 
