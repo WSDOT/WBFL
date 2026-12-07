@@ -4,12 +4,6 @@
 //                        Bridge and Structures Office
 ///////////////////////////////////////////////////////////////////////
 // TestJointLoad.cpp
-//
-// Mirrors Fem2d\Fem2dUnitTests\TestJointLoad.cpp. Omits that file's
-// COM-reference-counting section (dropping parent CComPtrs must not
-// invalidate a still-held child pointer) - not applicable here, since
-// JointLoad* is a raw non-owning pointer into Loading's own storage, not
-// a ref-counted COM object.
 #include "pch.h"
 
 namespace FEA2DUnitTests

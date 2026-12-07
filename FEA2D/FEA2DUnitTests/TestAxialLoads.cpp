@@ -5,8 +5,6 @@
 ///////////////////////////////////////////////////////////////////////
 // TestAxialLoads.cpp
 //
-// Ported from Fem2d\Fem2dUnitTests\TestAxialLoads.cpp
-//
 //              w
 //         ============ 3
 //                    /o

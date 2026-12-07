@@ -4,9 +4,6 @@
 //                        Bridge and Structures Office
 ///////////////////////////////////////////////////////////////////////
 // TestPointLoad.cpp
-//
-// Mirrors Fem2d\Fem2dUnitTests\TestPointLoad.cpp. Omits the COM
-// reference-counting section - see the note in TestJointLoad.cpp.
 #include "pch.h"
 
 namespace FEA2DUnitTests

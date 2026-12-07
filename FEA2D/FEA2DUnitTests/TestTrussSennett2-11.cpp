@@ -4,8 +4,6 @@
 //                        Bridge and Structures Office
 ///////////////////////////////////////////////////////////////////////
 // TestTrussSennett2-11.cpp
-//
-// Mirrors Fem2d\Fem2dUnitTests\TestTrussSennett2-11.cpp.
 #include "pch.h"
 
 namespace FEA2DUnitTests

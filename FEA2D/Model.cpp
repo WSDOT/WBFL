@@ -33,7 +33,7 @@ using namespace WBFL::FEA2D;
 
 namespace
 {
-   constexpr Float64 EPS = 0.10; // default equilibrium tolerance (also what the Fem2d COM facade needs for behavioral continuity)
+   constexpr Float64 EPS = 0.10; // default equilibrium tolerance
 }
 
 Model::Model() :
@@ -113,7 +113,7 @@ IndexType Model::GetJointCount() const noexcept
 
 Member& Model::CreateMember(MemberIDType id, JointIDType startJoint, JointIDType endJoint, Float64 EA, Float64 EI)
 {
-   // matches legacy MemberCollection::Create's eager same-joints check -
+   // reject a member whose start and end joints are the same.
    // Member::GetLength() also checks this lazily (for a member whose
    // joints were changed post-creation via SetStartJoint/SetEndJoint), but
    // Create() itself must reject it immediately too.

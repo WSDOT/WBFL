@@ -19,11 +19,8 @@
 // Olympia, WA 98503, USA or e-mail Bridge_Support@wsdot.wa.gov
 ///////////////////////////////////////////////////////////////////////
 
-// Ported near-verbatim from Fem2d\SymBandedMatrix.h - internal implementation
-// detail, not part of the public FEA2D API (lives in FEA2D\ rather than
-// Include\FEA2D\, same convention the original followed). Only change from
-// the original: ATLASSERT -> CHECK (this library never includes ATL
-// headers) and the WBFL::FEA2D::Internals namespace.
+// Internal implementation detail, not part of the public FEA2D API
+// (lives in FEA2D\ rather than Include\FEA2D\).
 
 #pragma once
 

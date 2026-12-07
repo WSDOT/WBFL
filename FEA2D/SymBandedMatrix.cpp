@@ -19,8 +19,6 @@
 // Olympia, WA 98503, USA or e-mail Bridge_Support@wsdot.wa.gov
 ///////////////////////////////////////////////////////////////////////
 
-// Ported near-verbatim from Fem2d\SymBandedMatrix.cpp - see SymBandedMatrix.h
-
 #include <FEA2D\FEA2DLib.h>
 #include <iomanip>
 #include "SymBandedMatrix.h"

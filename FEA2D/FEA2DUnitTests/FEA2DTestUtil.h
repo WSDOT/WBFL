@@ -5,12 +5,7 @@
 ///////////////////////////////////////////////////////////////////////
 // FEA2DTestUtil.h
 //
-// Small assertion helpers for the FEA2DUnitTests suite. Unlike
-// Fem2dTestUtil.h's ASSERT_HR/ASSERT_MC/ASSERT_LC (which existed to
-// unwrap COM HRESULTs and drain the COM event-sink fixture), FEA2D
-// reports failures by throwing XFEA2D, and has no event mechanism at all
-// (see the design note in Include\FEA2D\Joint.h - that's facade-only
-// territory for Phase 4) - so all that's needed here is a plain
+// Small assertion helpers for the FEA2DUnitTests suite: a plain
 // value-equality helper and a "this call must throw XFEA2D with this
 // specific ReasonCode" helper.
 

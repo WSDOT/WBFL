@@ -4,8 +4,6 @@
 //                        Bridge and Structures Office
 ///////////////////////////////////////////////////////////////////////
 // TestFrameSennett3-17.cpp
-//
-// Mirrors Fem2d\Fem2dUnitTests\TestFrameSennett3-17.cpp.
 #include "pch.h"
 
 namespace FEA2DUnitTests
@@ -44,8 +42,7 @@ public:
       pLoading.CreateJointLoad(0, 2, 20000.0, 0.0, 0.0);
 
 
-      // get joint deflections (only the values the legacy test left
-      // uncommented are asserted here)
+      // get joint deflections
       Float64 dx, dy, rz;
       model.ComputeJointDeflections(0, 1, &dx, &dy, &rz);
       ASSERT_TRUE(IsEqual(dx, 0.0));

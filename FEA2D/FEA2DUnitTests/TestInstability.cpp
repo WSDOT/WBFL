@@ -5,8 +5,7 @@
 ///////////////////////////////////////////////////////////////////////
 // TestInstability.cpp
 //
-// Mirrors Fem2d\Fem2dUnitTests\TestInstability.cpp - verifies that
-// singular/unstable models throw a well-defined XFEA2D rather than
+// Verifies that singular/unstable models throw a well-defined XFEA2D rather than
 // crashing or returning garbage. Analyze() isn't part of the public
 // interface (see the design note on Model::EnsureAnalyzed() in
 // FEA2D\Model.cpp) - every query transparently analyzes on demand, so the

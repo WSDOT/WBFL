@@ -4,11 +4,6 @@
 //                        Bridge and Structures Office
 ///////////////////////////////////////////////////////////////////////
 // TestFrameWithReleases.cpp
-//
-// Mirrors Fem2d\Fem2dUnitTests\TestFrameWithReleases.cpp. The legacy file
-// left most POI-level deflection/force assertions commented out (evidently
-// disabled during development) for the cantilever sub-test; only the active
-// (uncompiled-out) assertions are ported here to preserve behavior exactly.
 #include "pch.h"
 
 namespace FEA2DUnitTests
@@ -199,8 +194,7 @@ public:
    }
 
    // Portal frame with end releases on member 2 and joint loads causing
-   // sidesway; made up and verified using WinStrudl (input/output files are
-   // in Fem2d\Test\Supporting Documents\WinStrudl\Releases.*).
+   // sidesway; made up and verified using WinStrudl.
    //             w
    //        ============ 3
    //                   /o

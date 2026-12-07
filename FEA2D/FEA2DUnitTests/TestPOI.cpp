@@ -4,8 +4,6 @@
 //                        Bridge and Structures Office
 ///////////////////////////////////////////////////////////////////////
 // TestPOI.cpp
-//
-// Mirrors Fem2d\Fem2dUnitTests\TestPOI.cpp.
 #include "pch.h"
 
 namespace FEA2DUnitTests

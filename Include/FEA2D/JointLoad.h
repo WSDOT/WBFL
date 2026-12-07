@@ -47,8 +47,7 @@ namespace WBFL
          LoadIDType GetID() const noexcept;
 
          JointIDType GetJointID() const noexcept;
-         /// Returns true if this changed the JointID (facade uses this to
-         /// decide whether to fire an OnLoadingChanged event)
+         /// Returns true if this changed the JointID
          bool SetJointID(JointIDType jointID) noexcept;
 
          void GetForce(Float64* pFx, Float64* pFy, Float64* pMz) const noexcept;

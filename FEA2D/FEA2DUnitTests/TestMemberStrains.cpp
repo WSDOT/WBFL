@@ -4,8 +4,6 @@
 //                        Bridge and Structures Office
 ///////////////////////////////////////////////////////////////////////
 // TestMemberStrains.cpp
-//
-// Mirrors Fem2d\Fem2dUnitTests\TestMemberStrains.cpp.
 #include "pch.h"
 
 namespace FEA2DUnitTests

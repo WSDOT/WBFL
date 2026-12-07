@@ -23,12 +23,7 @@
 
 #pragma once
 
-// These enum classes are the mechanism that keeps the core numerics free of
-// COM: FEA2D never includes the generated WBFLFem2d.h/WBFLFem2d_i.c. Their
-// member names and integer values are kept numerically identical to the
-// corresponding enums in the Fem2d COM facade's WBFLFem2d.idl, so that
-// facade (which depends on FEA2D, not the other way around) can translate
-// between the two with a plain static_cast instead of a lookup table.
+// Enumerations used by the FEA2D library.
 
 namespace WBFL
 {

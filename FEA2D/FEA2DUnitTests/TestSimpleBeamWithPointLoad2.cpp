@@ -4,8 +4,6 @@
 //                        Bridge and Structures Office
 ///////////////////////////////////////////////////////////////////////
 // TestSimpleBeamWithPointLoad2.cpp
-//
-// Mirrors Fem2d\Fem2dUnitTests\TestSimpleBeamWithPointLoad2.cpp
 #include "pch.h"
 
 namespace FEA2DUnitTests

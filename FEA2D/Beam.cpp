@@ -1,5 +1,5 @@
 ///////////////////////////////////////////////////////////////////////
-// Fem2D - Two-dimensional Beam Analysis Engine
+// FEA2D - Two-dimensional Finite Element Analysis Engine
 // Copyright © 1999-2026  Washington State Department of Transportation
 //                        Bridge and Structures Office
 //

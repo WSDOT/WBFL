@@ -54,11 +54,8 @@ namespace WBFL
       /// Model, but only a narrow one: mutators report a structural change
       /// to Model::OnStructuralChange() so Model knows to refactor the
       /// stiffness matrix before the next result query (see the design
-      /// note on Model::EnsureAnalyzed()) - Joint itself still doesn't fire
-      /// COM-style change-notification events; that's the retained Fem2d
-      /// COM facade's job (which depends on FEA2D, not the other way
-      /// around), translating a bool mutator result into an OnModelChanged
-      /// event for its VBA/Excel clients.
+      /// note on Model::EnsureAnalyzed()). Joint doesn't fire change-notification
+      /// events.
       class FEA2DCLASS Joint
       {
       public:

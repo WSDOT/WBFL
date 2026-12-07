@@ -4,9 +4,6 @@
 //                        Bridge and Structures Office
 ///////////////////////////////////////////////////////////////////////
 // TestJoint.cpp
-//
-// Mirrors Fem2d\Fem2dUnitTests\TestJoint.cpp, calling WBFL::FEA2D::Model
-// directly instead of through COM.
 #include "pch.h"
 
 namespace FEA2DUnitTests
@@ -165,7 +162,7 @@ public:
       ASSERT_FALSE(psj->IsDofSupported(JointReleaseType::All));
 
       // test bit-flag combinations formed by addition rather than the
-      // named Fx/Fy/Mz/All constants (mirrors legacy VB-callers-can-do-this coverage)
+      // named Fx/Fy/Mz/All constants
       psj->Support();
       psj->ReleaseDof(static_cast<JointReleaseType>((long)JointReleaseType::Fx + (long)JointReleaseType::Mz));
       ASSERT_TRUE(psj->IsSupport());

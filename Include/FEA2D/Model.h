@@ -45,9 +45,7 @@ namespace WBFL
    namespace FEA2D
    {
       /// The finite element model - owns every joint, member, loading, and
-      /// POI, and exposes one natural signature per result-query type; the
-      /// retained Fem2d COM facade fans that out to its several redundant
-      /// result interfaces.
+      /// POI, and exposes one natural signature per result-query type.
       ///
       /// There is no explicit "analyze now" step in this public API. Build
       /// the model, apply loads, and ask for results - the first query
@@ -60,11 +58,7 @@ namespace WBFL
       /// not a full re-factorization.
       ///
       /// Index-based access iterates the underlying std::map in key (ID)
-      /// order. This is not merely "an" ordering - the Fem2d COM facade's
-      /// ATL collection template iterates its own map the same way (from
-      /// begin() advancing idx times), and the facade's index-based access
-      /// must stay bit-for-bit compatible with what its callers saw before,
-      /// so this ordering is load-bearing, not incidental.
+      /// order.
       class FEA2DCLASS Model
       {
       public:
@@ -128,10 +122,9 @@ namespace WBFL
 
          /// Serializes the full model (name, tolerances, joints, members,
          /// POIs, loadings) into an already-open WBFL::System::IStructuredSave,
-         /// in the same on-disk format (version 3) that the retained Fem2d COM
-         /// facade previously wrote directly (unit/property names and version
-         /// numbers unchanged), so the facade can delegate its own Save() here
-         /// via a COM-to-native adapter. Throws XFEA2D
+         /// in the on-disk format (version 3) of the former Fem2d COM library
+         /// (unit/property names and version numbers unchanged, so existing
+         /// saved files stay loadable). Throws XFEA2D
          /// (ReasonCode::PersistenceIOError) if a storage call fails.
          void Save(WBFL::System::IStructuredSave* psave) const;
          /// Replaces the model's entire contents by deserializing from an
@@ -141,9 +134,7 @@ namespace WBFL
          /// PersistenceIOError) on a malformed or unreadable file.
          void Load(WBFL::System::IStructuredLoad* pload);
 
-         // Results - one natural signature per query type; the retained
-         // Fem2d COM facade fans this out to its three redundant result
-         // interfaces rather than this core triplicating the logic. Each
+         // Results - one natural signature per query type. Each
          // of these transparently brings the model up to date first (see
          // the class-level note above) - throws XFEA2D if the model has
          // fewer than two joints or no members (ModelHasNoJoints /

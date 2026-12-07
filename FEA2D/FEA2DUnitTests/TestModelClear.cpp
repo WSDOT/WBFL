@@ -4,8 +4,6 @@
 //                        Bridge and Structures Office
 ///////////////////////////////////////////////////////////////////////
 // TestModelClear.cpp
-//
-// Mirrors Fem2d\Fem2dUnitTests\TestModelClear.cpp.
 #include "pch.h"
 
 namespace FEA2DUnitTests

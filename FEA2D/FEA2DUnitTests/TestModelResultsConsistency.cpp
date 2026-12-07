@@ -5,17 +5,9 @@
 ///////////////////////////////////////////////////////////////////////
 // TestModelResultsConsistency.cpp
 //
-// Adapted from Fem2d\Fem2dUnitTests\TestModelResultsConsistency.cpp. That
-// test cross-checked three redundant legacy COM result interfaces
-// (IFem2dModelResults/Ex/ForScriptingClients) against each other; FEA2D's
-// Model has a single ComputeMemberForces(..., orientation, ...) signature
-// instead - the facade is what fans this one surface out to the three
-// legacy interfaces, so there's nothing to cross-check between interfaces
-// here.
-// What's still genuinely worth covering: that the orientation parameter on
-// a rotated member actually takes effect (member-basis and global-basis
-// results must differ) and matches the exact values independently
-// verified via the real legacy COM engine.
+// Verifies that the orientation parameter of ComputeMemberForces takes
+// effect on a rotated member (member-basis and global-basis results must
+// differ) and that both match independently verified values.
 #include "pch.h"
 
 namespace FEA2DUnitTests

@@ -4,8 +4,6 @@
 //                        Bridge and Structures Office
 ///////////////////////////////////////////////////////////////////////
 // TestMemberStrains2.cpp
-//
-// Mirrors Fem2d\Fem2dUnitTests\TestMemberStrains2.cpp
 #include "pch.h"
 
 namespace FEA2DUnitTests
@@ -106,8 +104,7 @@ public:
       ASSERT_TRUE(IsEqual(mz, 0.0));
    }
 
-   // Verified using GT-Strudl - output file is TempLoads.gto (see
-   // Fem2d\Test\ for the original fixture).
+   // Verified using GT-Strudl.
    TEST_METHOD(StrudlBeam_FourSpans_MultipleLoadCases)
    {
       Model model;

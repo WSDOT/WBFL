@@ -4,14 +4,6 @@
 //                        Bridge and Structures Office
 ///////////////////////////////////////////////////////////////////////
 // pch.h
-//
-// Phase 2 mirror of the Phase 0 Fem2dUnitTests baseline suite (see
-// C:\Users\BriceR\.claude\plans\in-wbfl-there-is-cheerful-matsumoto.md).
-// Builds WBFL::FEA2D::Model directly - no COM, no ATL, no CoCreateInstance.
-// Each test case here corresponds 1:1 to a Fem2dUnitTests test case built
-// against the identical input model, verified to the same numeric
-// tolerance; where the two suites disagree, that's a real regression in
-// the FEA2D port, not a test-authoring difference.
 
 #pragma once
 

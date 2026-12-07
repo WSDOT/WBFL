@@ -4,8 +4,6 @@
 //                        Bridge and Structures Office
 ///////////////////////////////////////////////////////////////////////
 // TestSupportMovement.cpp
-//
-// Mirrors Fem2d\Fem2dUnitTests\TestSupportMovement.cpp.
 #include "pch.h"
 
 namespace FEA2DUnitTests

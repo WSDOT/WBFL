@@ -4,8 +4,6 @@
 //                        Bridge and Structures Office
 ///////////////////////////////////////////////////////////////////////
 // TestDistributedLoad.cpp
-//
-// Mirrors Fem2d\Fem2dUnitTests\TestDistributedLoad.cpp.
 #include "pch.h"
 
 namespace FEA2DUnitTests

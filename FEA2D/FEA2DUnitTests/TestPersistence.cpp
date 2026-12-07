@@ -5,7 +5,7 @@
 ///////////////////////////////////////////////////////////////////////
 // TestPersistence.cpp
 //
-// Mirrors Fem2d\Fem2dUnitTests\TestPersistence.cpp - round-trips a model
+// Round-trips a model
 // through native IStructuredSave/IStructuredLoad (StructuredSaveXml/
 // StructuredLoadXml) Save/Load and verifies computed results are
 // identical before and after.

@@ -1,5 +1,5 @@
 ///////////////////////////////////////////////////////////////////////
-// Fem2D - Two-dimensional Beam Analysis Engine
+// FEA2D - Two-dimensional Finite Element Analysis Engine
 // Copyright © 1999-2026  Washington State Department of Transportation
 //                        Bridge and Structures Office
 //
@@ -23,18 +23,11 @@
 // Bridge_Support@wsdot.wa.gov
 ///////////////////////////////////////////////////////////////////////
 
-// Ported near-verbatim from Fem2d\RESULT.H - internal implementation
-// detail (result-cache storage for Joint/Member/POI), not part of the
-// public FEA2D API. Only changes from the original: ATLASSERT -> CHECK,
-// FemAll.h -> WBFLTypes.h, the WBFL::FEA2D::Internals namespace, and
-// std::array (rather than a C array) for m_Force/m_Disp - same layout and
-// performance, but supports direct assignment (operator= is now just
-// = default instead of a hand-written loop) and zero-initializes instead
-// of leaving values garbage before the first SetActions()/Set() call.
-// The constructor/SetActions()/Set() parameters stay raw pointers rather
-// than std::array/std::span, since Joint::GetReactions()/GetDeflection()
-// (their only real callers) are themselves Float64* - changing that is a
-// separate, larger change to FEA2D's public API.
+// Internal implementation detail (result-cache storage for Joint/Member/POI),
+// not part of the public FEA2D API. m_Force/m_Disp are zero-initialized
+// until the first SetActions()/Set() call. The constructor/SetActions()/Set()
+// parameters are raw pointers because Joint::GetReactions()/GetDeflection(),
+// their only callers, are themselves Float64*.
 
 #pragma once
 

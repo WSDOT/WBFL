@@ -4,9 +4,6 @@
 //                        Bridge and Structures Office
 ///////////////////////////////////////////////////////////////////////
 // TestMember.cpp
-//
-// Mirrors Fem2d\Fem2dUnitTests\TestMember.cpp, calling WBFL::FEA2D::Model
-// directly instead of through COM.
 #include "pch.h"
 
 namespace FEA2DUnitTests

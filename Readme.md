@@ -27,7 +27,7 @@ The application services layer (ASL) provides libraries for building application
 The engineering services layer (ESL) provides libraries for building engineering applications. The libraries include
 * COGO - Coordinate geometry modeling
 * EngTools - Engineering tools such as Mohr's circle and biaxial strain plane modeling
-* Fem2d - 2D, plane frame, finite element analysis
+* FEA2D - 2D, plane frame, finite element analysis
 * GenericBridge - Generic bridge modeling
 * GenericBridgeTools - Tools for manipulating and extracting data from a generic bridge model
 * GeometricPrimitives - Geometric primitives such as points, lines, and shapes

@@ -4,8 +4,6 @@
 //                        Bridge and Structures Office
 ///////////////////////////////////////////////////////////////////////
 // TestBarWithDistributedLoad.cpp
-//
-// Ported from Fem2d\Fem2dUnitTests\TestBarWithDistributedLoad.cpp
 #include "pch.h"
 
 namespace FEA2DUnitTests

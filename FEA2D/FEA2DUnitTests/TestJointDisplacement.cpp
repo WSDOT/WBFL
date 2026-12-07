@@ -4,9 +4,6 @@
 //                        Bridge and Structures Office
 ///////////////////////////////////////////////////////////////////////
 // TestJointDisplacement.cpp
-//
-// Mirrors Fem2d\Fem2dUnitTests\TestJointDisplacement.cpp. Omits the COM
-// reference-counting section - see the note in TestJointLoad.cpp.
 #include "pch.h"
 
 namespace FEA2DUnitTests

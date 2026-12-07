@@ -25,12 +25,12 @@
 //
 // Uses the native WBFL::System::IStructuredSave/IStructuredLoad interfaces -
 // FEA2D has no ATL/COM dependency anywhere, including here. Callers that
-// only have a COM IStructuredSave2/IStructuredLoad2 pointer (the retained
-// Fem2d and LBAM COM facades) wrap it in a ComStructuredSaveAdapter /
-// ComStructuredLoadAdapter (WBFLTools) before calling in. Unit names,
-// property names, and per-unit version numbers below match what the
-// legacy engine (and the Fem2d COM facade before it was rebuilt on top of
-// FEA2D) wrote, so existing saved files stay loadable.
+// only have a COM IStructuredSave2/IStructuredLoad2 pointer (the LBAM COM
+// library) wrap it in a ComStructuredSaveAdapter / ComStructuredLoadAdapter
+// (WBFLTools) before calling in. Unit names (including the top-level
+// "Fem2d" unit), property names, and per-unit version numbers below match
+// what the former Fem2d COM library wrote, so existing saved files stay
+// loadable.
 
 #include <FEA2D\FEA2DLib.h>
 #include "ModelImpl.h"
@@ -106,7 +106,7 @@ namespace
 
    //
    // Per-entity Save/Load - unit names, property names, and per-unit
-   // version numbers below must match the legacy engine exactly.
+   // version numbers below must not change, so existing saved files stay loadable.
    //
 
    void SaveJoint(IStructuredSave* psave, const Joint& j)
@@ -260,7 +260,7 @@ namespace
 
    void SaveJointDisplacement(IStructuredSave* psave, const JointDisplacement& ld)
    {
-      // unit name "JointDeflection" preserved for file-format compatibility with legacy CJointDeflection
+      // unit name "JointDeflection" kept for file-format compatibility
       psave->BeginUnit(_T("JointDeflection"), 1.0);
       putLong(psave, _T("ID"), (long)ld.GetID());
       putLong(psave, _T("JointID"), (long)ld.GetJointID());
@@ -384,7 +384,7 @@ namespace
    // (Joints/Members/POIs/Loadings), which Model::Save/Load can iterate
    // directly since they're defined as Model's own member functions.
    // On-disk shape (needed for file-format compatibility with what the
-   // Fem2d COM facade previously wrote): BeginUnit(name,version), "Count"
+   // former Fem2d COM library wrote): BeginUnit(name,version), "Count"
    // property, N per-item units, EndUnit.
    //
 

@@ -31,13 +31,9 @@ namespace WBFL
 {
    namespace FEA2D
    {
-      /// Numeric reason codes for XFEA2D. Values are kept numerically
-      /// identical to the corresponding FEM2D_E_* HRESULT codes declared in
-      /// Fem2dErrors.h (i.e. ReasonCode == HRESULT_CODE(FEM2D_E_XXX)) so the
-      /// retained Fem2d COM facade can translate a caught XFEA2D back to the
-      /// exact original HRESULT with a single table lookup, rather than
-      /// duplicating error-classification logic. In-tree C++ consumers can
-      /// just catch XFEA2D directly and never need to look at this code.
+      /// Numeric reason codes for XFEA2D. Catch XFEA2D and compare
+      /// GetReasonCode() against these names; nothing depends on the
+      /// numeric values.
       enum class ReasonCode
       {
          MemberHasSameJoints = 512,
@@ -84,13 +80,7 @@ namespace WBFL
          ModelHasNoJoints = 553,
          ModelHasNoMembers = 554,
 
-         // Persistence (Model::Save/Load) failures - these have no
-         // corresponding FEM2D_E_* HRESULT in Fem2dErrors.h, since the
-         // legacy engine let raw IStructuredSave2/Load2 HRESULTs (or the
-         // STRLOAD_E_* constants below) propagate directly rather than
-         // wrapping them in a domain error. Given a number outside the
-         // 512-554 range used above so they're visually distinguishable
-         // from the FEM2D_E_* mirror.
+         // Persistence (Model::Save/Load) failures
          PersistenceIOError = 600,      // an IStructuredSave2/Load2 call itself failed
          PersistenceBadVersion = 601,   // STRLOAD_E_BADVERSION equivalent - file too new
          PersistenceInvalidFormat = 602,// STRLOAD_E_INVALIDFORMAT equivalent - corrupt/truncated

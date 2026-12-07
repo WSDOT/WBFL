@@ -5,8 +5,6 @@
 ///////////////////////////////////////////////////////////////////////
 // TestFrameWithDistributedLoad.cpp
 //
-// Ported from Fem2d\Fem2dUnitTests\TestFrameWithDistributedLoad.cpp
-//
 //              w
 //         ============ 3
 //                    /o

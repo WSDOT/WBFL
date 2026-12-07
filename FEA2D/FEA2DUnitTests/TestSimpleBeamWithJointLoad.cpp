@@ -4,16 +4,6 @@
 //                        Bridge and Structures Office
 ///////////////////////////////////////////////////////////////////////
 // TestSimpleBeamWithJointLoad.cpp
-//
-// Mirrors Fem2d\Fem2dUnitTests\TestSimpleBeamWithJointLoad.cpp and
-// TestSimpleBeamWithJointLoad2.cpp (the legacy harness split this into two
-// files/functions purely due to old compiler function-size limits; merged
-// back into a single TEST_METHOD here since that limit no longer applies).
-// The legacy file's three result interfaces (IFem2dModelResults/Ex) are
-// unified into one Model::ComputeMemberForces(lc, mbrId, orientation, ...)
-// signature here - calls that used the plain (member-orientation) overload
-// pass LoadOrientation::Member explicitly, and ComputeMemberForcesEx calls
-// just pass whatever orientation was requested.
 #include "pch.h"
 
 namespace FEA2DUnitTests

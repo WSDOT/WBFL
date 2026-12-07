@@ -42,9 +42,9 @@
 
 /// Adapts a COM IStructuredSave2 pointer to the native WBFL::System::IStructuredSave
 /// interface, so callers that only have a native IStructuredSave-consuming API (e.g.
-/// WBFL::FEA2D::Model::Save) can still be driven by a COM caller (e.g. the Fem2d and
-/// LBAM COM facades, which must keep accepting IStructuredSave2* from their own frozen
-/// public interfaces). Non-owning: the wrapped COM pointer's lifetime is the caller's
+/// WBFL::FEA2D::Model::Save) can still be driven by a COM caller (e.g. the LBAM COM
+/// library, which must keep accepting IStructuredSave2* from its own frozen public
+/// interfaces). Non-owning: the wrapped COM pointer's lifetime is the caller's
 /// responsibility, matching how it's already handed in by every existing call site.
 class ComStructuredSaveAdapter : public WBFL::System::IStructuredSave
 {
