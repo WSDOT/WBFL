@@ -47,6 +47,8 @@ namespace WBFL
       constexpr int WITHOUT_ELASTIC_GAIN_REDUCTION = 1;
 
       /// @brief An abstract class for prestress loss calculation methods
+      ///
+      /// Strand eccentricities are measured from the centroid of the girder. X is positive to the right and Y is positive downward (strands below the centroid have a positive Y eccentricity).
       class LRFDCLASS Losses : public BDSManagerListener
       {
       public:

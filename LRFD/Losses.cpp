@@ -1367,9 +1367,9 @@ void Losses::UpdatePostTensionLosses() const
       // compressive stress due to 1 strand at level of prestressing
       //m_Fcgpt = m_PptMax/m_Ag + m_PptMax*m_etemp.Y()*m_etemp.Y()/m_Ixx;
       Float64 mx = m_PptMax*m_etemp.Y();
-      Float64 my = 0;
+      Float64 my = m_PptMax*m_etemp.X();
       Float64 D = m_Ixx*m_Iyy - m_Ixy*m_Ixy;
-      m_Fcgpt = m_PptMax / m_Ag + (my*m_Ixx + mx*m_Ixy)*-m_etemp.X() / D - (mx*m_Iyy + my*m_Ixy)*-m_etemp.Y() / D;
+      m_Fcgpt = m_PptMax / m_Ag + (my*m_Ixx + mx*m_Ixy)*m_etemp.X() / D - (mx*m_Iyy + my*m_Ixy)*-m_etemp.Y() / D;
 
       // effect on the stress in the previously jacked strands is
       if ( m_TempStrandUsage == TempStrandUsage::PTBeforeShipping )
@@ -1397,7 +1397,8 @@ void Losses::UpdatePostTensionLosses() const
       // compute effect of pt on the permanent strands
       //m_Fcgpp = m_PptAvg/m_Ag + m_PptAvg*m_etemp.Y()*m_epermFinal.Y()/m_Ixx;
       mx = m_PptAvg*m_etemp.Y();
-      m_Fcgpp = m_PptAvg / m_Ag + (my*m_Ixx + mx*m_Ixy)*-m_epermFinal.X() / D - (mx*m_Iyy + my*m_Ixy)*-m_epermFinal.Y() / D;
+      my = m_PptAvg*m_etemp.X();
+      m_Fcgpp = m_PptAvg / m_Ag + (my*m_Ixx + mx*m_Ixy)*m_epermFinal.X() / D - (mx*m_Iyy + my*m_Ixy)*-m_epermFinal.Y() / D;
 
       if ( m_TempStrandUsage == TempStrandUsage::PTBeforeShipping )
       {
@@ -1444,9 +1445,9 @@ void Losses::UpdateTemporaryStrandRemovalEffect() const
 
    //m_fptr  = -m_Ptr/m_Ag - m_Ptr*m_epermFinal.Y()*m_etemp.Y()/m_Ixx; // concrete stress change due to removal
    Float64 mx = m_Ptr*m_etemp.Y();
-   Float64 my = 0;
+   Float64 my = m_Ptr*m_etemp.X();
    Float64 D = m_Ixx*m_Iyy - m_Ixy*m_Ixy;
-   m_fptr = m_Ptr / m_Ag + (my*m_Ixx + mx*m_Ixy)*-m_epermFinal.X() / D - (mx*m_Iyy + my*m_Ixy)*-m_epermFinal.Y() / D;
+   m_fptr = m_Ptr / m_Ag + (my*m_Ixx + mx*m_Ixy)*m_epermFinal.X() / D - (mx*m_Iyy + my*m_Ixy)*-m_epermFinal.Y() / D;
    m_fptr *= -1; // because we are removing the strands, the stresses are opposite
 
 

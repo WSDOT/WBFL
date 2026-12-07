@@ -243,7 +243,7 @@ void ElasticShortening::Update() const
             }
             else
             {
-               m_FcgpPerm = m_P / m_Ag + (My*m_Ixx + Mx*m_Ixy)*(-m_ePerm.X()) / D - (Mx*m_Iyy + My*m_Ixy)*(-m_ePerm.Y()) / D;
+               m_FcgpPerm = m_P / m_Ag + (My*m_Ixx + Mx*m_Ixy)*m_ePerm.X() / D - (Mx*m_Iyy + My*m_Ixy)*(-m_ePerm.Y()) / D;
                m_FcgpPerm *= -1.0; // Need a sign reversal to meet code equations
             }
 
@@ -253,7 +253,7 @@ void ElasticShortening::Update() const
             }
             else
             {
-               m_FcgpTemp = m_P / m_Ag + (My*m_Ixx + Mx*m_Ixy)*(-m_eTemp.X()) / D - (Mx*m_Iyy + My*m_Ixy)*(-m_eTemp.Y()) / D;
+               m_FcgpTemp = m_P / m_Ag + (My*m_Ixx + Mx*m_Ixy)*m_eTemp.X() / D - (Mx*m_Iyy + My*m_Ixy)*(-m_eTemp.Y()) / D;
                m_FcgpTemp *= -1.0; // Need a sign reversal to meet code equations
             }
 
@@ -280,7 +280,7 @@ void ElasticShortening::Update() const
          }
          else
          {
-            m_FcgpPerm = m_P / m_Ag + (My*m_Ixx + Mx*m_Ixy)*(-m_ePerm.X()) / D - (Mx*m_Iyy + My*m_Ixy)*(-m_ePerm.Y()) / D;
+            m_FcgpPerm = m_P / m_Ag + (My*m_Ixx + Mx*m_Ixy)*m_ePerm.X() / D - (Mx*m_Iyy + My*m_Ixy)*(-m_ePerm.Y()) / D;
             m_FcgpPerm *= -1.0; // Need a sign reversal to meet code equations
          }
 
@@ -290,7 +290,7 @@ void ElasticShortening::Update() const
          }
          else
          {
-            m_FcgpTemp = m_P / m_Ag + (My*m_Ixx + Mx*m_Ixy)*(-m_eTemp.X()) / D - (Mx*m_Iyy + My*m_Ixy)*(-m_eTemp.Y()) / D;
+            m_FcgpTemp = m_P / m_Ag + (My*m_Ixx + Mx*m_Ixy)*m_eTemp.X() / D - (Mx*m_Iyy + My*m_Ixy)*(-m_eTemp.Y()) / D;
             m_FcgpTemp *= -1.0; // Need a sign reversal to meet code equations
          }
 

@@ -400,10 +400,10 @@ void ApproximateLosses2005::UpdateLongTermLosses() const
 
       // Elastic gain due to deck placement
       Float64 D = m_Ixx*m_Iyy - m_Ixy*m_Ixy;
-      m_DeltaFcd1[WITH_ELASTIC_GAIN_REDUCTION] = (m_Madlg[WITH_ELASTIC_GAIN_REDUCTION] *m_Ixx/* + my*m_Ixy*/)*m_epermFinal.X() / D + (m_Madlg[WITH_ELASTIC_GAIN_REDUCTION] *m_Iyy/* + my*m_Ixy*/)*m_epermFinal.Y() / D; // biaxial on non-composite section
+      m_DeltaFcd1[WITH_ELASTIC_GAIN_REDUCTION] = (m_Madlg[WITH_ELASTIC_GAIN_REDUCTION] *m_Ixy)*m_epermFinal.X() / D + (m_Madlg[WITH_ELASTIC_GAIN_REDUCTION] *m_Iyy)*m_epermFinal.Y() / D; // biaxial on non-composite section
       m_dfpED[WITH_ELASTIC_GAIN_REDUCTION] = (m_Ep/m_Ec)*m_DeltaFcd1[WITH_ELASTIC_GAIN_REDUCTION];
 
-      m_DeltaFcd1[WITHOUT_ELASTIC_GAIN_REDUCTION] = (m_Madlg[WITHOUT_ELASTIC_GAIN_REDUCTION] * m_Ixx/* + my*m_Ixy*/) * m_epermFinal.X() / D + (m_Madlg[WITHOUT_ELASTIC_GAIN_REDUCTION] * m_Iyy/* + my*m_Ixy*/) * m_epermFinal.Y() / D; // biaxial on non-composite section
+      m_DeltaFcd1[WITHOUT_ELASTIC_GAIN_REDUCTION] = (m_Madlg[WITHOUT_ELASTIC_GAIN_REDUCTION] * m_Ixy) * m_epermFinal.X() / D + (m_Madlg[WITHOUT_ELASTIC_GAIN_REDUCTION] * m_Iyy) * m_epermFinal.Y() / D; // biaxial on non-composite section
       m_dfpED[WITHOUT_ELASTIC_GAIN_REDUCTION] = (m_Ep / m_Ec) * m_DeltaFcd1[WITHOUT_ELASTIC_GAIN_REDUCTION];
 
       // Elastic gain due to superimposed dead loads

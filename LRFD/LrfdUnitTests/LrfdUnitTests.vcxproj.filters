@@ -24,6 +24,9 @@
     <ClCompile Include="TestApproximateLosses2005.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="TestAsymmetricLosses.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="TestAutoVersion.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>

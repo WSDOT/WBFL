@@ -101,6 +101,7 @@
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Create</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="TestApproximateLosses2005.cpp" />
+    <ClCompile Include="TestAsymmetricLosses.cpp" />
     <ClCompile Include="TestAutoVersion.cpp" />
     <ClCompile Include="TestConcreteUtil.cpp" />
     <ClCompile Include="TestCreepCoefficient.cpp" />

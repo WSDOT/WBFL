@@ -33,6 +33,8 @@ namespace WBFL
    {
       /// @brief Utility class for elastic shortening losses.  Implements Article 5.9.5.2.3a
       /// of the LRFD Bridge Design Specification.
+      ///
+      /// Strand eccentricities are measured from the centroid of the girder. X is positive to the right and Y is positive downward (strands below the centroid have a positive Y eccentricity).
       class LRFDCLASS ElasticShortening
       {
       public:
