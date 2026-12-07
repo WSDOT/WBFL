@@ -73,7 +73,7 @@ public:
 
    // Creates a view controller object that can be used to programatically control
    // the graph view
-   virtual void CreateViewController(IEAFViewController** ppViewControler);
+   virtual std::shared_ptr<IEAFViewController> CreateViewController();
 
    // called by the framework when the view's OnUpdate method is called
    virtual void OnUpdate(CView* pSender, LPARAM lHint, CObject* pHint);

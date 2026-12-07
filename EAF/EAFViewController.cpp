@@ -25,26 +25,22 @@
 #include <EAF\EAFViewController.h>
 #include "EAFViewController.h"
 
-CEAFViewController::CEAFViewController()
+CEAFViewController::CEAFViewController(CMDIChildWnd* pFrame, const std::weak_ptr<const void>& frameLifetime) :
+   m_pFrame(pFrame), m_FrameLifetime(frameLifetime)
 {
-   m_pFrame = nullptr;
 }
 
 CEAFViewController::~CEAFViewController()
 {
-
-}
-
-void CEAFViewController::Init(CMDIChildWnd* pFrame)
-{
-   m_pFrame = pFrame;
 }
 
 //////////////////////////////////////////
 // IEAFViewController
 bool CEAFViewController::IsOpen() const
 {
-   return m_pFrame->GetSafeHwnd() != 0;
+   // MFC deletes the frame object when its window is destroyed. m_pFrame must not be
+   // used once that has happened, so check that the frame object still exists first.
+   return !m_FrameLifetime.expired() && m_pFrame != nullptr && m_pFrame->GetSafeHwnd() != nullptr;
 }
 
 void CEAFViewController::Close()

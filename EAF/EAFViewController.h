@@ -23,28 +23,17 @@
 
 #pragma once
 
-#include <EAF\EAFApp.h>
+#include <EAF\EAFViewController.h>
+#include <memory>
 
-// {9D3C4CBC-019B-41BA-A6A2-78387ECA8D9D}
-DEFINE_GUID(CLSID_EAFViewController,
-   0x9d3c4cbc, 0x19b, 0x41ba, 0xa6, 0xa2, 0x78, 0x38, 0x7e, 0xca, 0x8d, 0x9d);
-
-class ATL_NO_VTABLE CEAFViewController :
-   public CComObjectRootEx<CComSingleThreadModel>,
-   //public CComRefCountTracer<CEAFDocProxyAgent,CComObjectRootEx<CComSingleThreadModel> >,
-   public CComCoClass<CEAFViewController, &CLSID_EAFViewController>,
-   public IEAFViewController
+// The standard view controller. It controls the frame window of a view.
+class CEAFViewController : public IEAFViewController
 {
 public:
-   CEAFViewController();
+   // pFrame is the frame window of the view
+   // frameLifetime expires when the frame object is destroyed (see CEAFViewControllerFactory::GetFrameLifetime)
+   CEAFViewController(CMDIChildWnd* pFrame, const std::weak_ptr<const void>& frameLifetime);
    virtual ~CEAFViewController();
-
-   void Init(CMDIChildWnd* pFrame);
-
-   BEGIN_COM_MAP(CEAFViewController)
-      COM_INTERFACE_ENTRY(IEAFViewController)
-   END_COM_MAP()
-
 
 // IEAFViewController
 public:
@@ -65,4 +54,5 @@ public:
 
 protected:
    CMDIChildWnd* m_pFrame;
+   std::weak_ptr<const void> m_FrameLifetime;
 };

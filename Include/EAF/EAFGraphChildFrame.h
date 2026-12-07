@@ -72,7 +72,7 @@ protected:
 
 // CEAFViewControllerFactory
 protected:
-   virtual void CreateViewController(IEAFViewController** ppController) override;
+   virtual std::shared_ptr<IEAFViewController> CreateViewController() override;
 
 #ifdef _DEBUG
 	virtual void AssertValid() const;

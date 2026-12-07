@@ -30,7 +30,8 @@
 #include "EAFViewController.h"
 
 
-CEAFViewControllerFactory::CEAFViewControllerFactory()
+CEAFViewControllerFactory::CEAFViewControllerFactory() :
+   m_FrameLifetime(std::make_shared<int>(0))
 {
    m_pFrame = nullptr;
 }
@@ -44,23 +45,22 @@ void CEAFViewControllerFactory::Init(CMDIChildWnd* pFrame)
    m_pFrame = pFrame;
 }
 
-void CEAFViewControllerFactory::GetViewController(IEAFViewController** ppController)
+std::shared_ptr<IEAFViewController> CEAFViewControllerFactory::GetViewController()
 {
    if (m_pViewController == nullptr)
    {
-      CreateViewController(&m_pViewController);
+      m_pViewController = CreateViewController();
    }
-   m_pViewController.CopyTo(ppController);
+   return m_pViewController;
 }
 
-void CEAFViewControllerFactory::CreateViewController(IEAFViewController** ppController)
+std::weak_ptr<const void> CEAFViewControllerFactory::GetFrameLifetime() const
+{
+   return m_FrameLifetime;
+}
+
+std::shared_ptr<IEAFViewController> CEAFViewControllerFactory::CreateViewController()
 {
    ATLASSERT(m_pFrame != nullptr); // did you forget to call Init?
-
-   CComObject<CEAFViewController>* pController;
-   CComObject<CEAFViewController>::CreateInstance(&pController);
-   pController->Init(m_pFrame);
-
-   (*ppController) = pController;
-   (*ppController)->AddRef();
+   return std::make_shared<CEAFViewController>(m_pFrame, GetFrameLifetime());
 }

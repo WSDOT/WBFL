@@ -58,17 +58,10 @@ BEGIN_MESSAGE_MAP(CEAFGraphChildFrame, CEAFOutputChildFrame)
 	//}}AFX_MSG_MAP
 END_MESSAGE_MAP()
 
-void CEAFGraphChildFrame::CreateViewController(IEAFViewController** ppController)
+std::shared_ptr<IEAFViewController> CEAFGraphChildFrame::CreateViewController()
 {
-   if (ppController )
-   {
-      *ppController = nullptr;
-      CEAFGraphBuilderBase* pBuilder = dynamic_cast<CEAFGraphBuilderBase*>(m_pMyGraphBuilder.get());
-      if (pBuilder)
-      {
-         pBuilder->CreateViewController(ppController);
-      }
-   }
+   CEAFGraphBuilderBase* pBuilder = dynamic_cast<CEAFGraphBuilderBase*>(m_pMyGraphBuilder.get());
+   return pBuilder ? pBuilder->CreateViewController() : nullptr;
 }
 
 LRESULT CEAFGraphChildFrame::OnCommandHelp(WPARAM, LPARAM lParam)

@@ -25,7 +25,10 @@
 
 #include <EAF\EAFExp.h>
 #include <EAF\EAFViewController.h>
+#include <memory>
 
+// Base class for frame windows whose views can be controlled with a view controller.
+// The frame derives from this class.
 class EAFCLASS CEAFViewControllerFactory
 {
 public:
@@ -35,15 +38,20 @@ public:
    void Init(CMDIChildWnd* m_pFrame);
 
    // Returns the view controller object
-   void GetViewController(IEAFViewController** ppController);
+   std::shared_ptr<IEAFViewController> GetViewController();
+
+   // Returns a token that expires when this object (and so the frame that derives from it) is destroyed.
+   // View controllers use it to know when they must no longer use the frame.
+   std::weak_ptr<const void> GetFrameLifetime() const;
 
 protected:
    // Creates the basic view controller
    // Subclasses should override this method to create view-specific controllers
-   virtual void CreateViewController(IEAFViewController** ppController);
+   virtual std::shared_ptr<IEAFViewController> CreateViewController();
 
    CMDIChildWnd* m_pFrame;
 
 private:
-   CComPtr<IEAFViewController> m_pViewController;
+   std::shared_ptr<IEAFViewController> m_pViewController;
+   std::shared_ptr<const void> m_FrameLifetime;
 };

@@ -31,17 +31,19 @@ Interface for programmatically controlling a view.
 
 DESCRIPTION
 Interface for programmatically controlling a view. This interface provides
-the basic functionality such as moving and sizing. Objects with extended
-versions of this interface can provide additional functionality.
+the basic functionality such as moving and sizing. Applications extend this
+interface with view-specific functionality; use std::dynamic_pointer_cast to
+get from IEAFViewController to an extended interface.
+
+View controllers are held by std::shared_ptr. A controller can be kept after
+its view is closed: IsOpen() then returns false, and the controller doesn't
+touch the closed view.
 *****************************************************************************/
-// {B44ECBF9-183F-4363-A2BA-7A38E21C085C}
-DEFINE_GUID(IID_IEAFViewController,
-   0xb44ecbf9, 0x183f, 0x4363, 0xa2, 0xba, 0x7a, 0x38, 0xe2, 0x1c, 0x8, 0x5c);
-
-struct __declspec(uuid("{B44ECBF9-183F-4363-A2BA-7A38E21C085C}")) IEAFViewController;
-
-interface IEAFViewController : IUnknown
+class IEAFViewController
 {
+public:
+   virtual ~IEAFViewController() = default;
+
    // Returns true if the view is open
    virtual bool IsOpen() const = 0;
 

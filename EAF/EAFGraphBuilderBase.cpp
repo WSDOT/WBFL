@@ -100,14 +100,9 @@ CEAFGraphView* CEAFGraphBuilderBase::GetView()
    }
 }
 
-void CEAFGraphBuilderBase::CreateViewController(IEAFViewController** ppViewControler)
+std::shared_ptr<IEAFViewController> CEAFGraphBuilderBase::CreateViewController()
 {
-   CComObject<CEAFViewController>* pController;
-   CComObject<CEAFViewController>::CreateInstance(&pController);
-   pController->Init(m_pFrame);
-
-   (*ppViewControler) = pController;
-   (*ppViewControler)->AddRef();
+   return std::make_shared<CEAFViewController>(m_pFrame, m_pFrame->GetFrameLifetime());
 }
 
 void CEAFGraphBuilderBase::OnUpdate(CView* pSender, LPARAM lHint, CObject* pHint)
