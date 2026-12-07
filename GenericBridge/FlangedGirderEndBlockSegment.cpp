@@ -461,9 +461,9 @@ STDMETHODIMP CFlangedGirderEndBlockSegment::get_Profile(VARIANT_BOOL bIncludeClo
    // CL Pier   End of segment
    // |         |       CL Bearing
    // | (0,0)   |       |
-   // *         +-------+---------------\  
-   // |         |       .               /
-   // |         +-------+---------------\  
+   // *         +-------+---------------)
+   // |         |       .               (
+   // |         +-------+---------------)
    //
    //          Elevation View
 

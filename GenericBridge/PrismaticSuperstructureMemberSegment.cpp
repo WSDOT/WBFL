@@ -360,9 +360,9 @@ STDMETHODIMP CPrismaticSuperstructureMemberSegment::get_Profile(VARIANT_BOOL bIn
    // CL Pier   End of segment
    // |         |       CL Bearing
    // | (0,0)   |       |
-   // *         +-------+---------------\  
-   // |         |       .               /
-   // |         +-------+---------------\  
+   // *         +-------+---------------)
+   // |         |       .               (
+   // |         +-------+---------------)
    //
    //          Elevation View
 
