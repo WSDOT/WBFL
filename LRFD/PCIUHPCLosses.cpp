@@ -195,11 +195,11 @@ void PCIUHPCLosses::UpdateAutogenousShrinkageLoss() const
       }
 
       Float64 D = m_Ixxn * m_Iyyn - m_Ixyn * m_Ixyn;
-      Float64 DE = (e.Y() * m_Iyyn + e.X() * m_Ixyn) * m_etemp.Y() - (e.X() * m_Ixxn + e.Y() * m_Ixyn) * m_etemp.X(); // e(X,Y) is where the total prestress force is acting... m_etemp(X,Y) is where we want the change in stress
+      Float64 DE = (e.Y() * m_Iyyn + e.X() * m_Ixyn) * m_etemp.Y() + (e.X() * m_Ixxn + e.Y() * m_Ixyn) * m_etemp.X(); // e(X,Y) is where the total prestress force is acting... m_etemp(X,Y) is where we want the change in stress
       Float64 K_temp = 1 + (m_Ep / m_Eci) * (Aps / m_An) * (1 + m_An * DE / D);
       K_temp = 1 / K_temp;
 
-      DE = (e.Y() * m_Iyyn + e.X() * m_Ixyn) * m_epermFinal.Y() - (e.X() * m_Ixxn + e.Y() * m_Ixyn) * m_epermFinal.X(); // e(X,Y) is where the total prestress force is acting... m_epermFinal(X,Y) is where we want the change in stress
+      DE = (e.Y() * m_Iyyn + e.X() * m_Ixyn) * m_epermFinal.Y() + (e.X() * m_Ixxn + e.Y() * m_Ixyn) * m_epermFinal.X(); // e(X,Y) is where the total prestress force is acting... m_epermFinal(X,Y) is where we want the change in stress
       Float64 K_perm = 1 + (m_Ep / m_Eci) * (Aps / m_An) * (1 + m_An * DE / D);
       K_perm = 1 / K_perm;
 

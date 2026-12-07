@@ -631,7 +631,7 @@ void RefinedLosses2005::UpdateLongTermLosses() const
    }
 
    Float64 D = m_Ixxn*m_Iyyn - m_Ixyn*m_Ixyn;
-   Float64 DE = (e.Y()*m_Iyyn + e.X()*m_Ixyn)*m_epermRelease.Y() - (e.X()*m_Ixxn + e.Y()*m_Ixyn)*m_epermRelease.X(); // e(X,Y) is where the total prestress force is acting... m_epermRelease(X,Y) is where we want the change in stress
+   Float64 DE = (e.Y()*m_Iyyn + e.X()*m_Ixyn)*m_epermRelease.Y() + (e.X()*m_Ixxn + e.Y()*m_Ixyn)*m_epermRelease.X(); // e(X,Y) is where the total prestress force is acting... m_epermRelease(X,Y) is where we want the change in stress
    m_Kid = 1 + (m_Ep / m_Eci) * (Aps / m_An) * (1 + m_An * DE / D) * (1 + 0.7 * m_pGirderCreep->GetCreepCoefficient(GetMaturityAtFinal(),m_ti));
    m_Kid = 1/m_Kid;
 
@@ -710,8 +710,8 @@ void RefinedLosses2005::UpdateLongTermLosses() const
    }
    else
    {
-      m_DeltaFcd1[WITH_ELASTIC_GAIN_REDUCTION] = (/*my * m_Ixx +*/ m_Madlg[WITH_ELASTIC_GAIN_REDUCTION] * m_Ixy) * m_epermFinal.X() / D + (m_Madlg[WITH_ELASTIC_GAIN_REDUCTION] * m_Iyy/* + my * m_Ixy*/) * m_epermFinal.Y() / D; // biaxial on non-composite section
-      m_DeltaFcd1[WITHOUT_ELASTIC_GAIN_REDUCTION] = (/*my * m_Ixx +*/ m_Madlg[WITHOUT_ELASTIC_GAIN_REDUCTION] * m_Ixy) * m_epermFinal.X() / D + (m_Madlg[WITHOUT_ELASTIC_GAIN_REDUCTION] * m_Iyy/* + my * m_Ixy*/) * m_epermFinal.Y() / D; // biaxial on non-composite section
+      m_DeltaFcd1[WITH_ELASTIC_GAIN_REDUCTION] = (m_Madlg[WITH_ELASTIC_GAIN_REDUCTION] * m_Ixy) * m_epermFinal.X() / D + (m_Madlg[WITH_ELASTIC_GAIN_REDUCTION] * m_Iyy) * m_epermFinal.Y() / D; // biaxial on non-composite section
+      m_DeltaFcd1[WITHOUT_ELASTIC_GAIN_REDUCTION] = (m_Madlg[WITHOUT_ELASTIC_GAIN_REDUCTION] * m_Ixy) * m_epermFinal.X() / D + (m_Madlg[WITHOUT_ELASTIC_GAIN_REDUCTION] * m_Iyy) * m_epermFinal.Y() / D; // biaxial on non-composite section
    }
    
    // uniaxial stresses on composite section
@@ -728,7 +728,8 @@ void RefinedLosses2005::UpdateLongTermLosses() const
 
    Float64 P = (m_dfpCR + m_dfpSR + m_dfpR1)*m_ApsPerm;
    Float64 mx = P*m_epermFinal.Y();
-   m_DeltaFcd3 = P/m_Ag + (/*my*m_Ixx +*/ mx*m_Ixy)*-m_epermFinal.X()/D - (mx*m_Iyy /*+ my*m_Ixy*/)*-m_epermFinal.Y()/D;
+   Float64 my = P*m_epermFinal.X();
+   m_DeltaFcd3 = P/m_Ag + (my*m_Ixx + mx*m_Ixy)*m_epermFinal.X()/D - (mx*m_Iyy + my*m_Ixy)*-m_epermFinal.Y()/D;
    
    // change sign because these moments cause tension at the level of
    // the strands which reduces creep - use WITHOUT_ELASTIC_GAIN_REDUCTION because this elastic gain is baked into the LRFD/NCHRP 496 forumulation
@@ -901,11 +902,11 @@ void RefinedLosses2005::UpdateHaulingLosses() const
    Float64 th = GetMaturityAtHauling();
 
    Float64 D = m_Ixxn*m_Iyyn - m_Ixyn*m_Ixyn;
-   Float64 DE = (e.Y()*m_Iyyn + e.X()*m_Ixyn)*m_etemp.Y() - (e.X()*m_Ixxn + e.Y()*m_Ixyn)*m_etemp.X(); // e(X,Y) is where the total prestress force is acting... m_etemp(X,Y) is where we want the change in stress
+   Float64 DE = (e.Y()*m_Iyyn + e.X()*m_Ixyn)*m_etemp.Y() + (e.X()*m_Ixxn + e.Y()*m_Ixyn)*m_etemp.X(); // e(X,Y) is where the total prestress force is acting... m_etemp(X,Y) is where we want the change in stress
    m_Kih[TEMPORARY_STRAND] = 1 + (m_Ep / m_Eci) * (Aps / m_An) * (1 + m_An * DE / D) * (1 + 0.7 * m_pGirderCreep->GetCreepCoefficient(tf, m_ti));
    m_Kih[TEMPORARY_STRAND] = 1/m_Kih[TEMPORARY_STRAND];
 
-   DE = (e.Y()*m_Iyyn + e.X()*m_Ixyn)*m_epermFinal.Y() - (e.X()*m_Ixxn + e.Y()*m_Ixyn)*m_epermFinal.X(); // e(X,Y) is where the total prestress force is acting... m_epermFinal(X,Y) is where we want the change in stress
+   DE = (e.Y()*m_Iyyn + e.X()*m_Ixyn)*m_epermFinal.Y() + (e.X()*m_Ixxn + e.Y()*m_Ixyn)*m_epermFinal.X(); // e(X,Y) is where the total prestress force is acting... m_epermFinal(X,Y) is where we want the change in stress
    m_Kih[PERMANENT_STRAND] = 1 + (m_Ep / m_Eci) * (Aps / m_An) * (1 + m_An * DE / D) * (1 + 0.7 * m_pGirderCreep->GetCreepCoefficient(tf, m_ti));
    m_Kih[PERMANENT_STRAND] = 1/m_Kih[PERMANENT_STRAND];
 
