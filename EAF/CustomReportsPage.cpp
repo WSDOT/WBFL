@@ -34,6 +34,10 @@
 #include "EAFExportCustomReports.h"
 #include "EAFCustomReportConflictDlg.h"
 
+#include <System\FileStream.h>
+#include <System\StructuredSaveXml.h>
+#include <System\StructuredLoadXml.h>
+
 
 
 static bool DoesFileExist(const CString& filename)
@@ -302,21 +306,10 @@ void CCustomReportsPage::OnBnClickedExport()
 		   }
 
          // Use structured save to save file
-         CHRException hr;
          try
          {
-            HRESULT hr2;
-            CComPtr<IStructuredSave2> save;
-            hr2 = save.CoCreateInstance(CLSID_StructuredSave2);
-            if ( FAILED(hr2) )
-            {
-               ::AfxMessageBox(_T("An error occurred creating CLSID_StructuredSave2"));
-               return;
-            }
-
-            CComBSTR bpath(file_path);
-            hr2 = save->Open(bpath);
-            if ( FAILED(hr2) )
+            WBFL::System::FileStream file;
+            if ( !file.open(file_path, false) )
             {
                CString err(_T("An error occurred opening the file "));
                err += file_path;
@@ -324,12 +317,15 @@ void CCustomReportsPage::OnBnClickedExport()
                return;
             }
 
+            WBFL::System::StructuredSaveXml save;
+            save.BeginSave(&file);
+
             CString strUnit;
             strUnit.Format(_T("%sCustomReports"),strAppName);
-            hr = save->BeginUnit(CComBSTR(strUnit),1.0);
+            save.BeginUnit(strUnit,1.0);
 
             // loop over reports and save
-            hr = save->put_Property(CComBSTR("NumReports"), CComVariant(dlg.m_SelectedReports.size()));
+            save.Property(_T("NumReports"), dlg.m_SelectedReports.size());
 
             std::vector<std::_tstring>::const_iterator itr = dlg.m_SelectedReports.begin();
             while(itr != dlg.m_SelectedReports.end())
@@ -339,22 +335,20 @@ void CCustomReportsPage::OnBnClickedExport()
                CEAFCustomReports::ReportConstIterator it = m_pParentDlg->m_CustomReports.m_Reports.find(stub);
                if (it != m_pParentDlg->m_CustomReports.m_Reports.end())
                {
-                  const CEAFCustomReport& rReport = *it;
+                  save.BeginUnit(_T("CustomReport"),1.0);
+                  save.Property(_T("ReportName"), it->m_ReportName.c_str());
+                  save.Property(_T("ParentReportName"), it->m_ParentReportName.c_str());
 
-                  hr = save->BeginUnit(CComBSTR("CustomReport"),1.0);
-                  hr = save->put_Property(CComBSTR("ReportName"), CComVariant(it->m_ReportName.c_str()));
-                  hr = save->put_Property(CComBSTR("ParentReportName"), CComVariant(it->m_ParentReportName.c_str()));
-
-                  hr = save->put_Property(CComBSTR("NumChapters"), CComVariant(it->m_Chapters.size()));
+                  save.Property(_T("NumChapters"), it->m_Chapters.size());
 
                   std::vector<std::_tstring>::const_iterator itchap = it->m_Chapters.begin();
                   while(itchap != it->m_Chapters.end())
                   {
-                     hr = save->put_Property(CComBSTR("ChapterName"), CComVariant(itchap->c_str()));
+                     save.Property(_T("ChapterName"), itchap->c_str());
                      itchap++;
                   }
 
-                  hr = save->EndUnit();
+                  save.EndUnit();
                }
                else
                {
@@ -364,8 +358,8 @@ void CCustomReportsPage::OnBnClickedExport()
                itr++;
             }
 
-            save->EndUnit();
-            save->Close();
+            save.EndUnit();
+            save.EndSave();
          }
          catch(...)
          {
@@ -410,18 +404,8 @@ void CCustomReportsPage::OnBnClickedImport()
       CString file_path = fildlg.GetPathName();
 
       // Use structured Load to Load file
-      HRESULT hr;
-      CComPtr<IStructuredLoad2> Load;
-      hr = Load.CoCreateInstance(CLSID_StructuredLoad2);
-      if ( FAILED(hr) )
-      {
-         ::AfxMessageBox(_T("An error occurred creating CLSID_StructuredLoad2"));
-         return;
-      }
-
-      CComBSTR bpath(file_path);
-      hr = Load->Open(bpath);
-      if ( FAILED(hr) )
+      WBFL::System::FileStream file;
+      if ( !file.open(file_path) )
       {
          CString err(_T("An error occurred opening the file "));
          err += file_path;
@@ -429,19 +413,22 @@ void CCustomReportsPage::OnBnClickedImport()
          return;
       }
 
-      CString strUnit;
-      strUnit.Format(_T("%sCustomReports"),strAppName);
-      hr = Load->BeginUnit(CComBSTR(strUnit));
-      if ( FAILED(hr) )
+      WBFL::System::StructuredLoadXml load;
+      CEAFCustomReports Reports;
+      try
       {
-         CString err(_T("Error reading custom report file. - Bad Format"));
-         ::AfxMessageBox(err);
-         return;
-      }
-      else
-      {
-         Float64 vers;
-         Load->get_Version(&vers);
+         load.BeginLoad(&file);
+
+         CString strUnit;
+         strUnit.Format(_T("%sCustomReports"),strAppName);
+         if ( !load.BeginUnit(strUnit) )
+         {
+            CString err(_T("Error reading custom report file. - Bad Format"));
+            ::AfxMessageBox(err);
+            return;
+         }
+
+         Float64 vers = load.GetVersion();
          if (vers != 1.0)
          {
             CString err(_T("Error reading custom report file. - File version is newer. Software is out of date."));
@@ -449,54 +436,39 @@ void CCustomReportsPage::OnBnClickedImport()
             return;
          }
 
-         CEAFCustomReports Reports;
+         Int64 nReports = 0;
+         load.Property(_T("NumReports"), &nReports);
 
-         CComVariant varNumReports;
-         varNumReports.vt = VT_I4;
-         hr = Load->get_Property(CComBSTR("NumReports"), &varNumReports);
-
-         for(long ir = 0; ir<varNumReports.lVal; ir++)
+         for(Int64 ir = 0; ir<nReports; ir++)
          {
             CEAFCustomReport Report;
 
-            hr = Load->BeginUnit(CComBSTR("CustomReport")); 
-            if ( FAILED(hr) )
+            if ( !load.BeginUnit(_T("CustomReport")) )
             {
                ::AfxMessageBox(_T("Error reading custom report file. - Format"));
                return;
             }
 
-            CComVariant varName, varParent;
-            varName.vt = VT_BSTR;
-            varParent.vt = VT_BSTR;
-            HRESULT hr = Load->get_Property(CComBSTR("ReportName"), &varName);
-            if ( FAILED(hr) )
+            if ( !load.Property(_T("ReportName"), &Report.m_ReportName) )
             {
                ::AfxMessageBox(_T("Error reading custom report file. - Format"));
                return;
             }
 
-            Report.m_ReportName = varName.bstrVal;
-
-            hr = Load->get_Property(CComBSTR("ParentReportName"), &varParent);
-            if ( FAILED(hr) )
+            if ( !load.Property(_T("ParentReportName"), &Report.m_ParentReportName) )
             {
                ::AfxMessageBox(_T("Error reading custom report file. - Format"));
                return;
             }
 
-            Report.m_ParentReportName = varParent.bstrVal;
+            Int64 nChapters = 0;
+            load.Property(_T("NumChapters"), &nChapters);
 
-            CComVariant varNumChapters;
-            varNumChapters.vt = VT_I4;
-            hr = Load->get_Property(CComBSTR("NumChapters"), &varNumChapters);
-
-            for(long ic = 0; ic<varNumChapters.lVal; ic++)
+            for(Int64 ic = 0; ic<nChapters; ic++)
             {
-               CComVariant varChapter;
-               varChapter.vt = VT_BSTR;
-               hr = Load->get_Property(CComBSTR("ChapterName"),&varChapter);
-               Report.m_Chapters.push_back(varChapter.bstrVal);
+               std::_tstring strChapter;
+               load.Property(_T("ChapterName"),&strChapter);
+               Report.m_Chapters.push_back(strChapter);
             }
 
             // check that report is unique
@@ -529,50 +501,53 @@ void CCustomReportsPage::OnBnClickedImport()
                Reports.m_Reports.insert(Report);
             }
 
-            VARIANT_BOOL bEnd;
-            Load->EndUnit(&bEnd);
+            load.EndUnit();
          }
 
-         VARIANT_BOOL bEnd;
-         Load->EndUnit(&bEnd);
-         Load->Close();
+         load.EndUnit();
+         load.EndLoad();
+      }
+      catch(...)
+      {
+         ::AfxMessageBox(_T("Error reading custom report file. - Format"));
+         return;
+      }
 
-         // Reports are loaded from file. Now a bit more error checking
-         int numreports = 0;
-         if (!doCancel)
+      // Reports are loaded from file. Now a bit more error checking
+      int numreports = 0;
+      if (!doCancel)
+      {
+         auto itrpt = Reports.m_Reports.begin();
+         while(itrpt != Reports.m_Reports.end())
          {
-            auto itrpt = Reports.m_Reports.begin();
-            while(itrpt != Reports.m_Reports.end())
+            const CEAFCustomReport& rReport = *itrpt;
+
+            // Make sure parent report exists
+            auto itchap =m_pParentDlg->m_BuiltInReports.find( rReport.m_ParentReportName );
+            if (itchap == m_pParentDlg->m_BuiltInReports.end())
             {
-               const CEAFCustomReport& rReport = *itrpt;
-
-               // Make sure parent report exists
-               auto itchap =m_pParentDlg->m_BuiltInReports.find( rReport.m_ParentReportName );
-               if (itchap == m_pParentDlg->m_BuiltInReports.end())
-               {
-                  CString msg;
-                  msg.Format(_T("Error - Importing the custom report %s. The parent report named %s does not exist on this system. Import of this report was skipped."), rReport.m_ReportName.c_str(), rReport.m_ParentReportName.c_str());
-                  ::AfxMessageBox(msg);
-               }
-               else
-               {
-                  m_pParentDlg->m_CustomReports.m_Reports.insert(rReport);
-                  numreports++;
-               }
-
-               itrpt++;
+               CString msg;
+               msg.Format(_T("Error - Importing the custom report %s. The parent report named %s does not exist on this system. Import of this report was skipped."), rReport.m_ReportName.c_str(), rReport.m_ParentReportName.c_str());
+               ::AfxMessageBox(msg);
+            }
+            else
+            {
+               m_pParentDlg->m_CustomReports.m_Reports.insert(rReport);
+               numreports++;
             }
 
-            CString msg;
-            msg.Format(_T("%d reports were imported."), numreports);
-            ::AfxMessageBox(msg);
+            itrpt++;
+         }
 
-            InsertData();
-         }
-         else
-         {
-            ::AfxMessageBox(_T("Report Import was Cancelled"));
-         }
+         CString msg;
+         msg.Format(_T("%d reports were imported."), numreports);
+         ::AfxMessageBox(msg);
+
+         InsertData();
+      }
+      else
+      {
+         ::AfxMessageBox(_T("Report Import was Cancelled"));
       }
    }
 }
