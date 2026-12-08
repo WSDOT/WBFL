@@ -413,34 +413,14 @@ void CEAFBrokerDocument::OnLoadAgentsError()
    InitFailMessage();
 }
 
-HRESULT CEAFBrokerDocument::LoadTheDocument(IStructuredLoad* pStrLoad)
+WBFL::EAF::Broker::LoadResult CEAFBrokerDocument::LoadTheDocument(WBFL::System::IStructuredLoad* pStrLoad)
 {
-   auto result = m_pBroker->Load(pStrLoad);
-   HRESULT hr = S_OK;
-   switch (result)
-   {
-   case WBFL::EAF::Broker::LoadResult::Error:
-      hr = E_FAIL;
-      break;
-
-   case WBFL::EAF::Broker::LoadResult::Success:
-      hr = S_OK;
-      break;
-
-   case WBFL::EAF::Broker::LoadResult::Modified:
-      hr = S_FALSE;
-      break;
-
-   default:
-      ASSERT(false); // is there a new result type?
-   }
-
-   return hr;
+   return m_pBroker->Load(pStrLoad);
 }
 
-HRESULT CEAFBrokerDocument::WriteTheDocument(IStructuredSave* pStrSave)
+bool CEAFBrokerDocument::WriteTheDocument(WBFL::System::IStructuredSave* pStrSave)
 {
-   return m_pBroker->Save(pStrSave) ? S_OK : E_FAIL;
+   return m_pBroker->Save(pStrSave);
 }
 
 BOOL CEAFBrokerDocument::OnCmdMsg(UINT nID, int nCode, void* pExtra, AFX_CMDHANDLERINFO* pHandlerInfo) 

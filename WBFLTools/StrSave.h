@@ -52,6 +52,10 @@ END_COM_MAP()
 
    BOOL m_bOpen;
 
+   /// Wrap mode (the WBFLTools persistence shim, WBFL::Tools::WrapAsCom): this object writes through
+   /// pStrSave, an already-open native writer that it doesn't own, open or close.
+   void Wrap(WBFL::System::IStructuredSave* pStrSave);
+
 // IStructuredSave
 public:
    STDMETHOD(Open)(/*[in]*/ LPCTSTR name) override;
@@ -68,6 +72,8 @@ public:
 private:
    WBFL::System::StructuredSaveXml m_StrSave;
    WBFL::System::FileStream m_File;
+   WBFL::System::IStructuredSave* m_pStrSave; // m_StrSave, or the wrapped writer
+   bool m_bWrapped;
 
    HRESULT HandleException( WBFL::System::XStructuredSave& e );
    HRESULT HandleException2(WBFL::System::XStructuredSave& e);

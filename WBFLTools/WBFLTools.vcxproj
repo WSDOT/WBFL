@@ -218,6 +218,7 @@
     <ClCompile Include="IndexArray.cpp" />
     <ClCompile Include="LngArray.cpp" />
     <ClCompile Include="LogContext.cpp" />
+    <ClCompile Include="StructuredStorageShim.cpp" />
     <ClCompile Include="LogFile.cpp" />
     <ClCompile Include="ProgressMonitorDlg.cpp" />
     <ClCompile Include="ProgressMonitorWindow.cpp" />
@@ -276,6 +277,7 @@ copy %(FullPath) $(ProjectDir)htmlhelp\%(Filename).hh
       <Outputs Condition="'$(Configuration)|$(Platform)'=='Release|x64'">$(ProjectDir)htmlhelp\%(Filename).hh;%(Outputs)</Outputs>
     </CustomBuild>
     <ClInclude Include="..\Include\WBFLTools\LogContext.h" />
+    <ClInclude Include="..\Include\WBFLTools\StructuredStorageShim.h" />
     <ClInclude Include="..\Include\WBFLTools\ComStructuredStorageAdapter.h" />
     <ClInclude Include="..\Include\WBFLTools\StructuredStorageComAdapter.h" />
     <ClInclude Include="..\Include\WBFLTools\WBFLToolsExp.h" />

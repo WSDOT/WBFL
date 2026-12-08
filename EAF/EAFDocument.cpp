@@ -47,6 +47,9 @@
 #include <EAF\PluginCommandManager.h>
 
 #include "StatusCenterDlg.h"
+#include <System\FileStream.h>
+#include <System\StructuredLoadXml.h>
+#include <System\StructuredSaveXml.h>
 
 class CMyStatusCenterEventSink : public WBFL::EAF::StatusCenterEventSink
 {
@@ -824,67 +827,57 @@ BOOL CEAFDocument::OpenTheDocument(LPCTSTR lpszPathName)
    }
 
    {
-      // NOTE: this scoping block is here for a reason. The IStructuredLoad must be
-      //       destroyed before the file can be deleted.
-      CComPtr<IStructuredLoad> pStrLoad;
-      hr = ::CoCreateInstance( CLSID_StructuredLoad, nullptr, CLSCTX_INPROC_SERVER, IID_IStructuredLoad, (void**)&pStrLoad );
-      if ( FAILED(hr) )
+      // NOTE: this scoping block is here for a reason. The file must be
+      //       closed before it can be deleted.
+      if ( ::GetFileAttributes(real_file_name) == INVALID_FILE_ATTRIBUTES )
       {
-         // We are not aggregating so we should CoCreateInstance should
-         // never fail with this HRESULT
-         ASSERT( hr != CLASS_E_NOAGGREGATION );
-
-         HandleOpenDocumentError( hr, lpszPathName );
+         HandleOpenDocumentError( PersistenceError::FileNotFound, lpszPathName );
          return FALSE;
       }
 
-      hr = pStrLoad->Open( real_file_name );
-      if ( FAILED(hr) )
+      WBFL::System::FileStream file;
+      if ( !file.open(real_file_name) )
       {
-         HandleOpenDocumentError( hr, lpszPathName );
+         HandleOpenDocumentError( PersistenceError::CantOpen, lpszPathName );
          return FALSE;
       }
 
-      hr = OpenDocumentRootNode(pStrLoad);
-      if ( FAILED(hr) )
+      WBFL::System::StructuredLoadXml load;
+      WBFL::EAF::Broker::LoadResult loadResult;
+      try
       {
-         HandleOpenDocumentError( hr, lpszPathName );
-         return FALSE;
-      }
+         load.BeginLoad(&file);
 
-      HRESULT hrLoad = LoadTheDocument(pStrLoad);
-      if ( FAILED(hrLoad) )
-      {
-         HandleOpenDocumentError( hrLoad, lpszPathName );
-         return FALSE;
-      }
+         OpenDocumentRootNode(&load);
 
-      // If this document type supports plugins, load the plug in data
-      if ( GetDocumentPluginCATID() != CLSID_NULL )
-      {
-         hr = GetDocPluginMgr()->LoadPluginData(pStrLoad);
-         if (FAILED(hr))
+         loadResult = LoadTheDocument(&load);
+         if ( loadResult == WBFL::EAF::Broker::LoadResult::Error )
          {
-            HandleOpenDocumentError(hr, lpszPathName);
+            HandleOpenDocumentError( PersistenceError::Unknown, lpszPathName );
             return FALSE;
          }
-      }
 
-      hr = CloseDocumentRootNode(pStrLoad);
-      if ( FAILED(hr) )
+         // If this document type supports plugins, load the plug in data
+         if ( GetDocumentPluginCATID() != CLSID_NULL )
+         {
+            if ( !GetDocPluginMgr()->LoadPluginData(&load) )
+            {
+               HandleOpenDocumentError( PersistenceError::Unknown, lpszPathName );
+               return FALSE;
+            }
+         }
+
+         CloseDocumentRootNode(&load);
+
+         load.EndLoad();
+      }
+      catch(WBFL::System::XStructuredLoad& e)
       {
-         HandleOpenDocumentError( hr, lpszPathName );
+         HandleOpenDocumentError( GetPersistenceError(e), lpszPathName );
          return FALSE;
       }
-      
-      hr = pStrLoad->Close();
-      if ( FAILED(hr) )
-      {
-         HandleOpenDocumentError( hr, lpszPathName );
-         return FALSE;
-      }
 
-      SetModifiedFlag(hrLoad == S_FALSE ? TRUE : FALSE);
+      SetModifiedFlag(loadResult == WBFL::EAF::Broker::LoadResult::Modified ? TRUE : FALSE);
       OnStatusChanged();
    }
 
@@ -911,30 +904,73 @@ void CEAFDocument::HandleConvertDocumentError( HRESULT hr, LPCTSTR lpszPathName 
    AfxMessageBox(strMsg,MB_OK | MB_ICONEXCLAMATION);
 }
 
-void CEAFDocument::HandleOpenDocumentError( HRESULT hr, LPCTSTR lpszPathName )
+CEAFDocument::PersistenceError CEAFDocument::GetPersistenceError(const WBFL::System::XStructuredLoad& e)
 {
+   switch (e.GetReasonCode())
+   {
+   case WBFL::System::XStructuredLoad::InvalidFileFormat:
+   case WBFL::System::XStructuredLoad::EndOfFile:
+      return PersistenceError::InvalidFormat;
+
+   case WBFL::System::XStructuredLoad::BadVersion:
+      return PersistenceError::BadVersion;
+
+   case WBFL::System::XStructuredLoad::UserDefined:
+      return PersistenceError::AlreadyReported;
+
+   default:
+      return PersistenceError::Unknown;
+   }
+}
+
+CEAFDocument::PersistenceError CEAFDocument::GetPersistenceError(const WBFL::System::XStructuredSave& e)
+{
+   return e.GetReasonCode() == WBFL::System::XStructuredSave::BadWrite ? PersistenceError::BadWrite : PersistenceError::Unknown;
+}
+
+static LPCTSTR PersistenceErrorText(CEAFDocument::PersistenceError error)
+{
+   switch (error)
+   {
+   case CEAFDocument::PersistenceError::FileNotFound:  return _T("the file was not found");
+   case CEAFDocument::PersistenceError::CantOpen:      return _T("the file could not be opened");
+   case CEAFDocument::PersistenceError::InvalidFormat: return _T("the file is not in the expected format");
+   case CEAFDocument::PersistenceError::BadVersion:    return _T("the file was saved by a newer version of the application");
+   case CEAFDocument::PersistenceError::BadWrite:      return _T("the file could not be written");
+   default:                                            return _T("unknown error");
+   }
+}
+
+void CEAFDocument::HandleOpenDocumentError( PersistenceError error, LPCTSTR lpszPathName )
+{
+   if (error == PersistenceError::AlreadyReported)
+      return;
+
    CString strMsg;
-   strMsg.Format(_T("An error occurred while opening %s (%d)"),lpszPathName,hr);
+   strMsg.Format(_T("An error occurred while opening %s (%s)"),lpszPathName,PersistenceErrorText(error));
    AfxMessageBox(strMsg,MB_OK | MB_ICONEXCLAMATION);
 }
 
-void CEAFDocument::HandleSaveDocumentError( HRESULT hr, LPCTSTR lpszPathName )
+void CEAFDocument::HandleSaveDocumentError( PersistenceError error, LPCTSTR lpszPathName )
 {
+   if (error == PersistenceError::AlreadyReported)
+      return;
+
    CString strMsg;
-   strMsg.Format(_T("An error occurred while saving %s (%d)"),lpszPathName,hr);
+   strMsg.Format(_T("An error occurred while saving %s (%s)"),lpszPathName,PersistenceErrorText(error));
    AfxMessageBox(strMsg,MB_OK | MB_ICONEXCLAMATION);
 }
 
-HRESULT CEAFDocument::WriteTheDocument(IStructuredSave* pStrSave)
+bool CEAFDocument::WriteTheDocument(WBFL::System::IStructuredSave* pStrSave)
 {
    // Do nothing by default
-   return S_OK;
+   return true;
 }
 
-HRESULT CEAFDocument::LoadTheDocument(IStructuredLoad* pStrLoad)
+WBFL::EAF::Broker::LoadResult CEAFDocument::LoadTheDocument(WBFL::System::IStructuredLoad* pStrLoad)
 {
    // Do nothing by default
-   return S_OK;
+   return WBFL::EAF::Broker::LoadResult::Success;
 }
 
 CString CEAFDocument::GetRootNodeName()
@@ -951,104 +987,82 @@ Float64 CEAFDocument::GetRootNodeVersion()
    return 1.0;
 }
 
-HRESULT CEAFDocument::OpenDocumentRootNode(IStructuredSave* pStrSave)
+void CEAFDocument::OpenDocumentRootNode(WBFL::System::IStructuredSave* pStrSave)
 {
    // Open the unit around the entire file
-   return pStrSave->BeginUnit(GetRootNodeName(),GetRootNodeVersion());
+   pStrSave->BeginUnit(GetRootNodeName(),GetRootNodeVersion());
 }
 
-HRESULT CEAFDocument::CloseDocumentRootNode(IStructuredSave* pStrSave)
+void CEAFDocument::CloseDocumentRootNode(WBFL::System::IStructuredSave* pStrSave)
 {
    // close the unit around the entire file
-   return pStrSave->EndUnit();
+   pStrSave->EndUnit();
 }
 
-HRESULT CEAFDocument::OpenDocumentRootNode(IStructuredLoad* pStrLoad)
+void CEAFDocument::OpenDocumentRootNode(WBFL::System::IStructuredLoad* pStrLoad)
 {
-   HRESULT hr = pStrLoad->BeginUnit(GetRootNodeName());
-   if ( FAILED(hr))
+   if ( !pStrLoad->BeginUnit(GetRootNodeName()) )
    {
-      return hr;
+      throw WBFL::System::XStructuredLoad(WBFL::System::XStructuredLoad::InvalidFileFormat, _T(__FILE__), __LINE__);
    }
 
-   Float64 version;
-   pStrLoad->get_Version(&version);
+   Float64 version = pStrLoad->GetVersion();
    if ( GetRootNodeVersion() < version )
    {
-      return STRLOAD_E_BADVERSION;
+      throw WBFL::System::XStructuredLoad(WBFL::System::XStructuredLoad::BadVersion, _T(__FILE__), __LINE__);
    }
-
-   return S_OK;
 }
 
-HRESULT CEAFDocument::CloseDocumentRootNode(IStructuredLoad* pStrLoad)
+void CEAFDocument::CloseDocumentRootNode(WBFL::System::IStructuredLoad* pStrLoad)
 {
-   return pStrLoad->EndUnit();
+   if ( !pStrLoad->EndUnit() )
+   {
+      throw WBFL::System::XStructuredLoad(WBFL::System::XStructuredLoad::InvalidFileFormat, _T(__FILE__), __LINE__);
+   }
 }
 
 BOOL CEAFDocument::SaveTheDocument(LPCTSTR lpszPathName)
 {
-   CComPtr<IStructuredSave> pStrSave;
-
-   HRESULT hr = ::CoCreateInstance( CLSID_StructuredSave, nullptr, 
-	   CLSCTX_INPROC_SERVER, IID_IStructuredSave, (void**)&pStrSave );
-   if ( FAILED(hr) )
+   WBFL::System::FileStream file;
+   if ( !file.open(lpszPathName, false) )
    {
-      // We are not aggregating so we should CoCreateInstance should
-      // never fail with this HRESULT
-      ASSERT( hr != CLASS_E_NOAGGREGATION );
-
-      HandleSaveDocumentError( hr, lpszPathName );
+      HandleSaveDocumentError( PersistenceError::CantOpen, lpszPathName );
       return FALSE;
    }
 
-   hr = pStrSave->Open( lpszPathName );
-   if ( FAILED(hr) )
+   WBFL::System::StructuredSaveXml save;
+   try
    {
-      HandleSaveDocumentError( hr, lpszPathName );
-      return FALSE;
-   }
+      save.BeginSave(&file);
 
-   hr = OpenDocumentRootNode( pStrSave );
-   if ( FAILED(hr) )
-   {
-      HandleSaveDocumentError( hr, lpszPathName );
-      return FALSE;
-   }
+      OpenDocumentRootNode(&save);
 
-   hr = WriteTheDocument( pStrSave );
-   if ( FAILED(hr) )
-   {
-      HandleSaveDocumentError( hr, lpszPathName );
-      return FALSE;
-   }
-
-   // If this document type supports plugins, save the plug in data
-   if ( GetDocumentPluginCATID() != CLSID_NULL )
-   {
-      hr = GetDocPluginMgr()->SavePluginData(pStrSave);
-      if (FAILED(hr))
+      if ( !WriteTheDocument(&save) )
       {
-         HandleSaveDocumentError(hr, lpszPathName);
+         HandleSaveDocumentError( PersistenceError::Unknown, lpszPathName );
          return FALSE;
       }
+
+      // If this document type supports plugins, save the plug in data
+      if ( GetDocumentPluginCATID() != CLSID_NULL )
+      {
+         if ( !GetDocPluginMgr()->SavePluginData(&save) )
+         {
+            HandleSaveDocumentError( PersistenceError::Unknown, lpszPathName );
+            return FALSE;
+         }
+      }
+
+      CloseDocumentRootNode(&save);
+
+      save.EndSave();
    }
-
-
-   hr = CloseDocumentRootNode( pStrSave );
-   if ( FAILED(hr) )
+   catch(WBFL::System::XStructuredSave& e)
    {
-      HandleSaveDocumentError( hr, lpszPathName );
+      HandleSaveDocumentError( GetPersistenceError(e), lpszPathName );
       return FALSE;
    }
 
-   hr = pStrSave->Close();
-   if ( FAILED(hr) )
-   {
-      HandleSaveDocumentError( hr, lpszPathName );
-      return FALSE;
-   }
-	
 	return TRUE;
 }
 

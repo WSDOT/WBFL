@@ -29,8 +29,8 @@
 #include <EAF\DocumentPlugin.h>
 #include <vector>
 
-interface IStructuredSave;
-interface IStructuredLoad;
+#include <System\IStructuredSave.h>
+#include <System\IStructuredLoad.h>
 
 // Plugin manager for CEAFDocument plugins
 
@@ -51,8 +51,13 @@ namespace WBFL
          void SetSaveMissingPluginDataFlag(BOOL bSaveDataForMissingPlugins = TRUE);
          BOOL GetSaveMissingPluginDataFlag();
 
-         HRESULT SavePluginData(IStructuredSave* pStrSave);
-         HRESULT LoadPluginData(IStructuredLoad* pStrLoad);
+         /// Saves the data of every plug-in that implements IPluginPersist, and the data kept for missing plug-ins.
+         /// Returns false if a plug-in couldn't save its data.
+         bool SavePluginData(WBFL::System::IStructuredSave* pStrSave);
+
+         /// Loads plug-in data. Data for plug-ins that aren't loaded is kept so it can be saved again.
+         /// Returns false if the data is bad or a plug-in couldn't load its data.
+         bool LoadPluginData(WBFL::System::IStructuredLoad* pStrLoad);
 
       private:
          std::vector<std::_tstring> m_MissingPluginData; // holds the entire unit data block

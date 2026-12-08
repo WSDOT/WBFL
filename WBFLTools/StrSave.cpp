@@ -38,6 +38,15 @@
 CStrSave::CStrSave()
 {
    m_bOpen = FALSE;
+   m_pStrSave = &m_StrSave;
+   m_bWrapped = false;
+}
+
+void CStrSave::Wrap(WBFL::System::IStructuredSave* pStrSave)
+{
+   ATLASSERT(pStrSave != nullptr && !m_bOpen);
+   m_pStrSave = pStrSave;
+   m_bWrapped = true;
 }
 
 CStrSave::~CStrSave()
@@ -50,6 +59,9 @@ CStrSave::~CStrSave()
 // IStructuredSave
 STDMETHODIMP CStrSave::Open(LPCTSTR name)
 {
+   if (m_bWrapped)
+      return E_UNEXPECTED; // a wrapped writer is already open
+
    CComBSTR bnam(name);
    
    if ( !m_File.open( bnam, false ) )
@@ -74,7 +86,7 @@ STDMETHODIMP CStrSave::BeginUnit( LPCTSTR name, Float64 ver)
 {
    try
    {
-      m_StrSave.BeginUnit( name, ver );
+      m_pStrSave->BeginUnit( name, ver );
    }
    catch(WBFL::System::XStructuredSave& e )
    {
@@ -93,50 +105,50 @@ STDMETHODIMP CStrSave::put_Property( LPCTSTR name, VARIANT newVal)
       case VT_BSTR:
          {
          CString str( newVal.bstrVal );
-         m_StrSave.Property( name, str );
+         m_pStrSave->Property( name, str );
          break;
          }
 
       case VT_R8:
-         m_StrSave.Property( name, newVal.dblVal );
+         m_pStrSave->Property( name, newVal.dblVal );
          break;
 
       case VT_I2:
-         m_StrSave.Property( name, newVal.iVal );
+         m_pStrSave->Property( name, newVal.iVal );
          break;
 
       case VT_UI2:
-         m_StrSave.Property( name, newVal.uiVal );
+         m_pStrSave->Property( name, newVal.uiVal );
          break;
 
       case VT_I4:
-         m_StrSave.Property( name, newVal.lVal );
+         m_pStrSave->Property( name, newVal.lVal );
          break;
 
       case VT_UI4:
          if ( newVal.ulVal == INVALID_INDEX )
-            m_StrSave.Property( name, -1 );
+            m_pStrSave->Property( name, -1 );
          else
-            m_StrSave.Property( name, (Uint32)newVal.ulVal );
+            m_pStrSave->Property( name, (Uint32)newVal.ulVal );
          break;
 
       case VT_I8:
-         m_StrSave.Property( name, newVal.llVal );
+         m_pStrSave->Property( name, newVal.llVal );
          break;
 
       case VT_UI8:
          if ( newVal.ullVal == INVALID_INDEX )
-            m_StrSave.Property(name,-1);
+            m_pStrSave->Property(name,-1);
          else
-            m_StrSave.Property( name, (Uint64)newVal.ullVal );
+            m_pStrSave->Property( name, (Uint64)newVal.ullVal );
          break;
 
       case VT_UINT:
-         m_StrSave.Property( name, (UINT)newVal.uintVal );
+         m_pStrSave->Property( name, (UINT)newVal.uintVal );
          break;
 
       case VT_BOOL:
-         m_StrSave.Property( name, (newVal.boolVal == VARIANT_TRUE ? true : false) );
+         m_pStrSave->Property( name, (newVal.boolVal == VARIANT_TRUE ? true : false) );
          break;
 
       default:
@@ -154,21 +166,25 @@ STDMETHODIMP CStrSave::put_Property( LPCTSTR name, VARIANT newVal)
 
 STDMETHODIMP CStrSave::get_TopVersion(Float64 *pVal)
 {
-   *pVal = m_StrSave.GetTopVersion();
+   *pVal = m_pStrSave->GetTopVersion();
 
 	return S_OK;
 }
 
 STDMETHODIMP CStrSave::get_Version(Float64 *pVal)
 {
-   *pVal = m_StrSave.GetVersion();
+   *pVal = m_pStrSave->GetVersion();
 
 	return S_OK;
 }
 
 STDMETHODIMP CStrSave::get_ParentVersion(Float64 *pVal)
 {
-   *pVal = m_StrSave.GetParentVersion();
+   auto* pXml = dynamic_cast<WBFL::System::StructuredSaveXml*>(m_pStrSave);
+   if (pXml == nullptr)
+      return E_NOTIMPL; // the wrapped writer doesn't offer it
+
+   *pVal = pXml->GetParentVersion();
 
 	return S_OK;
 }
@@ -176,7 +192,11 @@ STDMETHODIMP CStrSave::get_ParentVersion(Float64 *pVal)
 STDMETHODIMP CStrSave::get_ParentUnit(BSTR* pParentUnit)
 {
    USES_CONVERSION;
-   *pParentUnit = T2BSTR(m_StrSave.GetParentUnit().c_str());
+   auto* pXml = dynamic_cast<WBFL::System::StructuredSaveXml*>(m_pStrSave);
+   if (pXml == nullptr)
+      return E_NOTIMPL; // the wrapped writer doesn't offer it
+
+   *pParentUnit = T2BSTR(pXml->GetParentUnit().c_str());
    return S_OK;
 }
 
@@ -184,7 +204,7 @@ STDMETHODIMP CStrSave::EndUnit()
 {
    try 
    {
-      m_StrSave.EndUnit();
+      m_pStrSave->EndUnit();
    }
    catch(WBFL::System::XStructuredSave& e )
    {
@@ -196,6 +216,9 @@ STDMETHODIMP CStrSave::EndUnit()
 
 STDMETHODIMP CStrSave::Close()
 {
+   if (m_bWrapped)
+      return S_OK; // the owner of the wrapped writer closes it
+
    try
    {
       m_StrSave.EndSave();
@@ -211,7 +234,7 @@ STDMETHODIMP CStrSave::Close()
 
 STDMETHODIMP CStrSave::SaveRawUnit(LPCTSTR unitXML)
 {
-   m_StrSave.PutUnit(unitXML);
+   m_pStrSave->PutUnit(unitXML);
    return S_OK;
 }
 

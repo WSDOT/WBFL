@@ -35,8 +35,18 @@
 /////////////////////////////////////////////////////////////////////////////
 // CStrLoad
 
+void CStrLoad::Wrap(WBFL::System::IStructuredLoad* pStrLoad)
+{
+   ATLASSERT(pStrLoad != nullptr && !m_bOpen);
+   m_pStrLoad = pStrLoad;
+   m_bWrapped = true;
+}
+
 STDMETHODIMP CStrLoad::Open(LPCTSTR name)
 {
+   if (m_bWrapped)
+      return E_UNEXPECTED; // a wrapped reader is already open
+
    // Check if the file exists.  If we can't get its attributes, then
    // it probably isn't there.
    DWORD dwResult = GetFileAttributes(name);
@@ -67,7 +77,7 @@ STDMETHODIMP CStrLoad::BeginUnit(LPCTSTR name)
 {
    try
    {
-   if ( !m_StrLoad.BeginUnit( name ) )
+   if ( !m_pStrLoad->BeginUnit( name ) )
       return STRLOAD_E_INVALIDFORMAT;
    }
    catch(WBFL::System::XStructuredLoad& e )
@@ -83,7 +93,7 @@ STDMETHODIMP CStrLoad::EndUnit()
    HRESULT hr;
    try
    {
-      hr = m_StrLoad.EndUnit() ? S_OK : E_FAIL;
+      hr = m_pStrLoad->EndUnit() ? S_OK : E_FAIL;
    }
    catch(WBFL::System::XStructuredLoad& e )
    {
@@ -95,14 +105,14 @@ STDMETHODIMP CStrLoad::EndUnit()
 
 STDMETHODIMP CStrLoad::get_Version(Float64 *pVal)
 {
-   *pVal = m_StrLoad.GetVersion();
+   *pVal = m_pStrLoad->GetVersion();
 
 	return S_OK;
 }
 
 STDMETHODIMP CStrLoad::get_ParentVersion(Float64 *pVal)
 {
-   *pVal = m_StrLoad.GetParentVersion();
+   *pVal = m_pStrLoad->GetParentVersion();
 
 	return S_OK;
 }
@@ -110,13 +120,13 @@ STDMETHODIMP CStrLoad::get_ParentVersion(Float64 *pVal)
 STDMETHODIMP CStrLoad::get_ParentUnit(BSTR* pParentUnit)
 {
    USES_CONVERSION;
-   *pParentUnit = T2BSTR(m_StrLoad.GetParentUnit().c_str());
+   *pParentUnit = T2BSTR(m_pStrLoad->GetParentUnit().c_str());
    return S_OK;
 }
 
 STDMETHODIMP CStrLoad::get_TopVersion(Float64 *pVal)
 {
-   *pVal = m_StrLoad.GetTopVersion();
+   *pVal = m_pStrLoad->GetTopVersion();
 
 	return S_OK;
 }
@@ -139,61 +149,61 @@ STDMETHODIMP CStrLoad::get_Property(LPCTSTR name, VARIANT *pVal)
       switch (pVal->vt)
       {
       case VT_BSTR:
-         bRetVal = m_StrLoad.Property( name, &str );
+         bRetVal = m_pStrLoad->Property( name, &str );
          if ( bRetVal )
             pVal->bstrVal = CString( str.c_str() ).AllocSysString();
          break;
 
       case VT_R8:
-         bRetVal = m_StrLoad.Property( name, &d );
+         bRetVal = m_pStrLoad->Property( name, &d );
          if ( bRetVal )
             pVal->dblVal = d;
          break;
 
       case VT_I2:
-         bRetVal = m_StrLoad.Property( name, &i );
+         bRetVal = m_pStrLoad->Property( name, &i );
          if ( bRetVal )
             pVal->iVal = i;
          break;
 
       case VT_UI2:
-         bRetVal = m_StrLoad.Property( name, &ui );
+         bRetVal = m_pStrLoad->Property( name, &ui );
          if ( bRetVal )
             pVal->uiVal = ui;
          break;
 
       case VT_I4:
-         bRetVal = m_StrLoad.Property( name, &l );
+         bRetVal = m_pStrLoad->Property( name, &l );
          if ( bRetVal )
             pVal->lVal = l;
          break;
 
       case VT_UI4:
-         bRetVal = m_StrLoad.Property( name, &ul );
+         bRetVal = m_pStrLoad->Property( name, &ul );
          if ( bRetVal )
             pVal->ulVal = ul;
          break;
 
       case VT_I8:
-         bRetVal = m_StrLoad.Property( name, &ll );
+         bRetVal = m_pStrLoad->Property( name, &ll );
          if ( bRetVal )
             pVal->llVal = ll;
          break;
 
       case VT_UI8:
-         bRetVal = m_StrLoad.Property( name, &ull );
+         bRetVal = m_pStrLoad->Property( name, &ull );
          if ( bRetVal )
             pVal->ullVal = ull;
          break;
 
       case VT_UINT:
-         bRetVal = m_StrLoad.Property( name, &uint );
+         bRetVal = m_pStrLoad->Property( name, &uint );
          if ( bRetVal )
             pVal->uintVal = uint;
          break;
 
       case VT_BOOL:
-         bRetVal = m_StrLoad.Property( name, &b );
+         bRetVal = m_pStrLoad->Property( name, &b );
          if ( bRetVal )
             pVal->boolVal = (b ? VARIANT_TRUE : VARIANT_FALSE);
          break;
@@ -213,6 +223,9 @@ STDMETHODIMP CStrLoad::get_Property(LPCTSTR name, VARIANT *pVal)
 
 STDMETHODIMP CStrLoad::Close()
 {
+   if (m_bWrapped)
+      return S_OK; // the owner of the wrapped reader closes it
+
    try 
    {
       m_StrLoad.EndLoad();
@@ -229,13 +242,13 @@ STDMETHODIMP CStrLoad::LoadRawUnit(BSTR* pbstrUnit)
 {
    CHECK_RETSTRING(pbstrUnit);
    USES_CONVERSION;
-   *pbstrUnit = T2BSTR(m_StrLoad.GetUnit().c_str());
+   *pbstrUnit = T2BSTR(m_pStrLoad->GetUnit().c_str());
    return S_OK;
 }
 
 STDMETHODIMP CStrLoad::EndOfStorage()
 {
-   bool bEOF = m_StrLoad.Eof();
+   bool bEOF = m_pStrLoad->Eof();
    return bEOF ? S_OK : S_FALSE;
 }
 

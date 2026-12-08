@@ -42,6 +42,9 @@ class ATL_NO_VTABLE CStrLoad :
 public:
 	CStrLoad()
 	{
+      m_pStrLoad = &m_StrLoad;
+      m_bOpen = FALSE;
+      m_bWrapped = false;
 	}
 
    virtual ~CStrLoad()
@@ -56,6 +59,10 @@ BEGIN_COM_MAP(CStrLoad)
 	COM_INTERFACE_ENTRY(IStructuredLoad)
 END_COM_MAP()
 
+
+   /// Wrap mode (the WBFLTools persistence shim, WBFL::Tools::WrapAsCom): this object reads through
+   /// pStrLoad, an already-open native reader that it doesn't own, open or close.
+   void Wrap(WBFL::System::IStructuredLoad* pStrLoad);
 
 // IStructuredLoad
 public:
@@ -75,6 +82,8 @@ private:
    WBFL::System::StructuredLoadXml m_StrLoad;
    WBFL::System::FileStream m_File;
    BOOL m_bOpen;
+   WBFL::System::IStructuredLoad* m_pStrLoad; // m_StrLoad, or the wrapped reader
+   bool m_bWrapped;
 
    HRESULT HandleException( WBFL::System::XStructuredLoad& e );
    HRESULT HandleException2(WBFL::System::XStructuredLoad& e );

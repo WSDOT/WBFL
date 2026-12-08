@@ -38,10 +38,10 @@ BOOL DocPluginManager::GetSaveMissingPluginDataFlag()
    return m_bSaveMissingPluginData;
 }
 
-HRESULT DocPluginManager::SavePluginData(IStructuredSave* pStrSave)
+bool DocPluginManager::SavePluginData(WBFL::System::IStructuredSave* pStrSave)
 {
    if (m_Plugins.size() == 0)
-      return S_OK;
+      return true;
 
    pStrSave->BeginUnit(_T("Plugins"), 1.0);
 
@@ -52,12 +52,10 @@ HRESULT DocPluginManager::SavePluginData(IStructuredSave* pStrSave)
       {
          pStrSave->BeginUnit(_T("Plugin"), 1.0);
 
-         CString strCLSID(EAFStringFromCLSID(clsid).c_str());
-         pStrSave->put_Property(_T("CLSID"), CComVariant(strCLSID));
+         pStrSave->Property(_T("CLSID"), EAFStringFromCLSID(clsid).c_str());
 
-         auto hr = persist->Save(pStrSave);
-         if (FAILED(hr))
-            return hr;
+         if (!persist->Save(pStrSave))
+            return false;
 
          pStrSave->EndUnit();
       }
@@ -65,38 +63,32 @@ HRESULT DocPluginManager::SavePluginData(IStructuredSave* pStrSave)
 
    if (m_bSaveMissingPluginData)
    {
-      std::ranges::for_each(m_MissingPluginData, [&pStrSave](auto& d) {pStrSave->SaveRawUnit(d.c_str()); });
+      std::ranges::for_each(m_MissingPluginData, [&pStrSave](auto& d) {pStrSave->PutUnit(d.c_str()); });
    }
 
    pStrSave->EndUnit();
 
-   return S_OK;
+   return true;
 }
 
-HRESULT DocPluginManager::LoadPluginData(IStructuredLoad* pStrLoad)
+bool DocPluginManager::LoadPluginData(WBFL::System::IStructuredLoad* pStrLoad)
 {
-   USES_CONVERSION;
-
-   HRESULT hr = pStrLoad->BeginUnit(_T("Plugins"));
-   if (FAILED(hr))
-      return S_OK; // it is ok if there isn't any plugins data
+   if (!pStrLoad->BeginUnit(_T("Plugins")))
+      return true; // it is ok if there isn't any plugins data
 
    // until we run out of "Plugin" units
-   while (SUCCEEDED(pStrLoad->BeginUnit(_T("Plugin"))))
+   while (pStrLoad->BeginUnit(_T("Plugin")))
    {
-      // get CLSID of the agent
-      CComVariant varCLSID;
-      varCLSID.vt = VT_BSTR;
-      HRESULT hr = pStrLoad->get_Property(_T("CLSID"), &varCLSID);
-      if (FAILED(hr))
-         return hr;
+      // get CLSID of the plugin
+      std::_tstring strCLSID;
+      if (!pStrLoad->Property(_T("CLSID"), &strCLSID))
+         return false;
 
       CLSID clsid;
-      hr = ::CLSIDFromString(CComBSTR(varCLSID.bstrVal), &clsid);
-      if (FAILED(hr))
-         return hr;
+      if (FAILED(::CLSIDFromString(strCLSID.c_str(), &clsid)))
+         return false;
 
-      // get the agent
+      // get the plugin
       Plugins::iterator found = m_Plugins.find(clsid);
       if (found != m_Plugins.end())
       {
@@ -104,9 +96,8 @@ HRESULT DocPluginManager::LoadPluginData(IStructuredLoad* pStrLoad)
          auto persist = std::dynamic_pointer_cast<IPluginPersist>(plugin);
          if (persist)
          {
-            hr = persist->Load(pStrLoad);
-            if (FAILED(hr))
-               return hr;
+            if (!persist->Load(pStrLoad))
+               return false;
          }
          else
          {
@@ -115,15 +106,10 @@ HRESULT DocPluginManager::LoadPluginData(IStructuredLoad* pStrLoad)
       }
       else
       {
-         // plugin not found... 
+         // plugin not found...
          // this could be because it is a 3rd party plugin and it isn't installed
-         // skip to the next "Plugin" unit
-         CComBSTR bstrRawUnit;
-         hr = pStrLoad->LoadRawUnit(&bstrRawUnit);
-         if (FAILED(hr))
-            return hr;
-
-         m_MissingPluginData.push_back(OLE2T(bstrRawUnit));
+         // keep the entire "Plugin" unit so it can be saved again
+         m_MissingPluginData.push_back(pStrLoad->GetUnit());
       }
 
       pStrLoad->EndUnit(); // end of "Plugin" unit
@@ -131,5 +117,5 @@ HRESULT DocPluginManager::LoadPluginData(IStructuredLoad* pStrLoad)
 
    pStrLoad->EndUnit(); // Plugins
 
-   return S_OK;
+   return true;
 }

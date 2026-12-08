@@ -26,8 +26,8 @@
 // EAFPluginPersist.h : header file
 //
 
-struct IStructuredSave;
-struct IStructuredLoad;
+#include <System\IStructuredSave.h>
+#include <System\IStructuredLoad.h>
 
 /////////////////////////////////////////////////////////////////////////////
 // IPluginPersist
@@ -41,8 +41,13 @@ namespace WBFL
       class IPluginPersist
       {
       public:
-         virtual bool Save(IStructuredSave* pStrSave) = 0;
-         virtual bool Load(IStructuredLoad* pStrLoad) = 0;
+         virtual ~IPluginPersist() = default;
+
+         /// Saves the plug-in's data. Returns false if it couldn't.
+         virtual bool Save(WBFL::System::IStructuredSave* pStrSave) = 0;
+
+         /// Loads the plug-in's data. Returns false if it couldn't.
+         virtual bool Load(WBFL::System::IStructuredLoad* pStrLoad) = 0;
       };
    };
 };

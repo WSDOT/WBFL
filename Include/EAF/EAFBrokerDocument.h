@@ -185,8 +185,8 @@ protected:
 
    // Called by the base-class when the document is to be loaded
    // and saved. Calls Load and Save on the IBrokerPersist interface
-   virtual HRESULT LoadTheDocument(IStructuredLoad* pStrLoad) override;
-   virtual HRESULT WriteTheDocument(IStructuredSave* pStrSave) override;
+   virtual WBFL::EAF::Broker::LoadResult LoadTheDocument(WBFL::System::IStructuredLoad* pStrLoad) override;
+   virtual bool WriteTheDocument(WBFL::System::IStructuredSave* pStrSave) override;
 
    /// populates a menu with the names of the reports
    void PopulateReportMenu(std::shared_ptr<WBFL::EAF::Menu> pReportMenu);

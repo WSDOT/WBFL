@@ -29,6 +29,9 @@
 #include <EAF\DocPluginManager.h>
 #include <EAF\EAFApp.h>
 #include <EAF\StatusCenter.h>
+#include <EAF\Broker.h>
+#include <System\IStructuredLoad.h>
+#include <System\IStructuredSave.h>
 
 class CEAFDocTemplate;
 class CEAFMainFrame;
@@ -61,6 +64,30 @@ namespace WBFL
 
 class EAFCLASS CEAFDocument : public CDocument, public iUnitModeListener
 {
+public:
+   /// Why a document couldn't be opened or saved. Passed to HandleOpenDocumentError and HandleSaveDocumentError.
+   ///
+   /// To report a specific error from LoadTheDocument, WriteTheDocument or the root-node functions, throw
+   /// WBFL::System::XStructuredLoad or XStructuredSave with a reason; the framework maps it:
+   /// InvalidFileFormat and EndOfFile -> InvalidFormat, BadVersion -> BadVersion, BadWrite -> BadWrite,
+   /// UserDefined -> AlreadyReported (the error has been shown to the user), anything else -> Unknown.
+   enum class PersistenceError
+   {
+      FileNotFound,    ///< the file doesn't exist
+      CantOpen,        ///< the file couldn't be opened
+      InvalidFormat,   ///< the file isn't in the expected format
+      BadVersion,      ///< the file was saved by a newer version of the application
+      BadWrite,        ///< the file couldn't be written
+      AlreadyReported, ///< the error has already been shown to the user; don't show another message
+      Unknown          ///< any other failure, including LoadTheDocument returning Error or WriteTheDocument returning false
+   };
+
+   /// Maps a native structured-load exception to a PersistenceError (see PersistenceError)
+   static PersistenceError GetPersistenceError(const WBFL::System::XStructuredLoad& e);
+
+   /// Maps a native structured-save exception to a PersistenceError (see PersistenceError)
+   static PersistenceError GetPersistenceError(const WBFL::System::XStructuredSave& e);
+
 	DECLARE_DYNAMIC(CEAFDocument)
 
 public:
@@ -216,17 +243,20 @@ public:
    BOOL EnableBackupOnSave() const;
 
    virtual BOOL OpenTheDocument(LPCTSTR lpszPathName);
-   virtual void HandleOpenDocumentError( HRESULT hr, LPCTSTR lpszPathName );
+   virtual void HandleOpenDocumentError( PersistenceError error, LPCTSTR lpszPathName );
 
    virtual BOOL SaveTheDocument(LPCTSTR lpszPathName);
-   virtual void HandleSaveDocumentError( HRESULT hr, LPCTSTR lpszPathName );
+   virtual void HandleSaveDocumentError( PersistenceError error, LPCTSTR lpszPathName );
 
    virtual HRESULT ConvertTheDocument(LPCTSTR lpszPathName, CString* realFileName);
    virtual void HandleConvertDocumentError( HRESULT hr, LPCTSTR lpszPathName );
 
-   // Called by the framework when the document is to be loaded and saved
-   virtual HRESULT WriteTheDocument(IStructuredSave* pStrSave);
-   virtual HRESULT LoadTheDocument(IStructuredLoad* pStrLoad);
+   // Called by the framework when the document is to be loaded and saved.
+   // WriteTheDocument returns false if the document couldn't be written. LoadTheDocument returns Modified
+   // if the data was changed while loading (the document is then marked as modified), or Error.
+   // Either may throw WBFL::System::XStructuredSave/XStructuredLoad to report a specific error (see PersistenceError).
+   virtual bool WriteTheDocument(WBFL::System::IStructuredSave* pStrSave);
+   virtual WBFL::EAF::Broker::LoadResult LoadTheDocument(WBFL::System::IStructuredLoad* pStrLoad);
 
    // Called by OpenDocumentRootNode to get the root node name
    // By default the root node name is pApp->m_pszAppName with all whitespace removed
@@ -236,14 +266,17 @@ public:
    virtual Float64 GetRootNodeVersion();
 
    // Called before WriteTheDocument to write a root node BeginUnit block
-   virtual HRESULT OpenDocumentRootNode(IStructuredSave* pStrSave);
+   virtual void OpenDocumentRootNode(WBFL::System::IStructuredSave* pStrSave);
    // Called after WriteTheDocument and after saving of plugin data to write a root node EndUnit block
-   virtual HRESULT CloseDocumentRootNode(IStructuredSave* pStrSave);
+   virtual void CloseDocumentRootNode(WBFL::System::IStructuredSave* pStrSave);
 
-   // Called before LoadTheDocument to read a root node BeginUnit block
-   virtual HRESULT OpenDocumentRootNode(IStructuredLoad* pStrLoad);
-   // Called after LoadTheDocument and after loading of plugin data to read a root node EndUnit block
-   virtual HRESULT CloseDocumentRootNode(IStructuredLoad* pStrLoad);
+   // Called before LoadTheDocument to read a root node BeginUnit block.
+   // Throws WBFL::System::XStructuredLoad: InvalidFileFormat if the root node isn't there,
+   // BadVersion if its version is newer than GetRootNodeVersion()
+   virtual void OpenDocumentRootNode(WBFL::System::IStructuredLoad* pStrLoad);
+   // Called after LoadTheDocument and after loading of plugin data to read a root node EndUnit block.
+   // Throws WBFL::System::XStructuredLoad (InvalidFileFormat) if the root node can't be closed
+   virtual void CloseDocumentRootNode(WBFL::System::IStructuredLoad* pStrLoad);
 
    virtual void OnErrorDeletingBadSave(LPCTSTR lpszPathName,LPCTSTR lpszBackup);
    virtual void OnErrorRenamingSaveBackup(LPCTSTR lpszPathName,LPCTSTR lpszBackup);

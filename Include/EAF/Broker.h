@@ -31,6 +31,8 @@
 #include <EAF/EAFStrings.h>
 
 #include <System/Logger.h>
+#include <System/IStructuredLoad.h>
+#include <System/IStructuredSave.h>
 
 #include <boost/circular_buffer.hpp>
 #include <memory>
@@ -296,12 +298,12 @@ namespace WBFL
          /// @brief Loads the Broker's data and the data for all agents implementing the IAgentPersist interface
          /// @param pStrLoad 
          /// @return 
-         LoadResult Load(IStructuredLoad* pStrLoad);
+         LoadResult Load(WBFL::System::IStructuredLoad* pStrLoad);
 
          /// @brief Saves the Broker's data and the data for all agents implementing the IAgentPersist interface
          /// @param pStrSave 
          /// @return 
-         bool Save(IStructuredSave* pStrSave);
+         bool Save(WBFL::System::IStructuredSave* pStrSave);
 
          /// @brief Set this flag to true to save missing agent data. When missing agent data is saved,
          /// it is retained as a blob when Load is called and then saved when Save is called. If the data
@@ -377,14 +379,14 @@ namespace WBFL
          bool m_bSaveMissingAgentData = true;
          std::vector<std::_tstring> m_MissingAgentData; // holds the entire unit data block, for agent data that is in the file, but the agent can't be created
 
-         LoadResult LoadOldFormat(IStructuredLoad* strLoad);
+         LoadResult LoadOldFormat(WBFL::System::IStructuredLoad* strLoad);
          void ClearAgents();
 
          std::pair<bool, AgentErrors> LoadAgents(const CATID& catid, Agents& agents, bool bRequired = true);
          std::pair<bool, AgentError> LoadAgent(const CLSID& clsid, Agents& agents, bool bRequired = true);
          std::pair<bool, AgentError> AddAgent(std::shared_ptr<Agent> pAgent, Agents& agents);
          bool InitAgents(Agents::iterator begin, Agents::iterator end);
-         bool SaveAgentData(IStructuredSave* pStrSave, Agents::iterator begin, Agents::iterator end);
+         bool SaveAgentData(WBFL::System::IStructuredSave* pStrSave, Agents::iterator begin, Agents::iterator end);
          std::shared_ptr<Agent> FindAgent(const CLSID& clsid);
 
          bool m_bIntegrateWithUI = false;

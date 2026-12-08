@@ -26,7 +26,6 @@
 #include <EAF\Agent.h>
 #include <EAF\ComponentManager.h>
 #include <EAF\EAFUtilities.h>
-#include <WBFLTools\StructuredStorageComAdapter.h>
 
 DIAG_DEFINE_GROUP(Broker, DIAG_GROUP_ENABLE, 0);
 
@@ -350,10 +349,9 @@ void Broker::RemoveIntegration()
    ::Integrate(false, m_bIntegrateWithUI, m_bIntegrateWithReporting, m_bIntegrateWithGraphing, false, m_Agents.rbegin(), m_Agents.rend());
 }
 
-WBFL::EAF::Broker::LoadResult Broker::Load(IStructuredLoad* pStrLoad)
+WBFL::EAF::Broker::LoadResult Broker::Load(WBFL::System::IStructuredLoad* pStrLoad)
 {
-   HRESULT hr = pStrLoad->BeginUnit(_T("Broker"));
-   if (FAILED(hr))
+   if (!pStrLoad->BeginUnit(_T("Broker")))
    {
       // the data isn't saved in the current format
       // it was probably created using an old implementation of Broker
@@ -363,21 +361,18 @@ WBFL::EAF::Broker::LoadResult Broker::Load(IStructuredLoad* pStrLoad)
    LoadResult max_result = WBFL::EAF::Broker::LoadResult::Error;
 
    // until we run out of "Agent" units
-   while (SUCCEEDED(pStrLoad->BeginUnit(_T("Agent"))))
+   while (pStrLoad->BeginUnit(_T("Agent")))
    {
       // get CLSID of the agent
-      CComVariant varCLSID;
-      varCLSID.vt = VT_BSTR;
-      HRESULT hr = pStrLoad->get_Property(_T("CLSID"), &varCLSID);
-      if (FAILED(hr)) return LoadResult::Error;
+      std::_tstring strFileCLSID;
+      if (!pStrLoad->Property(_T("CLSID"), &strFileCLSID)) return LoadResult::Error;
 
-      CComBSTR bstrCLSID(varCLSID.bstrVal);
-      bstrCLSID.ToUpper();
-      auto strCLSID = TranslateCLSID(CString(bstrCLSID));
+      CString strUpperCLSID(strFileCLSID.c_str());
+      strUpperCLSID.MakeUpper();
+      auto strCLSID = TranslateCLSID(strUpperCLSID);
 
       CLSID clsid;
-      hr = ::CLSIDFromString(strCLSID.c_str(), &clsid);
-      if (FAILED(hr)) return LoadResult::Error;
+      if (FAILED(::CLSIDFromString(strCLSID.c_str(), &clsid))) return LoadResult::Error;
 
       // get the agent
       auto agent = FindAgent(clsid);
@@ -386,8 +381,7 @@ WBFL::EAF::Broker::LoadResult Broker::Load(IStructuredLoad* pStrLoad)
          auto persist = std::dynamic_pointer_cast<IAgentPersist>(agent);
          if (persist)
          {
-            CStructuredLoad native_load(pStrLoad);
-            auto load_result = persist->Load(&native_load);
+            auto load_result = persist->Load(pStrLoad);
             if (max_result < load_result)
                max_result = load_result;
 
@@ -401,25 +395,21 @@ WBFL::EAF::Broker::LoadResult Broker::Load(IStructuredLoad* pStrLoad)
       }
       else
       {
-         // agent not found... 
+         // agent not found...
          // this could be because it is a 3rd party agent and it isn't installed
          // skip to the next "Agent" unit by loading the entire unit of data
-         CComBSTR bstrRawUnit;
-         hr = pStrLoad->LoadRawUnit(&bstrRawUnit);
-         if (FAILED(hr)) return LoadResult::Error;
-
-         m_MissingAgentData.push_back(OLE2T(bstrRawUnit));
+         m_MissingAgentData.push_back(pStrLoad->GetUnit());
       }
 
       pStrLoad->EndUnit(); // end of "Agent" unit
    };
 
    pStrLoad->EndUnit(); // Broker
-   
+
    return max_result;
 }
 
-bool Broker::Save(IStructuredSave* pStrSave)
+bool Broker::Save(WBFL::System::IStructuredSave* pStrSave)
 {
    pStrSave->BeginUnit(_T("Broker"), 1.0);
    if (!SaveAgentData(pStrSave, m_Agents.begin(), m_Agents.end()))
@@ -432,8 +422,7 @@ bool Broker::Save(IStructuredSave* pStrSave)
    {
       for (const auto& data : m_MissingAgentData)
       {
-         if (FAILED(pStrSave->SaveRawUnit(data.c_str())))
-            return false;
+         pStrSave->PutUnit(data.c_str());
       }
    }
 
@@ -490,7 +479,7 @@ std::shared_ptr<Agent> Broker::GetExtensionAgent(IndexType idx)
    return iter->second;
 }
 
-Broker::LoadResult Broker::LoadOldFormat(IStructuredLoad* strLoad)
+Broker::LoadResult Broker::LoadOldFormat(WBFL::System::IStructuredLoad* strLoad)
 {
    LoadResult result = LoadResult::Error;
 
@@ -502,8 +491,7 @@ Broker::LoadResult Broker::LoadOldFormat(IStructuredLoad* strLoad)
       auto pPersist = std::dynamic_pointer_cast<IAgentPersist>(pAgent);
       if (pPersist)
       {
-         CStructuredLoad native_load(strLoad);
-         result = pPersist->Load(&native_load);
+         result = pPersist->Load(strLoad);
          // When we had the old data format there was only one agent
          // that persisted data. Now we have extension agents that can also 
          // implement the IAgentPersist interface and will get called if they are loaded.
@@ -749,7 +737,7 @@ bool Broker::InitAgents(Agents::iterator begin, Agents::iterator end)
    return true;
 }
 
-bool Broker::SaveAgentData(IStructuredSave* pStrSave, Agents::iterator begin, Agents::iterator end)
+bool Broker::SaveAgentData(WBFL::System::IStructuredSave* pStrSave, Agents::iterator begin, Agents::iterator end)
 {
    while (begin != end)
    {
@@ -760,13 +748,10 @@ bool Broker::SaveAgentData(IStructuredSave* pStrSave, Agents::iterator begin, Ag
          // create a unit around each agent's data
          pStrSave->BeginUnit(_T("Agent"), 1.0);
 
-         CString strCLSID(EAFStringFromCLSID(key.second).c_str());
-
          // capture the class id of the agent
-         pStrSave->put_Property(_T("CLSID"), CComVariant(strCLSID));
+         pStrSave->Property(_T("CLSID"), EAFStringFromCLSID(key.second).c_str());
 
-         CStructuredSave native_save(pStrSave);
-         if (!persist->Save(&native_save)) // agent to save its own data
+         if (!persist->Save(pStrSave)) // agent to save its own data
             return false;
 
          pStrSave->EndUnit(); // end of "Agent" unit
