@@ -48,6 +48,8 @@ namespace LrfdUnitTests
             std::vector<std::pair<Float64, Float64>>{std::make_pair(0, 1.0)},
             std::vector<std::pair<Float64, Float64>>{std::make_pair(494526.00384487113, 1.0)}, // Superimposed dead loads
 
+            0.56485774124999988,   // gross area of girder for the approximate loss equation
+
             // Gross
             0.56485774124999988,   // area of girder
             0.23197765412628035,   // moment of inertia of girder Ixx

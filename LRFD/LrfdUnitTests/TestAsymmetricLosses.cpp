@@ -286,6 +286,7 @@ namespace
          std::vector<std::pair<Float64, Float64>>{std::make_pair(Madlg, 1.0)},
          std::vector<std::pair<Float64, Float64>>{std::make_pair(0, 1.0)},
          std::vector<std::pair<Float64, Float64>>{std::make_pair(494526.00384487113, 1.0)},
+         0.56485774124999988, // gross area of girder for the approximate loss equation
          0.56485774124999988, 0.23197765412628035, 0.23197765412628035, 0.0, 0.80689655343184530,
          0.83035029207347855, 0.39856959307884982, 1.1133322567444859,
          0.83035029207347855, 0.39856959307884982, 1.1133322567444859,
