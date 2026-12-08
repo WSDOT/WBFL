@@ -1,8 +1,8 @@
 Structured Storage {#WBFL_Tools_StructuredStorage}
 ========================
-The WBFL Tools Structured Storage services provides a convienent method of storing complex data.
+The WBFL Tools Structured Storage services provide a convenient method of storing complex data.
 
-Structured Storage arranges data in hierarchical storage units of key-value pairs. Storage units can be versioned to facilitate future changes and backwards compatiblity with previously created storage files.
+Structured Storage arranges data in hierarchical storage units of key-value pairs. Storage units can be versioned to facilitate future changes and backwards compatibility with previously created storage files.
 
 > Note
 > This page documents the COM `IStructuredStorage2`/`IStructuredSave2`/`IStructuredLoad2` interfaces
@@ -22,7 +22,7 @@ The following pseudo-code example illustrates how to add structured storage capa
 class myClass : public IStructuredStorage2
 {
 public:
-   // implementate the IStructuredStorage2 interface
+   // implement the IStructuredStorage2 interface
    HRESULT Save(IStructuredSave2* pSave) override;
    HRESULT Load(IStructuredLoad2* pLoad) override;
    
@@ -74,13 +74,13 @@ HRESULT myClass::Load(IStructuredLoad2* pLoad)
    {
       // If version is greater than 1, we have version 2 data.
 	  // Read "Value3" from the storage
-      pLoad->put_Property(CComBSTR("Value3"),&var);
+      pLoad->get_Property(CComBSTR("Value3"),&var);
       value3 = OLE2T(var.bstr);
    } 
    else
    {
       // The storage was created with the original version of this class so the "Value3"
-	  // property wasn't storaged. Assign a default to value3.
+	  // property wasn't stored. Assign a default to value3.
       value3 = _T("DefaultValue");
    }
    pLoad->EndUnit(); // End of MyClassData unit
@@ -90,9 +90,9 @@ HRESULT myClass::Load(IStructuredLoad2* pLoad)
 void main()
 {
    myClass m1;
-   m1.Value1 = 1.0
-   m1.Value2 = 2;
-   m1.Value3 = "Three";
+   m1.value1 = 1.0;
+   m1.value2 = 2;
+   m1.value3 = _T("Three");
    
    // Create the storage saver
    CComPtr<IStructuredSave2> saver;
@@ -102,8 +102,7 @@ void main()
    saver->Open("MyClassFile.txt");
    
    // Save object m1.
-   CComQIPtr<IStructuredStorage2> storage(m1);
-   storage->Save(saver);
+   m1.Save(saver);
    
    // close the storage
    saver->Close();
@@ -119,13 +118,12 @@ void main()
    // Load the object
    myClass m2;
    
-   CComQIPtr<IStructuredStorage2> storage(m2);
-   storage->Load(loader);
+   m2.Load(loader);
    
    // close the storage
    loader->Close();
    
-   ATLASSERT(m1 == m2);
+   // m2 now holds the same values as m1
 }
 
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
