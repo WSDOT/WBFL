@@ -10,6 +10,8 @@ The WBFL EAF Library provides an Extensible Application Framework. The framework
 
 @subpage WBFL_EAF_UIIntegration
 
+@subpage WBFL_EAF_ViewControllers
+
 @subpage WBFL_EAF_Reporting
 
 @subpage WBFL_EAF_Graphing

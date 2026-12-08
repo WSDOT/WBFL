@@ -176,4 +176,5 @@ A related but distinct interface is `IEAFViewController` (`Include\EAF\EAFViewCo
 obtained via `CEAFViewControllerFactory::GetViewController`, not registered with the broker. Where
 `IEAFViewRegistrar` registers a view *type* and creates instances of it, `IEAFViewController` controls
 one already-open view instance (`IsOpen`, `Close`, `Minimize`, `Maximize`, `Restore`) - useful for a
-scripting or automation caller that needs to manipulate a view that's already on screen.
+scripting or automation caller that needs to manipulate a view that's already on screen. See
+@ref WBFL_EAF_ViewControllers.

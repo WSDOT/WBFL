@@ -1,5 +1,71 @@
 Data Persistence {#WBFL_EAF_DataPersistence}
 ================================================
+EAF reads and writes documents with the native structured-storage classes in the WBFL System
+library: `WBFL::System::StructuredLoadXml`/`StructuredSaveXml` on a `WBFL::System::FileStream`. Every
+persistence interface in EAF takes the native `WBFL::System::IStructuredLoad`/`IStructuredSave`. EAF
+doesn't use WBFLTools' COM structured storage; code that still does gets a COM view of the native
+object from WBFLTools (see "Code that still persists through COM" below).
+
+## How a document is opened and saved
+`CEAFDocument::OpenTheDocument` opens the file and then calls, in order:
+1. `OpenDocumentRootNode` - reads the root unit (its name is `GetRootNodeName()`, by default the
+   application name without spaces). It throws if the unit isn't there, or if its version is newer
+   than `GetRootNodeVersion()`.
+2. `LoadTheDocument` - the document's own data. `CEAFBrokerDocument` implements it by calling
+   `Broker::Load`, which gives every agent its data (below).
+3. `DocPluginManager::LoadPluginData` - the document plug-ins' data, if the document type supports
+   plug-ins (`GetDocumentPluginCATID()` isn't `CLSID_NULL`).
+4. `CloseDocumentRootNode`.
+
+`SaveTheDocument` makes the same four calls with the save versions (`WriteTheDocument`,
+`SavePluginData`). A document class that isn't a broker document overrides `LoadTheDocument` and
+`WriteTheDocument`:
+~~~
+virtual bool WriteTheDocument(WBFL::System::IStructuredSave* pStrSave);
+virtual WBFL::EAF::Broker::LoadResult LoadTheDocument(WBFL::System::IStructuredLoad* pStrLoad);
+~~~
+
+## Load results
+Loading returns a `WBFL::EAF::Broker::LoadResult`:
+- `Error` - the data couldn't be loaded. The document doesn't open.
+- `Success` - the data was loaded.
+- `Modified` - the data was loaded, but it was changed while loading (for example, it was updated
+  from an older format). The document opens marked as modified, so the user is asked to save it.
+
+`Broker::Load` returns the "largest" result of its agents (`Modified` beats `Success`) and stops at the
+first agent that returns `Error`. A file with no data for any loaded agent - an empty `Broker` unit, or
+data only for agents that aren't installed - loads with `Success`.
+
+## Reporting errors
+When a document can't be opened or saved, EAF calls `HandleOpenDocumentError` or
+`HandleSaveDocumentError` with a `CEAFDocument::PersistenceError` (`FileNotFound`, `CantOpen`,
+`InvalidFormat`, `BadVersion`, `BadWrite`, `AlreadyReported`, `Unknown`). The default handlers show a
+message; a document class overrides them to show its own.
+
+`LoadTheDocument` returning `Error` and `WriteTheDocument` returning `false` are reported as
+`Unknown`. To report a specific error, throw the native exception with a reason; EAF catches it and
+maps it with `CEAFDocument::GetPersistenceError`:
+
+| Thrown | Reported as |
+|---|---|
+| `XStructuredLoad` `InvalidFileFormat` or `EndOfFile` | `InvalidFormat` |
+| `XStructuredLoad` `BadVersion` | `BadVersion` |
+| `XStructuredSave` `BadWrite` | `BadWrite` |
+| `XStructuredLoad` `UserDefined` | `AlreadyReported` |
+| any other reason | `Unknown` |
+
+Use `UserDefined` when your code has already shown the user a message: the handlers show nothing more
+for `AlreadyReported`.
+~~~
+WBFL::EAF::Broker::LoadResult CMyDoc::LoadTheDocument(WBFL::System::IStructuredLoad* pStrLoad)
+{
+   if (!pStrLoad->BeginUnit(_T("MyDocument")))
+      throw WBFL::System::XStructuredLoad(WBFL::System::XStructuredLoad::InvalidFileFormat, _T(__FILE__), __LINE__);
+   ...
+}
+~~~
+
+## Agent data
 An Agent persists its own data into the project file by implementing `WBFL::EAF::IAgentPersist`
 (`Include\EAF\Agent.h`):
 ~~~
@@ -78,3 +144,31 @@ project is saved, every such captured unit is written back out unchanged via `Pu
 lets a project file round-trip losslessly through an installation that doesn't have a given extension
 agent's DLL at all - the data is preserved exactly, ready to be picked up correctly whenever that
 agent is available again.
+
+The same applies to document plug-ins (below). `Broker::SetSaveMissingAgentDataFlag(false)` and
+`DocPluginManager::SetSaveMissingPluginDataFlag(FALSE)` turn it off, so the kept data is dropped on
+the next save.
+
+## Plug-in data
+A document plug-in persists its data by implementing `WBFL::EAF::IPluginPersist`
+(`Include\EAF\EAFPluginPersist.h`):
+~~~
+class IPluginPersist
+{
+public:
+   virtual bool Save(WBFL::System::IStructuredSave* pStrSave) = 0;
+   virtual bool Load(WBFL::System::IStructuredLoad* pStrLoad) = 0;
+};
+~~~
+`DocPluginManager` writes a `"Plugins"` unit holding one `"Plugin"` unit per plug-in, tagged with the
+plug-in's CLSID, just as the Broker does for agents. A file without a `"Plugins"` unit loads normally.
+A plug-in returning `false` stops the load or save, and the document reports `Unknown`. Data for a
+plug-in that isn't installed is kept and saved again, as for agents, even when no plug-in is loaded
+at all.
+
+## Code that still persists through COM
+Some applications' data classes still persist through WBFLTools' COM `IStructuredLoad`/
+`IStructuredSave`. They get a COM object that reads or writes through EAF's native object from the
+WBFLTools persistence shim, `WBFL::Tools::WrapAsCom` (`Include\WBFLTools\StructuredStorageShim.h`),
+and turn their HRESULTs into the exceptions above with `WBFL::Tools::ThrowIfLoadFailed`/
+`ThrowIfSaveFailed`. See the WBFLTools devdocs' Structured Storage page. EAF itself never uses the shim.

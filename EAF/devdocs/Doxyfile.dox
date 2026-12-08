@@ -1030,6 +1030,7 @@ INPUT                  = ..\..\Include\EAF \
                          Introduction.md \
                          ComponentObjectModel.md \
                          UIIntegration.md \
+                         ViewControllers.md \
                          Reporting.md \
                          Graphing.md \
                          DataPersistence.md \

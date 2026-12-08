@@ -2,6 +2,28 @@ Component Object Model {#WBFL_EAF_COM}
 ======================
 The EAF provides a component object model similar to Microsoft COM. For many years the Microsoft COM API was used in this library. However, elevated privelages where required for develops to register components with Component Categories. The WSDOT Information Technology Division determined this to be an unacceptable security vulnerability. For this reason, an equivalent replacement was developed.
 
+## EAF is not COM
+Despite the similarity, EAF's components aren't Microsoft COM objects. Agents and plug-ins are
+ordinary C++ classes in DLLs that EAF loads itself (see below); nothing is registered with Windows,
+and nothing goes through `CoCreateInstance`. CLSIDs, CATIDs and interface IDs are used only as keys:
+to name a component in a manifest, to tag its data in a file, or to look up an interface in the
+Broker.
+
+The rule for EAF is:
+- **EAF defines no COM objects.** Its interfaces are plain C++ classes with no `IUnknown`; where an
+  interface has an IID, it is only the interface's key in the Broker. Objects are shared with `std::shared_ptr` and narrowed with `std::dynamic_pointer_cast` (see, for
+  example, @ref WBFL_EAF_ViewControllers).
+- **EAF uses no WBFL COM library.** Documents are read and written with the native structured storage
+  (@ref WBFL_EAF_DataPersistence), not WBFLTools; the display-unit helpers are in UnitServer, not EAF.
+  EAF doesn't use ATL.
+- **EAF may use COM published by others**: Windows (`OleInitialize`, the shell, GUID formatting), the
+  IE WebBrowser control and Microsoft Edge WebView2, including the host callback interfaces those
+  require, such as `IDocHostUIHandler` for the browser control. These have no CLSID of EAF's own,
+  can't be created by anyone else and aren't visible to EAF's clients.
+
+Applications built on EAF may still use WBFL's COM libraries themselves.
+
+## Component registration
 ComponentObject creation information is registered with the ComponentManager which serves as both a registry of Component Category information and Component Object information.
 
 ## Initilizing the Component Manager
