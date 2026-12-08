@@ -78,6 +78,7 @@ namespace WBFL
                                const std::vector<std::pair<Float64, Float64>>& Msidl1, // Superimposed dead loads, stage 1
                                const std::vector<std::pair<Float64, Float64>>& Msidl2, // Superimposed dead loads, stage 2
 
+                               Float64 AgGross, // Gross area of girder for the approximate loss equation, independent of sectionProperties
                                Float64 Ag,    // Area of girder
                                Float64 Ixx,    // Moment of inertia of girder
                                Float64 Iyy,
@@ -134,7 +135,13 @@ namespace WBFL
 
          Float64 GetFpi() const;
 
+         /// @brief Returns the gross area of the girder used in the approximate estimate of time-dependent losses (LRFD Eq. 5.9.3.3-1).
+         /// The coefficients of this empirical equation were calibrated with the gross area, so the gross area is used
+         /// even when the elastic effects are computed with transformed section properties.
+         Float64 GetAgGross() const;
+
       private:
+         Float64 m_AgGross{ 0.0 }; // gross area of girder for the approximate loss equation
          mutable Float64 m_dfpTH; // time dependent losses at shipping/hauling
          mutable Float64 m_dfpLT;
 

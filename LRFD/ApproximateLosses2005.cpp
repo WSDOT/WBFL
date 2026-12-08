@@ -66,6 +66,7 @@ ApproximateLosses2005::ApproximateLosses2005(Float64 x, // location along girder
                          const std::vector<std::pair<Float64, Float64>>& Msidl1, // Superimposed dead loads, stage 1
                          const std::vector<std::pair<Float64, Float64>>& Msidl2, // Superimposed dead loads, stage 2
 
+                         Float64 AgGross, // Gross area of girder for the approximate loss equation, independent of sectionProperties
                          Float64 Ag,    // Area of girder
                          Float64 Ixx,    // Moment of inertia of girder
                          Float64 Iyy,
@@ -92,7 +93,8 @@ ApproximateLosses2005::ApproximateLosses2005(Float64 x, // location along girder
                          bool bIgnoreInitialRelaxation,
                          bool bValidateParameters
                          ) :
-Losses(x,Lg,sectionProperties,gradePerm,typePerm,coatingPerm,gradeTemp,typeTemp,coatingTemp,fpjPerm,fpjTemp,ApsPerm,ApsTemp,aps,epermRelease,epermFinal,etemp,usage,anchorSet,wobble,friction,angleChange,Fc,Fci,FcSlab,Ec,Eci,Ecd,Mdlg,Madlg,Msidl1,Msidl2, Ag,Ixx,Iyy,Ixy,Ybg,Ac1,Ic1,Ybc1,Ac2,Ic2,Ybc2,An,Ixxn,Iyyn,Ixyn,Ybn,Acn,Icn,Ybcn,rh,ti,bIgnoreInitialRelaxation,bValidateParameters)
+Losses(x,Lg,sectionProperties,gradePerm,typePerm,coatingPerm,gradeTemp,typeTemp,coatingTemp,fpjPerm,fpjTemp,ApsPerm,ApsTemp,aps,epermRelease,epermFinal,etemp,usage,anchorSet,wobble,friction,angleChange,Fc,Fci,FcSlab,Ec,Eci,Ecd,Mdlg,Madlg,Msidl1,Msidl2, Ag,Ixx,Iyy,Ixy,Ybg,Ac1,Ic1,Ybc1,Ac2,Ic2,Ybc2,An,Ixxn,Iyyn,Ixyn,Ybn,Acn,Icn,Ybcn,rh,ti,bIgnoreInitialRelaxation,bValidateParameters),
+m_AgGross(AgGross)
 {
 }
 
@@ -306,6 +308,11 @@ Float64 ApproximateLosses2005::GetFpi() const
    return m_FpjPerm - m_dfpR0[1];
 }
 
+Float64 ApproximateLosses2005::GetAgGross() const
+{
+   return m_AgGross;
+}
+
 Float64 ApproximateLosses2005::GetHumidityFactor() const
 {
    return 1.7 - 0.01*m_H;
@@ -377,10 +384,11 @@ void ApproximateLosses2005::UpdateLongTermLosses() const
          Float64 fpi = fpj - WBFL::Units::ConvertFromSysUnits(dfpR0,WBFL::Units::Measure::MPa);
          _ASSERTE(0 <= fpi);
 
-         m_dfpLT = 10.*fpi*m_ApsPerm/m_Ag*gamma_H*gamma_ST + 83.*gamma_H*gamma_ST + delta_fpR;
+         // Ag in this empirical equation is the gross area of the girder, even when the elastic effects are computed with transformed section properties
+         m_dfpLT = 10.*fpi*m_ApsPerm/m_AgGross*gamma_H*gamma_ST + 83.*gamma_H*gamma_ST + delta_fpR;
          m_dfpLT = WBFL::Units::ConvertToSysUnits( m_dfpLT, WBFL::Units::Measure::MPa );
 
-         m_dfpTH = 3.*fpi*m_ApsPerm/m_Ag*gamma_H*gamma_ST + 21*gamma_H*gamma_ST + delta_fpR/4;
+         m_dfpTH = 3.*fpi*m_ApsPerm/m_AgGross*gamma_H*gamma_ST + 21*gamma_H*gamma_ST + delta_fpR/4;
          m_dfpTH = WBFL::Units::ConvertToSysUnits( m_dfpTH, WBFL::Units::Measure::MPa );
       }
       else
@@ -391,10 +399,11 @@ void ApproximateLosses2005::UpdateLongTermLosses() const
          Float64 fpi = fpj - WBFL::Units::ConvertFromSysUnits(dfpR0,WBFL::Units::Measure::KSI);
          _ASSERTE(0 <= fpi);
 
-         m_dfpLT = 10.*fpi*m_ApsPerm/m_Ag*gamma_H*gamma_ST + 12.*gamma_H*gamma_ST + delta_fpR;
+         // Ag in this empirical equation is the gross area of the girder, even when the elastic effects are computed with transformed section properties
+         m_dfpLT = 10.*fpi*m_ApsPerm/m_AgGross*gamma_H*gamma_ST + 12.*gamma_H*gamma_ST + delta_fpR;
          m_dfpLT = WBFL::Units::ConvertToSysUnits( m_dfpLT, WBFL::Units::Measure::KSI );
 
-         m_dfpTH = 3.*fpi*(m_ApsPerm+m_ApsTemp)/m_Ag*gamma_H*gamma_ST + 3*gamma_H*gamma_ST + delta_fpR/4;
+         m_dfpTH = 3.*fpi*(m_ApsPerm+m_ApsTemp)/m_AgGross*gamma_H*gamma_ST + 3*gamma_H*gamma_ST + delta_fpR/4;
          m_dfpTH = WBFL::Units::ConvertToSysUnits( m_dfpTH, WBFL::Units::Measure::KSI );
       }
 
