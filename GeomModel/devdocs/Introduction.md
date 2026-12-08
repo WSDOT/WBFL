@@ -6,6 +6,36 @@ Geometric Primitives
 --------------------
 Geometric primitive are the most basic building blocks of a geometric model. Primitives include points, lines, line segments, rectangles, arcs, circles, and vectors.
 
+### Points, Sizes, and Vectors
+Point2d/Point3d, Size2d/Size3d, and Vector2d/Vector3d all hold two or three numbers, but they mean different things:
+
+| Type | Represents | Default |
+|---|---|---|
+| Point2d, Point3d | A position | (0,0), (0,0,0) |
+| Size2d, Size3d | A displacement, or the width and height of a rectangle | (0,0), (0,0,0) |
+| Vector2d, Vector3d | A magnitude and direction | (1,0), (1,0,0) |
+
+The arithmetic operators follow from these meanings:
+
+| Expression | Result |
+|---|---|
+| Point - Point | Size (the displacement from the second point to the first) |
+| Point + Size, Point - Size | Point |
+| Point + Vector, Point - Vector | Point |
+| Point + Point, Point += Point, Point -= Point | Point, component by component (for example, to sum points before averaging them) |
+| Point * Point | Point, component by component |
+| Size + Size, Size - Size | Size |
+| Vector + Vector, Vector - Vector | Vector |
+| Point, Size, or Vector * scalar, scalar * Point, Size, or Vector, Point, Size, or Vector / scalar | The same type, scaled. `*=` and `/=` are also defined |
+
+A scalar divided by a point, size, or vector has no meaning and isn't defined.
+
+The constructors that convert between these types are explicit, so the conversion must be written: `Size2d(point)`, `Vector2d(size)`, and `vector.GetSize()`. This keeps a position from being used as a displacement by accident.
+
+Note the two-argument Vector2d constructor is polar: `Vector2d(magnitude, direction)`, with the direction in radians, measured counterclockwise from the x axis. To create a vector from its components, use `Vector2d(Size2d(dx,dy))`. The three-argument Vector3d constructor takes components: `Vector3d(x,y,z)`.
+
+Points, sizes, and vectors are compared with a tolerance. Points, sizes, and rectangles use the default tolerance of `IsEqual`, and vectors use 1.0e-10.
+
 Shape Modeling
 ---------------
 Building on the geometric primitives, geometric shapes can represent the shape of anything. Examples include the cross section of a beam and a parcel of land. Every shape is positioned on the XY plane by a hook point and oriented with a rotation angle.

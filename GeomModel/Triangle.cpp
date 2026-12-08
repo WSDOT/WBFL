@@ -138,7 +138,7 @@ void Triangle::OnUpdatePolygon(std::unique_ptr<Polygon>& polygon) const
    polygon->AddPoint(p3);
 
    // move to hookpoint coordinates
-   polygon->Offset(*GetHookPoint());
+   polygon->Offset(Size2d(*GetHookPoint()));
 
    // rotate if needed
    if (m_Rotation != 0.)

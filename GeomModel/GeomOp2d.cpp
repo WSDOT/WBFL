@@ -567,8 +567,8 @@ Point3d GeometricOperations::GlobalToLocal(const Point3d& origin,
 {
    Vector3d v1, v2, v3, v4;
    Vector3d vKnownSubvOrigin;
-   Vector3d vKnown(point);
-   Vector3d vOrigin(origin);
+   Vector3d vKnown{Size3d(point)};
+   Vector3d vOrigin{Size3d(origin)};
    Float64 nDot;
 
    if (!IsEqual(unitVector.GetMagnitude(), 1.0))
@@ -597,7 +597,7 @@ Point3d GeometricOperations::LocalToGlobal(const Point3d& origin,
    Vector3d v1, v2, v3, v4, v5;
    Float64 KnownDotUnit;
    Vector3d KnownCrossUnit;
-   Vector3d vKnown(point);
+   Vector3d vKnown{Size3d(point)};
 
    if (!IsEqual(unitVector.GetMagnitude(), 1.0)) // must be a unit vector
       THROW_GEOMETRY(WBFL_GEOMETRY_E_INVALIDARG);
@@ -687,7 +687,7 @@ Point2d GeometricOperations::PointOnLineNearest(const Line2d& line, const Point2
 
    n.Normalize(); // N must be normalized for this calculation
 
-   Vector2d v(point); // Turn point int a vector
+   Vector2d v{Size2d(point)}; // Turn point int a vector
 
    Float64 dot = n.Dot(v);
 

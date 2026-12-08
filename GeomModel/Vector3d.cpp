@@ -30,7 +30,7 @@
 using namespace WBFL::Geometry;
 
 Vector3d::Vector3d() :
-   m_X(0.0),m_Y(0.0),m_Z(0.0)
+   m_X(1.0),m_Y(0.0),m_Z(0.0)
 {
 }
 
@@ -174,7 +174,7 @@ Vector3d Vector3d::NormalizeBy() const
    if ( !::IsZero(len) )
       return Vector3d(Size3d(m_X/len, m_Y/len, m_Z/len));
    else
-      return Vector3d();
+      return Vector3d(0.0, 0.0, 0.0); // the zero vector
 }
 
 Vector3d& Vector3d::Scale(Float64 factor)
@@ -309,4 +309,14 @@ Vector3d WBFL::Geometry::operator+(const Vector3d& lhs, const Vector3d& rhs)
 Vector3d WBFL::Geometry::operator-(const Vector3d& lhs, const Vector3d& rhs)
 {
    return Vector3d(Size3d(lhs.X()-rhs.X(), lhs.Y()-rhs.Y(), lhs.Z()-rhs.Z()));
+}
+
+Point3d WBFL::Geometry::operator+(const Point3d& p, const Vector3d& v)
+{
+   return Point3d(p.X() + v.X(), p.Y() + v.Y(), p.Z() + v.Z());
+}
+
+Point3d WBFL::Geometry::operator-(const Point3d& p, const Vector3d& v)
+{
+   return Point3d(p.X() - v.X(), p.Y() - v.Y(), p.Z() - v.Z());
 }

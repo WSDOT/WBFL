@@ -40,6 +40,7 @@ namespace WBFL
       class GEOMMODELCLASS Vector3d
       {
       public:
+         /// Creates the unit vector (1,0,0).
          Vector3d();
 
          /// Explicit constructor. Creates a vector that is in the direction from point a to point b.
@@ -48,29 +49,35 @@ namespace WBFL
          /// Explicit constructor.  Creates a vector using x, y, and z
          Vector3d(Float64 x,Float64 y,Float64 z);
 
-         /// Explicit constructor.  Creates a vector using a size's x, y, and z components
-         Vector3d(const Size3d& size);
+         /// Creates a vector using a size's x, y, and z components. The constructor is explicit.
+         explicit Vector3d(const Size3d& size);
 
          virtual ~Vector3d();
 
+         /// Copy constructor
          Vector3d(const Vector3d&) = default;
+
+         /// Assignment operator
          Vector3d& operator=(const Vector3d&) = default;
 
+         /// Returns true if the x, y, and z components of this vector and other are equal within a tolerance of 1.0e-10.
          bool operator==(const Vector3d& other) const;
+
+         /// Returns true if any component of this vector and other differ by more than 1.0e-10.
          bool operator!=(const Vector3d& other) const;
 
          /// Reflection or negation. Returns the vector (-x,-y,-z).  This is not changed. 
          Vector3d operator - () const;
 
          /// Adds this vector by the given vector argument. This is changed to 
-         /// (x + vector.X(),y + vector.Y(), z + vector.Z()).
+         /// (x + vector.X(),y + vector.Y(), z + vector.Z()). Returns a reference to this vector.
          Vector3d& operator += (const Vector3d& vector);
 
-         /// Subtracts the given vector from this. This is changed to 
-         /// (x - vector.X(), y - vector.Y(), z - vector.Z()).
+         /// Subtracts the given vector from this. This is changed to
+         /// (x - vector.X(), y - vector.Y(), z - vector.Z()). Returns a reference to this vector.
          Vector3d& operator -= (const Vector3d& vector);
 
-         /// Computes the angle between two vectors. 
+         /// Computes the angle between this vector and rOther, in radians. 
          /// The angle between the vectors is computed as \f$ \alpha = \cos{^{-1}} \left(\frac{x_1 x_2 + y_1 y_2 + z_1 z_2}{\mid\overrightarrow{V_1} \mid \mid \overrightarrow{V_2} \mid}\right) \f$.
          /// \image html Vector3d/AngleBetween.jpg
          Float64 AngleBetween(const Vector3d& rOther) const;
@@ -91,14 +98,14 @@ namespace WBFL
          /// Returns true if this vector is the zero vector
          bool IsZero() const;
 
-         /// Returns a Size2d object that has Dx and Dy equal to the x and y components of this vector.
+         /// Returns a Size3d object that has Dx, Dy, and Dz equal to the x, y, and z components of this vector.
          Size3d GetSize()const;
 
          /// Returns the magnitude of the vector.
          Float64 GetMagnitude() const;
 
-         /// Returns the magnitude of the vector squared. This method is faster than 
-         /// Magnitude() when only comparing lengths.
+         /// Returns the magnitude of the vector squared. This method is faster than
+         /// GetMagnitude() when only comparing lengths.
          Float64 GetRelMagnitude() const;
 
          /// Reflection or Negation. Changes this to the vector (-x,-y, -z) and returns a reference to it. 
@@ -108,7 +115,7 @@ namespace WBFL
          /// Normalizes (i.e., makes a unit vector) this vector and returns a reference to it. Changes this vector.
          Vector3d& Normalize();
 
-         /// Normalizes (i.e., makes a unit vector) this vector and returns a copy of it. This vector is not changed.
+         /// Normalizes (i.e., makes a unit vector) this vector and returns a copy of it. This vector is not changed. Returns the zero vector if this vector is the zero vector.
          Vector3d NormalizeBy() const;
 
          /// Scales the magnitude of this vector by factor and returns a reference 
@@ -123,9 +130,12 @@ namespace WBFL
          /// \image html Vector3d/Scale.jpg
          Vector3d ScaleBy(Float64 factor) const;
 
-         /// Changes the x, y, and z components of this vector to size.Dx(), size.Dy(), size.Dz(). 
-         /// Changes this vector.
+         /// Changes the x, y, and z components of this vector to dx, dy, dz.
+         /// Changes this vector. Returns a reference to this vector.
          Vector3d& SetSize(Float64 dx, Float64 dy, Float64 dz);
+
+         /// Changes the x, y, and z components of this vector to size.Dx(), size.Dy(), size.Dz().
+         /// Changes this vector. Returns a reference to this vector.
          Vector3d& SetSize(const Size3d& size);
 
          /// Offsets this vector by the given delta arguments. This vector is changed
@@ -156,16 +166,18 @@ namespace WBFL
          /// point in the opposite direction. This vector is not changed.
          Vector3d SetMagnitudeBy(Float64 magnitude) const;
 
-         /// Increments the dimensions of this vector by adding the dimensions of v
+         /// Increments the components of this vector by adding the components of other.
+         /// Changes this vector. Returns a reference to this vector.
          Vector3d& Increment(const Vector3d& other);
 
-         /// Creates a new vector by adding the dimensions v with this vector
+         /// Returns a new vector equal to this vector plus other. This vector is not changed.
          Vector3d IncrementBy(const Vector3d& other) const;
 
-         /// Decrements the dimensions of this vector by subtracting the dimensions of v
+         /// Decrements the components of this vector by subtracting the components of other.
+         /// Changes this vector. Returns a reference to this vector.
          Vector3d& Decrement(const Vector3d& other);
 
-         /// Creates a new vector by subtracting the dimensions v from this vector
+         /// Returns a new vector equal to this vector minus other. This vector is not changed.
          Vector3d DecrementBy(const Vector3d& other) const;
 
          /// Returns the x component of this vector.
@@ -186,11 +198,11 @@ namespace WBFL
          /// Returns the z component of this vector.
          Float64& Z();
 
-         /// Returns the dimensions of this vector.
+         /// Returns the x, y, and z components of this vector.
          std::tuple<Float64,Float64,Float64> GetDimensions() const;
 
       private:
-         Float64 m_X{ 0.0 };
+         Float64 m_X{ 1.0 };
          Float64 m_Y{ 0.0 };
          Float64 m_Z{ 0.0 };
       };
@@ -198,7 +210,28 @@ namespace WBFL
       /// Vector addition. Returns the vector lhs + rhs.
       GEOMMODELFUNC Vector3d operator+(const Vector3d& lhs, const Vector3d& rhs);
 
-      /// Vector addition. Returns the vector lhs + Reflect(rhs).
+      /// Vector subtraction. Returns the vector lhs + Reflect(rhs), which is (lhs.X() - rhs.X(), lhs.Y() - rhs.Y(), lhs.Z() - rhs.Z()).
       GEOMMODELFUNC Vector3d operator-(const Vector3d& lhs, const Vector3d& rhs);
+
+      /// Scales the vector. Returns the vector (c*x, c*y, c*z).
+      inline GEOMMODELFUNC Vector3d operator*(const Vector3d& v, Float64 c) { return v.ScaleBy(c); }
+
+      /// Scales the vector. Returns the vector (c*x, c*y, c*z).
+      inline GEOMMODELFUNC Vector3d operator*(Float64 c, const Vector3d& v) { return v.ScaleBy(c); }
+
+      /// Divides the vector by c. Returns the vector (x/c, y/c, z/c).
+      inline GEOMMODELFUNC Vector3d operator/(const Vector3d& v, Float64 c) { return v.ScaleBy(1.0 / c); }
+
+      /// Scales v by c. v is changed. Returns a reference to v.
+      inline GEOMMODELFUNC Vector3d& operator*=(Vector3d& v, Float64 c) { return v.Scale(c); }
+
+      /// Divides v by c. v is changed. Returns a reference to v.
+      inline GEOMMODELFUNC Vector3d& operator/=(Vector3d& v, Float64 c) { return v.Scale(1.0 / c); }
+
+      /// Moves the point by the vector. Returns the point (p.X() + v.X(), p.Y() + v.Y(), p.Z() + v.Z()).
+      GEOMMODELFUNC Point3d operator+(const Point3d& p, const Vector3d& v);
+
+      /// Moves the point by the reverse of the vector. Returns the point (p.X() - v.X(), p.Y() - v.Y(), p.Z() - v.Z()).
+      GEOMMODELFUNC Point3d operator-(const Point3d& p, const Vector3d& v);
    }; // Geometry
 }; // WBFL

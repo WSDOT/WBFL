@@ -333,3 +333,13 @@ Vector2d WBFL::Geometry::operator-(const Vector2d& lhs, const Vector2d& rhs)
 {
    return Vector2d(Size2d(lhs.X()-rhs.X(), lhs.Y()-rhs.Y()));
 }
+
+Point2d WBFL::Geometry::operator+(const Point2d& p, const Vector2d& v)
+{
+   return Point2d(p.X() + v.X(), p.Y() + v.Y());
+}
+
+Point2d WBFL::Geometry::operator-(const Point2d& p, const Vector2d& v)
+{
+   return Point2d(p.X() - v.X(), p.Y() - v.Y());
+}

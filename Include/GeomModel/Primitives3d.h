@@ -39,13 +39,22 @@ namespace WBFL
       class GEOMMODELCLASS Size3d
       {
       public:
+         /// Default constructor. Sets Dx, Dy, and Dz to zero.
          Size3d();
+
+         /// Creates a size with the given dimensions.
          Size3d(Float64 dx, Float64 dy,Float64 dz);
-         Size3d(const Point3d& point);
-   
+
+         /// Creates a size with Dx = point.X(), Dy = point.Y(), and Dz = point.Z(). The constructor
+         /// is explicit; to add two points use operator+(const Point3d&, const Point3d&).
+         explicit Size3d(const Point3d& point);
+
          virtual ~Size3d();
 
+         /// Copy constructor
          Size3d(const Size3d&) = default;
+
+         /// Assignment operator
          Size3d& operator=(const Size3d&) = default;
 
          /// Calculates an offset to this Size3d object using the given size argument
@@ -53,7 +62,7 @@ namespace WBFL
          /// This object is unchanged.
          Size3d operator+(const Size3d& size) const;
 
-         /// Scales the size object by c. Returns (Dx()*c, Dy()*c, Dz*c).
+         /// Scales the size object by c. Returns (Dx()*c, Dy()*c, Dz()*c).
          Size3d operator*(Float64 c) const;
 
          /// Scales the size object by c. Returns (Dx()/c, Dy()/c, Dz()/c).
@@ -67,12 +76,12 @@ namespace WBFL
          /// Returns the Size3d object (-dx,-dy, -dz). This object is unchanged.
          Size3d operator-() const;
 
-         /// Returns true if this Size3d object is equal to the rOther Size3d 
-         /// object, otherwise returns false.
+         /// Returns true if this Size3d object is equal to the rOther Size3d
+         /// object, otherwise returns false. Dimensions are compared with the default tolerance of IsEqual.
          bool operator==(const Size3d& rOther) const;
 
-         /// Returns false if this Size3d object is equal to the rOther Size3d 
-         /// object, otherwise returns true.
+         /// Returns false if this Size3d object is equal to the rOther Size3d
+         /// object, otherwise returns true. Dimensions are compared with the default tolerance of IsEqual.
          bool operator!=(const Size3d& rOther) const;
 
          /// Offset this Size3d object by the given size argument.  This Size3d
@@ -81,17 +90,17 @@ namespace WBFL
          Size3d& operator+= (const Size3d& rOther);
 
          /// Negatively offset this Size3d object by the given size argument.  
-         /// This Size3d object is changed to (Dx+size.Dx(),Dy+size.Dy(),Dz+size.Dz()).
+         /// This Size3d object is changed to (Dx-size.Dx(),Dy-size.Dy(),Dz-size.Dz()).
          /// Returns a reference to this object.
          Size3d& operator-= (const Size3d& rOther);
 
-         /// Divides Dx, Dy, and Dz by c.
+         /// Divides Dx, Dy, and Dz by c. Returns a reference to this object.
          Size3d& operator/= (Float64 c);
 
-         /// Multiplies Dx, Dy, and Dz by c.
+         /// Multiplies Dx, Dy, and Dz by c. Returns a reference to this object.
          Size3d& operator*= (Float64 c);
 
-         /// Returns the length of the diagonal of the rectangle represented by this object.
+         /// Returns the length of the diagonal of the rectangular prism represented by this object.
          Float64 Magnitude() const;
 
          /// Returns the size in the x direction.
@@ -112,7 +121,14 @@ namespace WBFL
          /// Returns the size in the z direction.
          Float64& Dz();
 
+         /// @brief Sets the dimensions of a size
+         /// @param dx Dimension in the x direction
+         /// @param dy Dimension in the y direction
+         /// @param dz Dimension in the z direction
          void SetDimensions(Float64 dx, Float64 dy, Float64 dz);
+
+         /// @brief Sets the dimensions of a size
+         /// @param point Dx, Dy, and Dz are taken to be point.X, point.Y, and point.Z
          void SetDimensions(const Point3d& point);
 
          /// Returns the size dimensions
@@ -124,14 +140,9 @@ namespace WBFL
          Float64 m_Dz{ 0.0 };
       };
 
-      inline GEOMMODELFUNC Size3d operator/(Size3d& size, Float64 c)
-      {   return size.operator/( c ); }
-      inline GEOMMODELFUNC Size3d operator/(Float64 c,Size3d& size)
-      {   return size.operator/( c ); }
-      inline GEOMMODELFUNC Size3d operator*(Size3d& size, Float64 c)
-      {   return size.operator*( c ); }
-      inline GEOMMODELFUNC Size3d operator*(Float64 c,Size3d& size)
-      {   return size.operator*( c ); }
+      /// Scales the size object by c. Returns size*c.
+      inline GEOMMODELFUNC Size3d operator*(Float64 c,const Size3d& size)
+      {   return size * c; }
 
       /// Encapsulates the notion of a 3-dimensional point that represents a
       /// position in a Cartesian coordinate system.
@@ -144,15 +155,23 @@ namespace WBFL
          /// Constructor. Sets coordinate to (x,y,z).
          Point3d(Float64 x,Float64 y,Float64 z);
 
+         /// Constructor. Sets coordinate to (pnt.X(),pnt.Y(),z).
          Point3d(const Point2d& pnt, Float64 z);
 
          virtual ~Point3d();
 
+         /// Copy constructor
          Point3d(const Point3d&) = default;
+
+         /// Assignment operator
          Point3d& operator=(const Point3d&) = default;
 
+         /// Returns true if this point is at the same location as other. Coordinates are
+         /// compared with the default tolerance of IsEqual.
          bool operator==(const Point3d& other) const;
 
+         /// Returns true if this point is not at the same location as other. Coordinates are
+         /// compared with the default tolerance of IsEqual.
          bool operator!=(const Point3d& other) const;
 
          /// Calculates an offset to this point using the given size argument as 
@@ -183,7 +202,7 @@ namespace WBFL
          /// Returns the distance between this point and the origin.
          Float64 Magnitude() const;
 
-         /// Scales X, Y and Z by c
+         /// Scales X, Y and Z by c. This point is changed.
          void Scale(Float64 c);
 
          /// Moves this point to a new position defined by x,y,z.
@@ -195,8 +214,10 @@ namespace WBFL
          /// Moves this point to a new position defined by newPosition.
          void Move(const Point3d& newPosition);
 
-         /// Returns the distance between this point and point p.
+         /// Returns the distance between this point and the point (x,y,z).
          Float64 Distance(Float64 x, Float64 y, Float64 z) const;
+
+         /// Returns the distance between this point and point p.
          Float64 Distance(const Point3d& p) const;
 
          /// Offsets this point by the given delta arguments.  This point is changed
@@ -244,12 +265,33 @@ namespace WBFL
          Float64 m_Z{ 0.0 };
       };
 
+      /// Component-wise product. Returns (p1.X()*p2.X(), p1.Y()*p2.Y(), p1.Z()*p2.Z()).
       inline GEOMMODELFUNC Point3d operator*(const Point3d& p1, const Point3d& p2) { return Point3d(p1.X() * p2.X(), p1.Y() * p2.Y(), p1.Z()*p2.Z()); }
+
+      /// Scales the point coordinates. Returns (K*p.X(), K*p.Y(), K*p.Z()).
       inline GEOMMODELFUNC Point3d operator*(Float64 K, const Point3d& p) { return Point3d(p.X() * K, p.Y() * K, p.Z() * K); }
+
+      /// Scales the point coordinates. Returns (p.X()*K, p.Y()*K, p.Z()*K).
       inline GEOMMODELFUNC Point3d operator*(const Point3d& p, Float64 K) { return Point3d(p.X() * K, p.Y() * K, p.Z() * K); }
-      inline GEOMMODELFUNC Point3d operator/(Float64 K, const Point3d& p) { return Point3d(p.X() / K, p.Y() / K, p.Z() / K); }
+
+      /// Divides the point coordinates by K. Returns (p.X()/K, p.Y()/K, p.Z()/K).
       inline GEOMMODELFUNC Point3d operator/(const Point3d& p, Float64 K) { return Point3d(p.X() / K, p.Y() / K, p.Z() / K); }
+
+      /// Scales the point coordinates by K. p is changed. Returns a reference to p.
       inline GEOMMODELFUNC Point3d& operator*=(Point3d& p, Float64 K) { p.Scale(K); return p; }
-      inline GEOMMODELFUNC Point3d& operator/=(Point3d& p, Float64 K) { p.Scale(1.0 / K); return p; }   } // namespace Geometry
+
+      /// Divides the point coordinates by K. p is changed. Returns a reference to p.
+      inline GEOMMODELFUNC Point3d& operator/=(Point3d& p, Float64 K) { p.Scale(1.0 / K); return p; }
+
+      /// Point addition, component by component. Returns (p1.X() + p2.X(), p1.Y() + p2.Y(), p1.Z() + p2.Z()).
+      inline GEOMMODELFUNC Point3d operator+(const Point3d& p1, const Point3d& p2) { return Point3d(p1.X() + p2.X(), p1.Y() + p2.Y(), p1.Z() + p2.Z()); }
+
+      /// Adds p2 to p1, component by component. p1 is changed. Returns a reference to p1.
+      inline GEOMMODELFUNC Point3d& operator+=(Point3d& p1, const Point3d& p2) { p1.X() += p2.X(); p1.Y() += p2.Y(); p1.Z() += p2.Z(); return p1; }
+
+      /// Subtracts p2 from p1, component by component. p1 is changed. Returns a reference to p1.
+      /// Note that p1 - p2 returns a Size3d, the displacement from p2 to p1.
+      inline GEOMMODELFUNC Point3d& operator-=(Point3d& p1, const Point3d& p2) { p1.X() -= p2.X(); p1.Y() -= p2.Y(); p1.Z() -= p2.Z(); return p1; }
+   } // namespace Geometry
 } // namespace WBFL
 

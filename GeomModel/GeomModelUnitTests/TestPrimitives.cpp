@@ -4,6 +4,16 @@
 using namespace Microsoft::VisualStudio::CppUnitTestFramework;
 using namespace WBFL::Geometry;
 
+#include <type_traits>
+#include <utility>
+
+namespace
+{
+   // true if a / b compiles
+   template <class A, class B, class = void> struct CanDivide : std::false_type {};
+   template <class A, class B> struct CanDivide<A, B, std::void_t<decltype(std::declval<A>() / std::declval<B>())>> : std::true_type {};
+}
+
 namespace GeomModelUnitTests
 {
 	TEST_CLASS(TestPrimitives)
@@ -548,6 +558,52 @@ namespace GeomModelUnitTests
          {
             Assert::IsTrue(true);
          }
+      }
+
+      TEST_METHOD(TestOperators)
+      {
+         // a scalar divided by a point or size has no meaning, and used to return p/K
+         static_assert(!CanDivide<Float64, Point2d>::value, "Float64/Point2d must not compile");
+         static_assert(!CanDivide<Float64, Size2d>::value, "Float64/Size2d must not compile");
+         static_assert(CanDivide<Point2d, Float64>::value, "Point2d/Float64 must compile");
+         static_assert(CanDivide<Size2d, Float64>::value, "Size2d/Float64 must compile");
+
+         // Point + Point and Point += Point, on const objects and temporaries
+         const Point2d p1(1, 2), p2(3, 5);
+         Assert::IsTrue(p1 + p2 == Point2d(4, 7));
+         Assert::IsTrue(Point2d(1, 2) + Point2d(3, 5) == Point2d(4, 7));
+         Point2d p(p1);
+         p += p2;
+         Assert::IsTrue(p == Point2d(4, 7));
+         p += p;
+         Assert::IsTrue(p == Point2d(8, 14));
+         p -= p2;
+         Assert::IsTrue(p == Point2d(5, 9));
+
+         // Point - Point is a Size, Point +/- Size is a Point
+         Assert::IsTrue(p2 - p1 == Size2d(2, 3));
+         Assert::IsTrue(p1 + Size2d(2, 3) == p2);
+         Assert::IsTrue(p2 - Size2d(2, 3) == p1);
+
+         // scaling, and the component-wise product
+         Assert::IsTrue(2.0 * p1 == Point2d(2, 4));
+         Assert::IsTrue(p1 * 2.0 == Point2d(2, 4));
+         Assert::IsTrue(p2 / 2.0 == Point2d(1.5, 2.5));
+         Assert::IsTrue(p1 * p2 == Point2d(3, 10));
+         p = p1;
+         p *= 4.0;
+         Assert::IsTrue(p == Point2d(4, 8));
+         p /= 2.0;
+         Assert::IsTrue(p == Point2d(2, 4));
+
+         // Size scaling works on const objects and temporaries
+         const Size2d s(1, 2);
+         Assert::IsTrue(2.0 * s == Size2d(2, 4));
+         Assert::IsTrue(s * 2.0 == Size2d(2, 4));
+         Assert::IsTrue(s / 2.0 == Size2d(0.5, 1));
+         Assert::IsTrue(2.0 * (p2 - p1) == Size2d(4, 6));
+         Assert::IsTrue((p2 - p1) * 2.0 == Size2d(4, 6));
+         Assert::IsTrue((p2 - p1) / 2.0 == Size2d(1, 1.5));
       }
 	};
 }
