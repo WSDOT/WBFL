@@ -110,13 +110,14 @@ public:
 
    std::vector<CString> GetSearchDirectories() const;
 
-   /// @brief Loads all manifests with the specified manifest extension.
-   /// The manifest extension is in the format <Type>.Manifest.<Application>
+   /// @brief Loads every manifest file whose name ends with manifest_extension.
+   /// The framework calls it with `Manifest.<Application>`, which matches manifests named `<Type>.Manifest.<Application>`.
    /// For example, Application.Manifest.BridgeLink is the application manifest for BridgeLink.
-   /// Manifests are searched by first looking in the application folder then all of the folders
-   /// specified in the application directory path environment variable. The application directory path 
-   /// environment variable is the m_pszApp variable with _PATH appended (e.g BRIDGELINK_PATH)
-   /// @param manifest_extension 
+   /// Manifests are searched for in the folders returned by GetSearchDirectories: first the application folder, then all of the folders
+   /// specified in the application directory path environment variable. The application directory path
+   /// environment variable is the m_pszAppName variable in upper case with _PATH appended (e.g. BRIDGELINK_PATH).
+   /// Each manifest found is loaded with WBFL::EAF::ComponentManager::Load.
+   /// @param manifest_extension the end of the manifest file names to load, such as `Manifest.BridgeLink`
    void LoadManifest(LPCTSTR manifest_extension);
 
    BOOL IsDocLoaded();
