@@ -61,6 +61,6 @@ std::weak_ptr<const void> CEAFViewControllerFactory::GetFrameLifetime() const
 
 std::shared_ptr<IEAFViewController> CEAFViewControllerFactory::CreateViewController()
 {
-   ATLASSERT(m_pFrame != nullptr); // did you forget to call Init?
+   CHECK(m_pFrame != nullptr); // did you forget to call Init?
    return std::make_shared<CEAFViewController>(m_pFrame, GetFrameLifetime());
 }

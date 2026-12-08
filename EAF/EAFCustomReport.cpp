@@ -54,7 +54,7 @@ void CEAFCustomReports::LoadFromRegistry(CWinApp* theApp)
          else if( st != ERROR_SUCCESS )
          {
             // hmm...
-            ATLASSERT(false);
+            CHECK(false);
             break;
          }
 
@@ -82,12 +82,12 @@ void CEAFCustomReports::LoadFromRegistry(CWinApp* theApp)
             }
             else
             {
-               ATLASSERT(false); // Reports written to the registry should always have chapters.
+               CHECK(false); // Reports written to the registry should always have chapters.
             }
          }
          else
          {
-            ATLASSERT(false); // should not have empty report string
+            CHECK(false); // should not have empty report string
          }
       };
 

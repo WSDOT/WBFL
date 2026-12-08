@@ -518,9 +518,8 @@ std::pair<bool, AgentErrors> Broker::LoadAgents(const CATID& catid, Agents& agen
 
    if (m_bAgentsInitialized)
    {
-      USES_CONVERSION;
       std::runtime_error e("Broker::LoadAgents - loading agents after initialization");
-      WBFL::System::Logger::Error(A2T(e.what()));
+      WBFL::System::Logger::Error((LPCTSTR)CString(e.what()));
       ASSERT(!m_bAgentsInitialized); // Can't load any more agents after InitAgent has been called
       throw e;
    }
@@ -531,7 +530,7 @@ std::pair<bool, AgentErrors> Broker::LoadAgents(const CATID& catid, Agents& agen
    {
       LPOLESTR pszCLSID;
       ::StringFromCLSID(component.clsid, &pszCLSID);
-      CString strState = pApp->GetProfileString(_T("Extensions"), OLE2T(pszCLSID), _T("Enabled"));
+      CString strState = pApp->GetProfileString(_T("Extensions"), CString(pszCLSID), _T("Enabled"));
 
       if (strState.CompareNoCase(_T("Enabled")) == 0)
       {
@@ -585,7 +584,7 @@ std::pair<bool, AgentErrors> Broker::LoadAgents(const CATID& catid, Agents& agen
       else
       {
          std::_tostringstream os;
-         os << _T("Skipping agent because it is disabled: ") << component.name << _T(" ") << OLE2T(pszCLSID);
+         os << _T("Skipping agent because it is disabled: ") << component.name << _T(" ") << (LPCTSTR)CString(pszCLSID);
          WBFL::System::Logger::Debug(os.str());
       }
    }
@@ -599,16 +598,15 @@ std::pair<bool, AgentError> Broker::LoadAgent(const CLSID& clsid, Agents& agents
 
    if (m_bAgentsInitialized)
    {
-      USES_CONVERSION;
       std::runtime_error e("Broker::LoadAgents - loading agents after initialization");
-      WBFL::System::Logger::Error(A2T(e.what()));
+      WBFL::System::Logger::Error((LPCTSTR)CString(e.what()));
       ASSERT(!m_bAgentsInitialized); // Can't load any more agents after InitAgent has been called
       throw e;
    }
 
    LPOLESTR pszCLSID;
    ::StringFromCLSID(clsid, &pszCLSID);
-   CString strState = pApp->GetProfileString(_T("Extensions"), OLE2T(pszCLSID), _T("Enabled"));
+   CString strState = pApp->GetProfileString(_T("Extensions"), CString(pszCLSID), _T("Enabled"));
 
    if (strState.CompareNoCase(_T("Enabled")) == 0)
    {
@@ -656,7 +654,7 @@ std::pair<bool, AgentError> Broker::LoadAgent(const CLSID& clsid, Agents& agents
    else
    {
       std::_tostringstream os;
-      os << _T("Skipping agent because it is disabled: ") << OLE2T(pszCLSID);
+      os << _T("Skipping agent because it is disabled: ") << (LPCTSTR)CString(pszCLSID);
       WBFL::System::Logger::Debug(os.str());
    }
 
@@ -667,9 +665,8 @@ std::pair<bool, AgentError> Broker::AddAgent(std::shared_ptr<Agent> agent, Agent
 {
    if (m_bAgentsInitialized)
    {
-      USES_CONVERSION;
       std::runtime_error e("Broker::LoadAgents - loading agents after initialization");
-      WBFL::System::Logger::Error(A2T(e.what()));
+      WBFL::System::Logger::Error((LPCTSTR)CString(e.what()));
       ASSERT(!m_bAgentsInitialized); // Can't load any more agents after InitAgent has been called
       throw e;
    }
@@ -715,9 +712,8 @@ bool Broker::InitAgents(Agents::iterator begin, Agents::iterator end)
 {
    if (m_bAgentsInitialized)
    {
-      USES_CONVERSION;
       std::runtime_error e("Broker::LoadAgents - loading agents after initialization");
-      WBFL::System::Logger::Error(A2T(e.what()));
+      WBFL::System::Logger::Error((LPCTSTR)CString(e.what()));
       ASSERT(!m_bAgentsInitialized); // Can't load any more agents after InitAgent has been called
       throw e;
    }
@@ -797,13 +793,12 @@ std::_tstring Broker::TranslateCLSID(LPCTSTR strCLSID)
 #if defined _DEBUG
 void Broker::ListInterfaceUsage()
 {
-   USES_CONVERSION;
    WATCHX(Broker, 0, _T("Most frequently used interfaces"));
    for(auto& item : m_MostFrequentlyUsed)
    {
       OLECHAR szGUID[39];
       ::StringFromGUID2(item.iid, szGUID, 39);
-      WATCHX(Broker, 0, item.agent->GetName() << _T(": IID = ") << OLE2T(szGUID) << _T(" Usage Count = ") << (*item.usage_count));
+      WATCHX(Broker, 0, item.agent->GetName() << _T(": IID = ") << (LPCTSTR)CString(szGUID) << _T(" Usage Count = ") << (*item.usage_count));
 
    }
 
@@ -825,7 +820,7 @@ void Broker::ListInterfaceUsage()
       OLECHAR szGUID[39];
       ::StringFromGUID2(item.iid, szGUID, 39);
 
-      WATCHX(Broker, 0, item.agent->GetName() << _T(" IID = ") << OLE2T(szGUID) << _T(" Usage Count = ") << (*item.usage_count));
+      WATCHX(Broker, 0, item.agent->GetName() << _T(" IID = ") << (LPCTSTR)CString(szGUID) << _T(" Usage Count = ") << (*item.usage_count));
 
       count += (*item.usage_count);
    }

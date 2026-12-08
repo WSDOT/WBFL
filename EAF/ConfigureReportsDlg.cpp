@@ -170,5 +170,5 @@ void CConfigureReportsDlg::OnHelp()
       pBrokerDoc->ShowCustomReportHelp(helpType);
    }
    else
-      ATLASSERT(false);
+      CHECK(false);
 }

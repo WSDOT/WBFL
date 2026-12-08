@@ -40,8 +40,6 @@ namespace
 {
    CString LoadEmbeddedResourceText(UINT nResId)
    {
-      USES_CONVERSION;
-
       HMODULE hMod = (HMODULE)&__ImageBase;
       HRSRC hResInfo = FindResource( hMod, MAKEINTRESOURCE(nResId), _T("TEXT") );
       if ( hResInfo == 0 )
@@ -58,7 +56,7 @@ namespace
       memcpy((void*)pText,pVoid,dwSize);
       pText[dwSize-1] = 0;
 
-      CString strText = A2T(pText);
+      CString strText(pText);
 
       delete[] pText;
 

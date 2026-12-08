@@ -98,11 +98,11 @@ BOOL CCustomReportsPage::OnInitDialog()
 
    int st;
    st = m_CustomReportsList.InsertColumn(0,_T("Report Name"),LVCFMT_LEFT, (int)(.4*wid) );
-   ATLASSERT(st!=-1);
+   CHECK(st!=-1);
    st = m_CustomReportsList.InsertColumn(1,_T("Based On"),LVCFMT_LEFT,  (int)(.4*wid) );
-   ATLASSERT(st!=-1);
+   CHECK(st!=-1);
    st = m_CustomReportsList.InsertColumn(2,_T("Favorite?"),LVCFMT_LEFT, (int)(.2*wid) );
-   ATLASSERT(st!=-1);
+   CHECK(st!=-1);
 
    InsertData();
 
@@ -136,7 +136,7 @@ void CCustomReportsPage::OnBnClickedAddnew()
       auto [iter,bSucceeded] = m_pParentDlg->m_CustomReports.m_Reports.insert(dlg.m_CustomReport);
       if (!bSucceeded)
       {
-         ATLASSERT(false);
+         CHECK(false);
          AfxMessageBox(_T("An unknown error occurred creating custom report"), MB_ICONEXCLAMATION);
       }
 
@@ -172,12 +172,12 @@ void CCustomReportsPage::OnBnClickedDelete()
       }
       else
       {
-         ATLASSERT(false);
+         CHECK(false);
       }
    }
    else
    {
-      ATLASSERT(false);
+      CHECK(false);
    }
 }
 
@@ -253,7 +253,7 @@ void CCustomReportsPage::EditSelectedReport()
       }
       else
       {
-         ATLASSERT(false);
+         CHECK(false);
       }
     
    }
@@ -352,7 +352,7 @@ void CCustomReportsPage::OnBnClickedExport()
                }
                else
                {
-                  ATLASSERT(false);
+                  CHECK(false);
                }
 
                itr++;
@@ -363,7 +363,7 @@ void CCustomReportsPage::OnBnClickedExport()
          }
          catch(...)
          {
-            ATLASSERT(false);
+            CHECK(false);
          }
 
          CString msg;

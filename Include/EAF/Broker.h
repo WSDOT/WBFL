@@ -40,7 +40,6 @@
 #include <set>
 #include <map>
 #include <guiddef.h> // for CLSID
-#include <WBFLTools.h> // For structured save and load
 
 using IID = CLSID;
 

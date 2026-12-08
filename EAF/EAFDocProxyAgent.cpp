@@ -753,7 +753,7 @@ STDMETHODIMP CEAFDocProxyAgent::DestroyProgressWindow()
    else
    {
       m_cProgressRef--;
-      ATLASSERT(0 <= m_cProgressRef);
+      CHECK(0 <= m_cProgressRef);
 
       if (m_cProgressRef == 0)
       {

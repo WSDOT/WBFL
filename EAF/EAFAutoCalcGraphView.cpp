@@ -83,7 +83,7 @@ void CEAFAutoCalcGraphView::OnUpdate(CView* pSender, LPARAM lHint, CObject* pHin
 
    CDocument* pDoc = GetDocument();
    CEAFAutoCalcDocMixin* pAutoCalcDoc = dynamic_cast<CEAFAutoCalcDocMixin*>(pDoc);
-   ATLASSERT(pAutoCalcDoc); // your document must use the autocalc mix in
+   CHECK(pAutoCalcDoc); // your document must use the autocalc mix in
 
    // this comes from some kind of event.. only have the graph view update itself
    // if auto calc is enabled

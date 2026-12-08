@@ -106,7 +106,7 @@ m_strWindowPlacementFormat("%u,%u,%d,%d,%d,%d,%d,%d,%d,%d")
 
    // if this assert fires, we've used more than commands then are
    // reserved for EAF standard processing
-   ATLASSERT(EAF_TOOLBAR_MENU_LAST < EAF_FIRST_USER_COMMAND);
+   CHECK(EAF_TOOLBAR_MENU_LAST < EAF_FIRST_USER_COMMAND);
 }
 
 CEAFApp::~CEAFApp()

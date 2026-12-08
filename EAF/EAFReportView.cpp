@@ -232,7 +232,7 @@ void CEAFReportView::CreateReportSpecification(IndexType rptIdx,BOOL bPromptForS
    }
    else
    {
-      ATLASSERT( 0 <= rptIdx && rptIdx < (IndexType)rptNames.size() );
+      CHECK( 0 <= rptIdx && rptIdx < (IndexType)rptNames.size() );
       rptName = rptNames[rptIdx];
    }
 
@@ -557,7 +557,7 @@ void CEAFReportView::OnInitialUpdate()
 
       m_pReportBuilderMgr = pCreateData->m_pReportBuilderMgr;
       m_pRptMgr = pCreateData->m_pRptMgr;
-      ATLASSERT(m_pReportBuilderMgr != nullptr || m_pRptMgr != nullptr); // one of these should not be nullptr
+      CHECK(m_pReportBuilderMgr != nullptr || m_pRptMgr != nullptr); // one of these should not be nullptr
 
       IndexType rptIdx = pCreateData->m_RptIdx;
       if ( pCreateData->m_pRptSpecification )
@@ -653,7 +653,7 @@ void CEAFReportView::OnCmenuSelected(UINT id)
 
   default:
      // must be a toc anchor
-     ATLASSERT(CCS_RB_TOC <= cmd);
+     CHECK(CCS_RB_TOC <= cmd);
      m_pReportBrowser->NavigateAnchor(cmd-CCS_RB_TOC);
   }
 }
@@ -721,7 +721,7 @@ BOOL CEAFReportView::CanEditReport()
 
 CWnd* CEAFReportView::CreateEditButton()
 {
-   ATLASSERT(m_pReportBrowser != nullptr);
+   CHECK(m_pReportBrowser != nullptr);
 
    // Create report edit button and register to listen to messages
    m_pBtnEdit = new CReportButton();

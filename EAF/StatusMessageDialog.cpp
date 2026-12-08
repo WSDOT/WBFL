@@ -151,7 +151,7 @@ BOOL CStatusMessageDialog::OnInitDialog()
       break;
 
    default:
-      ATLASSERT(false); // should never get here
+      CHECK(false); // should never get here
    }
 	GetDlgItem(IDC_GROUP)->SetWindowText(strGroupLabel);
 

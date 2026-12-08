@@ -98,14 +98,14 @@ HRESULT CProgressThread::CreateProgressWindow(CWnd* pParentWnd,DWORD dwMask,UINT
    BOOL bCreated;
    m_ProgressDlg.m_dwMask = dwMask;
    bCreated = m_ProgressDlg.Create( CProgressDlg::IDD, pParentWnd );
-   ATLASSERT( bCreated == TRUE );
+   CHECK( bCreated == TRUE );
    if ( !bCreated )
    {
       return PROGRESS_E_CREATE;
    }
 
    // Make sure the visible flag isn't set in the dialog resource.
-   ATLASSERT( m_ProgressDlg.IsWindowVisible() == false );
+   CHECK( m_ProgressDlg.IsWindowVisible() == false );
 
    g_pTimerWnd = &(m_ProgressDlg);
    m_ProgressDlg.SetTimer( g_ShowProgressWndTimerID, nDelay, &ShowProgressWndTimerProc );

@@ -40,7 +40,7 @@ bool StatusItemCompare::operator()(const std::shared_ptr<StatusItem>& a, const s
       // Different classes should never create identical messages. This is probably an error.
       CString stra = typeid(*a).name();
       CString strb = typeid(*b).name();
-      ATLASSERT(stra == strb);
+      CHECK(stra == strb);
    }
 #endif
    

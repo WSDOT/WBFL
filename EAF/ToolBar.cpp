@@ -81,7 +81,7 @@ BOOL ToolBar::LoadToolBar(UINT nIDResource, std::shared_ptr<WBFL::EAF::ICommandC
 {
    if (m_pToolBar == nullptr || !m_pToolBar->LoadToolBar(nIDResource) )
    {
-      ATLASSERT(false); // did you forget to call AFX_MANAGE_STATE(AfxGetStaticModuleState()); ????
+      CHECK(false); // did you forget to call AFX_MANAGE_STATE(AfxGetStaticModuleState()); ????
       return FALSE;
    }
 

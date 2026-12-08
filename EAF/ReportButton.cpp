@@ -71,7 +71,7 @@ void CReportButton::OnLButtonDown(UINT nFlags, CPoint point)
 
 void CReportButton::Register(CEAFReportView* pView)
 {
-   ATLASSERT(m_pListener==nullptr);
+   CHECK(m_pListener==nullptr);
    m_pListener = pView;
 }
 

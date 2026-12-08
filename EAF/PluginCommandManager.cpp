@@ -37,8 +37,8 @@ UINT PluginCommandManager::ms_NextID = PluginCommandManager::ms_MinID;
 
 void PluginCommandManager::ReserveTotalCommandIDRange(UINT nMinID,UINT nMaxID)
 {
-   ATLASSERT(EAF_FIRST_USER_COMMAND <= nMinID);
-   ATLASSERT(nMaxID <= 0xDFFF);
+   CHECK(EAF_FIRST_USER_COMMAND <= nMinID);
+   CHECK(nMaxID <= 0xDFFF);
    ms_MinID = nMinID;
    ms_MaxID = nMaxID;
    ms_NextID = ms_MinID;
@@ -92,13 +92,13 @@ void PluginCommandManager::GetReservedCommandIDRange(UINT* pFirst,UINT* pLast) c
 std::pair<BOOL,UINT> PluginCommandManager::AddCommandCallback(UINT nPluginCmdID, std::shared_ptr<WBFL::EAF::ICommandCallback>& pCallback)
 {
    // If these asserts fire, you forgot to call ReserveCommandIDRange
-   ATLASSERT(m_nBaseID != INVALID_ID);
-   ATLASSERT(m_nCommands != INVALID_ID);
+   CHECK(m_nBaseID != INVALID_ID);
+   CHECK(m_nCommands != INVALID_ID);
 
    if (pCallback == nullptr)
    {
       // plug-in commands without an associated callback cannot be in the plugin command mapping range
-      ATLASSERT(nPluginCmdID < PluginCommandManager::ms_MinID || PluginCommandManager::ms_MaxID < nPluginCmdID);
+      CHECK(nPluginCmdID < PluginCommandManager::ms_MinID || PluginCommandManager::ms_MaxID < nPluginCmdID);
 
       // no callback, nothing to map... pretend it was added
       return { TRUE,nPluginCmdID };
@@ -116,7 +116,7 @@ std::pair<BOOL,UINT> PluginCommandManager::AddCommandCallback(UINT nPluginCmdID,
 
    if (m_nBaseID + m_nCommands < nMappedCmdID)
    {
-      ATLASSERT(FALSE); // command ID exceeds max value reserved for our range
+      CHECK(FALSE); // command ID exceeds max value reserved for our range
       return { FALSE,-1 };
    }
 

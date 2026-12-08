@@ -35,10 +35,10 @@ ProgressWindow::ProgressWindow(CWnd* pParentWnd, DWORD dwMask, UINT nDelay)
    AFX_MANAGE_STATE(AfxGetAppModuleState());
 
    m_pThread = (CProgressThread*)AfxBeginThread(RUNTIME_CLASS(CProgressThread));
-   ATLASSERT(m_pThread != nullptr);
+   CHECK(m_pThread != nullptr);
 
    HRESULT hr = m_pThread->CreateProgressWindow(pParentWnd, dwMask, nDelay);
-   ATLASSERT(SUCCEEDED(hr));
+   CHECK(SUCCEEDED(hr));
 }
 
 ProgressWindow::~ProgressWindow()
@@ -52,7 +52,7 @@ ProgressWindow::~ProgressWindow()
    DWORD result = ::WaitForSingleObject(m_pThread->m_hThread,10000/*INFINITE*/); // wait for thread to terminate
    if ( result == WAIT_TIMEOUT || result == WAIT_FAILED )
    {
-      ATLASSERT(false); // for some reason, the WM_KILLTHREAD message never got to the message handler
+      CHECK(false); // for some reason, the WM_KILLTHREAD message never got to the message handler
       m_pThread->OnKillThread(0,0);
    }
 }

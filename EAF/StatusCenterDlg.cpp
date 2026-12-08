@@ -56,7 +56,7 @@ COLORREF CStatusItemListCtrl::OnGetCellBkColor(int nRow,int nColumn)
       color = STATUS_ERROR_COLOR;
       break;
    default:
-      ATLASSERT(false); // should never get here
+      CHECK(false); // should never get here
    }
 
    return color;

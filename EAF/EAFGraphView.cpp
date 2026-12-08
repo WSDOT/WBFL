@@ -181,7 +181,7 @@ CRect CEAFGraphView::GetDrawingRect()
 CEAFGraphChildFrame* CEAFGraphView::GetFrame()
 {
    CWnd* pParent = GetParent();
-   ATLASSERT(pParent->IsKindOf(RUNTIME_CLASS(CEAFGraphChildFrame)));
+   CHECK(pParent->IsKindOf(RUNTIME_CLASS(CEAFGraphChildFrame)));
    CEAFGraphChildFrame* pFrame = (CEAFGraphChildFrame*)pParent;
    return pFrame;
 }
@@ -221,11 +221,11 @@ void CEAFGraphView::OnInitialUpdate()
 
       pParent->m_pGraphMgr  = pCreateData->m_pGraphMgr;
       pParent->m_pIGraphMgr = pCreateData->m_pIGraphMgr;
-      ATLASSERT(pCreateData->m_pGraphMgr != nullptr || pCreateData->m_pIGraphMgr != nullptr); // one of these should not be nullptr
+      CHECK(pCreateData->m_pGraphMgr != nullptr || pCreateData->m_pIGraphMgr != nullptr); // one of these should not be nullptr
 
       if ( !pParent->CreateGraph(pCreateData->m_GraphIndex) )
       {
-         ATLASSERT(false); // should have never gotten here
+         CHECK(false); // should have never gotten here
          // can't initialize graph list... that's is probably
          // because there aren't any graphs... cancel
          // the creation of this view

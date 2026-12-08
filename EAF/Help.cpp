@@ -91,7 +91,7 @@ void HelpHandler::Init(LPCTSTR lpszDocSetName,UINT nHelpID)
 
 void HelpHandler::OnHelp()
 {
-   ATLASSERT( !m_strDocSetName.IsEmpty() ); // did you forget to initlize me?
-   ATLASSERT(m_nHID != 0);
+   CHECK( !m_strDocSetName.IsEmpty() ); // did you forget to initlize me?
+   CHECK(m_nHID != 0);
    EAFHelp(m_strDocSetName,m_nHID);
 }

@@ -40,8 +40,6 @@
 #include "GraphManagerAgent.h"
 #include "ReportManagerAgent.h"
 
-#include <WBFLTools_i.c>
-
 #include "WBCmdGroup.h"
 
 

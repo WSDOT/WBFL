@@ -516,7 +516,7 @@ void CEAFBrokerDocument::BuildReportMenu(std::shared_ptr<WBFL::EAF::Menu> pMenu,
 
    // if this assert fires, there are more reports than can be put into the menus
    // EAF only reserves enough room for EAF_REPORT_MENU_COUNT reports
-   ATLASSERT(rptNames.size() < EAF_REPORT_MENU_BASE+EAF_REPORT_MENU_COUNT);
+   CHECK(rptNames.size() < EAF_REPORT_MENU_BASE+EAF_REPORT_MENU_COUNT);
 
    UINT i = 0;
    bool didlist = false;
@@ -638,7 +638,7 @@ void CEAFBrokerDocument::BuildGraphMenu(std::shared_ptr<WBFL::EAF::Menu> pMenu)
 
    // if this assert fires, there are more graphs than can be put into the menus
    // EAF only reserves enough room for EAF_GRAPH_MENU_COUNT graphs
-   ATLASSERT(graphNames.size() < EAF_GRAPH_MENU_COUNT);
+   CHECK(graphNames.size() < EAF_GRAPH_MENU_COUNT);
 
    UINT i = 0;
    std::vector<std::_tstring>::iterator iter(graphNames.begin());
@@ -751,7 +751,7 @@ void CEAFBrokerDocument::LoadDocumentationMap()
       if ( pDocIntegration )
       {
          HRESULT hr = pDocIntegration->LoadDocumentationMap();
-         ATLASSERT(SUCCEEDED(hr));
+         CHECK(SUCCEEDED(hr));
       }
    }
 
@@ -764,7 +764,7 @@ void CEAFBrokerDocument::LoadDocumentationMap()
       if ( pDocIntegration )
       {
          HRESULT hr = pDocIntegration->LoadDocumentationMap();
-         ATLASSERT(SUCCEEDED(hr));
+         CHECK(SUCCEEDED(hr));
       }
    }
 }
@@ -782,7 +782,6 @@ std::pair<WBFL::EAF::HelpResult,CString> CEAFBrokerDocument::GetDocumentLocation
 
    // Search through the agents and extension agents for anyone implementing the IAgentDocumentationIntegration interface
 
-   USES_CONVERSION;
    CString strDocSetName(lpszDocSetName);
 
    auto nAgents = m_pBroker->GetAgentCount();
@@ -1042,7 +1041,7 @@ void CEAFBrokerDocument::OnCustomReportError(WBFL::EAF::CustomReportError error,
          strError.Format(_T("For custom report \"%s\": the following chapter %s does not exist in the parent report. The chapter was removed. Perhaps the chapter name changed? You may want to edit the report."), lpszReportName, lpszOtherName);
          break;
       default:
-         ATLASSERT(false);
+         CHECK(false);
    };
 
    GET_IFACE(IEAFStatusCenter,pStatusCenter);
@@ -1148,7 +1147,7 @@ void CEAFBrokerDocument::IntegrateCustomReports(bool bFirst)
                   // Chapter referenced from custom does not exist in parent report. 
                   OnCustomReportError(bFirst?WBFL::EAF::CustomReportError::ChapterMissingAtLoad:WBFL::EAF::CustomReportError::ChapterMissingAtImport,rCustom.m_ReportName.c_str(),(*itChapName).c_str());
                   itChapName = rCustom.m_Chapters.erase(itChapName);
-                  ATLASSERT(false);
+                  CHECK(false);
                }
             }
 
@@ -1160,7 +1159,7 @@ void CEAFBrokerDocument::IntegrateCustomReports(bool bFirst)
             }
             else
             {
-               ATLASSERT(false); // should never have empty reports
+               CHECK(false); // should never have empty reports
                itcr = m_CustomReports.m_Reports.erase(itcr);
             }
          }
@@ -1169,14 +1168,14 @@ void CEAFBrokerDocument::IntegrateCustomReports(bool bFirst)
             // parent report does not exist for custom report. remove report and post
             OnCustomReportError(bFirst?WBFL::EAF::CustomReportError::ParentMissingAtLoad:WBFL::EAF::CustomReportError::ParentMissingAtImport,rCustom.m_ReportName.c_str(),rCustom.m_ParentReportName.c_str());
             itcr = m_CustomReports.m_Reports.erase(itcr);
-            ATLASSERT(false);
+            CHECK(false);
          }
       }
       else
       {
          // Custom report has same name as a built-in. This would be a very rare case where a built-in
          // was added later that matches a custom. Or, there is a bug in the UI checking. Let it go by silently
-         ATLASSERT(false);
+         CHECK(false);
          itcr = m_CustomReports.m_Reports.erase(itcr);
       }
    }

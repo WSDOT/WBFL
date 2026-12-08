@@ -123,8 +123,7 @@ const ComponentInfo& ComponentManager::GetComponent(CLSID clsid) const
          return component;
    }
 
-   USES_CONVERSION;
-   std::string cld(OLE2A(EAFStringFromCLSID(clsid).c_str()));
+   std::string cld(CStringA(EAFStringFromCLSID(clsid).c_str()));
    std::ostringstream msg;
    msg << "ComponentManager::GetComponent - component with CLSID " << cld << " not found" << std::endl;
    WBFL::System::Logger::Debug(msg.str());
@@ -232,28 +231,27 @@ std::shared_ptr<ComponentObject> ComponentManager::CreateComponent(const CLSID& 
 
 void ComponentManager::Save(const std::_tstring& filename) const
 {
-   USES_CONVERSION;
    namespace pt = boost::property_tree;
    pt::ptree tree;
    for (const auto& component : m_components)
    {
       pt::ptree parent;
-      parent.put("Name", T2A(component.name.c_str()));
-      parent.put("CLSID", T2A(EAFStringFromCLSID(component.clsid).c_str()));
-      parent.put("dll", T2A(component.dll.c_str()));
+      parent.put("Name", std::string(CStringA(component.name.c_str())));
+      parent.put("CLSID", std::string(CStringA(EAFStringFromCLSID(component.clsid).c_str())));
+      parent.put("dll", std::string(CStringA(component.dll.c_str())));
       if (!component.categories.empty())
       {
          for (const auto& category : component.categories)
          {
             pt::ptree child;
-            child.put("", T2A(EAFStringFromCLSID(category).c_str()));
+            child.put("", std::string(CStringA(EAFStringFromCLSID(category).c_str())));
             parent.add_child("Categories.CATID", child);
          }
       }
       tree.add_child("Component", parent);
    }
 
-   std::ofstream ofs(T2A(filename.c_str()));
+   std::ofstream ofs((LPCSTR)CStringA(filename.c_str()));
    if (ofs.fail() || ofs.bad()) 
       throw;
    pt::json_parser::write_json(ofs, tree);
@@ -261,7 +259,6 @@ void ComponentManager::Save(const std::_tstring& filename) const
 
 void ComponentManager::Load(const std::_tstring& filename)
 {
-   USES_CONVERSION;
 
    std::filesystem::path p(filename);
    if (!p.is_absolute())
@@ -277,7 +274,7 @@ void ComponentManager::Load(const std::_tstring& filename)
 
    namespace pt = boost::property_tree;
    pt::ptree tree;
-   std::ifstream ifs(T2A(p.c_str()));
+   std::ifstream ifs((LPCSTR)CStringA(p.c_str()));
 
    if (ifs.fail())
    {
@@ -293,16 +290,16 @@ void ComponentManager::Load(const std::_tstring& filename)
       if (c.first == std::string("Component"))
       {
          ComponentInfo component_info;
-         component_info.name = A2T(c.second.get<std::string>("Name").c_str());
-         ::CLSIDFromString(A2OLE(c.second.get<std::string>("CLSID").c_str()), &component_info.clsid);
-         component_info.dll = A2T(c.second.get<std::string>("dll").c_str());
+         component_info.name = (LPCTSTR)CString(c.second.get<std::string>("Name").c_str());
+         ::CLSIDFromString(CStringW(c.second.get<std::string>("CLSID").c_str()), &component_info.clsid);
+         component_info.dll = (LPCTSTR)CString(c.second.get<std::string>("dll").c_str());
          try
          {
             auto child = c.second.get_child("Categories");
             for (auto ch : child)
             {
                CATID catid;
-               ::CLSIDFromString(A2OLE(ch.second.data().c_str()), &catid);
+               ::CLSIDFromString(CStringW(ch.second.data().c_str()), &catid);
                component_info.categories.push_back(catid);
             }
          }

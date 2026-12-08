@@ -55,7 +55,7 @@ void CEAFAutoCalcDocMixin::CreateAcceleratorKeys()
    // broker-registered IEAFAcceleratorTable rather than reaching CEAFMainFrame's accelerator table
    // directly - see WBFL EAF UI Integration devdocs.
    auto* pBrokerDoc = dynamic_cast<CEAFBrokerDocument*>(m_pDocument);
-   ATLASSERT(pBrokerDoc);
+   CHECK(pBrokerDoc);
    auto pBroker = pBrokerDoc->GetBroker();
    GET_IFACE2(pBroker,IEAFAcceleratorTable,pAccelTable);
    pAccelTable->AddAccelKey(FVIRTKEY,           VK_F5, EAFID_AUTOCALC_UPDATENOW,nullptr);
@@ -65,7 +65,7 @@ void CEAFAutoCalcDocMixin::CreateAcceleratorKeys()
 void CEAFAutoCalcDocMixin::RemoveAcceleratorKeys()
 {
    auto* pBrokerDoc = dynamic_cast<CEAFBrokerDocument*>(m_pDocument);
-   ATLASSERT(pBrokerDoc);
+   CHECK(pBrokerDoc);
    auto pBroker = pBrokerDoc->GetBroker();
    GET_IFACE2(pBroker,IEAFAcceleratorTable,pAccelTable);
    pAccelTable->RemoveAccelKey(FVIRTKEY,           VK_F5);

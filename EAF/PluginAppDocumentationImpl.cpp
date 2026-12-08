@@ -59,7 +59,7 @@ CString PluginAppDocumentationImpl::GetDocumentationSetName()
 
 CString PluginAppDocumentationImpl::GetDocumentationURL()
 {
-   ATLASSERT(!m_DocSetName.IsEmpty()); // did you forget to call Init()?
+   CHECK(!m_DocSetName.IsEmpty()); // did you forget to call Init()?
    CEAFApp* pApp = EAFGetApp();
 
    CString strBaseURL;
@@ -91,7 +91,7 @@ CString PluginAppDocumentationImpl::GetDocumentationURL()
 
 CString PluginAppDocumentationImpl::GetDocumentationMapFile()
 {
-   ATLASSERT(!m_DocSetName.IsEmpty()); // did you forget to call Init()?
+   CHECK(!m_DocSetName.IsEmpty()); // did you forget to call Init()?
    CEAFApp* pApp = EAFGetApp();
    auto plugin = m_pPluginApp.lock();
    return EAFGetDocumentationMapFile(m_DocSetName,plugin->GetDocumentationURL());

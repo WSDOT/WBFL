@@ -59,7 +59,7 @@ void CNewProjectDlg::DoDataExchange(CDataExchange* pDX)
 
    if ( pDX->m_bSaveAndValidate )
    {
-      ATLASSERT(m_ctrlTemplates.GetSelectedCount() == 1 );
+      CHECK(m_ctrlTemplates.GetSelectedCount() == 1 );
       POSITION pos = m_ctrlTemplates.GetFirstSelectedItemPosition();
       int selIdx = m_ctrlTemplates.GetNextSelectedItem(pos);
       m_pTemplateItem = (const CEAFTemplateItem*)m_ctrlTemplates.GetItemData(selIdx);
@@ -236,8 +236,6 @@ void CNewProjectDlg::ExpandProjectTypes()
 
 void CNewProjectDlg::OnProjectTypeSelectionChanged(NMHDR *pNMHDR, LRESULT *pResult)
 {
-   USES_CONVERSION;
-
    LPNMTREEVIEW pNMTreeView = reinterpret_cast<LPNMTREEVIEW>(pNMHDR);
 
    if ( pNMTreeView->itemNew.mask & TVIF_PARAM )

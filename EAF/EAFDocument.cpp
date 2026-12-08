@@ -247,7 +247,7 @@ BOOL CEAFDocument::InitMainMenu()
 
 void CEAFDocument::IntegrateWithUI(BOOL bIntegrate)
 {
-   ATLASSERT(m_bUIIntegrated != bIntegrate);
+   CHECK(m_bUIIntegrated != bIntegrate);
 
    // This function is called from CEAFDocTemplate::OnCreateFinalize() and OnCloseDocument()
 

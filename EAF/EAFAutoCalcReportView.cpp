@@ -61,7 +61,7 @@ void CEAFAutoCalcReportView::OnInitialUpdate()
 
    CDocument* pDoc = GetDocument();
    CEAFAutoCalcDocMixin* pAutoCalcDoc = dynamic_cast<CEAFAutoCalcDocMixin*>(pDoc);
-   ATLASSERT(pAutoCalcDoc); // your document must use the autocalc mix in
+   CHECK(pAutoCalcDoc); // your document must use the autocalc mix in
    if ( pAutoCalcDoc->IsAutoCalcEnabled() )
    {
       CEAFReportView::OnInitialUpdate();
@@ -79,7 +79,7 @@ void CEAFAutoCalcReportView::OnInitialUpdate()
 
       m_pReportBuilderMgr = pCreateData->m_pReportBuilderMgr;
       m_pRptMgr = pCreateData->m_pRptMgr;
-      ATLASSERT(m_pReportBuilderMgr != nullptr || m_pRptMgr != nullptr); // one of these should not be nullptr
+      CHECK(m_pReportBuilderMgr != nullptr || m_pRptMgr != nullptr); // one of these should not be nullptr
 
       IndexType rptIdx = pCreateData->m_RptIdx;
       BOOL bPromptForSpec = pCreateData->m_bPromptForSpec;
@@ -157,7 +157,7 @@ void CEAFAutoCalcReportView::EditReport()
 {
    CDocument* pDoc = GetDocument();
    CEAFAutoCalcDocMixin* pAutoCalcDoc = dynamic_cast<CEAFAutoCalcDocMixin*>(pDoc);
-   ATLASSERT(pAutoCalcDoc); // your document must use the autocalc mix in
+   CHECK(pAutoCalcDoc); // your document must use the autocalc mix in
 
    if ( pAutoCalcDoc->IsAutoCalcEnabled() )
    {
@@ -188,7 +188,7 @@ void CEAFAutoCalcReportView::RefreshReport()
    {
       CDocument* pDoc = GetDocument();
       CEAFAutoCalcDocMixin* pAutoCalcDoc = dynamic_cast<CEAFAutoCalcDocMixin*>(pDoc);
-      ATLASSERT(pAutoCalcDoc); // your document must use the autocalc mix in
+      CHECK(pAutoCalcDoc); // your document must use the autocalc mix in
       if (pAutoCalcDoc->IsAutoCalcEnabled() && pParent->GetLicensePlateMode() == WBFL::EAF::LpFrameMode::On)
       {
          // if auto calc is enable and there was no error updating the view,
@@ -212,7 +212,7 @@ HRESULT CEAFAutoCalcReportView::UpdateReportBrowser(const std::shared_ptr<const 
    {
       CDocument* pDoc = GetDocument();
       CEAFAutoCalcDocMixin* pAutoCalcDoc = dynamic_cast<CEAFAutoCalcDocMixin*>(pDoc);
-      ATLASSERT(pAutoCalcDoc); // your document must use the autocalc mix in
+      CHECK(pAutoCalcDoc); // your document must use the autocalc mix in
       if ( pAutoCalcDoc->IsAutoCalcEnabled() && pParent->GetLicensePlateMode() == WBFL::EAF::LpFrameMode::On )
       {
          // if auto calc is enable and there was no error updating the view,

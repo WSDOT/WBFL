@@ -49,21 +49,11 @@
 #include <afxcmn.h>			// MFC support for Windows Common Controls
 #endif // _AFX_NO_AFXCMN_SUPPORT
 
-#include <atlbase.h>
-//You may derive a class from CComModule and use it if you want to override
-//something, but do not change the name of _Module
-extern CComModule _Module;
-#include <atlcom.h>
-
-#include <WBFLAtlExt.h>
-
 #include <EAF\EAFTypes.h>
 #include <EAF\EAFResources.h>
 #include <System/Logger.h>
 
-#include <comcat.h>
-
-#include <WBFLTools.h>
+#include <comcat.h> // CATID (a Windows type)
 
 #include <afxdlgs.h>
 #include <afxwin.h>

@@ -976,7 +976,7 @@ void CEAFMainFrame::RecycleToolBarID(UINT id)
       }
    }
 
-   ATLASSERT(false); // should never get here... id wasn't in the vector
+   CHECK(false); // should never get here... id wasn't in the vector
 }
 
 UINT CEAFMainFrame::CreateToolBar(LPCTSTR lpszName, std::shared_ptr<WBFL::EAF::PluginCommandManager> pCmdMgr)
@@ -985,11 +985,11 @@ UINT CEAFMainFrame::CreateToolBar(LPCTSTR lpszName, std::shared_ptr<WBFL::EAF::P
 
    if ( EAF_TOOLBAR_MENU_COUNT <= m_ToolBarInfo.size() )
    {
-      ATLASSERT(false); // can't load any more toolbars as the maximum has been reached
+      CHECK(false); // can't load any more toolbars as the maximum has been reached
       return -1;
    }
 
-   ATLASSERT(pCmdMgr != nullptr);
+   CHECK(pCmdMgr != nullptr);
    if ( pCmdMgr == nullptr )
    {
       return -1; // must have a command manager
@@ -1047,7 +1047,7 @@ std::shared_ptr<WBFL::EAF::ToolBar> CEAFMainFrame::GetToolBar(UINT toolbarID)
    ToolBarInfo::iterator found = std::find(m_ToolBarInfo.begin(),m_ToolBarInfo.end(),key);
    if ( found == m_ToolBarInfo.end() )
    {
-      ATLASSERT(false); // not found? why?
+      CHECK(false); // not found? why?
       return nullptr;
    }
 
@@ -1062,7 +1062,7 @@ void CEAFMainFrame::DestroyToolBar(UINT tbID)
    ToolBarInfo::iterator found = std::find(m_ToolBarInfo.begin(),m_ToolBarInfo.end(),key);
    if ( found == m_ToolBarInfo.end() )
    {
-      ATLASSERT(false); // not found? why?
+      CHECK(false); // not found? why?
       return;
    }
 
@@ -1127,10 +1127,10 @@ void CEAFMainFrame::OnUpdateViewToolBar(CCmdUI* pCmdUI)
 
 void CEAFMainFrame::OnToolbarMenuSelected(UINT id)
 {
-   ATLASSERT(EAF_TOOLBAR_MENU_BASE <= id && id < EAF_TOOLBAR_MENU_BASE + EAF_TOOLBAR_MENU_COUNT);
+   CHECK(EAF_TOOLBAR_MENU_BASE <= id && id < EAF_TOOLBAR_MENU_BASE + EAF_TOOLBAR_MENU_COUNT);
    UINT base = EAF_TOOLBAR_MENU_BASE;
    UINT idx = id - base;
-   ATLASSERT(idx < EAF_TOOLBAR_MENU_COUNT);
+   CHECK(idx < EAF_TOOLBAR_MENU_COUNT);
    ToggleToolBarState( idx );
 }
 
@@ -1211,13 +1211,13 @@ void CEAFMainFrame::SetToolBarStates(const std::vector<BOOL>& vStates)
 {
    if ( m_ToolBarInfo.size() == 0 )
    {
-      ATLASSERT(vStates.size() == 1 );
+      CHECK(vStates.size() == 1 );
       // this is the main frame toolbar state
       SetToolBarState(m_pMainFrameToolBar,vStates.front());
    }
    else
    {
-      ATLASSERT( vStates.size() == m_ToolBarInfo.size() );
+      CHECK( vStates.size() == m_ToolBarInfo.size() );
 
       ToolBarInfo::iterator tb_iter = m_ToolBarInfo.begin();
       std::vector<BOOL>::const_iterator state_iter = vStates.begin();
@@ -1295,7 +1295,7 @@ void CEAFMainFrame::GetDpi(UINT* pXdpi, UINT* pYdpi)
 {
    HMONITOR hMonitor = MonitorFromWindow(GetSafeHwnd(), MONITOR_DEFAULTTONEAREST);
    HRESULT hr = GetDpiForMonitor(hMonitor, MDT_DEFAULT, pXdpi, pYdpi);
-   ATLASSERT(*pXdpi == *pYdpi);
+   CHECK(*pXdpi == *pYdpi);
 }
 
 void CEAFMainFrame::ResizeToolBarButtons()

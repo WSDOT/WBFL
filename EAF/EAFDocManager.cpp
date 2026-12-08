@@ -151,7 +151,7 @@ void CEAFDocManager::OnFileNew()
    else
    {
       // there is only one project template available so just create a new document using it
-      ATLASSERT(m_templateList.GetCount() == 1);
+      CHECK(m_templateList.GetCount() == 1);
       pTemplate = m_TemplateGroups.GetGroup(0)->GetItem(0)->GetDocTemplate();
       pTemplate->SetTemplateItem(pTemplate->GetTemplateGroup()->GetItem(0));
    }
@@ -226,7 +226,7 @@ BOOL CEAFDocManager::DoPromptFileName(CString& fileName, UINT nIDSTitle, DWORD l
 
 void CEAFDocManager::AddDocTemplate(CDocTemplate* pTemplate)
 {
-   ATLASSERT(pTemplate->IsKindOf(RUNTIME_CLASS(CEAFDocTemplate)));
+   CHECK(pTemplate->IsKindOf(RUNTIME_CLASS(CEAFDocTemplate)));
    CEAFDocTemplate* pEAFDocTemplate = (CEAFDocTemplate*)pTemplate;
 
    // Store the doc template in the MFC template list.

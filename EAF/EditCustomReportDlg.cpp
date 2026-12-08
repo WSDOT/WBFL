@@ -237,7 +237,7 @@ void CEditCustomReportDlg::OnBnClickedAddButton()
       OnSelectAvailable( FALSE );
    }
    else
-      ATLASSERT(false);
+      CHECK(false);
 }
 
 void CEditCustomReportDlg::OnBnClickedRemoveButton()
@@ -256,7 +256,7 @@ void CEditCustomReportDlg::OnBnClickedRemoveButton()
       OnSelectSelected( FALSE );
    }
    else
-      ATLASSERT(false);
+      CHECK(false);
 }
 
 void CEditCustomReportDlg::OnBnClickedAddAllButton()

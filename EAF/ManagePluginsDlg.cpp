@@ -112,8 +112,6 @@ BOOL CManagePluginsDlg::OnInitDialog()
 
 BOOL CManagePluginsDlg::InitList()
 {
-   USES_CONVERSION;
-
    CWaitCursor cursor;
 
    m_PluginStates.clear();
