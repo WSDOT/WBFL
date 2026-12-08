@@ -40,7 +40,8 @@ BOOL DocPluginManager::GetSaveMissingPluginDataFlag()
 
 bool DocPluginManager::SavePluginData(WBFL::System::IStructuredSave* pStrSave)
 {
-   if (m_Plugins.size() == 0)
+   // nothing to save; data kept for missing plug-ins must still be saved when no plug-in is loaded
+   if (m_Plugins.empty() && (m_MissingPluginData.empty() || !m_bSaveMissingPluginData))
       return true;
 
    pStrSave->BeginUnit(_T("Plugins"), 1.0);

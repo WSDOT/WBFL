@@ -358,7 +358,9 @@ WBFL::EAF::Broker::LoadResult Broker::Load(WBFL::System::IStructuredLoad* pStrLo
       return LoadOldFormat(pStrLoad);
    }
 
-   LoadResult max_result = WBFL::EAF::Broker::LoadResult::Error;
+   // A file with no data for the loaded agents (none at all, or only data for agents that aren't
+   // installed, which is kept so it can be saved again) loads successfully
+   LoadResult max_result = WBFL::EAF::Broker::LoadResult::Success;
 
    // until we run out of "Agent" units
    while (pStrLoad->BeginUnit(_T("Agent")))

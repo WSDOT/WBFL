@@ -252,8 +252,12 @@ void ComponentManager::Save(const std::_tstring& filename) const
    }
 
    std::ofstream ofs((LPCSTR)CStringA(filename.c_str()));
-   if (ofs.fail() || ofs.bad()) 
-      throw;
+   if (ofs.fail() || ofs.bad())
+   {
+      std::runtime_error e("ComponentManager::Save - can't open the manifest file " + std::string(CStringA(filename.c_str())));
+      WBFL::System::Logger::Error(e.what());
+      throw e;
+   }
    pt::json_parser::write_json(ofs, tree);
 }
 
