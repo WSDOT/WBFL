@@ -31,9 +31,10 @@ namespace WBFL
 {
    namespace Stability
    {
-      // Causes the compiler to instantiate the class and export it's symbols
-      STABILITYTPL SimplePointT<Float64>;
-      class STABILITYCLASS Point : public SimplePointT<Float64>
+      // Point and its SimplePointT base are header-only, so they are not exported. Exporting them
+      // also exported the std::pair base of SimplePointT, which caused duplicate symbol (LNK2005)
+      // errors in Debug builds of clients that use those types too.
+      class Point : public SimplePointT<Float64>
       {
       public:
          Point() = default;
