@@ -101,7 +101,7 @@ bool Line2d::ContainsPoint(const Point2d& p,Float64 tolerance) const
 {
    ASSERTVALID;
 
-   Vector2d pv(p);
+   Vector2d pv{Size2d(p)};
    return IsZero( m_N.Dot(pv) - m_c, tolerance);
 
 }
@@ -333,7 +333,7 @@ std::pair<Float64, Vector2d> ExplicitToImplicit(const Point2d& U, const Vector2d
 {
    Vector2d n = V.NormalizeBy();
    auto N = n.Normal();
-   Vector2d uv(U);
+   Vector2d uv{Size2d(U)};
    auto C = N.Dot(uv);
    return std::make_pair(C, N);
 }
@@ -349,7 +349,7 @@ std::pair<Point2d, Vector2d> ImplicitToExplicit(Float64 C, const Vector2d& N)
 Point2d PointOnExplicitNearest(Float64 C, const Vector2d& N, const Point2d& point)
 {
    // don't need to normalize N since it already should be
-   Vector2d vp(point);
+   Vector2d vp{Size2d(point)};
    Float64 q = -C + N.Dot(vp);
 
    vp = N.ScaleBy(q);            // convert vector to a point

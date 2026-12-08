@@ -218,5 +218,39 @@ namespace GeomModelUnitTest
          Assert::IsTrue(IsEqual(vec3.Y(), -100.));
          Assert::IsTrue(IsEqual(vec3.Z(), -110.));
       }
+
+      TEST_METHOD(TestDefault)
+      {
+         // the default is the unit vector along x, the same as Vector2d and the COM Vector3d
+         Assert::IsTrue(Vector3d() == Vector3d(1, 0, 0));
+         Assert::IsTrue(IsEqual(Vector3d().GetMagnitude(), 1.0));
+
+         // normalizing the zero vector gives the zero vector
+         Assert::IsTrue(Vector3d(0, 0, 0).NormalizeBy().IsZero());
+      }
+
+      TEST_METHOD(TestOperators)
+      {
+         // scaling
+         const Vector3d v(2, 3, 6);
+         Assert::IsTrue(v * 2.0 == Vector3d(4, 6, 12));
+         Assert::IsTrue(2.0 * v == Vector3d(4, 6, 12));
+         Assert::IsTrue(v / 2.0 == Vector3d(1, 1.5, 3));
+         Assert::IsTrue(IsEqual((v * 2.0).GetMagnitude(), 14.0));
+         Vector3d w(v);
+         w *= 2.0;
+         Assert::IsTrue(w == Vector3d(4, 6, 12));
+         w /= 4.0;
+         Assert::IsTrue(w == Vector3d(1, 1.5, 3));
+         Assert::IsTrue(v == Vector3d(2, 3, 6)); // const operand unchanged
+
+         // a point moved by a vector is a point
+         const Point3d p(1, 1, 1);
+         Assert::IsTrue(p + v == Point3d(3, 4, 7));
+         Assert::IsTrue(p - v == Point3d(-1, -2, -5));
+         Assert::IsTrue(Point3d(1, 1, 1) + Vector3d(2, 3, 6) * 2.0 == Point3d(5, 7, 13));
+         Assert::IsTrue(p + Size3d(2, 3, 6) == Point3d(3, 4, 7)); // Point + Size is still the member operator
+         Assert::IsTrue(p + Point3d(2, 3, 6) == Point3d(3, 4, 7)); // Point + Point
+      }
 	};
 }

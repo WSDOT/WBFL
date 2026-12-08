@@ -338,5 +338,29 @@ namespace GeomModelUnitTest
          Assert::IsTrue(IsEqual(vec3.X(), -90.));
          Assert::IsTrue(IsEqual(vec3.Y(), -100.));
       }
+
+      TEST_METHOD(TestOperators)
+      {
+         // scaling
+         const Vector2d v(Size2d(3, 4));
+         Assert::IsTrue(v * 2.0 == Vector2d(Size2d(6, 8)));
+         Assert::IsTrue(2.0 * v == Vector2d(Size2d(6, 8)));
+         Assert::IsTrue(v / 2.0 == Vector2d(Size2d(1.5, 2)));
+         Assert::IsTrue(IsEqual((v * 2.0).GetMagnitude(), 10.0));
+         Vector2d w(v);
+         w *= 2.0;
+         Assert::IsTrue(w == Vector2d(Size2d(6, 8)));
+         w /= 4.0;
+         Assert::IsTrue(w == Vector2d(Size2d(1.5, 2)));
+         Assert::IsTrue(v == Vector2d(Size2d(3, 4))); // const operand unchanged
+
+         // a point moved by a vector is a point
+         const Point2d p(1, 1);
+         Assert::IsTrue(p + v == Point2d(4, 5));
+         Assert::IsTrue(p - v == Point2d(-2, -3));
+         Assert::IsTrue(Point2d(1, 1) + Vector2d(Size2d(3, 4)) * 2.0 == Point2d(7, 9));
+         Assert::IsTrue(p + Size2d(3, 4) == Point2d(4, 5)); // Point + Size is still the member operator
+         Assert::IsTrue(p + Point2d(3, 4) == Point2d(4, 5)); // Point + Point
+      }
 	};
 }

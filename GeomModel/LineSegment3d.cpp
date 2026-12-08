@@ -136,9 +136,9 @@ std::vector<Point3d> LineSegment3d::Divide(Uint16 nSpaces) const
 Float64 LineSegment3d::DistanceToPoint(const Point3d& p) const
 {
    //https://mathworld.wolfram.com/Point-LineDistance3-Dimensional.html
-   Vector3d v0(p);
-   Vector3d v1(m_Start);
-   Vector3d v2(m_End);
+   Vector3d v0{Size3d(p)};
+   Vector3d v1{Size3d(m_Start)};
+   Vector3d v2{Size3d(m_End)};
 
    auto vd = (v2 - v1).Cross(v1 - v0);
    auto vn = (v2 - v1);

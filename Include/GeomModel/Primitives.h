@@ -40,20 +40,30 @@ namespace WBFL
       class GEOMMODELCLASS Size2d
       {
       public:
+         /// Default constructor. Sets Dx and Dy to zero.
          Size2d();
+
+         /// Creates a size with the given dimensions.
          Size2d(Float64 dx, Float64 dy);
-         Size2d(const Point2d& point);
+
+         /// Creates a size with Dx = point.X() and Dy = point.Y(). The constructor is explicit;
+         /// to add two points use operator+(const Point2d&, const Point2d&).
+         explicit Size2d(const Point2d& point);
+
          virtual ~Size2d();
 
+         /// Copy constructor
          Size2d(const Size2d&) = default;
+
+         /// Assignment operator
          Size2d& operator=(const Size2d&) = default;
 
-         /// Returns true if this Size2d object is equal to the rOther Size2d 
-         /// object, otherwise returns false.
+         /// Returns true if this Size2d object is equal to the rOther Size2d
+         /// object, otherwise returns false. Dimensions are compared with the default tolerance of IsEqual.
          bool operator==(const Size2d& rOther) const;
 
-         /// Returns false if this Size2d object is equal to the rOther Size2d 
-         /// object, otherwise returns true.
+         /// Returns false if this Size2d object is equal to the rOther Size2d
+         /// object, otherwise returns true. Dimensions are compared with the default tolerance of IsEqual.
          bool operator!=(const Size2d& rOther) const;
 
          /// Calculates an offset to this Size object using the give size argument
@@ -80,15 +90,15 @@ namespace WBFL
          /// to this object.
          Size2d& operator+=(const Size2d& rOther);
 
-         /// Negatively offset this Size2d object by the give size argument.  
-         /// This Size2d object is changed to (Dx+size.Dx(),Dy+size.Dy()).
+         /// Negatively offset this Size2d object by the give size argument.
+         /// This Size2d object is changed to (Dx-size.Dx(),Dy-size.Dy()).
          /// Returns a reference to this object.
          Size2d& operator-= (const Size2d& rOther);
 
-         /// Divides Dx and Dy by c.
+         /// Divides Dx and Dy by c. Returns a reference to this object.
          Size2d& operator/= (Float64 c);
 
-         /// Multiplies Dx and Dy by c.
+         /// Multiplies Dx and Dy by c. Returns a reference to this object.
          Size2d& operator*= (Float64 c);
 
          /// Returns the length of the diagonal of the rectangle represented by this object.
@@ -123,28 +133,35 @@ namespace WBFL
          Float64 m_Dy = 0.0;
       };
 
-      inline GEOMMODELFUNC Size2d operator/(Size2d& size, Float64 c)
-      {   return size.operator/( c ); }
-      inline GEOMMODELFUNC Size2d operator/(Float64 c,Size2d& size)
-      {   return size.operator/( c ); }
-      inline GEOMMODELFUNC Size2d operator*(Size2d& size, Float64 c)
-      {   return size.operator*( c ); }
-      inline GEOMMODELFUNC Size2d operator*(Float64 c,Size2d& size)
-      {   return size.operator*( c ); }
+      /// Scales the size object by c. Returns size*c.
+      inline GEOMMODELFUNC Size2d operator*(Float64 c,const Size2d& size)
+      {   return size * c; }
 
       /// Encapsulates the notion of a two-dimensional point that represents a
       /// position in a Cartesian coordinate system.
       class GEOMMODELCLASS Point2d
       {
       public:
+         /// Default constructor. Sets x and y to zero.
          Point2d();
+
+         /// Creates a point at (x,y).
          Point2d(Float64 x,Float64 y);
+
          virtual ~Point2d();
 
+         /// Copy constructor
          Point2d(const Point2d&) = default;
+
+         /// Assignment operator
          Point2d& operator=(const Point2d&) = default;
 
+         /// Returns true if this point is at the same location as other. Coordinates are
+         /// compared with the default tolerance of IsEqual.
          bool operator==(const Point2d& other) const;
+
+         /// Returns true if this point is not at the same location as other. Coordinates are
+         /// compared with the default tolerance of IsEqual.
          bool operator!=(const Point2d& other) const;
 
          /// Calculates an offset to this point using the given size argument as 
@@ -175,7 +192,7 @@ namespace WBFL
          /// Returns the distance between this point and the origin.
          Float64 Magnitude() const;
 
-         /// Scales X and Y by c
+         /// Scales X and Y by c. This point is changed.
          void Scale(Float64 c);
 
          /// Moves this point to a new position defined by x,y.
@@ -184,8 +201,10 @@ namespace WBFL
          /// Moves this point to a new position defined by newPosition.
          void Move(const Point2d& newPosition);
 
-         /// Returns the distance between this point and point p.
+         /// Returns the distance between this point and the point (x,y).
          Float64 Distance(Float64 x, Float64 y) const;
+
+         /// Returns the distance between this point and point p.
          Float64 Distance(const Point2d& p) const;
 
          /// Offsets this point by the given delta arguments.  This point is changed
@@ -206,14 +225,20 @@ namespace WBFL
          /// This point is not changed.
          Point2d OffsetBy(const Size2d& size) const;
 
-         /// Rotates this point about the given center point by the given angle. 
-         /// This point is changed. Returns a reference to this point.
+         /// Rotates this point about the center point (x,y) by the given angle, in radians,
+         /// measured counterclockwise. This point is changed. Returns a reference to this point.
          Point2d& Rotate(Float64 x, Float64 y, Float64 angle);
+
+         /// Rotates this point about the given center point by the given angle, in radians,
+         /// measured counterclockwise. This point is changed. Returns a reference to this point.
          Point2d& Rotate(const Point2d& centerPoint, Float64 angle);
 
-         /// Returns a point equal to this point rotated about the given center 
-         /// point by the given angle. This point is not changed.
+         /// Returns a point equal to this point rotated about the center point (x,y)
+         /// by the given angle, in radians, measured counterclockwise. This point is not changed.
          Point2d RotateBy(Float64 x, Float64 y, Float64 angle) const;
+
+         /// Returns a point equal to this point rotated about the given center point
+         /// by the given angle, in radians, measured counterclockwise. This point is not changed.
          Point2d RotateBy(const Point2d& centerPoint, Float64 angle) const;
 
          /// Returns the x coordinate of the point.
@@ -237,13 +262,33 @@ namespace WBFL
       };
 
 
+      /// Component-wise product. Returns (p1.X()*p2.X(), p1.Y()*p2.Y()).
       inline GEOMMODELFUNC Point2d operator*(const Point2d& p1, const Point2d& p2) { return Point2d(p1.X() * p2.X(), p1.Y() * p2.Y()); }
+
+      /// Scales the point coordinates. Returns (K*p.X(), K*p.Y()).
       inline GEOMMODELFUNC Point2d operator*(Float64 K, const Point2d& p) { return Point2d(p.X() * K, p.Y() * K); }
+
+      /// Scales the point coordinates. Returns (p.X()*K, p.Y()*K).
       inline GEOMMODELFUNC Point2d operator*(const Point2d& p, Float64 K) { return Point2d(p.X() * K, p.Y() * K); }
-      inline GEOMMODELFUNC Point2d operator/(Float64 K, const Point2d& p) { return Point2d(p.X() / K, p.Y() / K); }
+
+      /// Divides the point coordinates by K. Returns (p.X()/K, p.Y()/K).
       inline GEOMMODELFUNC Point2d operator/(const Point2d& p, Float64 K) { return Point2d(p.X() / K, p.Y() / K); }
+
+      /// Scales the point coordinates by K. p is changed. Returns a reference to p.
       inline GEOMMODELFUNC Point2d& operator*=(Point2d& p, Float64 K) { p.Scale(K); return p; }
+
+      /// Divides the point coordinates by K. p is changed. Returns a reference to p.
       inline GEOMMODELFUNC Point2d& operator/=(Point2d& p, Float64 K) { p.Scale(1.0/K); return p; }
+
+      /// Point addition, component by component. Returns (p1.X() + p2.X(), p1.Y() + p2.Y()).
+      inline GEOMMODELFUNC Point2d operator+(const Point2d& p1, const Point2d& p2) { return Point2d(p1.X() + p2.X(), p1.Y() + p2.Y()); }
+
+      /// Adds p2 to p1, component by component. p1 is changed. Returns a reference to p1.
+      inline GEOMMODELFUNC Point2d& operator+=(Point2d& p1, const Point2d& p2) { p1.X() += p2.X(); p1.Y() += p2.Y(); return p1; }
+
+      /// Subtracts p2 from p1, component by component. p1 is changed. Returns a reference to p1.
+      /// Note that p1 - p2 returns a Size2d, the displacement from p2 to p1.
+      inline GEOMMODELFUNC Point2d& operator-=(Point2d& p1, const Point2d& p2) { p1.X() -= p2.X(); p1.Y() -= p2.Y(); return p1; }
 
       /// Rect2d is a support class that encapsulates the properties of a rectangle
       /// with sides parallel to the x- and y-axes.
@@ -264,10 +309,17 @@ namespace WBFL
 
          virtual ~Rect2d() {}
 
+         /// Copy constructor
          Rect2d(const Rect2d&) = default;
+
+         /// Assignment operator
          Rect2d& operator=(const Rect2d&) = default;
 
+         /// Returns true if the left, bottom, right, and top edges of this rectangle are equal to those of other.
+         /// Edges are compared with the default tolerance of IsEqual.
          bool operator==(const Rect2d& other) const;
+
+         /// Returns true if any edge of this rectangle is not equal to the same edge of other.
          bool operator!=(const Rect2d& other) const;
 
          /// Returns the area of the rectangle
@@ -323,7 +375,7 @@ namespace WBFL
          /// Returns a Size2d object representing the width and height of this rectangle.
          Size2d Size() const;
 
-         /// Returns bottom - top
+         /// Returns top - bottom.
          Float64 Height() const;
 
          /// Returns right - left.
@@ -350,7 +402,8 @@ namespace WBFL
          Rect2d InflateBy(const Size2d& size) const;
 
          /// Move the lower left corner of the rectangle to a new location and
-         /// maintain the current dimension.
+         /// maintain the current dimension. Note that the arguments are bottom, then left.
+         /// Returns a reference to this rectangle.
          Rect2d& MoveTo(Float64 bottom,Float64 left);
 
          /// Move the lower left point of the rectangle while maintaining the
@@ -383,12 +436,18 @@ namespace WBFL
          /// The revised rectangle has a top left corner at (left + dx, top + dy) and a 
          /// right bottom corner at (right + dx, bottom + dy). The revised rectangle is returned.
          Rect2d& Offset(Float64 dx, Float64 dy);
+
+         /// Changes this rectangle so its corners are offset by delta.Dx() and delta.Dy().
+         /// The revised rectangle is returned.
          Rect2d& Offset(const Size2d& delta);
 
          /// Returns a rectangle with the corners are offset by the given delta values. 
          /// The rectangle has a top left corner at (left + dx, top + dy) and a 
          /// right bottom corner at (right + dx, bottom + dy).
          Rect2d OffsetBy(Float64 dx,Float64 dy) const;
+
+         /// Returns a rectangle with the corners offset by delta.Dx() and delta.Dy().
+         /// This rectangle is not changed.
          Rect2d OffsetBy(const Size2d& delta) const;
 
          /// Changes the dimensions of the Rect equal to the union of it and the other rectangle.
@@ -421,16 +480,22 @@ namespace WBFL
 
          /// Changes the dimensions so that the rectangle bounds the point creating
          /// the smallest union of the existing rectangle and the point.
-         /// Note: Both of the rectangles must be normalized or this function may fail. 
-         /// You can call Normalize to normalize the rectangles before calling this function.
+         /// This rectangle must be normalized; if it isn't, an XGeometry exception is thrown.
+         /// You can call Normalize to normalize the rectangle before calling this function.
          Rect2d& BoundPoint(const Point2d& rPoint);
+
+         /// Changes the dimensions so that the rectangle bounds the point (x,y).
+         /// See BoundPoint(const Point2d&).
          Rect2d& BoundPoint(Float64 x, Float64 y);
 
          /// Makes a Rect2d with dimensions so that the rectangle bounds the point creating
          /// the smallest union of the existing rectangle and the point.
-         /// Note: Both of the rectangles must be normalized or this function may fail. 
-         /// You can call Normalize to normalize the rectangles before calling this function.
+         /// This rectangle must be normalized; if it isn't, an XGeometry exception is thrown.
+         /// You can call Normalize to normalize the rectangle before calling this function.
          Rect2d BoundPointBy(const Point2d& rPoint) const;
+
+         /// Makes a Rect2d that bounds this rectangle and the point (x,y).
+         /// See BoundPointBy(const Point2d&).
          Rect2d BoundPointBy(Float64 x, Float64 y) const;
 
          /// Returns the x coordinate of the left edge
@@ -457,7 +522,7 @@ namespace WBFL
          /// Returns the y coordinate of the bottom edge
          Float64& Bottom();
 
-         /// Returns true if left >= right or bottom >= top; otherwise, returns false.
+         /// Returns true if right >= left and top >= bottom; otherwise, returns false.
          bool IsNormalized() const;
 
          /// Returns true if left, right, top, and bottom are all zero or if the area is zero.
@@ -465,9 +530,9 @@ namespace WBFL
 
          /// Returns true if the given point lies within this rectangle;
          /// otherwise, it returns false. If point is on the left
-         /// vertical or top horizontal borders of the rectangle, Contains
-         /// also returns true, but if point is on the right vertical
-         /// or bottom horizontal borders, Contains returns false.
+         /// or bottom edge of the rectangle, Contains
+         /// also returns true, but if point is on the right
+         /// or top edge, Contains returns false.
          bool Contains(const Point2d& point) const;
 
          /// Returns true if the other rectangle lies within this 
