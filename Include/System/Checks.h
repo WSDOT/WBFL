@@ -116,6 +116,15 @@ namespace WBFL
 };
 
 
+// The diagnostic macros below (PRECONDITION, CHECK, ASSERTVALID, WATCH, WARN and their X forms) wrap their
+// bodies in do { ... } while(0) so that each one is exactly one statement that needs a trailing semicolon,
+// like a function call. A bare "if (...) { ... }" or "{ ... }" body is unsafe as the only statement of an
+// unbraced if/else:
+//    if (a) CHECK(x); else DoSomething(); // with a bare body, the ";" ends the outer if and the else fails to compile
+//    if (a) CHECK(x) else DoSomething();  // with a bare body, compiles in debug builds with the else bound to the macro's if
+// With do/while(0) the first form works as written and the second fails to compile in every build.
+// The macros are statements: don't use them in an expression.
+
 #undef PRECONDITION
 #undef PRECONDITIONX
 #define PRECONDITION(p) PRECONDITIONX(p,_T(#p))
@@ -123,7 +132,7 @@ namespace WBFL
 #if defined __PRECONDITION
 
 #define PRECONDITIONX(p,s)   \
-   if(!(p)) { WBFL::Debug::Message::Precondition(s,_T(__FILE__),__LINE__);}
+   do { if(!(p)) { WBFL::Debug::Message::Precondition(s,_T(__FILE__),__LINE__);} } while(0)
 
 #else
 
@@ -138,7 +147,7 @@ namespace WBFL
 #if defined __CHECK
 
 #define CHECKX(p,s)   \
-   if(!(p)) { WBFL::Debug::Message::Check(s,_T(__FILE__),__LINE__);}
+   do { if(!(p)) { WBFL::Debug::Message::Check(s,_T(__FILE__),__LINE__);} } while(0)
 
 #else
 
@@ -154,7 +163,7 @@ namespace WBFL
 #if defined __ASSERTVALID
 
 #define ASSERTVALIDX(s) \
-   if (!AssertValid()) { WBFL::Debug::Message::AssertValidFailed(s,_T(__FILE__),__LINE__);}
+   do { if (!AssertValid()) { WBFL::Debug::Message::AssertValidFailed(s,_T(__FILE__),__LINE__);} } while(0)
 
 #else
 
@@ -250,11 +259,11 @@ DECLARE_DIAG_GROUP(Def, SYSCLASS);
 #if defined(__WATCH)
     #define WATCH(m)                    WATCHX(Def,0,m)
     #define WATCHX(g,l,m)\
-            {\
+            do {\
                 std::_tostringstream Out; \
                 Out << m;\
                 dbgDiagGroup##g::Watch(l,Out.str().c_str(),_T(__FILE__),__LINE__);\
-            }
+            } while(0)
 #else
     #define WATCH(m)                    __noop
     #define WATCHX(g,l,m)               __noop
@@ -263,12 +272,14 @@ DECLARE_DIAG_GROUP(Def, SYSCLASS);
 #if defined(__WARN)
     #define WARN(c,m)                   WARNX(Def,c,0,m)
     #define WARNX(g,c,l,m)\
-            if(c)\
-            {\
-                std::_tostringstream Out; \
-                Out << m;\
-                dbgDiagGroup##g::Warn(l,Out.str().c_str(),_T(__FILE__),__LINE__);\
-            }
+            do {\
+                if(c)\
+                {\
+                    std::_tostringstream Out; \
+                    Out << m;\
+                    dbgDiagGroup##g::Warn(l,Out.str().c_str(),_T(__FILE__),__LINE__);\
+                }\
+            } while(0)
 #else
     #define WARN(c,m)                   __noop
     #define WARNX(g,c,l,m)              __noop
