@@ -344,7 +344,7 @@ void CEAFBrokerDocument::InitAgents()
    {
       GET_IFACE(IEAFReportManager, reportManager);
       CEAFApp* pApp = EAFGetApp();
-      auto strBrowserType = pApp->GetProfileString(_T("Settings"), _T("ReportBrowser"), _T("IE"));
+      auto strBrowserType = pApp->GetProfileString(_T("Settings"), _T("ReportBrowser"), _T("Edge"));
       WBFL::ReportMgr::ReportBrowser::Type browserType = (strBrowserType.CompareNoCase(_T("IE")) == 0 ? WBFL::ReportMgr::ReportBrowser::Type::IE : WBFL::ReportMgr::ReportBrowser::Type::Edge);
       reportManager->SetReportBrowserType(browserType);
    }
