@@ -106,9 +106,21 @@ void rptHtmlReportVisitor::VisitReport(rptReport* pReport)
    
    if (m_Helper.GetBrowserType() == rptHtmlHelper::BrowserType::Edge)
    {
-       *m_pOstream << _T("<script type = \"text/javascript\"") << std::endl;
-       *m_pOstream << _T("    src = \"http://cdn.mathjax.org/mathjax/latest/MathJax.js?config=TeX-AMS-MML_HTMLorMML\">") << std::endl;
+       // MathJax 4 (the version the Doxygen documentation uses), from jsDelivr. It renders the LaTeX of rptRcEquation.
+       // Display equations (rptRcEquation::DisplayType::Block) are left justified, like the equation images of the IE
+       // browser; MathJax centers them by default. The configuration must come before the script that loads MathJax.
+       *m_pOstream << _T("<script type=\"text/javascript\">") << std::endl;
+       *m_pOstream << _T("window.MathJax = { chtml: { displayAlign: \"left\", displayIndent: \"0\" } };") << std::endl;
        *m_pOstream << _T("</script>") << std::endl;
+       *m_pOstream << _T("<script type=\"text/javascript\" id=\"MathJax-script\" async=\"async\" src=\"https://cdn.jsdelivr.net/npm/mathjax@4/tex-chtml.js\"></script>") << std::endl;
+       // Compact display equations. MathJax puts 1em above and below each one, and the report puts a line break
+       // (rptNewLine) after each one, which the IE browser needs because there the equation is an image in the line of
+       // text. Here the equation is a block, which already ends the line, so that break only adds an empty line.
+       // !important: MathJax adds its own style sheet after this one.
+       *m_pOstream << _T("<style type=\"text/css\">") << std::endl;
+       *m_pOstream << _T("   mjx-container[display=\"true\"] { margin: 0.25em 0 !important; }") << std::endl;
+       *m_pOstream << _T("   mjx-container[display=\"true\"] + br { display: none; }") << std::endl;
+       *m_pOstream << _T("</style>") << std::endl;
    }
 
 
