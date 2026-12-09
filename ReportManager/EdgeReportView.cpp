@@ -139,6 +139,11 @@ BOOL EdgeReportView::Create(
 						GetClientRect(hwndParent, &bounds);
 						m_webviewController->put_Bounds(bounds);
 
+                  // Visible from the start. WebView2 makes itself invisible when its parent is hidden when it is created
+                  // (a report on a tab that isn't showing, as in PGStable) and doesn't show itself when the parent is
+                  // shown, so the report never appeared. While the parent is hidden, Windows hides this child window anyway.
+                  m_webviewController->put_IsVisible(TRUE);
+
 						// Schedule an async task to navigate to our file
 						m_webview->Navigate(m_strRawURI.c_str());
 
