@@ -46,8 +46,6 @@ public:
       HWND hwndParent,
       UINT nID) override;
 
-   HRESULT OnCreateEnvironmentCompleted(HRESULT result, ICoreWebView2Environment* environment);
-
    virtual void FitToParent() override;
    virtual void Move(POINT topLeft) override;
    virtual void Size(SIZE size) override;

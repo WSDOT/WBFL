@@ -24,6 +24,11 @@
 #include "stdafx.h"
 #include "EdgeReportView.h"
 
+#include <filesystem>
+#include <ShlObj.h>
+
+#pragma comment(lib, "shell32.lib")
+
 
 using namespace Microsoft::WRL;
 
@@ -46,6 +51,32 @@ static void CheckFailure(HRESULT hr, CString const& message)
 #define CHECK_FAILURE                        CHECK_FAILURE_FILE_LINE(__FILE__, __LINE__)
 #define CHECK_FAILURE_BOOL(value)            CHECK_FAILURE((value) ? S_OK : E_UNEXPECTED)
 
+// The WebView2 user data folder: %LOCALAPPDATA%\<program name>\WebView2. Empty when it can't be made (WebView2 then uses its default).
+// The default is a folder next to the program, which can't be written when the program is installed in Program Files: the
+// environment then isn't created and the report view shows only its message.
+// See https://learn.microsoft.com/en-us/microsoft-edge/webview2/concepts/user-data-folder
+static std::wstring GetUserDataFolder()
+{
+   PWSTR localAppData = nullptr;
+   HRESULT hr = ::SHGetKnownFolderPath(FOLDERID_LocalAppData, KF_FLAG_CREATE, nullptr, &localAppData);
+   std::filesystem::path folder;
+   if (SUCCEEDED(hr))
+   {
+      TCHAR program[_MAX_PATH];
+      DWORD length = ::GetModuleFileName(nullptr, program, _MAX_PATH);
+      std::filesystem::path name = (0 < length && length < _MAX_PATH) ? std::filesystem::path(program).stem() : std::filesystem::path(L"WBFL");
+      folder = std::filesystem::path(localAppData) / name / L"WebView2";
+   }
+   ::CoTaskMemFree(localAppData);
+
+   if (folder.empty())
+      return std::wstring();
+
+   std::error_code error;
+   std::filesystem::create_directories(folder, error);
+   return error ? std::wstring() : folder.wstring();
+}
+
 EdgeReportView::EdgeReportView(WBFL::ReportMgr::ReportBrowser* parentReportBrowser):
    m_pParentReportBrowser(parentReportBrowser)
 {
@@ -64,29 +95,33 @@ BOOL EdgeReportView::Create(
 	// Create a single WebView within the parent window
 	// Locate the browser and set up the environment for WebView
 
-    // User data folder should be a custom location - the default is the location of the EXE
-    // which generally isn't a write-able location at runtime
-    // See https://learn.microsoft.com/en-us/microsoft-edge/webview2/concepts/user-data-folder
-    TCHAR temp_path[_MAX_PATH];
-    if (::GetTempPath(_MAX_PATH, temp_path) == 0)
-       _tcscpy_s(temp_path, _MAX_PATH, _T("C:\\")); // Couldn't establish a temp path, just use the root drive.
+   std::wstring userDataFolder = GetUserDataFolder();
 
-	CreateCoreWebView2EnvironmentWithOptions(nullptr, nullptr, nullptr,
+   // The callbacks run after Create returns, so they capture only this and hwndParent
+	HRESULT hr = CreateCoreWebView2EnvironmentWithOptions(nullptr, userDataFolder.empty() ? nullptr : userDataFolder.c_str(), nullptr,
 		Callback<ICoreWebView2CreateCoreWebView2EnvironmentCompletedHandler>(
-			[&, hwndParent](HRESULT result, ICoreWebView2Environment* env) -> HRESULT {
+			[this, hwndParent](HRESULT result, ICoreWebView2Environment* env) -> HRESULT {
+            if (FAILED(result) || env == nullptr)
+            {
+               // The report view shows its message instead of the report
+               TRACE(_T("WebView2 environment not created: 0x%08X\n"), result);
+               return S_OK;
+            }
+
+            // Kept for the context menu items
+            m_webViewEnvironment = env;
 
 				// Create a CoreWebView2Controller and get the associated CoreWebView2 whose parent is the main window hWnd
 				env->CreateCoreWebView2Controller(hwndParent, Callback<ICoreWebView2CreateCoreWebView2ControllerCompletedHandler>(
-					[&, hwndParent](HRESULT result, ICoreWebView2Controller* controller) -> HRESULT {
-						if (controller != nullptr) {
-							m_webviewController = controller;
-							m_webviewController->get_CoreWebView2(&m_webview);
-						}
-                        else
-                        {
-                           ASSERT(0);
-                           return E_FAIL;
-                        }
+					[this, hwndParent](HRESULT result, ICoreWebView2Controller* controller) -> HRESULT {
+                  if (FAILED(result) || controller == nullptr)
+                  {
+                     TRACE(_T("WebView2 controller not created: 0x%08X\n"), result);
+                     return S_OK;
+                  }
+
+                  m_webviewController = controller;
+                  m_webviewController->get_CoreWebView2(&m_webview);
 
 						// Settings for the webview
 						wil::com_ptr<ICoreWebView2Settings> settings2;
@@ -106,21 +141,6 @@ BOOL EdgeReportView::Create(
 
 						// Schedule an async task to navigate to our file
 						m_webview->Navigate(m_strRawURI.c_str());
-
-                  LPCWSTR subFolder = nullptr;
-                  // Use default options from constructor
-                  auto options = Microsoft::WRL::Make<CoreWebView2EnvironmentOptions>();
-
-                  HRESULT hr = CreateCoreWebView2EnvironmentWithOptions(
-                     subFolder, temp_path, options.Get(),
-                     Callback<ICoreWebView2CreateCoreWebView2EnvironmentCompletedHandler>(
-                        this, &EdgeReportView::OnCreateEnvironmentCompleted)
-                     .Get());
-                  //! [CreateCoreWebView2EnvironmentWithOptions]
-                  if (!SUCCEEDED(hr))
-                  {
-                     MessageBox(m_hwndParent, L"Failed to create WebView2 environment", nullptr, MB_OK);
-                  }
 
                   //
                   // Deal with accelerator keys
@@ -386,23 +406,14 @@ BOOL EdgeReportView::Create(
 				return S_OK;
 			}).Get());
 
-	return TRUE;
-}
-
-// This is the callback passed to CreateCoreWebView2EnvironmentWithOptions.
-HRESULT EdgeReportView::OnCreateEnvironmentCompleted(
-   HRESULT result, ICoreWebView2Environment* environment)
-{
-   if (result != S_OK)
+   if (FAILED(hr))
    {
-      MessageBox(m_hwndParent, L"Failed to create environment object.",nullptr,S_OK);
-      return S_OK;
+      // The WebView2 run time isn't installed, for example
+      TRACE(_T("WebView2 environment not created: 0x%08X\n"), hr);
+      return FALSE;
    }
 
-   // Need to grab onto this variable here so we can create context menu
-   m_webViewEnvironment = environment;
-
-   return S_OK;
+	return TRUE;
 }
 
 static CString filename_to_URL(const std::_tstring& fname)
