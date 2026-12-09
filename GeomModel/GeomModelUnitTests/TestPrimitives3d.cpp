@@ -14,7 +14,7 @@ namespace
    template <class A, class B> struct CanDivide<A, B, std::void_t<decltype(std::declval<A>() / std::declval<B>())>> : std::true_type {};
 }
 
-namespace GeomModelUnitTest
+namespace GeomModelUnitTests
 {
 	TEST_CLASS(TestPrimitives3d)
 	{

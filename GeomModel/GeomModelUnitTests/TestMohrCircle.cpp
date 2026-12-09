@@ -24,7 +24,7 @@ using namespace Microsoft::VisualStudio::CppUnitTestFramework;
 
 #include "..\GeomModel\MohrCircle.h"
 
-namespace GeomModelUnitTest
+namespace GeomModelUnitTests
 {
 	TEST_CLASS(TestMohrCircle)
 	{
