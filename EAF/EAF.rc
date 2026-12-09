@@ -859,7 +859,7 @@ END
 
 STRINGTABLE
 BEGIN
-    IDS_E_NOBROWSER         "An error occurred while trying to display the report.  The most likely cause is Internet Explorer Version 4.0 or later is not installed.  Please re-install your browser."
+    IDS_E_NOBROWSER         "The report could not be displayed because the report viewer could not be started.\n\nThe Advanced report viewer needs the Microsoft Edge WebView2 Runtime.\nThe Standard report viewer needs the Internet Explorer browser control that comes with Windows.\n\nInstall the WebView2 Runtime, or change the Report Viewer setting, and then open the report again."
     IDS_E_UPDATE            "The following error occurred while updating the views.\n\n%1."
 END
 
