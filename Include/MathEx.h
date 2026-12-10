@@ -245,8 +245,8 @@ inline V LinInterp( const H& a, const V& l,const V& h, const H& delta)
    else
    {
 #if (202002L <= _MSVC_LANG)
-      auto t = a / delta;
-      return std::lerp(l, h, t);
+      auto t = static_cast<Float64>(a) / static_cast<Float64>(delta); // floating point so integral H does not truncate t to 0 or 1
+      return static_cast<V>(std::lerp(l, h, t));
 #else
       return l + (h - l) * (V)a / (V)delta;
 #endif
