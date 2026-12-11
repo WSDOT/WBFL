@@ -7,6 +7,12 @@ The implementor notes pages provide documentation and discussion of general impl
 
 \subpage WBFL_PIMPL
 
+\subpage WBFL_Error_Handling
+
+\subpage WBFL_Logging
+
+\subpage WBFL_Testing
+
 \subpage WBFL_Unit_Tests
 
 \subpage WBFL_CPP20

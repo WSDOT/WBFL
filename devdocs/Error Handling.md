@@ -1,0 +1,347 @@
+# Error Handling {#WBFL_Error_Handling}
+
+This page is the standard for errors, checks, validation and state changes in WBFL's libraries, in EAF and in the applications built on them (PGSuper, PGSplice, TOGA, XBeamRate, BEToolbox, ...). Logging is described in \ref WBFL_Logging and unit testing in \ref WBFL_Testing. An application's own documentation describes only what it adds.
+
+> **Status (December 2026):** this standard has been decided but is still being implemented. Names marked *(planned)* don't exist yet; they arrive with the System and EAF work that follows this page. Until a library has been brought in line, its code may still do things this page says not to do. New code follows this page.
+
+## The model
+
+Every operation is either an **edit** (it changes input) or a **query** (it reads input and computes). Both end at a **boundary** that belongs to the host (the UI, the command line, a script, a server).
+
+~~~
+EDIT   caller -> input owner (e.g. PGSuper's ProjectAgent)
+               |- check the argument -------------- wrong on its own -> reject: nothing changed
+               |- edit scope opens: snapshot, hold events
+               |- step 1 ... step n --------------- a step fails ----> roll back, cancel events, rethrow
+               '- commit: log the edit, fire the held events once
+                    '- event sinks: invalidate caches, mark views and validation stale (never compute)
+
+QUERY  caller -> agent
+               |- validate the model (read-only, tiered) -> ValidationReport -> Status Center (a view of it)
+               |      errors -> XUnwind(ModelHasErrors), naming the findings
+               |- compute with WBFL libraries ---- library exception -> translate: XUnwind(reason, cause)
+               '- cache the result (a guard invalidates it if anything fails)
+
+BOUNDARY (one per host) -> log the failure once -> tell the user/caller in their terms -> UNWIND or SHUTDOWN
+~~~
+
+## Principles
+
+1. **Every operation ends in exactly one outcome** (table below). Each outcome has one mechanism, one log severity and one way of reaching the user or caller.
+2. **Detect where the knowledge is, decide where the context is, report at the boundary.** Libraries detect problems and throw with data. Agents translate into the application's terms. The host's boundary logs and notifies. **Log or throw, never both:** an exception is logged once, by the boundary that handles it.
+3. **State changes are transactional.** An edit completes, or leaves everything as it was. Calling a setter is a transaction, whether it runs directly or through EAF's transaction objects. **Events describe committed changes only.** Event sinks only invalidate and mark; computation is lazy.
+4. **Validation reads, reports and never changes anything.**
+5. **The core has no MFC.** Exceptions, validation, edit scopes, events, logging and notifications work in any host. Only the UI host's boundary and notifications use MFC.
+6. **One record of what happened** (see \ref WBFL_Logging).
+7. **Simple for developers:** a handful of tools (see "The toolkit"); boundaries, failure logging, rollback and event handling need no per-call code.
+8. **Defensive programming:** preconditions, postconditions and invariants are checked at run time, and `static_assert` is used where a check can be made at compile time.
+
+## Outcomes
+
+| Outcome | Example | Who can fix it | Mechanism | Logged at | UI shows | API caller (Python, MCP) gets |
+|---|---|---|---|---|---|---|
+| Success with findings | unusual skew; piers out of order | the user, in their own time | `ValidationReport` -> Status Center | Info/Warning when an item appears or clears | Status Center items | the report |
+| **Rejected** (nothing changed) | negative span length; unknown library entry | whoever supplied the value | the input owner throws its input exception (application) or the library's reason (library input) | Warning | a message at the point of input | `InputError` with reason, where, value |
+| Lookup that may legitimately fail | find by name | the caller | `Find...()` returns `nullptr`/`std::nullopt` | - | - | `None` |
+| **Request failed** (UNWIND) | model has errors; no convergence; outside the range of a code equation | the user (input) or developers | the library's exception, translated by the agent into the application's `XUnwind` (keeping the cause) | Error, plus the flight recorder | the application's message | `RequestFailed` with reason and cause |
+| **Fatal** (SHUTDOWN) | a required component can't be created; corrupt state | developers | the application's `XShutDown` | Critical, plus the flight recorder and a crash dump | save prompt, then quit | `FatalError`; the document is discarded |
+| Programming error | bad index; null; called in the wrong state (never data read from a file: that's a rejected file) | the caller's programmer | `PRECONDITION` -> `XProgrammingError` (always on) | Error, plus the flight recorder | "An internal error occurred..." | depends on the kind (see "Hosts and boundaries") |
+| Internal invariant | a library's own state is inconsistent | library developers | `CHECK` (Debug only) | Error in Debug builds | - | - |
+| **Unknown** (a bug) | anything else reaching a boundary | developers | the boundary's last catch | Critical, plus the flight recorder and a crash dump | as for a programming error | `ProgrammingError` |
+
+An unknown exception at a boundary is treated as a programming error and the request UNWINDs. That is safe because edit scopes, cache guards and commit-only events protect state whatever the exception. Crashes (access violations, stack overflows) are not exceptions; they go to the unhandled-exception handler, which writes a crash dump.
+
+## Exceptions
+
+### Rule zero
+
+**WBFL exceptions never reach the user as text.** Users shouldn't be able to tell that WBFL is used. A library exception carries **structured data**: a reason, plus context such as IDs, locations and values. Its message text is written for developers and the log. The **application** writes what the user reads.
+
+### The hierarchy
+
+~~~
+std::exception
+'- WBFL::System::XBase
+   |- library exceptions: XFEA2D, XLRFD, XCoordGeom, ...          (input and calculation failures)
+   |- WBFL::System::XProgrammingError                           (PRECONDITION)
+   |- WBFL::EAF::XUnwind (planned)   recoverable: the request failed, nothing changed
+   |    '- application classes, e.g. PGS::XInput, PGS::XUnwind
+   '- WBFL::EAF::XShutDown (planned) unrecoverable: the document can't be trusted
+        '- application classes, e.g. PGS::XShutDown
+~~~
+
+- `XBase` derives from `std::exception`, so one `catch (const std::exception&)` at a boundary covers WBFL and standard-library exceptions alike.
+- `what()` returns the message as **UTF-8**. It is built the first time it's called, cached, never throws, and falls back to a fixed ASCII text if building fails. For wide text (a `CString` or `std::wstring`), use `GetErrorMessage()`. **Never convert `what()` with the ANSI code page** (`CString(e.what())`, `A2T(e.what())`): characters are lost and the result varies between machines. The UI never shows `what()` anyway (rule zero).
+- `XUnwind` and `XShutDown` are native, thrown by value, and live in MFC-free code next to the broker. They replace MfcTools' `CXUnwind`/`CXShutDown`, which the UI boundary accepts until nothing throws them.
+
+### One exception class per library
+
+Each library has **one** exception class, built on the System template `XBaseT<Derived, Reason, Base = XBase>` *(planned)*. The template supplies:
+
+- `GetReason()` and a typed `GetReasonCode()`
+- a message table (developer text for each reason)
+- **context fields**: name/value pairs that logging writes out
+- an optional **cause**: the exception it translated, kept as a `std::exception_ptr`, so the log shows the whole chain
+- file and line, recorded by the library's `THROW_<LIB>` macro
+
+Reasons are always a nested `enum class Reason`. Integer constants, string reasons, bit-flag `#define`s and plain enums are not used. Numbers that must match an old COM HRESULT are kept only while a COM wrapper needs them, and the mapping lives in the wrapper.
+
+An illustration (the exact template API is defined in System):
+
+~~~
+namespace WBFL::FEA2D
+{
+   class FEA2DCLASS XFEA2D : public WBFL::System::XBaseT<XFEA2D, XFEA2D::Reason>
+   {
+   public:
+      enum class Reason { EmptyModel, MissingJoint, MissingMember, NoConvergence };
+      using XBaseT::XBaseT;
+   };
+}
+
+// throwing, with context
+THROW_FEA2D(MissingJoint, {{_T("member"), memberID}, {_T("joint"), jointID}});
+~~~
+
+### What to throw, and when
+
+| Situation | Do this |
+|---|---|
+| The caller broke the API contract (bad index, null, wrong state) | `PRECONDITION` (see "Checks") |
+| Input or a calculation failed in a way the caller couldn't prevent (no convergence, a value outside a code equation's range) | throw the library's exception with a reason and context |
+| A lookup may legitimately find nothing | `Find...()` returning `nullptr`/`std::nullopt` (see "Lookups") |
+| A standard-library function may throw (`std::vector::at`, allocation) | let it propagate |
+
+**WBFL code never throws `std::` exceptions itself** (`std::invalid_argument`, `std::runtime_error`, ...). A string is all they carry: no reason, context, file or line.
+
+### Catching
+
+- **Throw by value, catch by `const` reference.** Never throw or catch a pointer. The only exception is MFC's `CException` types, which MFC throws by pointer; they stay in the UI layer and are released with `pEx->Delete()`, never `delete`.
+- `catch (...)` only at a boundary, and in RAII guards that rethrow.
+- A function that reports failure as `bool` or `std::optional` catches the **specific** exception, never everything.
+- Rethrow with `throw;`, never `throw e;` (which copies and can slice).
+- Translate with the cause attached: the application's exception takes the current exception as its cause.
+- **Don't log what you throw or rethrow.** Only the boundary that ends the exception's journey logs it.
+- **Catch order:** catch WBFL exceptions before `std::exception`. Since `XBase` derives from `std::exception`, a `catch (const std::exception&)` placed first also catches WBFL exceptions.
+
+### noexcept and nodiscard
+
+- Functions that can't fail are `noexcept`.
+- **A function with a precondition is not `noexcept`.** A precondition throws, and throwing from a `noexcept` function calls `std::terminate`: a programming error becomes a crash in every host.
+- Functions that return results are `[[nodiscard]]`.
+
+## Checks
+
+### PRECONDITION
+
+`PRECONDITION` checks an API contract. It is **always on**, in Debug and Release, and throws `XProgrammingError`.
+
+- **Values are captured.** For a simple comparison, the failure records the condition and both operands: "`idx < m_Bundles.size()` failed: 7 < 5". *(planned)*
+- **Typed forms** say which contract failed. Each throws `XProgrammingError` with the **kind** as its reason, the values as context fields and the function name: *(planned)*
+
+| Macro | Kind | A Python caller gets |
+|---|---|---|
+| `PRECONDITION_INDEX(i, count)` | IndexOutOfRange | `IndexError` |
+| `PRECONDITION_RANGE(v, lo, hi)` | OutOfRange | `ValueError` |
+| `PRECONDITION_NOT_NULL(p)` | NullArgument | `ValueError` |
+| `PRECONDITION(cond)` | General | `ProgrammingError` |
+
+Use the typed form whenever one fits; the conformance checker flags plain `PRECONDITION`s that look like an index, range or null check.
+
+- **Compound conditions:** a top-level `&&` or `||` doesn't compile, because capturing values would lose short-circuiting (`p && p->IsValid()` would call `p->IsValid()` on a null `p`). Split it into two preconditions, use `PRECONDITION_RANGE`, or wrap it in extra parentheses: `PRECONDITION((a && b))` is checked without capturing values.
+- **No dialog, except where the host asks for one.** By default a failed precondition breaks into the debugger if one is attached (Debug builds) and otherwise just throws. The **UI host** turns on a dialog for interactive Debug runs with no debugger attached, offering *Debug* (attach a debugger with the stack intact) or *Continue* (throw). Command-line, test, script and server hosts never show it, and Release builds never do.
+
+~~~
+const GraphBuilder& GraphManager::GetGraphBuilder(IndexType index) const
+{
+   PRECONDITION_INDEX(index, m_GraphBuilders.size());
+   return *m_GraphBuilders[index];
+}
+~~~
+
+### CHECK
+
+`CHECK` checks a library's own invariants. It runs in Debug builds only, reports through `Logger` at Error and breaks into an attached debugger. It is not for checking a caller's arguments (use `PRECONDITION`) or bad data from a file (that's input: reject it or report it).
+
+### Not used
+
+- Raw `assert`, `ASSERT` and `ATLASSERT`, except in MFC framework code that hasn't been converted yet. An assert that guards a public function's arguments becomes a `PRECONDITION` or input validation; any other assert becomes a `CHECK`.
+- `Debug::Diagnostics` (`WATCH`, `WARN`) and `Debug::LogContext`: use `Logger` categories at Debug or Trace instead.
+
+## Lookups: Find and Get
+
+- `Find...()` returns nothing when the item isn't found: `nullptr` or `std::nullopt`. Python callers get `None`. Use it wherever "not found" is a legitimate result, e.g. a name read from a file.
+- `Get...()` requires the item to exist. A missing item is a programming error: a precondition with the NotFound kind (Python `KeyError`).
+- A lookup by index is never a legitimate "not found": `PRECONDITION_INDEX`.
+- Parsing text that came from a file is a `Find`: the library doesn't judge files. The loader decides that an unknown value means a bad file and throws its own load error.
+
+~~~
+if (auto edition = BDSManager::FindEdition(strEdition.c_str()))   // (planned name)
+{
+   criteria.Edition = *edition;
+}
+else
+{
+   THROW_LOAD(InvalidFileFormat, pLoad);
+}
+~~~
+
+## Loading files
+
+Every file a BridgeLink application, plug-in or extension reads (project files, templates, library files, configuration packages, an extension's own data) is XML that people can and do edit by hand. **A file is input from outside**, like a value typed in a dialog: a bad file is rejected or reported, never a crash.
+
+- **Data read from a file never reaches a `PRECONDITION`.** Values read from a file are checked before they index, size or select anything: a count against a sane maximum before allocating, an index against what it indexes, an enum value against the enum's values, a name with a `Find...()`. A failed check is a **load error**, thrown as `XStructuredLoad` with a reason (`InvalidFileFormat`, `MissingProperty`, `BadValue`, `BadVersion`, ...), never `XProgrammingError`.
+- **Load errors say where.** `XStructuredLoad` carries the location as context fields: the open units with their indices, the property, the text found, and the line and column when the parser knows them. The application writes the message ("The file can't be opened: line 1234, Bridge > Span 3 > Girder B: 'NumStrands' is 'abc', a number was expected"); the log records it at Warning with the file's path, the file's version and the program's version.
+- **Readable but inconsistent data is reported, not rejected:** after loading, the same validators that check edits run on the loaded model, and their findings go to the Status Center (see "Validation").
+- **Checked reads** *(planned)*: `IStructuredLoad::Property` is `[[nodiscard]]`, and `Read` (required), `ReadOptional`, `ReadEnum`, `ReadCount` and `ReadIndex` make the checks short.
+- Robustness tests damage valid files (see \ref WBFL_Testing): every damaged file either loads with findings or is rejected with a location.
+
+## Validation
+
+- **`WBFL::System::ValidationReport`** *(planned)* holds entries with a severity (Info, Warning, Error), a reason, a stable rule identifier, and the IDs and values involved.
+- **Tiers:** a tier runs only if the tiers before it found no errors. Checks within a tier are independent. Validation only reads.
+- **Calculations never run on a model with errors.** They throw (the application's `XUnwind`, naming the findings; in a library, the library's reason).
+- **One rule, one place.** A rule lives in a validator next to the data it checks. The input owner, the dialogs and the Status Center all call the same validator. `ThrowIfErrors(report)` turns a report into a rejection.
+- **Reject or report?** A value that is **wrong on its own** is rejected when it's set (negative length, unknown entry). A value that is **inconsistent with other data** is accepted and reported, so an edit can pass through invalid intermediate states (a user moving piers one at a time). Library setters follow the same rule: they reject an impossible value and leave cross-checks to the validator.
+- Corrupted models produce a report and never crash; robustness tests prove it.
+
+## Changing state
+
+### The guarantees
+
+- **Edits are all-or-nothing.** A single setter checks before it changes anything. A multi-step edit (a transaction, an importer, a script, a template fill) runs in an **edit scope**: if step 4 of 7 fails, steps 1-3 are rolled back.
+- **Queries leave nothing half-computed.** An agent filling a cache uses a guard that invalidates the cache if anything throws.
+
+### Edit scopes
+
+`WBFL::EAF::EditScope` *(planned)* is an RAII object with a nesting count:
+
+- The outermost scope takes a **snapshot** and **holds events** when it opens.
+- `Commit()` on the outermost scope keeps the changes, **logs the edit** and **fires the held events once**.
+- Destroyed without `Commit()` (an exception, or a deliberate rollback), it **restores the snapshot and cancels the held events**.
+- Inner scopes only join the outermost one.
+
+The input owner supplies the snapshot and restore once. An abandoned scope is also a **dry run**: a dialog or a server can try an edit, read the validation report, and roll it back.
+
+~~~
+void CProjectAgentImp::SetSpanLength(SpanIndexType spanIdx, Float64 length)
+{
+   PRECONDITION_INDEX(spanIdx, GetSpanCount());
+   if (length <= 0)
+   {
+      THROW_INPUT(SpanLengthMustBePositive, {{_T("span"), spanIdx}, {_T("length"), length}}); // rejected, nothing changed
+   }
+
+   EditScope edit(*this, _T("Set span length"));
+   ... change the data, possibly in several steps ...
+   edit.Commit(); // logs the edit and fires the held events
+}
+~~~
+
+### Transactions
+
+A transaction's `Execute()` runs in an edit scope and **completes or throws**; it never returns a silent `false`. `TxnManager` adds a transaction to the history only when it succeeds, and logs it. Undo and Redo are transactions too.
+
+### Events
+
+- Events tell other components that **committed input** changed. Only the input owner fires them, once, when the outermost edit scope commits.
+- **Event sinks are `noexcept` and only invalidate:** clear caches, discard stale results, mark views and validation stale. They never compute, show UI or edit. Work happens later, when someone asks for results.
+- `EventSinkManager::Fire(...)` *(planned)* calls every sink. If a sink throws anyway (a bug), it logs the failure at Error with the sink's name, tells that sink's agent to invalidate everything, and carries on with the other sinks.
+
+### Deleting stale caches in the background
+
+A sink may hand a stale cache to the document's `WBFL::System::DeferredDeleter` *(planned)* so the application doesn't wait for a large deletion:
+
+~~~
+void CBridgeAgentImp::InvalidateSectionProperties(pgsTypes::SectionPropertyType type) noexcept
+{
+   m_Deleter.Dispose(std::exchange(m_pSectProps[type], std::make_unique<SectPropContainer>()));
+}
+~~~
+
+- `Dispose()` takes a `std::unique_ptr` of any type and is `noexcept`. One worker thread per document deletes the objects in order. If it can't queue the object, it deletes it on the calling thread.
+- A destructor that throws on the worker is caught and logged; the worker carries on.
+- Destroying a document's broker waits for its deletions; the application waits for every document's deletions before it exits.
+- **A disposed object must not refer back to its agent or the broker:** they may be gone by the time it's deleted.
+
+## Hosts and boundaries
+
+| Host | Examples | Boundary | Notifications | SHUTDOWN |
+|---|---|---|---|---|
+| UI | BridgeLink with PGSuper, PGSplice, TOGA | every command handler, view update and dialog `OnOK` | message boxes | save prompt, quit |
+| Command line and tests | `/TestR`, `/Tx...`, the regression runner | the command's entry point | the `.err` file and the log | write the `.err` file, exit with an error code |
+| Embedded script | Python inside BridgeLink | the pybind11 exception translators | Python exceptions and the console | the document is discarded; the script gets `FatalError` |
+| Headless (no MFC) | the standalone broker, an MCP server, Python outside BridgeLink, agent unit tests | the API call | returned to the caller and logged | the document is discarded; the call fails with `FatalError` |
+
+Outside the UI, SHUTDOWN discards only the failed document; the process and any other documents keep running.
+
+**The boundary helper** *(planned)*, one per host on one shared core:
+
+1. opens an **operation scope** (an ID and a name such as "Edit Girder" or "script: design.py") that every log record inside it carries;
+2. runs the call;
+3. on failure, logs it **once** (`Logger::Exception`) with the flight recorder's recent detail;
+4. turns it into the host's form (a message, an `.err` line, a Python exception, an MCP error result), using the application's message for its own exceptions and a generic one otherwise;
+5. UNWINDs or SHUTs DOWN.
+
+### Programming errors by host
+
+The same `XProgrammingError` (kind, values, function, file, line) reaches each kind of caller in its own form:
+
+| Host | What the caller gets |
+|---|---|
+| C++ (application code, C++ plug-ins, a program using the standalone broker) | in Debug with a debugger attached, a break at the failing line; otherwise the exception, which the boundary logs once before UNWINDing |
+| Python | by kind: `IndexError`, `ValueError`, `KeyError`, otherwise `ProgrammingError`, with the message. The Python wrappers stay thin and don't check arguments themselves |
+| MCP server | an error *result* (`isError: true`) with the message and the structured fields. **MCP tools check their own arguments**, so every `XProgrammingError` that reaches the MCP boundary is reported as `InternalError`, with the kind as detail: the calling agent can tell "my argument was wrong" from "the server has a bug" |
+| Command line and tests | the message in the `.err` file and the full record in the log; never a dialog |
+| UI | "An internal error occurred..." with the log's path (rule zero) |
+
+### Telling the user something outside a dialog
+
+The notification service *(planned)*, an MFC-free interface next to the broker, has `Notify(severity, message)` and `Ask(question, choices, default)`. The UI host shows message boxes; other hosts log the message and take the default, or return the question to the caller. Code that can run outside a dialog (an agent loading a file, a library's entry dialog, the Status Center) uses it instead of `AfxMessageBox`.
+
+## The toolkit
+
+| Situation | Tool |
+|---|---|
+| A library's failure | the library's `XBaseT`-based class and its `THROW_<LIB>(Reason, context...)` |
+| A broken contract | `PRECONDITION_INDEX`, `PRECONDITION_RANGE`, `PRECONDITION_NOT_NULL`, `PRECONDITION` |
+| A broken internal invariant | `CHECK` |
+| A lookup that may fail | `Find...()` |
+| Model checks | a validator writing to `ValidationReport`; `ThrowIfErrors(report)` |
+| An edit | `EditScope` (the input owner implements snapshot and restore once) |
+| Filling a cache | an `InvalidateOnException` guard |
+| Translating a library's exception | a mapping table plus `TRANSLATE_LIBRARY_ERRORS` (the cause is kept) |
+| Firing events | `EventSinkManager::Fire` |
+| Deleting a stale cache without waiting | `DeferredDeleter::Dispose` |
+| A host's entry point | the host's boundary helper |
+| Telling the user something outside a dialog | the notification service |
+| Logging detail | `WBFL_LOG`, `WBFL_LOG_SCOPE`, `WBFL_LOG_TIMED` (\ref WBFL_Logging) |
+
+## Enforcement
+
+- **A conformance checker** *(planned)* runs as a build step from a shared property sheet. It fails the build on **new** violations (existing ones are listed in a baseline file until their library is converted). A trailing `// conformance: <reason>` comment marks a deliberate exception. It checks:
+  - plain `PRECONDITION`s that should be typed (index, null and range patterns), and ternaries inside a precondition
+  - `throw std::...` in WBFL code
+  - raw `assert`, `ASSERT`, `ATLASSERT` outside the allowed MFC files
+  - `throw e;` inside a catch
+  - `throw new`, and `catch` of a pointer other than MFC's `CException*`
+  - `catch (...)` outside boundaries and guards
+  - `noexcept` functions containing a precondition
+  - `what()` converted with the ANSI code page
+  - non-ASCII characters outside the files allowed to have them
+  - unit tests with no assertion (see \ref WBFL_Testing)
+- **Compiler analysis**, run periodically rather than on every build: MSVC Code Analysis (e.g. C26440 and C26447 for `noexcept`) and clang-tidy (`misc-throw-by-value-catch-by-reference`, `bugprone-exception-escape`, `bugprone-empty-catch`, `modernize-use-nodiscard`).
+- **Judgment calls** (precondition or input rejection? reject or report?) are made in review, against the checklist below, and every public precondition has a test that checks its kind.
+
+## Checklist for every change
+
+- [ ] Exception class on `XBaseT`, `enum class Reason`, context fields; the cause kept when translating
+- [ ] `PRECONDITION` on the public API (the typed form where one fits); `CHECK` inside; no raw asserts
+- [ ] `catch (...)` only at boundaries and in rethrowing guards; `throw;`; throw by value, catch by `const&`; WBFL catches before `std::exception`
+- [ ] No logging of thrown exceptions; Debug/Trace logging in the component's category only
+- [ ] `Find...`/`Get...` convention for lookups
+- [ ] `ValidationReport` where models are built from user input; the reject-or-report rule followed
+- [ ] Edits in an edit scope; event sinks `noexcept` and invalidate-only; caches guarded
+- [ ] `noexcept` where nothing can fail, never on a function with a precondition; `[[nodiscard]]` on functions that return results
+- [ ] The unit-test standard met (\ref WBFL_Testing): every reason, precondition kind and rollback tested; 100% coverage of new and changed code
+- [ ] The conformance checker passes; client code updated in the same change
