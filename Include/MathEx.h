@@ -26,15 +26,16 @@
 #pragma once
 
 #include <WBFLTypes.h>
+
+// Use the M_PI provided by the Windows SDK.
+#if !defined(_USE_MATH_DEFINES)
+#define _USE_MATH_DEFINES
+#endif
 #include <math.h>
 #include <cmath>
 #include <cassert>
 #include <xutility>
 #include <limits>
-
-#if (202002L <= _MSVC_LANG )
-#include <numbers>
-#endif
 
 #if !defined TOLERANCE
 #define TOLERANCE 0.00001
@@ -577,13 +578,6 @@ std::vector<T> linspace(T a, T b, size_t N)
    }
    return xs;
 }
-
-#undef  M_PI
-#if (202002L <= _MSVC_LANG)
-#define M_PI        std::numbers::pi
-#else
-#define M_PI        3.1415926535897932384626433832795
-#endif
 
 #undef  TWO_PI
 #define TWO_PI      (2.0*M_PI) //6.28318530717958647692528676655901
