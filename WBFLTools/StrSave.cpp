@@ -248,7 +248,7 @@ HRESULT CStrSave::HandleException(WBFL::System::XStructuredSave& e )
 
    switch( e.GetReasonCode() )
    {
-      case WBFL::System::XStructuredSave::BadWrite:
+      case WBFL::System::XStructuredSave::Reason::BadWrite:
          hr = STRSAVE_E_BADWRITE;
          break;
    }
@@ -262,7 +262,7 @@ HRESULT CStrSave::HandleException2(WBFL::System::XStructuredSave& e)
 
    switch( e.GetReasonCode() )
    {
-      case WBFL::System::XStructuredSave::BadWrite:
+      case WBFL::System::XStructuredSave::Reason::BadWrite:
          return Error(STRSAVE_E_BADWRITE-STRSAVE_E_FIRST,IID_IStructuredSave,IDS_E_BADWRITE);
          break;
    }

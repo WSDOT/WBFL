@@ -123,7 +123,8 @@ Point PointMapper::DPtoWP(LONG dx,LONG dy) const
 
 void PointMapper::AddScale(Float64 scale)
 {
-   PRECONDITION(0.1 <= scale && scale < 1.0);
+   PRECONDITION(0.1 <= scale);
+   PRECONDITION(scale < 1.0);
 
    if (m_Scales.empty() ||
       std::find(m_Scales.begin(),m_Scales.end(),scale) == m_Scales.end())

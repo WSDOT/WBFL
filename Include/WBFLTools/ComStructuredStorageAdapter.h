@@ -97,7 +97,7 @@ public:
    virtual void PutUnit(LPCTSTR xml) override
    {
       UNREFERENCED_PARAMETER(xml);
-      THROW(WBFL::System::XStructuredSave, Unspecified);
+      WBFL_THROW(WBFL::System::XStructuredSave, Unspecified);
    }
 
 private:
@@ -112,7 +112,7 @@ private:
    [[noreturn]] void ThrowOnFailure(HRESULT hr) const
    {
       UNREFERENCED_PARAMETER(hr);
-      THROW(WBFL::System::XStructuredSave, BadWrite);
+      WBFL_THROW(WBFL::System::XStructuredSave, BadWrite);
    }
 };
 
@@ -153,12 +153,12 @@ public:
 
    virtual Float64 GetParentVersion() override
    {
-      THROW(WBFL::System::XStructuredLoad, UserDefined);
+      WBFL_THROW(WBFL::System::XStructuredLoad, UserDefined);
    }
 
    virtual std::_tstring GetParentUnit() override
    {
-      THROW(WBFL::System::XStructuredLoad, UserDefined);
+      WBFL_THROW(WBFL::System::XStructuredLoad, UserDefined);
    }
 
    virtual Float64 GetTopVersion() override
@@ -272,7 +272,7 @@ public:
 
    virtual std::_tstring GetUnit() const override
    {
-      THROW(WBFL::System::XStructuredLoad, UserDefined);
+      WBFL_THROW(WBFL::System::XStructuredLoad, UserDefined);
    }
 
 private:
@@ -290,6 +290,6 @@ private:
    [[noreturn]] void ThrowOnFailure(HRESULT hr) const
    {
       UNREFERENCED_PARAMETER(hr);
-      THROW(WBFL::System::XStructuredLoad, BadRead);
+      WBFL_THROW(WBFL::System::XStructuredLoad, BadRead);
    }
 };

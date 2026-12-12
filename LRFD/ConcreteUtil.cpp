@@ -153,7 +153,10 @@ Float64 ConcreteUtil::ModE(WBFL::Materials::ConcreteType type,Float64 fc,Float64
       {
          if (!InRange(min_density, Density, max_density))
          {
-            THROW(WBFL::System::XProgrammingError, ValueOutOfRange);
+            // E3 (LRFD): a density outside the equation's range is an input failure (an XLRFD reason), not a programming error
+            WBFL::Debug::Checks::PreconditionFailed(WBFL::System::XProgrammingError::Reason::OutOfRange, _T("InRange(min_density, Density, max_density)"),
+               std::format(_T("density {} is outside the range {}..{}"), Density, min_density, max_density),
+               { {_T("value"), Density}, {_T("min"), min_density}, {_T("max"), max_density} }, WBFL_FUNCTION, _T(__FILE__), __LINE__);
          }
       }
 

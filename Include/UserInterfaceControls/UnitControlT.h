@@ -251,7 +251,7 @@ public:
       CComboBox* box = (CComboBox*)m_pDlg->GetDlgItem(m_ComboCtrlId);
       CHECK(box);
       int count = box->GetCount();
-      PRECONDITION(0<=comboIdx&&comboIdx<count);
+      PRECONDITION_INDEX(comboIdx, count);
 
       CString cs;
       box->GetLBText(comboIdx, cs);

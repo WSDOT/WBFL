@@ -233,7 +233,7 @@ void StructuredSaveXml_Impl::BeginSave(IStream* pis)
       MSXML::IXMLDOMDocumentPtr pDoc(__uuidof(MSXML::DOMDocument60));
       if (!(bool)pDoc)
       {
-         THROW(XStructuredSave,CantInitializeTheParser);
+         WBFL_THROW(XStructuredSave, CantInitializeTheParser);
       }
 
       // add a processing instruction for xml
@@ -252,11 +252,11 @@ void StructuredSaveXml_Impl::BeginSave(IStream* pis)
 #endif // __WARN
    {
       WARN(0,(LPTSTR)(e.Description()));
-      THROW(XStructuredSave,CantInitializeTheParser);
+      WBFL_THROW(XStructuredSave, CantInitializeTheParser);
    }
    catch(...)
    {
-      THROW(XStructuredSave,CantInitializeTheParser);
+      WBFL_THROW(XStructuredSave, CantInitializeTheParser);
    }
 }
 
@@ -269,7 +269,7 @@ void StructuredSaveXml_Impl::EndSave()
       m_spDoc->save(m_pOStream);
       if (m_pOStream==nullptr)
       {
-         THROW(XStructuredSave,BadWrite);
+         WBFL_THROW(XStructuredSave, BadWrite);
       }
 
       // free up com resources
@@ -289,11 +289,11 @@ void StructuredSaveXml_Impl::EndSave()
 #endif // __WARN
    {
       WARN(0,(LPTSTR)(e.Description()));
-      THROW(XStructuredSave,BadWrite);
+      WBFL_THROW(XStructuredSave, BadWrite);
    }
    catch(...)
    {
-      THROW(XStructuredSave,BadWrite);
+      WBFL_THROW(XStructuredSave, BadWrite);
    }
 }
 
@@ -305,7 +305,7 @@ void StructuredSaveXml_Impl::BeginUnit(LPCTSTR name, Float64 version)
    {
      MSXML::IXMLDOMNodePtr pchild = MakeChildNode(name, version);
      if (!(bool)pchild)
-         THROW(XStructuredSave,BadWrite);
+         WBFL_THROW(XStructuredSave, BadWrite);
 
      // walk down to next level
      m_spCurrentUnit = pchild;
@@ -314,7 +314,7 @@ void StructuredSaveXml_Impl::BeginUnit(LPCTSTR name, Float64 version)
    }
    catch(...)
    {
-      THROW(XStructuredSave,BadWrite);
+      WBFL_THROW(XStructuredSave, BadWrite);
    }
 }
 
@@ -329,7 +329,7 @@ void StructuredSaveXml_Impl::EndUnit()
       if (!(bool)m_spCurrentUnit)
       {
          CHECKX(0,_T("Popped too far - no parent for child node"));
-         THROW(XStructuredSave,BadWrite);
+         WBFL_THROW(XStructuredSave, BadWrite);
       }
 
       m_UnitList.pop_back();
@@ -338,7 +338,7 @@ void StructuredSaveXml_Impl::EndUnit()
    }
    catch(...)
    {
-      THROW(XStructuredSave,BadWrite);
+      WBFL_THROW(XStructuredSave, BadWrite);
    }
 
    ASSERTVALID;
@@ -382,7 +382,7 @@ void StructuredSaveXml_Impl::Property(LPCTSTR name, LPCTSTR value)
    {
       MSXML::IXMLDOMNodePtr pchild = MakeChildNode(name);
       if (!(bool)pchild)
-        THROW(XStructuredSave,BadWrite);
+        WBFL_THROW(XStructuredSave, BadWrite);
 
       // made node, now do data conversion
       // first need to take out special characters &,',",<,>
@@ -398,7 +398,7 @@ void StructuredSaveXml_Impl::Property(LPCTSTR name, LPCTSTR value)
    }
    catch(...)
    {
-      THROW(XStructuredSave,BadWrite);
+      WBFL_THROW(XStructuredSave, BadWrite);
    }
 }
 
@@ -409,7 +409,7 @@ void StructuredSaveXml_Impl::Property(LPCTSTR name, Float64 value)
    {
       MSXML::IXMLDOMNodePtr pchild = MakeChildNode(name);
       if (!(bool)pchild)
-        THROW(XStructuredSave,BadWrite);
+        WBFL_THROW(XStructuredSave, BadWrite);
 
       // made node, now do data conversion
       std::_tostringstream os;
@@ -425,7 +425,7 @@ void StructuredSaveXml_Impl::Property(LPCTSTR name, Float64 value)
    }
    catch(...)
    {
-      THROW(XStructuredSave,BadWrite);
+      WBFL_THROW(XStructuredSave, BadWrite);
    }
 }
 
@@ -436,7 +436,7 @@ void StructuredSaveXml_Impl::Property(LPCTSTR name, Int16 value)
    {
       MSXML::IXMLDOMNodePtr pchild = MakeChildNode(name);
       if (!(bool)pchild)
-        THROW(XStructuredSave,BadWrite);
+        WBFL_THROW(XStructuredSave, BadWrite);
 
       // made node, now do data conversion
       _variant_t val(value);
@@ -444,7 +444,7 @@ void StructuredSaveXml_Impl::Property(LPCTSTR name, Int16 value)
    }
    catch(...)
    {
-      THROW(XStructuredSave,BadWrite);
+      WBFL_THROW(XStructuredSave, BadWrite);
    }
 }
 
@@ -460,7 +460,7 @@ void StructuredSaveXml_Impl::Property(LPCTSTR name, Int32 value)
    {
       MSXML::IXMLDOMNodePtr pchild = MakeChildNode(name);
       if (!(bool)pchild)
-        THROW(XStructuredSave,BadWrite);
+        WBFL_THROW(XStructuredSave, BadWrite);
 
       // made node, now do data conversion
       _variant_t val(value);
@@ -468,7 +468,7 @@ void StructuredSaveXml_Impl::Property(LPCTSTR name, Int32 value)
    }
    catch(...)
    {
-      THROW(XStructuredSave,BadWrite);
+      WBFL_THROW(XStructuredSave, BadWrite);
    }
 }
 
@@ -479,7 +479,7 @@ void StructuredSaveXml_Impl::Property(LPCTSTR name, Uint32 value)
    {
       MSXML::IXMLDOMNodePtr pchild = MakeChildNode(name);
       if (!(bool)pchild)
-        THROW(XStructuredSave,BadWrite);
+        WBFL_THROW(XStructuredSave, BadWrite);
 
       // made node, now do data conversion
       std::_tostringstream os;
@@ -489,7 +489,7 @@ void StructuredSaveXml_Impl::Property(LPCTSTR name, Uint32 value)
    }
    catch(...)
    {
-      THROW(XStructuredSave,BadWrite);
+      WBFL_THROW(XStructuredSave, BadWrite);
    }
 }
 
@@ -500,7 +500,7 @@ void StructuredSaveXml_Impl::Property(LPCTSTR name, Int64 value)
    {
       MSXML::IXMLDOMNodePtr pchild = MakeChildNode(name);
       if (!(bool)pchild)
-        THROW(XStructuredSave,BadWrite);
+        WBFL_THROW(XStructuredSave, BadWrite);
 
       // made node, now do data conversion
       _variant_t val(value);
@@ -508,7 +508,7 @@ void StructuredSaveXml_Impl::Property(LPCTSTR name, Int64 value)
    }
    catch(...)
    {
-      THROW(XStructuredSave,BadWrite);
+      WBFL_THROW(XStructuredSave, BadWrite);
    }
 }
 
@@ -519,7 +519,7 @@ void StructuredSaveXml_Impl::Property(LPCTSTR name, Uint64 value)
    {
       MSXML::IXMLDOMNodePtr pchild = MakeChildNode(name);
       if (!(bool)pchild)
-        THROW(XStructuredSave,BadWrite);
+        WBFL_THROW(XStructuredSave, BadWrite);
 
       // made node, now do data conversion
       std::_tostringstream os;
@@ -529,7 +529,7 @@ void StructuredSaveXml_Impl::Property(LPCTSTR name, Uint64 value)
    }
    catch(...)
    {
-      THROW(XStructuredSave,BadWrite);
+      WBFL_THROW(XStructuredSave, BadWrite);
    }
 }
 
@@ -540,7 +540,7 @@ void StructuredSaveXml_Impl::Property(LPCTSTR name, LONG value)
    {
       MSXML::IXMLDOMNodePtr pchild = MakeChildNode(name);
       if (!(bool)pchild)
-        THROW(XStructuredSave,BadWrite);
+        WBFL_THROW(XStructuredSave, BadWrite);
 
       // made node, now do data conversion
       _variant_t val(value);
@@ -548,7 +548,7 @@ void StructuredSaveXml_Impl::Property(LPCTSTR name, LONG value)
    }
    catch(...)
    {
-      THROW(XStructuredSave,BadWrite);
+      WBFL_THROW(XStructuredSave, BadWrite);
    }
 }
 
@@ -559,7 +559,7 @@ void StructuredSaveXml_Impl::Property(LPCTSTR name, ULONG value)
    {
       MSXML::IXMLDOMNodePtr pchild = MakeChildNode(name);
       if (!(bool)pchild)
-        THROW(XStructuredSave,BadWrite);
+        WBFL_THROW(XStructuredSave, BadWrite);
 
       // made node, now do data conversion
       std::_tostringstream os;
@@ -569,7 +569,7 @@ void StructuredSaveXml_Impl::Property(LPCTSTR name, ULONG value)
    }
    catch(...)
    {
-      THROW(XStructuredSave,BadWrite);
+      WBFL_THROW(XStructuredSave, BadWrite);
    }
 }
 
@@ -580,7 +580,7 @@ void StructuredSaveXml_Impl::Property(LPCTSTR name, bool value)
    {
       MSXML::IXMLDOMNodePtr pchild = MakeChildNode(name);
       if (!(bool)pchild)
-        THROW(XStructuredSave,BadWrite);
+        WBFL_THROW(XStructuredSave, BadWrite);
 
       // made node, now do data conversion
       _variant_t val(value);
@@ -588,7 +588,7 @@ void StructuredSaveXml_Impl::Property(LPCTSTR name, bool value)
    }
    catch(...)
    {
-      THROW(XStructuredSave,BadWrite);
+      WBFL_THROW(XStructuredSave, BadWrite);
    }
 }
 
@@ -607,10 +607,7 @@ void StructuredSaveXml_Impl::PutUnit(LPCTSTR xml)
 MSXML::IXMLDOMNodePtr StructuredSaveXml_Impl::MakeChildNode(LPCTSTR name, Float64 vers)
 {
    std::_tstring strName(name);
-   if (std::find_if(strName.begin(), strName.end(), [](auto& t) {return std::isspace(t) != 0;}) != strName.end())
-   {
-      WBFL::Debug::Message::Precondition(_T("Node names cannot contain spaces"), _T(__FILE__), __LINE__);
-   }
+   PRECONDITIONX(std::none_of(strName.begin(), strName.end(), [](TCHAR t) { return _istspace(t) != 0; }), _T("Node names cannot contain spaces"));
 
    ASSERTVALID;
 
@@ -620,11 +617,11 @@ MSXML::IXMLDOMNodePtr StructuredSaveXml_Impl::MakeChildNode(LPCTSTR name, Float6
      _variant_t type((long)MSXML::NODE_ELEMENT);
      MSXML::IXMLDOMNodePtr pnewunit = m_spDoc->createNode(type, name, "");
      if (!(bool)pnewunit)
-         THROW(XStructuredSave,BadWrite);
+         WBFL_THROW(XStructuredSave, BadWrite);
 
      pchild = m_spCurrentUnit->appendChild(pnewunit);
      if (!(bool)pchild)
-         THROW(XStructuredSave,BadWrite);
+         WBFL_THROW(XStructuredSave, BadWrite);
 
      if (vers!=0.0)
      {
@@ -649,12 +646,12 @@ MSXML::IXMLDOMNodePtr StructuredSaveXml_Impl::MakeChildNode(LPCTSTR name, Float6
 #endif // __WARN
    {
       WARN(0,(LPTSTR)(e.Description()));
-      THROW(XStructuredSave,BadWrite);
+      WBFL_THROW(XStructuredSave, BadWrite);
    }
    catch(...)
    {
       WARN(0,"Caught unknown exception");
-      THROW(XStructuredSave,BadWrite);
+      WBFL_THROW(XStructuredSave, BadWrite);
    }
 
    return pchild;

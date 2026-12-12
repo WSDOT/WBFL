@@ -106,7 +106,7 @@ void rptStyleManager::InitStyles()
    for (Uint16 hLevel = 1; hLevel <= 6; hLevel++)
    {
 
-       PRECONDITION(1 <= hLevel && hLevel <= 6);
+       PRECONDITION_RANGE(hLevel, 1, 6);
 
        // HTML Level Headings
        rptRiStyle heading;
@@ -343,7 +343,7 @@ Float64 rptStyleManager::GetMaxTableWidth()
 
 rptHeading* rptStyleManager::CreateHeading(Uint8 hLevel)
 {
-    PRECONDITION(1 <= hLevel && hLevel <= 6);
+    PRECONDITION_RANGE(hLevel, 1, 6);
 
     rptHeading* pHeading = new rptHeading(hLevel);
 

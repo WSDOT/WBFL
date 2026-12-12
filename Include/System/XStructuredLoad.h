@@ -20,50 +20,74 @@
 // Transportation, Bridge and Structures Office, P.O. Box  47340, 
 // Olympia, WA 98503, USA or e-mail Bridge_Support@wsdot.wa.gov
 ///////////////////////////////////////////////////////////////////////
-
 #pragma once
 
 #include <System\SysExp.h>
 #include <System\Exception.h>
-#include <crtdbg.h>
+#include <type_traits>
 
+/// Throws XStructuredLoad with the given reason. If pload is a WBFL::System::IStructuredLoad, the exception
+/// records where in the file the loader was (the open units and the version) as context fields.
 #undef THROW_LOAD
-#define THROW_LOAD(code,pload) {WBFL::System::XStructuredLoad alzxb_(WBFL::System::XStructuredLoad::code, _T(__FILE__), __LINE__ ); \
-                                _ASSERT(false); \
-                                 alzxb_.Throw();}
+#define THROW_LOAD(code,pload) throw WBFL::System::XStructuredLoad(WBFL::System::XStructuredLoad::Reason::code, _T(__FILE__), __LINE__, WBFL::System::XStructuredLoad::LocationOf(pload))
 
 namespace WBFL
 {
    namespace System
    {
-      /// Exception class for classes implementing the IStructuredLoad interface.
-      /// Use this class when throwing out of classes derived from IStructuredLoad
-      class SYSCLASS XStructuredLoad : public XBase
+      class IStructuredLoad;
+
+      /// Reasons for XStructuredLoad
+      enum class XStructuredLoadReason
+      {
+         InvalidFileFormat,       ///< The file isn't in the expected format
+         EndOfFile,               ///< Unexpected end of file
+         BadRead,                 ///< The data couldn't be read
+         BadVersion,              ///< A unit's version isn't one the loader knows
+         MemoryError,             ///< Memory allocation failed while loading
+         CantInitializeTheParser, ///< The parser couldn't be started
+         UserDefined,             ///< The loader has already told the user what went wrong
+         Unspecified,             ///< The reason isn't known
+         MissingProperty,         ///< A required property isn't in the file
+         BadValue                 ///< A property's value can't be read or isn't allowed
+      };
+
+      /// Exception class for classes implementing the IStructuredLoad interface, and for loaders that use it.
+      ///
+      /// A file is input from outside: a load error is a rejected file, never a programming error.
+      /// The exception carries where in the file the error was found as context fields:
+      /// "units" (the open units, e.g. "Bridge > Span[2] > Girder"), "version" (the innermost unit's version),
+      /// and, when known, "property", "text" (the text found), "line" and "column".
+      class SYSCLASS XStructuredLoad : public XBaseT<XStructuredLoad, XStructuredLoadReason>
       {
       public:
-         // Reasons for hucking
-         enum Reason {InvalidFileFormat, EndOfFile, BadRead, BadVersion, MemoryError,CantInitializeTheParser, UserDefined, Unspecified};
+         using Reason = XStructuredLoadReason;
+         using XBaseT::XBaseT;
 
          XStructuredLoad() = default;
-         XStructuredLoad( Reason reason, const std::_tstring& file, Uint32 line);
+         XStructuredLoad(const XStructuredLoad&) = default;
          virtual ~XStructuredLoad() = default;
-
          XStructuredLoad& operator=(const XStructuredLoad&) = default;
 
-         virtual void Throw() const override;
-         virtual Int32 GetReason() const noexcept override;
-         Reason GetReasonCode() const noexcept;
+         std::_tstring GetReasonText() const override;
 
-         virtual std::_tstring GetErrorMessage() const override;
-
-         /// Set an extended message containing state data of the loader that crashed
-         /// This message will be appended to the message from the base class
+         /// Adds a description of the loader's state to the context (a "detail" field)
          void SetExtendedMessage(LPCTSTR msg);
 
+         /// Returns context fields that say where the loader is in the file. Never throws:
+         /// returns as much as it can find out.
+         static ContextFields GetLocation(const IStructuredLoad* pLoad) noexcept;
 
-      private:
-         Reason m_Reason{ Unspecified };
-         std::_tstring m_ExtendedMessage;
+         /// Used by THROW_LOAD: the location for a WBFL::System::IStructuredLoad, nothing for any other loader
+         /// (a COM loader, for example)
+         template <class T>
+         static ContextFields LocationOf(const T& pLoad) noexcept
+         {
+            if constexpr (std::is_convertible_v<const T&, const IStructuredLoad*>)
+               return GetLocation(pLoad);
+            else
+               return ContextFields();
+         }
       };
    };
 };

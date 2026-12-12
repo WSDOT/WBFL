@@ -30,27 +30,28 @@ namespace WBFL
 {
    namespace System
    {
+      /// Reasons for XStructuredSave
+      enum class XStructuredSaveReason
+      {
+         BadWrite,                ///< The data couldn't be written
+         CantInitializeTheParser, ///< The writer couldn't be started
+         Unspecified              ///< The reason isn't known
+      };
+
       /// Exception class for classes implementing the IStructuredSave interface.
       /// Use this class when throwing out of classes derived from IStructuredSave
-      class SYSCLASS XStructuredSave : public XBase
+      class SYSCLASS XStructuredSave : public XBaseT<XStructuredSave, XStructuredSaveReason>
       {
       public:
-         enum Reason {BadWrite,CantInitializeTheParser,Unspecified};
+         using Reason = XStructuredSaveReason;
+         using XBaseT::XBaseT;
 
          XStructuredSave() = default;
-         XStructuredSave( Reason reason, const std::_tstring& file, Uint32 line);
          XStructuredSave(const XStructuredSave&) = default;
          virtual ~XStructuredSave() = default;
          XStructuredSave& operator=(const XStructuredSave&) = default;
 
-         virtual void Throw() const override;
-         virtual Int32 GetReason() const noexcept override;
-         Reason GetReasonCode() const noexcept;
-
-         virtual std::_tstring GetErrorMessage() const override;
-
-      private:
-         Reason m_Reason{ Unspecified };
+         std::_tstring GetReasonText() const override;
       };
    };
 };

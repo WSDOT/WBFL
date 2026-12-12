@@ -261,20 +261,22 @@ HRESULT CStrLoad::HandleException(WBFL::System::XStructuredLoad& e )
 
    switch( e.GetReasonCode() )
    {
-      case WBFL::System::XStructuredLoad::InvalidFileFormat:
-      case WBFL::System::XStructuredLoad::EndOfFile:
+      case WBFL::System::XStructuredLoad::Reason::InvalidFileFormat:
+      case WBFL::System::XStructuredLoad::Reason::EndOfFile:
+      case WBFL::System::XStructuredLoad::Reason::MissingProperty:
+      case WBFL::System::XStructuredLoad::Reason::BadValue:
          hr = STRLOAD_E_INVALIDFORMAT;
          break;
 
-      case WBFL::System::XStructuredLoad::BadRead:
+      case WBFL::System::XStructuredLoad::Reason::BadRead:
          hr = E_UNEXPECTED;
          break;
 
-      case WBFL::System::XStructuredLoad::BadVersion:
+      case WBFL::System::XStructuredLoad::Reason::BadVersion:
          hr = STRLOAD_E_BADVERSION;
          break;
 
-      case WBFL::System::XStructuredLoad::MemoryError:
+      case WBFL::System::XStructuredLoad::Reason::MemoryError:
          hr = E_OUTOFMEMORY;
          break;
 
@@ -296,23 +298,25 @@ HRESULT CStrLoad::HandleException2(WBFL::System::XStructuredLoad& e )
 
    switch( e.GetReasonCode() )
    {
-      case WBFL::System::XStructuredLoad::InvalidFileFormat:
-      case WBFL::System::XStructuredLoad::EndOfFile:
+      case WBFL::System::XStructuredLoad::Reason::InvalidFileFormat:
+      case WBFL::System::XStructuredLoad::Reason::EndOfFile:
+      case WBFL::System::XStructuredLoad::Reason::MissingProperty:
+      case WBFL::System::XStructuredLoad::Reason::BadValue:
          hr = STRLOAD_E_INVALIDFORMAT;
          nID = IDS_E_INVALIDFORMAT;
          break;
 
-      case WBFL::System::XStructuredLoad::BadRead:
+      case WBFL::System::XStructuredLoad::Reason::BadRead:
          hr = E_UNEXPECTED;
          nID = IDS_E_BADREAD;
          break;
 
-      case WBFL::System::XStructuredLoad::BadVersion:
+      case WBFL::System::XStructuredLoad::Reason::BadVersion:
          hr = STRLOAD_E_BADVERSION;
          nID = IDS_E_BADVERSION;
          break;
 
-      case WBFL::System::XStructuredLoad::MemoryError:
+      case WBFL::System::XStructuredLoad::Reason::MemoryError:
          hr = E_OUTOFMEMORY;
          nID = IDS_E_OUTOFMEMORY;
          break;

@@ -30,31 +30,58 @@ namespace WBFL
 {
    namespace System
    {
-      /// A programming error exception thrown when a programming error is encountered.
-      class SYSCLASS XProgrammingError : public XBase
+      /// The kinds of programming error (XProgrammingError::Reason).
+      /// Each typed precondition macro throws one kind; a Python caller gets the matching Python exception.
+      enum class XProgrammingErrorReason
+      {
+         General,         ///< PRECONDITION(cond): a contract that has no more specific kind (Python ProgrammingError)
+         IndexOutOfRange, ///< PRECONDITION_INDEX(i, count) (Python IndexError)
+         OutOfRange,      ///< PRECONDITION_RANGE(v, lo, hi) (Python ValueError)
+         NullArgument,    ///< PRECONDITION_NOT_NULL(p) (Python ValueError)
+         NotFound         ///< PRECONDITION_FOUND(found, key): a Get...() lookup of an item that must exist (Python KeyError)
+      };
+
+      /// Thrown when a caller breaks an API contract (a failed PRECONDITION).
+      ///
+      /// The reason is the kind of contract that failed. The exception keeps the failed condition's text,
+      /// a description of the values involved ("7 < 5"), the function name, and context fields
+      /// (for example "index" and "count" for PRECONDITION_INDEX).
+      class SYSCLASS XProgrammingError : public XBaseT<XProgrammingError, XProgrammingErrorReason>
       {
       public:
-         // GROUP: ENUMERATIONS
-         enum Reason { Precondition,     ///< A precondition was not satisfied
-                       InvalidValue,     ///< A value is invalid
-                       ValueOutOfRange,  ///< A value was out of a required range
-                       NotImplemented,   ///< A code segment is not implemented
-                       AssertValidFailed, ///< A call to AssertValid() failed
-                       Unspecified ///< The type of error is unspecified
-         };
+         using Reason = XProgrammingErrorReason;
 
          XProgrammingError() = default;
-         XProgrammingError(Reason reason, const std::_tstring& file, Uint32 line);
+
+         /// @param kind the kind of contract that failed
+         /// @param condition the text of the condition that failed
+         /// @param values the values involved, e.g. "7 < 5" (may be empty)
+         /// @param function the name of the function whose contract failed
+         XProgrammingError(Reason kind, const std::_tstring& condition, const std::_tstring& values, const std::_tstring& function,
+            const std::_tstring& file, Uint32 line, ContextFields context = {});
+
+         XProgrammingError(const XProgrammingError&) = default;
+         XProgrammingError& operator=(const XProgrammingError&) = default;
          virtual ~XProgrammingError() = default;
 
-         XProgrammingError& operator=(const XProgrammingError&) = default;
-         
-         virtual void Throw() const override;
-         virtual Int32 GetReason() const noexcept override;
-         virtual Reason GetReasonCode() const noexcept;
+         /// The text of the condition that failed
+         const std::_tstring& GetCondition() const noexcept;
+
+         /// The values involved, e.g. "7 < 5" (empty if none were captured)
+         const std::_tstring& GetValues() const noexcept;
+
+         /// The name of the function whose contract failed
+         const std::_tstring& GetFunction() const noexcept;
+
+         std::_tstring GetReasonText() const override;
 
       private:
-         Reason m_Reason{ Unspecified };
+#pragma warning(push)
+#pragma warning(disable:4251)
+         std::_tstring m_Condition;
+         std::_tstring m_Values;
+         std::_tstring m_Function;
+#pragma warning(pop)
       };
    };
 };

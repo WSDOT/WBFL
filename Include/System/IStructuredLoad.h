@@ -24,6 +24,7 @@
 #pragma once
 
 #include <System\SysExp.h>
+#include <vector>
 
 namespace WBFL
 {
@@ -106,6 +107,12 @@ namespace WBFL
 
          /// Returns the current unit as a text string
          virtual std::_tstring GetUnit() const = 0;
+
+         /// Returns the names of the open units, outermost first. Where a unit's parent holds several units
+         /// of the same name, the name carries its zero-based index among them, e.g. "Span[2]".
+         /// Used to say where in a file a load error was found (XStructuredLoad's context).
+         /// The default returns an empty list.
+         virtual std::vector<std::_tstring> GetUnitPath() const { return {}; }
       };
    };
 };

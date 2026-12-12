@@ -908,14 +908,16 @@ CEAFDocument::PersistenceError CEAFDocument::GetPersistenceError(const WBFL::Sys
 {
    switch (e.GetReasonCode())
    {
-   case WBFL::System::XStructuredLoad::InvalidFileFormat:
-   case WBFL::System::XStructuredLoad::EndOfFile:
+   case WBFL::System::XStructuredLoad::Reason::InvalidFileFormat:
+   case WBFL::System::XStructuredLoad::Reason::EndOfFile:
+   case WBFL::System::XStructuredLoad::Reason::MissingProperty:
+   case WBFL::System::XStructuredLoad::Reason::BadValue:
       return PersistenceError::InvalidFormat;
 
-   case WBFL::System::XStructuredLoad::BadVersion:
+   case WBFL::System::XStructuredLoad::Reason::BadVersion:
       return PersistenceError::BadVersion;
 
-   case WBFL::System::XStructuredLoad::UserDefined:
+   case WBFL::System::XStructuredLoad::Reason::UserDefined:
       return PersistenceError::AlreadyReported;
 
    default:
@@ -925,7 +927,7 @@ CEAFDocument::PersistenceError CEAFDocument::GetPersistenceError(const WBFL::Sys
 
 CEAFDocument::PersistenceError CEAFDocument::GetPersistenceError(const WBFL::System::XStructuredSave& e)
 {
-   return e.GetReasonCode() == WBFL::System::XStructuredSave::BadWrite ? PersistenceError::BadWrite : PersistenceError::Unknown;
+   return e.GetReasonCode() == WBFL::System::XStructuredSave::Reason::BadWrite ? PersistenceError::BadWrite : PersistenceError::Unknown;
 }
 
 static LPCTSTR PersistenceErrorText(CEAFDocument::PersistenceError error)
@@ -1003,13 +1005,13 @@ void CEAFDocument::OpenDocumentRootNode(WBFL::System::IStructuredLoad* pStrLoad)
 {
    if ( !pStrLoad->BeginUnit(GetRootNodeName()) )
    {
-      throw WBFL::System::XStructuredLoad(WBFL::System::XStructuredLoad::InvalidFileFormat, _T(__FILE__), __LINE__);
+      throw WBFL::System::XStructuredLoad(WBFL::System::XStructuredLoad::Reason::InvalidFileFormat, _T(__FILE__), __LINE__);
    }
 
    Float64 version = pStrLoad->GetVersion();
    if ( GetRootNodeVersion() < version )
    {
-      throw WBFL::System::XStructuredLoad(WBFL::System::XStructuredLoad::BadVersion, _T(__FILE__), __LINE__);
+      throw WBFL::System::XStructuredLoad(WBFL::System::XStructuredLoad::Reason::BadVersion, _T(__FILE__), __LINE__);
    }
 }
 
@@ -1017,7 +1019,7 @@ void CEAFDocument::CloseDocumentRootNode(WBFL::System::IStructuredLoad* pStrLoad
 {
    if ( !pStrLoad->EndUnit() )
    {
-      throw WBFL::System::XStructuredLoad(WBFL::System::XStructuredLoad::InvalidFileFormat, _T(__FILE__), __LINE__);
+      throw WBFL::System::XStructuredLoad(WBFL::System::XStructuredLoad::Reason::InvalidFileFormat, _T(__FILE__), __LINE__);
    }
 }
 

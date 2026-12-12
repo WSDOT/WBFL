@@ -126,6 +126,9 @@ namespace WBFL
          /// Returns the current unit as a text string
          virtual std::_tstring GetUnit() const override;
 
+         /// Returns the names of the open units, outermost first, e.g. "Span[2]"
+         virtual std::vector<std::_tstring> GetUnitPath() const override;
+
       private:
          std::unique_ptr<StructuredLoadXml_Impl> m_pImp;
       };

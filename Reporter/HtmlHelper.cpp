@@ -217,7 +217,7 @@ void rptHtmlHelper::VisitFontLibrary(std::_tostream& os)
  
    for (IndexType hLevel = 1; hLevel <= 6; hLevel++)
    {
-       PRECONDITION(1 <= hLevel && hLevel <= 6);
+       PRECONDITION_RANGE(hLevel, 1, 6);
 
        const rptRiStyle& style = plib->GetHeadingStyle(hLevel);
 

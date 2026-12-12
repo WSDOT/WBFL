@@ -76,32 +76,45 @@ std::exception
 
 ### One exception class per library
 
-Each library has **one** exception class, built on the System template `XBaseT<Derived, Reason, Base = XBase>` *(planned)*. The template supplies:
+Each library has **one** exception class, built on the System template `XBaseT<Derived, ReasonT, Base = XBase>` (`System/Exception.h`). The template supplies:
 
 - `GetReason()` and a typed `GetReasonCode()`
-- a message table (developer text for each reason)
-- **context fields**: name/value pairs that logging writes out
-- an optional **cause**: the exception it translated, kept as a `std::exception_ptr`, so the log shows the whole chain
-- file and line, recorded by the library's `THROW_<LIB>` macro
+- a message table (developer text for each reason): override `GetReasonText()`
+- **context fields**: name/value pairs that logging writes out (`GetContext()`, `AddContext()`, `FindContextValue()`); a value is formatted as text when the field is made, by `ToContextString`
+- an optional **cause**: the exception it translated, kept as a `std::exception_ptr`, so the log shows the whole chain (`GetCause()`; `GetErrorMessage()` and `what()` end with "Caused by: ...")
+- file and line, recorded by the library's `THROW_<LIB>` macro, built on `WBFL_THROW`
 
-Reasons are always a nested `enum class Reason`. Integer constants, string reasons, bit-flag `#define`s and plain enums are not used. Numbers that must match an old COM HRESULT are kept only while a COM wrapper needs them, and the mapping lives in the wrapper.
+Reasons are always an `enum class`, used as the class's nested `Reason`. Integer constants, string reasons, bit-flag `#define`s and plain enums are not used. Numbers that must match an old COM HRESULT are kept only while a COM wrapper needs them, and the mapping lives in the wrapper.
 
-An illustration (the exact template API is defined in System):
+C++ can't name a class's nested type in its own base-class list, so the enum is declared just before the class and made its `Reason` with a type alias. `XProgrammingError`, `XStructuredLoad` and `XStructuredSave` in System are built this way:
 
 ~~~
 namespace WBFL::FEA2D
 {
-   class FEA2DCLASS XFEA2D : public WBFL::System::XBaseT<XFEA2D, XFEA2D::Reason>
+   enum class XFEA2DReason { EmptyModel, MissingJoint, MissingMember, NoConvergence };
+
+   class FEA2DCLASS XFEA2D : public WBFL::System::XBaseT<XFEA2D, XFEA2DReason>
    {
    public:
-      enum class Reason { EmptyModel, MissingJoint, MissingMember, NoConvergence };
+      using Reason = XFEA2DReason;
       using XBaseT::XBaseT;
+      std::_tstring GetReasonText() const override; // the message table
    };
 }
 
+#define THROW_FEA2D(reason, ...) WBFL_THROW(WBFL::FEA2D::XFEA2D, reason, __VA_ARGS__)
+
 // throwing, with context
 THROW_FEA2D(MissingJoint, {{_T("member"), memberID}, {_T("joint"), jointID}});
+
+// translating, with the cause kept
+catch (const WBFL::FEA2D::XFEA2D&)
+{
+   throw PGS::XUnwind(PGS::XUnwind::Reason::AnalysisFailed, _T(__FILE__), __LINE__, {}, std::current_exception());
+}
 ~~~
+
+A class built on `XBaseT` can itself be the `Base` of another (EAF's `XUnwind` and an application's `PGS::XUnwind`); a handler for the base class catches both, and `GetReason()` gives the most-derived class's reason.
 
 ### What to throw, and when
 
@@ -136,20 +149,23 @@ THROW_FEA2D(MissingJoint, {{_T("member"), memberID}, {_T("joint"), jointID}});
 
 `PRECONDITION` checks an API contract. It is **always on**, in Debug and Release, and throws `XProgrammingError`.
 
-- **Values are captured.** For a simple comparison, the failure records the condition and both operands: "`idx < m_Bundles.size()` failed: 7 < 5". *(planned)*
-- **Typed forms** say which contract failed. Each throws `XProgrammingError` with the **kind** as its reason, the values as context fields and the function name: *(planned)*
+- **Values are captured.** For a simple comparison, the failure records the condition and both operands: "`idx < m_Bundles.size()` failed: 7 < 5" (`XProgrammingError::GetCondition()`, `GetValues()`, `GetFunction()`).
+- **Typed forms** say which contract failed. Each throws `XProgrammingError` with the **kind** as its reason, the values as context fields and the function name:
 
 | Macro | Kind | A Python caller gets |
 |---|---|---|
 | `PRECONDITION_INDEX(i, count)` | IndexOutOfRange | `IndexError` |
 | `PRECONDITION_RANGE(v, lo, hi)` | OutOfRange | `ValueError` |
 | `PRECONDITION_NOT_NULL(p)` | NullArgument | `ValueError` |
+| `PRECONDITION_FOUND(found, key)` | NotFound | `KeyError` |
 | `PRECONDITION(cond)` | General | `ProgrammingError` |
+
+`PRECONDITION_INDEX` and `PRECONDITION_RANGE` compare signed and unsigned integers by value (a negative index is out of range), and `PRECONDITION_RANGE` treats NaN as out of range. `PRECONDITIONX(cond, text)` is a plain precondition with your own text and no value capture.
 
 Use the typed form whenever one fits; the conformance checker flags plain `PRECONDITION`s that look like an index, range or null check.
 
 - **Compound conditions:** a top-level `&&` or `||` doesn't compile, because capturing values would lose short-circuiting (`p && p->IsValid()` would call `p->IsValid()` on a null `p`). Split it into two preconditions, use `PRECONDITION_RANGE`, or wrap it in extra parentheses: `PRECONDITION((a && b))` is checked without capturing values.
-- **No dialog, except where the host asks for one.** By default a failed precondition breaks into the debugger if one is attached (Debug builds) and otherwise just throws. The **UI host** turns on a dialog for interactive Debug runs with no debugger attached, offering *Debug* (attach a debugger with the stack intact) or *Continue* (throw). Command-line, test, script and server hosts never show it, and Release builds never do.
+- **No dialog, except where the host asks for one.** By default a failed precondition breaks into the debugger if one is attached (Debug builds) and otherwise just throws. The **UI host** (EAF's `CEAFApp`) turns on a dialog for interactive Debug runs with no debugger attached, with `WBFL::Debug::Checks::EnablePreconditionDialog(true)`; its *Retry* button attaches a debugger with the stack intact and *Ignore* throws. Command-line, test, script and server hosts never show it, and Release builds never do. Under "Debug Tests", a test of a precondition breaks into the debugger before the precondition throws; continuing lets the test pass.
 
 ~~~
 const GraphBuilder& GraphManager::GetGraphBuilder(IndexType index) const
@@ -161,7 +177,7 @@ const GraphBuilder& GraphManager::GetGraphBuilder(IndexType index) const
 
 ### CHECK
 
-`CHECK` checks a library's own invariants. It runs in Debug builds only, reports through `Logger` at Error and breaks into an attached debugger. It is not for checking a caller's arguments (use `PRECONDITION`) or bad data from a file (that's input: reject it or report it).
+`CHECK` checks a library's own invariants. It runs in Debug builds only, reports through `Logger` at Error (and to the debugger's output) and breaks into an attached debugger; it shows no dialog and doesn't throw. It is not for checking a caller's arguments (use `PRECONDITION`) or bad data from a file (that's input: reject it or report it).
 
 ### Not used
 
@@ -191,7 +207,7 @@ else
 Every file a BridgeLink application, plug-in or extension reads (project files, templates, library files, configuration packages, an extension's own data) is XML that people can and do edit by hand. **A file is input from outside**, like a value typed in a dialog: a bad file is rejected or reported, never a crash.
 
 - **Data read from a file never reaches a `PRECONDITION`.** Values read from a file are checked before they index, size or select anything: a count against a sane maximum before allocating, an index against what it indexes, an enum value against the enum's values, a name with a `Find...()`. A failed check is a **load error**, thrown as `XStructuredLoad` with a reason (`InvalidFileFormat`, `MissingProperty`, `BadValue`, `BadVersion`, ...), never `XProgrammingError`.
-- **Load errors say where.** `XStructuredLoad` carries the location as context fields: the open units with their indices, the property, the text found, and the line and column when the parser knows them. The application writes the message ("The file can't be opened: line 1234, Bridge > Span 3 > Girder B: 'NumStrands' is 'abc', a number was expected"); the log records it at Warning with the file's path, the file's version and the program's version.
+- **Load errors say where.** `XStructuredLoad` carries the location as context fields: the open units with their indices (`units`, e.g. "Bridge > Span[2] > Girder", from `IStructuredLoad::GetUnitPath()`, which `THROW_LOAD` records when it is given a `WBFL::System::IStructuredLoad`), the unit's `version`, the property and the text found (`property`, `text`, with the checked reads), and the `line` and `column` when the parser knows them (XML syntax errors). The application writes the message ("The file can't be opened: line 1234, Bridge > Span 3 > Girder B: 'NumStrands' is 'abc', a number was expected"); the log records it at Warning with the file's path, the file's version and the program's version.
 - **Readable but inconsistent data is reported, not rejected:** after loading, the same validators that check edits run on the loaded model, and their findings go to the Status Center (see "Validation").
 - **Checked reads** *(planned)*: `IStructuredLoad::Property` is `[[nodiscard]]`, and `Read` (required), `ReadOptional`, `ReadEnum`, `ReadCount` and `ReadIndex` make the checks short.
 - Robustness tests damage valid files (see \ref WBFL_Testing): every damaged file either loads with findings or is rejected with a location.

@@ -62,14 +62,14 @@ void DisplayList::AddDisplayObject(std::shared_ptr<iDisplayObject> pDO)
 
 std::shared_ptr<iDisplayObject> DisplayList::GetDisplayObject(IndexType index)
 {
-   PRECONDITION(0 <= index and index <= m_DisplayObjects.size());
+   PRECONDITION_RANGE(index, 0, m_DisplayObjects.size());
    if (m_DisplayObjects.empty()) return nullptr;
    return m_DisplayObjects[index];
 }
 
 std::shared_ptr<const iDisplayObject> DisplayList::GetDisplayObject(IndexType index) const
 {
-   PRECONDITION(0 <= index and index <= m_DisplayObjects.size());
+   PRECONDITION_RANGE(index, 0, m_DisplayObjects.size());
    if (m_DisplayObjects.empty()) return nullptr;
    return m_DisplayObjects[index];
 }

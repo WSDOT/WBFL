@@ -78,8 +78,8 @@ void GraphColor::Init()
 void GraphColor::SetHueRange(Float64 minHue,Float64 maxHue)
 {
    PRECONDITION(minHue < maxHue);
-   PRECONDITION(0.0 <=minHue && minHue <= 360.0);
-   PRECONDITION(0.0 <=maxHue && maxHue <= 360.0);
+   PRECONDITION_RANGE(minHue, 0.0, 360.0);
+   PRECONDITION_RANGE(maxHue, 0.0, 360.0);
 
    m_MinHue = minHue;
    m_MaxHue = maxHue;
@@ -88,8 +88,8 @@ void GraphColor::SetHueRange(Float64 minHue,Float64 maxHue)
 void GraphColor::SetSaturationRange(Float64 minSaturation, Float64 maxSaturation)
 {
    PRECONDITION(minSaturation < maxSaturation);
-   PRECONDITION(0.0 <=minSaturation && minSaturation <= 1.0);
-   PRECONDITION(0.0 <=maxSaturation && maxSaturation <= 1.0);
+   PRECONDITION_RANGE(minSaturation, 0.0, 1.0);
+   PRECONDITION_RANGE(maxSaturation, 0.0, 1.0);
 
    m_MinSaturation = minSaturation;
    m_MaxSaturation = maxSaturation;
@@ -98,8 +98,8 @@ void GraphColor::SetSaturationRange(Float64 minSaturation, Float64 maxSaturation
 void GraphColor::SetLightnessRange(Float64 minLightness, Float64 maxLightness)
 {
    PRECONDITION(minLightness < maxLightness);
-   PRECONDITION(0.0 <=minLightness && minLightness <= 1.0);
-   PRECONDITION(0.0 <=maxLightness && maxLightness <= 1.0);
+   PRECONDITION_RANGE(minLightness, 0.0, 1.0);
+   PRECONDITION_RANGE(maxLightness, 0.0, 1.0);
 
    m_MinLightness = minLightness;
    m_MaxLightness = maxLightness;

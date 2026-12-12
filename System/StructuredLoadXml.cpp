@@ -75,6 +75,7 @@ namespace WBFL
          virtual bool Eof() const override;
          virtual std::_tstring GetStateDump() const override;
          virtual std::_tstring GetUnit() const override;
+         virtual std::vector<std::_tstring> GetUnitPath() const override;
 
       private:
          IStream*                        m_pIStream;
@@ -221,6 +222,11 @@ std::_tstring StructuredLoadXml::GetUnit() const
    return m_pImp->GetUnit();
 }
 
+std::vector<std::_tstring> StructuredLoadXml::GetUnitPath() const
+{
+   return m_pImp->GetUnitPath();
+}
+
 
 HRESULT CheckLoad(MSXML::IXMLDOMDocument* pDoc);
 void ThrowParseError(MSXML::IXMLDOMParseErrorPtr pXMLError, LPCTSTR file, int line);
@@ -360,7 +366,7 @@ void StructuredLoadXml_Impl::EndLoad()
 bool StructuredLoadXml_Impl::BeginUnit(LPCTSTR name)
 {
    std::_tstring strName(name);
-   PRECONDITION(std::find_if(strName.begin(), strName.end(), [](auto& t) {std::iswspace(t)}) == strName.end()); // name can't have spaces
+   PRECONDITION(std::none_of(strName.begin(), strName.end(), [](TCHAR t) { return _istspace(t) != 0; })); // name can't have spaces
    ASSERTVALID;
    bool retval = false;
 
@@ -717,6 +723,51 @@ std::_tstring StructuredLoadXml_Impl::GetStateDump() const
    return os.str(); 
 }
 
+std::vector<std::_tstring> StructuredLoadXml_Impl::GetUnitPath() const
+{
+   std::vector<std::_tstring> path;
+   bool bDocument = true; // the first item is the XML document itself, not a unit
+   for (const auto& item : m_UnitList)
+   {
+      if (bDocument)
+      {
+         bDocument = false;
+         continue;
+      }
+
+      std::_tstring name = item.Name;
+      if (item.spCurrentUnit)
+      {
+         // index among the siblings of the same name, shown only if there are several
+         _bstr_t nodeName = item.spCurrentUnit->nodeName;
+         long index = 0;
+         bool bSeveral = false;
+         for (MSXML::IXMLDOMNodePtr sibling = item.spCurrentUnit->previousSibling; sibling; sibling = sibling->previousSibling)
+         {
+            if (sibling->nodeName == nodeName)
+            {
+               index++;
+               bSeveral = true;
+            }
+         }
+         for (MSXML::IXMLDOMNodePtr sibling = item.spCurrentUnit->nextSibling; sibling && !bSeveral; sibling = sibling->nextSibling)
+         {
+            if (sibling->nodeName == nodeName)
+               bSeveral = true;
+         }
+
+         if (bSeveral)
+         {
+            std::_tostringstream os;
+            os << name << _T("[") << index << _T("]");
+            name = os.str();
+         }
+      }
+      path.emplace_back(std::move(name));
+   }
+   return path;
+}
+
 std::_tstring StructuredLoadXml_Impl::GetUnit() const
 {
    PRECONDITION(!m_UnitList.empty());
@@ -772,7 +823,7 @@ void ThrowParseError(MSXML::IXMLDOMParseErrorPtr pXMLError, LPCTSTR file, int li
    std::_tostringstream os;
 
    // create and throw and exception
-   XStructuredLoad except(XStructuredLoad::InvalidFileFormat, file, lineno );
+   XStructuredLoad except(XStructuredLoad::Reason::InvalidFileFormat, file, lineno );
 
    try
    {
@@ -784,6 +835,11 @@ void ThrowParseError(MSXML::IXMLDOMParseErrorPtr pXMLError, LPCTSTR file, int li
 
       if (line > 0)
       {
+        except.AddContext(_T("line"), line);
+        except.AddContext(_T("column"), linePos);
+        if ((LPTSTR)pBReason)
+           except.AddContext(_T("parser"), std::_tstring((LPTSTR)pBReason));
+
         os << _T("Error in xml file on line ")<< line<<_T(", position ")<<linePos;
         if ( (LPTSTR)pBURL )
            os <<_T(" in \"")<<(LPTSTR)pBURL;

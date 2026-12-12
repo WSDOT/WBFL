@@ -125,13 +125,13 @@ bool DisplayMgr::AddDisplayList(std::shared_ptr<iDisplayList> pDL)
 
 std::shared_ptr<iDisplayList> DisplayMgr::GetDisplayList(IndexType idx)
 {
-   PRECONDITION(0 <= idx and idx < m_DisplayLists.size());
+   PRECONDITION_INDEX(idx, m_DisplayLists.size());
    return m_DisplayLists[idx];
 }
 
 std::shared_ptr<const iDisplayList> DisplayMgr::GetDisplayList(IndexType idx) const
 {
-   PRECONDITION(0 <= idx and idx < m_DisplayLists.size());
+   PRECONDITION_INDEX(idx, m_DisplayLists.size());
    return m_DisplayLists[idx];
 }
 
@@ -172,7 +172,7 @@ void DisplayMgr::RemoveDisplayList(IDType key,AccessType access)
    {
       // Remove by index
       IndexType index = (IndexType)key;
-      PRECONDITION(0 <= index && index < m_DisplayLists.size());
+      PRECONDITION_INDEX(index, m_DisplayLists.size());
 
       iter = m_DisplayLists.begin() + index;
    }
@@ -1325,13 +1325,13 @@ void DisplayMgr::AddDisplayObjectFactory(std::shared_ptr<iDisplayObjectFactory> 
 
 std::shared_ptr<iDisplayObjectFactory> DisplayMgr::GetDisplayObjectFactory(IndexType idx)
 {
-   PRECONDITION(0 <= idx && idx < m_DisplayObjectFactories.size());
+   PRECONDITION_INDEX(idx, m_DisplayObjectFactories.size());
    return m_DisplayObjectFactories[idx];
 }
 
 std::shared_ptr<const iDisplayObjectFactory> DisplayMgr::GetDisplayObjectFactory(IndexType idx) const
 {
-   PRECONDITION(0 <= idx && idx < m_DisplayObjectFactories.size());
+   PRECONDITION_INDEX(idx, m_DisplayObjectFactories.size());
    return m_DisplayObjectFactories[idx];
 }
 

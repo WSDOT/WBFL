@@ -27,8 +27,6 @@ namespace SystemUnitTests
             StructuredSaveXml save;
             save.BeginSave(&os);
 
-            WBFL::Debug::Message::EnablePopup(false);
-
             Assert::ExpectException<WBFL::System::XStructuredSave>([&]() {save.BeginUnit(_T("Invalid name"), 1.0); });
 
             save.BeginUnit(_T("LIBRARY_MANAGER"), 1.0);
@@ -119,6 +117,76 @@ namespace SystemUnitTests
          {
             Assert::Fail(ex.GetErrorMessage().c_str());
          }
+      }
+
+      TEST_METHOD(LoadErrorRecordsLocation)
+      {
+         TCHAR tempPath[MAX_PATH];
+         ::GetTempPath(MAX_PATH, tempPath);
+         std::_tstring fileName = std::_tstring(tempPath) + _T("WBFLSystemTestLocation.xml");
+
+         {
+            FileStream os;
+            if (!os.open(fileName.c_str(), false)) Assert::Fail(_T("Error creating the test file"));
+
+            StructuredSaveXml save;
+            save.BeginSave(&os);
+            save.BeginUnit(_T("Bridge"), 3.0);
+            save.BeginUnit(_T("Span"), 1.0);
+            save.EndUnit();
+            save.BeginUnit(_T("Span"), 1.0);
+            save.EndUnit();
+            save.BeginUnit(_T("Span"), 2.0);
+            save.BeginUnit(_T("Girder"), 1.5);
+            save.Property(_T("NumStrands"), _T("abc"));
+            save.EndUnit();
+            save.EndUnit();
+            save.EndUnit();
+            save.EndSave();
+         }
+
+         auto is = std::make_unique<FileStream>(); // released (and the file closed) before the file is deleted
+         if (!is->open(fileName.c_str(), true)) Assert::Fail(_T("Error opening the test file"));
+         StructuredLoadXml load;
+         load.BeginLoad(is.get());
+         Assert::IsTrue(load.BeginUnit(_T("Bridge")));
+         Assert::IsTrue(load.BeginUnit(_T("Span")));
+         Assert::IsTrue(load.EndUnit());
+         Assert::IsTrue(load.BeginUnit(_T("Span")));
+         Assert::IsTrue(load.EndUnit());
+         Assert::IsTrue(load.BeginUnit(_T("Span")));
+         Assert::IsTrue(load.BeginUnit(_T("Girder")));
+
+         auto path = load.GetUnitPath();
+         Assert::AreEqual((size_t)3, path.size());
+         Assert::AreEqual(_T("Bridge"), path[0].c_str()); // the only Bridge: no index
+         Assert::AreEqual(_T("Span[2]"), path[1].c_str());
+         Assert::AreEqual(_T("Girder"), path[2].c_str());
+
+         IStructuredLoad* pLoad = &load;
+         try
+         {
+            THROW_LOAD(BadValue, pLoad);
+         }
+         catch (const XStructuredLoad& e)
+         {
+            Assert::IsTrue(XStructuredLoad::Reason::BadValue == e.GetReasonCode());
+            Assert::AreEqual(_T("Bridge > Span[2] > Girder"), e.FindContextValue(_T("units"))->c_str());
+            Assert::AreEqual(_T("1.5"), e.FindContextValue(_T("version"))->c_str());
+         }
+
+         try
+         {
+            THROW_LOAD(InvalidFileFormat, &load); // the concrete loader type works too
+         }
+         catch (const XStructuredLoad& e)
+         {
+            Assert::IsNotNull(e.FindContextValue(_T("units")));
+         }
+
+         load.EndLoad();
+         is.reset();
+         ::DeleteFile(fileName.c_str());
       }
 	};
 }

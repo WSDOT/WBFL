@@ -26,47 +26,13 @@
 
 using namespace WBFL::System;
 
-XStructuredSave::XStructuredSave(XStructuredSave::Reason reason, const std::_tstring& file, Uint32 line) :
-XBase(file,line),
-m_Reason(reason)
+std::_tstring XStructuredSave::GetReasonText() const
 {
-}
-
-void XStructuredSave::Throw() const
-{
-   throw* this; //*static_cast<const sysXStructuredSave*>(this);
-}
-
-Int32 XStructuredSave::GetReason() const noexcept
-{
-   return m_Reason;
-}
-
-XStructuredSave::Reason XStructuredSave::GetReasonCode() const noexcept
-{
-   return m_Reason;
-}
-
-std::_tstring XStructuredSave::GetErrorMessage() const
-{
-   auto msg = __super::GetErrorMessage();
-
-   switch (m_Reason)
+   switch (GetReasonCode())
    {
-   case BadWrite:
-      msg += _T("A unknown error occurred writing to the file");
-      break;
-   case CantInitializeTheParser:
-      msg += _T("Could not initialize the parser. Perhaps the parser component is not installed");
-      break;
-   case Unspecified:
-      msg += _T("Unspecified error writing structured data");
-      break;
-   default:
-      msg += _T("Unknown error writing structured data");
-      break;
+   case Reason::BadWrite:                return _T("An unknown error occurred writing to the file");
+   case Reason::CantInitializeTheParser: return _T("Could not initialize the parser. Perhaps the parser component is not installed");
+   case Reason::Unspecified:             return _T("Unspecified error writing structured data");
+   default:                              return _T("Unknown error writing structured data");
    }
-   msg += _T("\n\n");
-
-   return msg;
 }

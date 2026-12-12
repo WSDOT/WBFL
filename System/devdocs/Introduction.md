@@ -10,22 +10,15 @@ Debug
 -----
 The classes in the Debug namespace provide debugging, logging, and other diagnostic tools
 
-\todo Add more information and examples for the diagnostic services.
+Diagnostic macros for checking (see \ref WBFL_Error_Handling):
 
-Diagnostic macros for checking:
-
-    PRECONDITION[X]  Used to check values you don't have direct control over
-    CHECK[X]         Used to check values you do have direct control over
-    ASSERTVALID[X]   Calls you class's AssertValid() method
-    WATCH[X]         Output a tracing text stream
-    WARN[X]          Output a warning text stream
-
-Based on the following switches:
-
-    __PRECONDITION  When defined enables PRECONDITION
-    __CHECK         When defined enables CHECK
-    __ASSERTVALID   When defined enables ASSERTVALID
-    __WATCH         When defined enables WATCH
-    __WARN          When defined enables WARN
-
-ASSERTVALID, WATCH, and WARN are always compiled out of release builds.
+    PRECONDITION(cond)              API contracts; always on; throws XProgrammingError (values of a comparison are captured)
+    PRECONDITION_INDEX(i, count)    0 <= i < count (kind IndexOutOfRange)
+    PRECONDITION_RANGE(v, lo, hi)   lo <= v <= hi (kind OutOfRange)
+    PRECONDITION_NOT_NULL(p)        p isn't null (kind NullArgument)
+    PRECONDITION_FOUND(found, key)  a Get...() lookup found key (kind NotFound)
+    PRECONDITIONX(cond, text)       a plain precondition with your own text
+    CHECK[X]                        a library's own invariants; Debug builds only; logs and breaks into an attached debugger
+    ASSERTVALID[X]                  calls your class's AssertValid() method (Debug builds, when __ASSERTVALID is defined)
+    WATCH[X]                        output a tracing text stream (retired in favour of Logger; Debug builds, __WATCH)
+    WARN[X]                         output a warning text stream (retired in favour of Logger; Debug builds, __WARN)

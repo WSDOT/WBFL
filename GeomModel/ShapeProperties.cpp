@@ -113,7 +113,10 @@ void ShapeProperties::SetProperties(Float64 area, const Point2d& centroid, Float
 
 void ShapeProperties::SetProperties(const ShapePropertyParameters& properties)
 {
-   PRECONDITION(0 <= properties.xLeft && 0 <= properties.yBottom && 0 <= properties.xRight && 0 <= properties.yTop);
+   PRECONDITION(0 <= properties.xLeft);
+   PRECONDITION(0 <= properties.yBottom);
+   PRECONDITION(0 <= properties.xRight);
+   PRECONDITION(0 <= properties.yTop);
    m_Properties = properties;
 
    m_CoordType = CoordinateSystemType::Centroidal;

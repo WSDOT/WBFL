@@ -353,6 +353,12 @@ BOOL CEAFApp::InitInstance()
       {
          OnFirstRun();
       }
+
+#if defined _DEBUG
+      // This is the UI host: in an interactive Debug run with no debugger attached, a failed precondition
+      // shows a dialog offering to debug or continue. Command-line runs never show it.
+      WBFL::Debug::Checks::EnablePreconditionDialog(!cmdInfo.m_bCommandLineMode);
+#endif
    }
 
 	return TRUE;

@@ -77,19 +77,19 @@ void CompoundDrawLineStrategy::AddStrategy(std::shared_ptr<iDrawLineStrategy> pS
 
 void CompoundDrawLineStrategy::RemoveStrategy(IndexType index)
 {
-   PRECONDITION(0 <= index and index < m_Strategies.size());
+   PRECONDITION_INDEX(index, m_Strategies.size());
    m_Strategies.erase(m_Strategies.begin() + index);
 }
 
 std::shared_ptr<iDrawLineStrategy> CompoundDrawLineStrategy::GetStrategy(IndexType index)
 {
-   PRECONDITION(0 <= index and index < m_Strategies.size());
+   PRECONDITION_INDEX(index, m_Strategies.size());
    return m_Strategies[index];
 }
 
 std::shared_ptr<const iDrawLineStrategy> CompoundDrawLineStrategy::GetStrategy(IndexType index) const
 {
-   PRECONDITION(0 <= index and index < m_Strategies.size());
+   PRECONDITION_INDEX(index, m_Strategies.size());
    return m_Strategies[index];
 }
 

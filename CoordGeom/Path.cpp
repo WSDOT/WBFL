@@ -138,7 +138,7 @@ std::vector<WBFL::Geometry::Point2d> Path::Divide(Float64 start, Float64 end, In
 {
    PRECONDITION(0 < nParts);
    PRECONDITION(0 <= start);
-   PRECONDITION(0 <= end ? start <= end : true);
+   PRECONDITION((end < 0 || start <= end)); // a negative end means the end of the path
 
    std::vector<WBFL::Geometry::Point2d> points;
    if (end < 0) end = GetLength();

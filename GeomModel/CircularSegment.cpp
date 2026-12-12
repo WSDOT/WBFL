@@ -158,7 +158,7 @@ Float64 CircularSegment::GetRotation() const
 
 void CircularSegment::SetInteriorAngle(Float64 ia)
 {
-   PRECONDITION( 0 <= ia && ia <= TWO_PI );
+   PRECONDITION_RANGE(ia, 0.0, TWO_PI);
 
    Point2d center(GetCenter());
 

@@ -23,69 +23,58 @@
 
 #include <System\SysLib.h>
 #include <System\XStructuredLoad.h>
+#include <System\IStructuredLoad.h>
 
 using namespace WBFL::System;
 
-XStructuredLoad::XStructuredLoad(XStructuredLoad::Reason reason, const std::_tstring& file, Uint32 line) :
-XBase(file,line),
-m_Reason(reason)
+std::_tstring XStructuredLoad::GetReasonText() const
 {
-}
-
-void XStructuredLoad::Throw() const
-{
-   throw *this; //*static_cast<const sysXStructuredLoad*>(this);
-}
-
-Int32 XStructuredLoad::GetReason() const noexcept
-{
-   return m_Reason;
-}
-
-XStructuredLoad::Reason XStructuredLoad::GetReasonCode() const noexcept
-{
-   return m_Reason;
+   switch (GetReasonCode())
+   {
+   case Reason::InvalidFileFormat:       return _T("File format was invalid");
+   case Reason::EndOfFile:               return _T("Unexpected end of file");
+   case Reason::BadRead:                 return _T("Unexpected error trying to read file");
+   case Reason::BadVersion:              return _T("Unexpected version number reading structured data");
+   case Reason::MemoryError:             return _T("Memory allocation error during structured read");
+   case Reason::CantInitializeTheParser: return _T("Could not initialize the parser. Perhaps the parser component is not installed");
+   case Reason::UserDefined:             return _T("User defined error reading structured data");
+   case Reason::Unspecified:             return _T("Unspecified error reading structured data");
+   case Reason::MissingProperty:         return _T("A required property is missing");
+   case Reason::BadValue:                return _T("A property's value is not valid");
+   default:                              return _T("Unknown error reading structured data");
+   }
 }
 
 void XStructuredLoad::SetExtendedMessage(LPCTSTR msg)
 {
-   m_ExtendedMessage = std::_tstring(msg);
+   AddContext(_T("detail"), std::_tstring(msg ? msg : _T("")));
 }
 
-std::_tstring XStructuredLoad::GetErrorMessage() const
+ContextFields XStructuredLoad::GetLocation(const IStructuredLoad* pLoad) noexcept
 {
-   auto msg = __super::GetErrorMessage();
-   switch (m_Reason)
-   {
-   case InvalidFileFormat:
-      msg += _T("File format was invalid\n\n");
-      break;
-   case EndOfFile:
-      msg += _T("Unexpected end of file\n\n");
-      break;
-   case BadRead:
-      msg += _T("Unexpected error trying to read file\n\n");
-      break;
-   case BadVersion:
-      msg += _T("Unexpected version number reading structured data\n\n");
-      break;
-   case MemoryError:
-      msg += _T("Memory allocation error during structured read\n\n");
-      break;
-   case CantInitializeTheParser:
-      msg += _T("Could not initialize the parser. Perhaps the parser component is not installed\n\n");
-      break;
-   case UserDefined:
-      msg += _T("User Defined error reading structured data\n\n");
-      break;
-   case Unspecified:
-      msg += _T("Unspecified error reading structured data\n\n");
-      break;
-   default:
-      msg += _T("Unknown error reading structured data\n\n");
-      break;
-   }
-   msg += m_ExtendedMessage;
+   ContextFields fields;
+   if (pLoad == nullptr)
+      return fields;
 
-   return msg;
+   try
+   {
+      auto path = pLoad->GetUnitPath();
+      if (!path.empty())
+      {
+         std::_tstring units;
+         for (const auto& unit : path)
+         {
+            if (!units.empty())
+               units += _T(" > ");
+            units += unit;
+         }
+         fields.emplace_back(_T("units"), units);
+         fields.emplace_back(_T("version"), const_cast<IStructuredLoad*>(pLoad)->GetVersion());
+      }
+   }
+   catch (...) // conformance: the location is best effort; it must not replace the load error being thrown
+   {
+   }
+
+   return fields;
 }

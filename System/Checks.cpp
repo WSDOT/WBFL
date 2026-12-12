@@ -30,7 +30,8 @@
 #include <System\SysLib.h>
 #include <System\Checks.h>
 #include <System\XProgrammingError.h>
-#include <strstream>
+#include <System\Logger.h>
+#include <atomic>
 
 using namespace WBFL::Debug;
 
@@ -80,58 +81,72 @@ bool Diagnostics::IsWarnPopupEnabled()
    return bWarnPopup;
 }
 
-bool Message::m_bPopup = true;
-
-void Message::Precondition(const std::_tstring& s,const std::_tstring& file, Uint32 line)
+namespace
 {
-   if (IsPopupEnabled())
-   {
+   std::atomic<bool> g_bPreconditionDialog{ false }; // only a UI host turns it on
+}
+
+void Checks::EnablePreconditionDialog(bool bEnable) noexcept
+{
+   g_bPreconditionDialog = bEnable;
+}
+
+bool Checks::IsPreconditionDialogEnabled() noexcept
+{
+   return g_bPreconditionDialog;
+}
+
+void Checks::PreconditionFailed(WBFL::System::XProgrammingError::Reason kind,
+   LPCTSTR condition, const std::_tstring& values, WBFL::System::ContextFields context,
+   LPCTSTR function, LPCTSTR file, Uint32 line)
+{
+   WBFL::System::XProgrammingError error(kind, condition ? condition : _T(""), values, function ? function : _T(""), file ? file : _T(""), line, std::move(context));
+
 #if defined _DEBUG
+   if (::IsDebuggerPresent())
+   {
+      // A precondition failed. The caller broke the contract of the function named in "error".
+      // Look up the call stack for the caller, then continue: the exception is thrown.
+      __debugbreak();
+   }
+   else if (IsPreconditionDialogEnabled())
+   {
+      auto message = error.GetReasonText();
 #if defined _UNICODE
-      if (_CrtDbgReportW(_CRT_ASSERT, file.c_str(), line, nullptr, _T("[Precondition] %s\n"), s.c_str()) == 1)
+      if (_CrtDbgReportW(_CRT_ASSERT, file, line, nullptr, L"[Precondition] %s\n", message.c_str()) == 1)
 #else
-      if (_CrtDbgReport(_CRT_ASSERT, file.c_str(), line, nullptr, _T("[Precondition] %s\n"), s.c_str()) == 1)
+      if (_CrtDbgReport(_CRT_ASSERT, file, line, nullptr, "[Precondition] %s\n", message.c_str()) == 1)
 #endif
-         _CrtDbgBreak();
+      {
+         __debugbreak(); // "Retry": attach a debugger with the stack intact
+      }
+   }
+#endif
+
+   throw error;
+}
+
+void Checks::CheckFailed(LPCTSTR condition, LPCTSTR function, LPCTSTR file, Uint32 line) noexcept
+{
+   try
+   {
+      std::_tostringstream os;
+      os << file << _T("(") << line << _T("): [Check] ") << (condition ? condition : _T(""))
+         << _T(" failed in ") << (function ? function : _T("")) << std::endl;
+      auto message = os.str();
+      ::OutputDebugString(message.c_str());
+#if defined _UNICODE
+      WBFL::System::Logger::Error(message);
+#else
+      WBFL::System::Logger::Error(std::string(message));
 #endif
    }
-    throw WBFL::System::XProgrammingError(WBFL::System::XProgrammingError::Precondition,file,line);
-}
-
-void Message::Check(const std::_tstring& s,const std::_tstring& file, Uint32 line)
-{
-#if defined _DEBUG
-#if defined _UNICODE
-      if (_CrtDbgReportW(_CRT_ASSERT, file.c_str(), line, nullptr, _T("[Check] %s\n"), s.c_str()) == 1)
-#else
-      if (_CrtDbgReport(_CRT_ASSERT, file.c_str(), line, nullptr, _T("[Check] %s\n"), s.c_str()) == 1)
-#endif
-       _CrtDbgBreak();
-#endif
-}
-
-void Message::AssertValidFailed(const std::_tstring& s,const std::_tstring& file, Uint32 line)
-{
-   if (IsPopupEnabled())
+   catch (...) // conformance: reporting a failed check must not throw
    {
-#if defined _DEBUG
-#if defined _UNICODE
-      if (_CrtDbgReportW(_CRT_ASSERT, file.c_str(), line, nullptr, _T("[Assert Valid Failed] %s\n"), s.c_str()) == 1)
-#else
-      if (_CrtDbgReport(_CRT_ASSERT, file.c_str(), line, nullptr, _T("[Assert Valid Failed] %s\n"), s.c_str()) == 1)
-#endif
-            _CrtDbgBreak();
-#endif
    }
-   throw WBFL::System::XProgrammingError(WBFL::System::XProgrammingError::AssertValidFailed,file,line);
-}
 
-void Message::EnablePopup(bool bEnable)
-{
-   m_bPopup = bEnable;
-}
-
-bool Message::IsPopupEnabled()
-{
-   return m_bPopup;
+   if (::IsDebuggerPresent())
+   {
+      __debugbreak(); // an internal invariant failed
+   }
 }

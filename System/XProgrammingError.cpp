@@ -26,23 +26,52 @@
 
 using namespace WBFL::System;
 
-XProgrammingError::XProgrammingError(Reason reason, const std::_tstring& file, Uint32 line) :
-XBase(file,line),
-m_Reason( reason )
+XProgrammingError::XProgrammingError(Reason kind, const std::_tstring& condition, const std::_tstring& values, const std::_tstring& function,
+   const std::_tstring& file, Uint32 line, ContextFields context) :
+   XBaseT(kind, file, line, std::move(context)),
+   m_Condition(condition),
+   m_Values(values),
+   m_Function(function)
 {
 }
 
-void XProgrammingError::Throw() const
+const std::_tstring& XProgrammingError::GetCondition() const noexcept
 {
-   throw *static_cast<const XProgrammingError*>(this);
+   return m_Condition;
 }
 
-Int32 XProgrammingError::GetReason() const noexcept
+const std::_tstring& XProgrammingError::GetValues() const noexcept
 {
-   return m_Reason;
+   return m_Values;
 }
 
-XProgrammingError::Reason XProgrammingError::GetReasonCode() const noexcept
+const std::_tstring& XProgrammingError::GetFunction() const noexcept
 {
-   return m_Reason;
+   return m_Function;
+}
+
+std::_tstring XProgrammingError::GetReasonText() const
+{
+   std::_tostringstream os;
+   switch (GetReasonCode())
+   {
+   case Reason::General:         os << _T("precondition failed"); break;
+   case Reason::IndexOutOfRange: os << _T("index out of range"); break;
+   case Reason::OutOfRange:      os << _T("value out of range"); break;
+   case Reason::NullArgument:    os << _T("null argument"); break;
+   case Reason::NotFound:        os << _T("item not found"); break;
+   default:                      os << _T("programming error ") << GetReason(); break;
+   }
+
+   if (!m_Function.empty())
+      os << _T(" in ") << m_Function;
+
+   if (!m_Condition.empty())
+   {
+      os << _T(": ") << m_Condition << _T(" failed");
+      if (!m_Values.empty())
+         os << _T(": ") << m_Values;
+   }
+
+   return os.str();
 }

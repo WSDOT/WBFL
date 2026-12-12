@@ -108,7 +108,7 @@ std::pair<Float64, Float64> BeamWithUnequalOverhangsUniformLoad::GetDeflections(
 WBFL::System::SectionValue BeamWithUnequalOverhangsUniformLoad::ComputeShear(Float64 x) const
 {
    Float64 L = GetL();
-   PRECONDITION(0.0 <= x && x <= L);
+   PRECONDITION_RANGE(x, 0.0, L);
    Float64 c = m_LeftOverhang;
    Float64 e = m_RightOverhang;
    Float64 d = L - c - e;
@@ -148,7 +148,7 @@ WBFL::System::SectionValue BeamWithUnequalOverhangsUniformLoad::ComputeShear(Flo
 WBFL::System::SectionValue BeamWithUnequalOverhangsUniformLoad::ComputeMoment(Float64 x) const
 {
    Float64 L = GetL();
-   PRECONDITION(0.0 <= x && x <= L);
+   PRECONDITION_RANGE(x, 0.0, L);
    Float64 c = m_LeftOverhang;
    Float64 e = m_RightOverhang;
    Float64 d = L - c - e;
@@ -180,7 +180,7 @@ Float64 BeamWithUnequalOverhangsUniformLoad::ComputeRotation(Float64 x) const
 {
    auto [L,EI] = GetProperties();
 
-   PRECONDITION(0.0 <= x && x <= L);
+   PRECONDITION_RANGE(x, 0.0, L);
    Float64 c = m_LeftOverhang;
    Float64 e = m_RightOverhang;
    Float64 d = L - c - e;
@@ -210,7 +210,7 @@ Float64 BeamWithUnequalOverhangsUniformLoad::ComputeDeflection(Float64 x) const
 {
    auto [L,EI] = GetProperties();
 
-   PRECONDITION(0.0 <= x && x <= L);
+   PRECONDITION_RANGE(x, 0.0, L);
    Float64 c = m_LeftOverhang;
    Float64 e = m_RightOverhang;
    Float64 d = L - c - e;

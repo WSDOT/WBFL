@@ -361,7 +361,7 @@ void MomentCapacitySolverImpl::UpdateAnalysisPoints(Float64 angle, MomentCapacit
 
 void MomentCapacitySolverImpl::UpdateControlPoints(Float64 angle, MomentCapacitySolver::SolutionMethod solutionMethod, Float64 strainLocation) const
 {
-   PRECONDITION(solutionMethod == MomentCapacitySolver::SolutionMethod::FixedCompressionStrain || solutionMethod == MomentCapacitySolver::SolutionMethod::FixedTensionStrain || solutionMethod == MomentCapacitySolver::SolutionMethod::FixedStrain);
+   PRECONDITION((solutionMethod == MomentCapacitySolver::SolutionMethod::FixedCompressionStrain || solutionMethod == MomentCapacitySolver::SolutionMethod::FixedTensionStrain || solutionMethod == MomentCapacitySolver::SolutionMethod::FixedStrain));
 
    UpdateAnalysisPoints(angle, solutionMethod, strainLocation);
 

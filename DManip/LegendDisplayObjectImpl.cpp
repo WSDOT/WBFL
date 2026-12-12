@@ -285,7 +285,7 @@ void LegendDisplayObject::AddEntry(std::shared_ptr<iLegendEntry> entry)
 
 void LegendDisplayObject::InsertEntry(IndexType index, std::shared_ptr<iLegendEntry> entry)
 {
-   PRECONDITION(0 <= index && index <= m_LegendEntries.size());
+   PRECONDITION_RANGE(index, 0, m_LegendEntries.size());
 
    if (index == m_LegendEntries.size())
    {
@@ -299,13 +299,13 @@ void LegendDisplayObject::InsertEntry(IndexType index, std::shared_ptr<iLegendEn
 
 std::shared_ptr<iLegendEntry> LegendDisplayObject::GetEntry(IndexType index)
 {
-   PRECONDITION(0 <= index && index < m_LegendEntries.size());
+   PRECONDITION_INDEX(index, m_LegendEntries.size());
    return m_LegendEntries[index];
 }
 
 void LegendDisplayObject::RemoveEntry(IndexType index)
 {
-   PRECONDITION(0 <= index && index < m_LegendEntries.size());
+   PRECONDITION_INDEX(index, m_LegendEntries.size());
    m_LegendEntries.erase(m_LegendEntries.begin() + index);
 }
 

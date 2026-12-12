@@ -35,7 +35,7 @@
 rptHeading::rptHeading(Uint8 hLevel)
 	:m_headingLevel{ hLevel }
 {
-	PRECONDITION(1 <= m_headingLevel && m_headingLevel <= 6);
+	PRECONDITION_RANGE(m_headingLevel, 1, 6);
 }
 
 Uint8 rptHeading::GetHeadingLevel() const

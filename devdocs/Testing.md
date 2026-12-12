@@ -47,7 +47,7 @@ TEST_METHOD(ElasticShortening_ReferenceExample)
     - no dependence on the clock, the machine, the locale or the code page
     - files only in a temporary folder
     - **global state restored** (for example the process-wide LRFD edition, with `BDSAutoVersion`)
-12. **No dialogs, and fast:** a library's suite runs in seconds to minutes, so it runs on every build. Failed preconditions don't show a dialog in test hosts, so tests no longer need `Message::EnablePopup(false)`.
+12. **No dialogs, and fast:** a library's suite runs in seconds to minutes, so it runs on every build. Failed preconditions show no dialog in test hosts.
 13. **Every bug fix starts with a failing test.**
 14. **Tests are documentation:** they are usage examples, also for Python and MCP users, and are reviewed like product code.
 

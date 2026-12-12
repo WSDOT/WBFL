@@ -30,7 +30,7 @@ CComPtr<::IStructuredLoad> WBFL::Tools::WrapAsCom(WBFL::System::IStructuredLoad*
 {
    CComObject<CStrLoad>* pObject;
    if (pStrLoad == nullptr || FAILED(CComObject<CStrLoad>::CreateInstance(&pObject)))
-      throw WBFL::System::XStructuredLoad(WBFL::System::XStructuredLoad::Unspecified, _T(__FILE__), __LINE__);
+      throw WBFL::System::XStructuredLoad(WBFL::System::XStructuredLoad::Reason::Unspecified, _T(__FILE__), __LINE__);
 
    CComPtr<::IStructuredLoad> result(pObject);
    pObject->Wrap(pStrLoad);
@@ -41,7 +41,7 @@ CComPtr<::IStructuredSave> WBFL::Tools::WrapAsCom(WBFL::System::IStructuredSave*
 {
    CComObject<CStrSave>* pObject;
    if (pStrSave == nullptr || FAILED(CComObject<CStrSave>::CreateInstance(&pObject)))
-      throw WBFL::System::XStructuredSave(WBFL::System::XStructuredSave::Unspecified, _T(__FILE__), __LINE__);
+      throw WBFL::System::XStructuredSave(WBFL::System::XStructuredSave::Reason::Unspecified, _T(__FILE__), __LINE__);
 
    CComPtr<::IStructuredSave> result(pObject);
    pObject->Wrap(pStrSave);

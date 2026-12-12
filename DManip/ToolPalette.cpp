@@ -72,7 +72,7 @@ void CToolPalette::AddTool(std::shared_ptr<WBFL::DManip::iTool> tool)
 
 std::shared_ptr<WBFL::DManip::iTool> CToolPalette::GetTool(IndexType idx)
 {
-   PRECONDITION(0 <= idx && idx < m_Tools.size());
+   PRECONDITION_INDEX(idx, m_Tools.size());
    return m_Tools[idx];
 }
 
@@ -84,7 +84,7 @@ std::shared_ptr<WBFL::DManip::iTool> CToolPalette::FindTool(IDType id)
 
 void CToolPalette::RemoveTool(IndexType idx)
 {
-   PRECONDITION(0 <= idx && idx < m_Tools.size());
+   PRECONDITION_INDEX(idx, m_Tools.size());
 
    auto tool = m_Tools[idx];
    m_Tools.erase(m_Tools.begin() + idx);

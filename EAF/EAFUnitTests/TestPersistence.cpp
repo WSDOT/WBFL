@@ -616,23 +616,25 @@ namespace EAFUnitTests
       {
          using X = WBFL::System::XStructuredLoad;
          auto map = [](X::Reason reason) { return CEAFDocument::GetPersistenceError(X(reason, _T(__FILE__), __LINE__)); };
-         Assert::IsTrue(CEAFDocument::PersistenceError::InvalidFormat == map(X::InvalidFileFormat));
-         Assert::IsTrue(CEAFDocument::PersistenceError::InvalidFormat == map(X::EndOfFile));
-         Assert::IsTrue(CEAFDocument::PersistenceError::BadVersion == map(X::BadVersion));
-         Assert::IsTrue(CEAFDocument::PersistenceError::AlreadyReported == map(X::UserDefined)); // the application reported it
-         Assert::IsTrue(CEAFDocument::PersistenceError::Unknown == map(X::BadRead));
-         Assert::IsTrue(CEAFDocument::PersistenceError::Unknown == map(X::MemoryError));
-         Assert::IsTrue(CEAFDocument::PersistenceError::Unknown == map(X::CantInitializeTheParser));
-         Assert::IsTrue(CEAFDocument::PersistenceError::Unknown == map(X::Unspecified));
+         Assert::IsTrue(CEAFDocument::PersistenceError::InvalidFormat == map(X::Reason::InvalidFileFormat));
+         Assert::IsTrue(CEAFDocument::PersistenceError::InvalidFormat == map(X::Reason::EndOfFile));
+         Assert::IsTrue(CEAFDocument::PersistenceError::InvalidFormat == map(X::Reason::MissingProperty));
+         Assert::IsTrue(CEAFDocument::PersistenceError::InvalidFormat == map(X::Reason::BadValue));
+         Assert::IsTrue(CEAFDocument::PersistenceError::BadVersion == map(X::Reason::BadVersion));
+         Assert::IsTrue(CEAFDocument::PersistenceError::AlreadyReported == map(X::Reason::UserDefined)); // the application reported it
+         Assert::IsTrue(CEAFDocument::PersistenceError::Unknown == map(X::Reason::BadRead));
+         Assert::IsTrue(CEAFDocument::PersistenceError::Unknown == map(X::Reason::MemoryError));
+         Assert::IsTrue(CEAFDocument::PersistenceError::Unknown == map(X::Reason::CantInitializeTheParser));
+         Assert::IsTrue(CEAFDocument::PersistenceError::Unknown == map(X::Reason::Unspecified));
       }
 
       TEST_METHOD(SaveReasons)
       {
          using X = WBFL::System::XStructuredSave;
          auto map = [](X::Reason reason) { return CEAFDocument::GetPersistenceError(X(reason, _T(__FILE__), __LINE__)); };
-         Assert::IsTrue(CEAFDocument::PersistenceError::BadWrite == map(X::BadWrite));
-         Assert::IsTrue(CEAFDocument::PersistenceError::Unknown == map(X::CantInitializeTheParser));
-         Assert::IsTrue(CEAFDocument::PersistenceError::Unknown == map(X::Unspecified));
+         Assert::IsTrue(CEAFDocument::PersistenceError::BadWrite == map(X::Reason::BadWrite));
+         Assert::IsTrue(CEAFDocument::PersistenceError::Unknown == map(X::Reason::CantInitializeTheParser));
+         Assert::IsTrue(CEAFDocument::PersistenceError::Unknown == map(X::Reason::Unspecified));
       }
    };
 }

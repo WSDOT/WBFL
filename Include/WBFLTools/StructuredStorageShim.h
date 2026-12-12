@@ -62,11 +62,11 @@ namespace WBFL
       {
          switch (hr)
          {
-         case STRLOAD_E_INVALIDFORMAT: return WBFL::System::XStructuredLoad::InvalidFileFormat;
-         case STRLOAD_E_BADVERSION:    return WBFL::System::XStructuredLoad::BadVersion;
-         case STRLOAD_E_USERDEFINED:   return WBFL::System::XStructuredLoad::UserDefined; // already reported to the user
-         case E_OUTOFMEMORY:           return WBFL::System::XStructuredLoad::MemoryError;
-         default:                      return WBFL::System::XStructuredLoad::Unspecified;
+         case STRLOAD_E_INVALIDFORMAT: return WBFL::System::XStructuredLoad::Reason::InvalidFileFormat;
+         case STRLOAD_E_BADVERSION:    return WBFL::System::XStructuredLoad::Reason::BadVersion;
+         case STRLOAD_E_USERDEFINED:   return WBFL::System::XStructuredLoad::Reason::UserDefined; // already reported to the user
+         case E_OUTOFMEMORY:           return WBFL::System::XStructuredLoad::Reason::MemoryError;
+         default:                      return WBFL::System::XStructuredLoad::Reason::Unspecified;
          }
       }
 
@@ -81,7 +81,7 @@ namespace WBFL
       inline void ThrowIfSaveFailed(HRESULT hr)
       {
          if (FAILED(hr))
-            throw WBFL::System::XStructuredSave(hr == STRSAVE_E_BADWRITE ? WBFL::System::XStructuredSave::BadWrite : WBFL::System::XStructuredSave::Unspecified, _T(__FILE__), __LINE__);
+            throw WBFL::System::XStructuredSave(hr == STRSAVE_E_BADWRITE ? WBFL::System::XStructuredSave::Reason::BadWrite : WBFL::System::XStructuredSave::Reason::Unspecified, _T(__FILE__), __LINE__);
       }
    };
 };

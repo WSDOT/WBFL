@@ -265,8 +265,8 @@ void get_row_index_mtr(Float64 sxe,Int16* pr1,Int16* pr2);
 void Shear::ComputeThetaAndBeta(ShearData* pData, Shear::Method method )
 {
    // if 4th or before, method must be tables
-   PRECONDITION( (BDSManager::GetEdition() <= BDSManager::Edition::FourthEdition2007 && method == Method::Tables) ||
-      BDSManager::Edition::FourthEdition2007 < BDSManager::GetEdition() );
+   PRECONDITION(((BDSManager::GetEdition() <= BDSManager::Edition::FourthEdition2007 && method == Method::Tables) ||
+      BDSManager::Edition::FourthEdition2007 < BDSManager::GetEdition()));
 
    if ( BDSManager::GetEdition() <= BDSManager::Edition::SecondEditionWith1999Interims )
    {
