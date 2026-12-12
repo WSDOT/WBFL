@@ -31,11 +31,6 @@ XFEA2D::XFEA2D(ReasonCode reason, const std::_tstring& file, Uint32 line) :
 {
 }
 
-void XFEA2D::Throw() const
-{
-   throw* static_cast<const XFEA2D*>(this);
-}
-
 Int32 XFEA2D::GetReason() const noexcept
 {
    return static_cast<Int32>(m_Reason);

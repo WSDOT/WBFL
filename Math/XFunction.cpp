@@ -31,11 +31,6 @@ XFunction::XFunction(XFunction::Reason reason, const std::_tstring& file, Uint32
 {
 }
 
-void XFunction::Throw() const
-{
-   throw *static_cast<const XFunction*>(this);
-}
-
 Int32 XFunction::GetReason() const noexcept
 {
    return std::underlying_type<XFunction::Reason>::type(m_Reason);

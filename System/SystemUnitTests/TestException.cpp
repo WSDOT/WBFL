@@ -46,14 +46,19 @@ namespace SystemUnitTests
 			Assert::IsTrue(XProgrammingError::Reason::General == e.GetReasonCode());
 		}
 
-		TEST_METHOD(Throw_ThrowsDynamicType)
+		TEST_METHOD(Rethrow_KeepsDynamicType)
 		{
-			XProgrammingError e(XProgrammingError::Reason::IndexOutOfRange, _T("i < n"), _T("7 < 5"), _T("Func"), _T("file.cpp"), 10);
-			const XBase& base = e;
+			// a handler that catches XBase and rethrows with "throw;" keeps the exception's type and data
 			try
 			{
-				base.Throw();
-				Assert::Fail(_T("Throw() didn't throw"));
+				try
+				{
+					throw XProgrammingError(XProgrammingError::Reason::IndexOutOfRange, _T("i < n"), _T("7 < 5"), _T("Func"), _T("file.cpp"), 10);
+				}
+				catch (const XBase&)
+				{
+					throw;
+				}
 			}
 			catch (const XProgrammingError& ex)
 			{
@@ -63,7 +68,9 @@ namespace SystemUnitTests
 				Assert::AreEqual(_T("Func"), ex.GetFunction().c_str());
 				Assert::AreEqual(_T("file.cpp"), ex.GetFile().c_str());
 				Assert::AreEqual((Uint32)10, ex.GetLine());
+				return;
 			}
+			Assert::Fail(_T("the rethrown exception wasn't caught as XProgrammingError"));
 		}
 
 		TEST_METHOD(XBase_IsCaughtAsStdException)

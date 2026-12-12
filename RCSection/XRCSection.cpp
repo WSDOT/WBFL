@@ -32,11 +32,6 @@ XRCSection::XRCSection(const std::_tstring& lpszReason, const std::_tstring& fil
 {
 }
 
-void XRCSection::Throw() const
-{
-   throw* static_cast<const XRCSection*>(this);
-}
-
 Int32 XRCSection::GetReason() const noexcept
 {
    return 0;

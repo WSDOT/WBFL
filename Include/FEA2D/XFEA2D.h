@@ -100,12 +100,6 @@ namespace WBFL
 
          XFEA2D& operator=(const XFEA2D&) = default;
 
-         /// Performs a polymorphic re-throw of *this, preserving the concrete
-         /// exception type. Use this to re-throw a previously-caught XFEA2D
-         /// (e.g. after catching it as a reference to its WBFL::System::XBase
-         /// base class) without slicing it.
-         virtual void Throw() const override;
-
          /// Returns the numeric ReasonCode this exception was constructed
          /// with, as an Int32.
          virtual Int32 GetReason() const noexcept override;

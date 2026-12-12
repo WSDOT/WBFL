@@ -31,11 +31,6 @@ XCoordGeom::XCoordGeom(Int32 reason, const std::_tstring& file, Uint32 line) :
 {
 }
 
-void XCoordGeom::Throw() const
-{
-   throw* static_cast<const XCoordGeom*>(this);
-}
-
 Int32 XCoordGeom::GetReason() const noexcept
 {
    return m_Reason;

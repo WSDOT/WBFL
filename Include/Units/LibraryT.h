@@ -50,10 +50,6 @@ namespace WBFL
 
          XEntryNotFoundT& operator=(const XEntryNotFoundT& rOther) = default;
 
-         /// Throws this exception object.
-         virtual void Throw() const override
-         { throw *static_cast<const XEntryNotFoundT*>(this); }
-
          /// Returns 0; this exception has only one reason (an entry was not found).
          virtual Int32 GetReason() const noexcept override
          {

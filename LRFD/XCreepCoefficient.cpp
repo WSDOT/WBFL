@@ -33,11 +33,6 @@ m_Reason( reason )
 {
 }
 
-void XCreepCoefficient::Throw() const
-{
-   throw *static_cast<const XCreepCoefficient*>(this);
-}
-
 Int32 XCreepCoefficient::GetReason() const noexcept
 {
    return (Int32)m_Reason;

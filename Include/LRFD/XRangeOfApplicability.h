@@ -59,7 +59,6 @@ namespace WBFL
 
          XRangeOfApplicability& operator=(const XRangeOfApplicability&) = default;
 
-         virtual void Throw() const override { throw *static_cast<const XRangeOfApplicability*>(this); }
          virtual Int32 GetReason() const noexcept override { return (Int32)m_Reason; }
          XRangeOfApplicability::Reason GetReasonCode() const noexcept { return m_Reason; }
          virtual std::_tstring GetErrorMessage() const override;

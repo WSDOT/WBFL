@@ -64,7 +64,6 @@ namespace WBFL
 
          XCoordGeom& operator=(const XCoordGeom&) = default;
 
-         virtual void Throw() const override;
          virtual Int32 GetReason() const noexcept override;
 
       private:

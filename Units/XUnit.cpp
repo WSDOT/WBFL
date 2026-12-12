@@ -37,11 +37,6 @@ XUnit::~XUnit()
 {
 }
 
-void XUnit::Throw() const
-{
-   throw *static_cast<const XUnit*>(this);
-}
-
 Int32 XUnit::GetReason() const noexcept
 {
    return std::underlying_type<XUnit::Reason>::type(m_Reason);

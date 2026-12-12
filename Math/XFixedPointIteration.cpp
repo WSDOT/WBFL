@@ -31,11 +31,6 @@ XFixedPointIteration::XFixedPointIteration(XFixedPointIteration::Reason reason, 
 {
 }
 
-void XFixedPointIteration::Throw() const
-{
-   throw *static_cast<const XFixedPointIteration*>(this);
-}
-
 Int32 XFixedPointIteration::GetReason() const noexcept
 {
    return std::underlying_type<XFixedPointIteration::Reason>::type(m_Reason);

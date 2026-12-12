@@ -56,7 +56,6 @@ namespace WBFL
 
          XGeometry& operator=(const XGeometry&) = default;
 
-         virtual void Throw() const override;
          virtual Int32 GetReason() const noexcept override;
          virtual std::_tstring GetErrorMessage() const override;
 

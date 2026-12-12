@@ -33,11 +33,6 @@ m_Reason( reason )
 {
 }
 
-void XPsLosses::Throw() const
-{
-   throw *static_cast<const XPsLosses*>(this);
-}
-
 Int32 XPsLosses::GetReason() const noexcept
 {
    return (Int32)m_Reason;

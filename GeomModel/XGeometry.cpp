@@ -31,11 +31,6 @@ XGeometry::XGeometry(Int32 reason, const std::_tstring& file, Uint32 line) :
 {
 }
 
-void XGeometry::Throw() const
-{
-   throw* static_cast<const XGeometry*>(this);
-}
-
 Int32 XGeometry::GetReason() const noexcept
 {
    return m_Reason;

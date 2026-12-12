@@ -50,7 +50,6 @@ namespace WBFL
 
          XPsLosses& operator=(const XPsLosses&) = default;
 
-         virtual void Throw() const override;
          virtual Int32 GetReason() const noexcept override;
          Reason GetReasonCode() const noexcept;
 

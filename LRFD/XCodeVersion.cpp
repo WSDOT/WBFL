@@ -33,11 +33,6 @@ m_Reason( reason )
 {
 }
 
-void XCodeVersion::Throw() const
-{
-   throw *static_cast<const XCodeVersion*>(this);
-}
-
 Int32 XCodeVersion::GetReason() const noexcept
 {
    return (Int32)m_Reason;

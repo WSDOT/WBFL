@@ -45,11 +45,6 @@ namespace WBFL
 
          XRCSection& operator=(const XRCSection&) = default;
 
-         /// Performs a polymorphic re-throw of *this, preserving the concrete exception type.
-         /// Use this to re-throw a previously-caught XRCSection (e.g. after catching it as a
-         /// reference to its WBFL::System::XBase base class) without slicing it.
-         virtual void Throw() const override;
-
          /// Always returns 0. XRCSection does not use distinct numeric reason codes - the
          /// human-readable reason string is available from GetErrorMessage() instead.
          virtual Int32 GetReason() const noexcept override;

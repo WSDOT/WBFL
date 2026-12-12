@@ -22,24 +22,6 @@ namespace RCSectionUnitTests
 			}
 		}
 
-		TEST_METHOD(TestThrow)
-		{
-			// Throw() performs a polymorphic re-throw of *this - distinct from the THROW_RCSECTION
-			// macro's direct throw. Catching through a base-class reference confirms the concrete
-			// XRCSection type is preserved by the rethrow.
-			XRCSection original(_T("Original reason"), _T("SomeFile.cpp"), 42);
-
-			try
-			{
-				original.Throw();
-				Assert::Fail(_T("Throw() did not throw"));
-			}
-			catch (const WBFL::System::XBase& e)
-			{
-				Assert::IsTrue(dynamic_cast<const XRCSection*>(&e) != nullptr);
-			}
-		}
-
 		TEST_METHOD(TestGetErrorMessage)
 		{
 			try

@@ -31,11 +31,6 @@ XRootFinder::XRootFinder(XRootFinder::Reason reason, const std::_tstring& file, 
 {
 }
 
-void XRootFinder::Throw() const
-{
-   throw *static_cast<const XRootFinder*>(this);
-}
-
 Int32 XRootFinder::GetReason() const noexcept
 {
    return std::underlying_type<XRootFinder::Reason>::type(m_Reason);

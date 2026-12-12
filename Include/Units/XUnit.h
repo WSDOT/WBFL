@@ -51,9 +51,6 @@ namespace WBFL
 
          virtual ~XUnit();
 
-         /// Throws this exception object.
-         virtual void Throw() const override;
-
          /// Returns the reason for this exception, as the underlying integer value of Reason.
          virtual Int32 GetReason() const noexcept override;
 

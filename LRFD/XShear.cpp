@@ -33,11 +33,6 @@ m_Reason( reason )
 {
 }
 
-void XShear::Throw() const
-{
-   throw *static_cast<const XShear*>(this);
-}
-
 Int32 XShear::GetReason() const noexcept
 {
    return (Int32)m_Reason;

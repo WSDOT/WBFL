@@ -31,11 +31,6 @@ XNumericIntegration::XNumericIntegration(XNumericIntegration::Reason reason, con
 {
 }
 
-void XNumericIntegration::Throw() const
-{
-   throw *static_cast<const XNumericIntegration*>(this);
-}
-
 Int32 XNumericIntegration::GetReason() const noexcept
 {
    return std::underlying_type<XNumericIntegration::Reason>::type(m_Reason);

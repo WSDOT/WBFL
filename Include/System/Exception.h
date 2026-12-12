@@ -141,7 +141,7 @@ namespace WBFL
       /// exception, its cause). Its message text is for developers and the log, never for users: the
       /// application writes what users read. See devdocs "Error Handling".
       ///
-      /// New exception classes are built on XBaseT, which supplies Throw, GetReason, GetReasonCode and the message.
+      /// New exception classes are built on XBaseT, which supplies GetReason, GetReasonCode and the message.
       class SYSCLASS XBase : public std::exception
       {
       public:
@@ -151,10 +151,6 @@ namespace WBFL
          virtual ~XBase() = default;
 
          XBase& operator=(const XBase&) = default;
-
-         /// Throws a copy of this exception object, based on its dynamic type.
-         /// Mostly obsolete: rethrow a caught exception with "throw;", which doesn't slice.
-         virtual void Throw() const = 0;
 
          /// Returns the reason code for the exception as an integer.
          /// Classes built on XBaseT also have a typed GetReasonCode().
@@ -266,11 +262,6 @@ namespace WBFL
          XBaseT(const XBaseT&) = default;
          XBaseT& operator=(const XBaseT&) = default;
          virtual ~XBaseT() = default;
-
-         void Throw() const override
-         {
-            throw static_cast<const Derived&>(*this);
-         }
 
          Int32 GetReason() const noexcept override
          {
