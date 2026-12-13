@@ -264,15 +264,27 @@ namespace MathUnitTests
          Assert::IsFalse(IsLE(2.6, 2.0, 0.5));
       }
 
-      BEGIN_TEST_METHOD_ATTRIBUTE(IsLE_AboveByExactlyTolerance_TrueLikeIsEqual)
-         TEST_IGNORE()
-      END_TEST_METHOD_ATTRIBUTE()
       TEST_METHOD(IsLE_AboveByExactlyTolerance_TrueLikeIsEqual)
       {
-         // Known bug: IsEqual counts a difference of exactly the tolerance as equal,
-         // but IsLE uses value < threshold + tolerance, so it says "not less or equal".
+         // a difference of exactly the tolerance is equal, as in IsEqual
          Assert::IsTrue(IsEqual(TOLERANCE, 0.0));
          Assert::IsTrue(IsLE(TOLERANCE, 0.0));
+         Assert::IsTrue(IsLE(2.5, 2.0, 0.5));
+      }
+
+      TEST_METHOD(IsLE_IsTheOppositeOfIsGT)
+      {
+         // across the tolerance boundary, value <= threshold exactly when not value > threshold
+         const Float64 threshold = 3.0;
+         for (int i = -40; i <= 40; i++)
+         {
+            Float64 value = threshold + i * TOLERANCE / 16;
+            Assert::AreEqual(!IsGT(threshold, value), IsLE(value, threshold));
+         }
+         for (Float64 value : {TOLERANCE, -TOLERANCE, 2 * TOLERANCE, Inf, -Inf})
+         {
+            Assert::AreEqual(!IsGT(0.0, value), IsLE(value, 0.0));
+         }
       }
 
       TEST_METHOD(IsLE_NaN_False)
@@ -369,14 +381,27 @@ namespace MathUnitTests
          Assert::IsFalse(IsGE(0.0, -2 * TOLERANCE));
       }
 
-      BEGIN_TEST_METHOD_ATTRIBUTE(IsGE_BelowByExactlyTolerance_TrueLikeIsEqual)
-         TEST_IGNORE()
-      END_TEST_METHOD_ATTRIBUTE()
       TEST_METHOD(IsGE_BelowByExactlyTolerance_TrueLikeIsEqual)
       {
-         // Known bug: the same boundary as IsLE; IsGE uses threshold - tolerance < value.
+         // a difference of exactly the tolerance is equal, as in IsEqual
          Assert::IsTrue(IsEqual(0.0, -TOLERANCE));
          Assert::IsTrue(IsGE(0.0, -TOLERANCE));
+         Assert::IsTrue(IsGE(2.0, 1.5, 0.5));
+      }
+
+      TEST_METHOD(IsGE_IsTheOppositeOfIsLT)
+      {
+         // across the tolerance boundary, value >= threshold exactly when not value < threshold
+         const Float64 threshold = 3.0;
+         for (int i = -40; i <= 40; i++)
+         {
+            Float64 value = threshold + i * TOLERANCE / 16;
+            Assert::AreEqual(!IsLT(value, threshold), IsGE(threshold, value));
+         }
+         for (Float64 value : {TOLERANCE, -TOLERANCE, 2 * TOLERANCE, Inf, -Inf})
+         {
+            Assert::AreEqual(!IsLT(value, 0.0), IsGE(0.0, value));
+         }
       }
 
       TEST_METHOD(IsGE_NaN_False)

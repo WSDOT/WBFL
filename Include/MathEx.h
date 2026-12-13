@@ -103,17 +103,16 @@ inline bool InRange(const T& minVal, const T& value, const T& maxVal, T toleranc
 {   return (minVal < value) && (value < maxVal) ||
            IsEqual(minVal, value, tolerance) || IsEqual(value, maxVal, tolerance);  }
 
-/// Returns true if value <= threshold, with a tolerance: value < threshold + tolerance.
+/// Returns true if value <= threshold, with a tolerance: value < threshold, or
+/// IsEqual(value, threshold, tolerance).
 /// Number-line order: value first, then threshold.
 /// @param value the value to test
 /// @param threshold the threshold
 /// @param tolerance the absolute tolerance
-/// @return true if value is less than, or within tolerance above, threshold; false for NaN
-/// \bug A value exactly tolerance above threshold is not counted, although IsEqual()
-/// counts that difference as equal.
+/// @return true if value is less than, or within tolerance of, threshold; false for NaN
 template <class T>
 inline bool IsLE(const T& value, const T& threshold, T tolerance = TOLERANCE)
-{   return (value < (threshold + tolerance)); }
+{   return (value < threshold || IsEqual(value,threshold,tolerance)); }
 
 /// Returns true if value < threshold by more than tolerance.
 /// Number-line order: value first, then threshold.
@@ -135,17 +134,16 @@ template <class T>
 inline bool IsGT(const T& threshold,const T& value, T tolerance = TOLERANCE)
 {   return (threshold < value && !IsEqual(value,threshold,tolerance)); }
 
-/// Returns true if value >= threshold, with a tolerance: threshold - tolerance < value.
+/// Returns true if value >= threshold, with a tolerance: threshold < value, or
+/// IsEqual(value, threshold, tolerance).
 /// Number-line order: threshold first, then value, so IsGE(0.0, x) tests 0 <= x.
 /// @param threshold the threshold
 /// @param value the value to test
 /// @param tolerance the absolute tolerance
-/// @return true if value is greater than, or within tolerance below, threshold; false for NaN
-/// \bug A value exactly tolerance below threshold is not counted, although IsEqual()
-/// counts that difference as equal.
+/// @return true if value is greater than, or within tolerance of, threshold; false for NaN
 template <class T>
 inline bool IsGE(const T& threshold, const T& value, T tolerance = TOLERANCE)
-{   return ((threshold - tolerance) < value); }
+{   return (threshold < value || IsEqual(value,threshold,tolerance)); }
 
 /// Returns true if val1 and val2 differ by no more than tolerance. The same test as
 /// IsEqual() for Float64 values, with the tolerance checked.
