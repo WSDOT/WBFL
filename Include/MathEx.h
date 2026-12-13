@@ -113,12 +113,12 @@ inline Float64 RoundOff(const Float64& a,Float64 accuracy)
    Float64 i;
    if ( 0 <= a )
    {
-      Float64 n = modf(a/accuracy+0.5,&i);
+      modf(a/accuracy+0.5,&i);
       return i*accuracy;
    }
    else
    {
-      Float64 n = modf(0.5-a/accuracy,&i);
+      modf(0.5-a/accuracy,&i);
       i *= -accuracy;
       return IsZero(i) ? 0 : i;
    }
