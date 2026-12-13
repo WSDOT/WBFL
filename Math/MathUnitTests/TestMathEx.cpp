@@ -229,6 +229,12 @@ namespace MathUnitTests
       }
 
       ///////////////////////////////////////////////////////////////////
+      // Inequalities: IsLE, IsLT, IsGT, IsGE
+      // Number-line convention: the arguments are written in number-line order, left
+      // first, so a call reads like the inequality it tests: IsLT(a, b) is a < b and
+      // IsGT(a, b) is also a < b, read from b's side (b > a). The name says what is
+      // true of the value being tested: IsLT(value, threshold), IsGT(threshold, value).
+      //
       // IsLE(value, threshold), IsLT(value, threshold)
 
       TEST_METHOD(IsLE_Below_True)
@@ -307,13 +313,12 @@ namespace MathUnitTests
       }
 
       ///////////////////////////////////////////////////////////////////
-      // IsGT(threshold, value), IsGE(threshold, value)
-      // Note the argument order: the threshold comes first, so IsGT(0.0, x) means x > 0.
+      // IsGT(threshold, value), IsGE(threshold, value): number-line order, so IsGT(0.0, x) is 0 < x
 
-      TEST_METHOD(IsGT_ThresholdFirst_ValueAbove_True)
+      TEST_METHOD(IsGT_NumberLineOrder)
       {
-         Assert::IsTrue(IsGT(0.0, 1.0)); // 1 > 0
-         Assert::IsFalse(IsGT(1.0, 0.0)); // 0 > 1 is false
+         Assert::IsTrue(IsGT(0.0, 1.0)); // 0 < 1
+         Assert::IsFalse(IsGT(1.0, 0.0)); // 1 < 0 is false
       }
 
       TEST_METHOD(IsGT_Equal_False)
@@ -343,10 +348,10 @@ namespace MathUnitTests
          Assert::IsFalse(IsGT(NaN, 0.0));
       }
 
-      TEST_METHOD(IsGE_ThresholdFirst_ValueAbove_True)
+      TEST_METHOD(IsGE_NumberLineOrder)
       {
-         Assert::IsTrue(IsGE(0.0, 1.0)); // 1 >= 0
-         Assert::IsFalse(IsGE(1.0, 0.0)); // 0 >= 1 is false
+         Assert::IsTrue(IsGE(0.0, 1.0)); // 0 <= 1
+         Assert::IsFalse(IsGE(1.0, 0.0)); // 1 <= 0 is false
       }
 
       TEST_METHOD(IsGE_Equal_True)
