@@ -77,10 +77,9 @@ Joint* Model::FindJoint(JointIDType id) const noexcept
    return it == m_Joints.end() ? nullptr : it->second.get();
 }
 
-Joint* Model::GetJointByIndex(IndexType index) const noexcept
+Joint* Model::GetJointByIndex(IndexType index) const
 {
-   if (m_Joints.size() <= index)
-      return nullptr;
+   PRECONDITION_INDEX(index, m_Joints.size());
 
    auto it = m_Joints.begin();
    std::advance(it, index);
@@ -140,10 +139,9 @@ Member* Model::FindMember(MemberIDType id) const noexcept
    return it == m_Members.end() ? nullptr : it->second.get();
 }
 
-Member* Model::GetMemberByIndex(IndexType index) const noexcept
+Member* Model::GetMemberByIndex(IndexType index) const
 {
-   if (m_Members.size() <= index)
-      return nullptr;
+   PRECONDITION_INDEX(index, m_Members.size());
 
    auto it = m_Members.begin();
    std::advance(it, index);
@@ -207,10 +205,9 @@ Loading* Model::FindLoading(LoadCaseIDType id) const noexcept
    return it == m_Loadings.end() ? nullptr : it->second.get();
 }
 
-Loading* Model::GetLoadingByIndex(IndexType index) const noexcept
+Loading* Model::GetLoadingByIndex(IndexType index) const
 {
-   if (m_Loadings.size() <= index)
-      return nullptr;
+   PRECONDITION_INDEX(index, m_Loadings.size());
 
    auto it = m_Loadings.begin();
    std::advance(it, index);
@@ -273,10 +270,9 @@ POI* Model::FindPOI(PoiIDType id) const noexcept
    return it == m_POIs.end() ? nullptr : it->second.get();
 }
 
-POI* Model::GetPOIByIndex(IndexType index) const noexcept
+POI* Model::GetPOIByIndex(IndexType index) const
 {
-   if (m_POIs.size() <= index)
-      return nullptr;
+   PRECONDITION_INDEX(index, m_POIs.size());
 
    auto it = m_POIs.begin();
    std::advance(it, index);

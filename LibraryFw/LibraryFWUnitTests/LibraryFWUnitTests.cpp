@@ -2,9 +2,12 @@
 #include "CppUnitTest.h"
 #include "TestEntry.h"
 #include <System/System.h>
+#include <System/ExpectThrow.h>
 
 using namespace Microsoft::VisualStudio::CppUnitTestFramework;
 using namespace WBFL::Library;
+using WBFL::System::ExpectThrow;
+using WBFL::System::XProgrammingError;
 
 namespace LibraryFWUnitTests
 {
@@ -103,6 +106,20 @@ namespace LibraryFWUnitTests
          {
             std::_tcout << rex.GetErrorMessage() << std::endl;
          }
+      }
+
+      TEST_METHOD(GetLibrary_IndexPastEnd_Precondition)
+      {
+         LibraryManager mgr;
+         mgr.AddLibrary(new Library<TestEntry, 0>(_T("IDX_LIB"), _T("Index Lib")));
+         Assert::IsNotNull(mgr.GetLibrary((IndexType)0));
+
+         auto e = ExpectThrow<XProgrammingError>([&] { mgr.GetLibrary((IndexType)1); });
+         Assert::IsTrue(e.GetReasonCode() == XProgrammingError::Reason::IndexOutOfRange);
+
+         const LibraryManager& cmgr = mgr;
+         auto ce = ExpectThrow<XProgrammingError>([&] { cmgr.GetLibrary((IndexType)1); });
+         Assert::IsTrue(ce.GetReasonCode() == XProgrammingError::Reason::IndexOutOfRange);
       }
 
       TEST_METHOD(BackPointerBasic)

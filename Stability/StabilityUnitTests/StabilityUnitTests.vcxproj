@@ -108,6 +108,7 @@
     <ClCompile Include="PCIHaulingExamples.cpp" />
     <ClCompile Include="PCILiftingExamples.cpp" />
     <ClCompile Include="OneEndSeatedExamples.cpp" />
+    <ClCompile Include="TestStabilityProblemFpe.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="pch.h" />

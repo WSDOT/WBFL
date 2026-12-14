@@ -61,7 +61,7 @@ namespace WBFL
          // Joint loads
          JointLoad& CreateJointLoad(LoadIDType id, JointIDType jointID, Float64 Fx, Float64 Fy, Float64 Mz);
          JointLoad* FindJointLoad(LoadIDType id) const noexcept;
-         JointLoad* GetJointLoadByIndex(IndexType index) const noexcept;
+         JointLoad* GetJointLoadByIndex(IndexType index) const; ///< The index must be less than the item count (precondition)
          bool RemoveJointLoad(LoadIDType id);
          void ClearJointLoads() noexcept;
          IndexType GetJointLoadCount() const noexcept;
@@ -69,7 +69,7 @@ namespace WBFL
          // Joint displacements (support settlements/rotations)
          JointDisplacement& CreateJointDisplacement(LoadIDType id, JointIDType jointID, Float64 Dx, Float64 Dy, Float64 Rz);
          JointDisplacement* FindJointDisplacement(LoadIDType id) const noexcept;
-         JointDisplacement* GetJointDisplacementByIndex(IndexType index) const noexcept;
+         JointDisplacement* GetJointDisplacementByIndex(IndexType index) const; ///< The index must be less than the item count (precondition)
          bool RemoveJointDisplacement(LoadIDType id);
          void ClearJointDisplacements() noexcept;
          IndexType GetJointDisplacementCount() const noexcept;
@@ -77,7 +77,7 @@ namespace WBFL
          // Point loads
          PointLoad& CreatePointLoad(LoadIDType id, MemberIDType memberID, Float64 location, Float64 Fx, Float64 Fy, Float64 Mz, LoadOrientation orientation = LoadOrientation::Member);
          PointLoad* FindPointLoad(LoadIDType id) const noexcept;
-         PointLoad* GetPointLoadByIndex(IndexType index) const noexcept;
+         PointLoad* GetPointLoadByIndex(IndexType index) const; ///< The index must be less than the item count (precondition)
          bool RemovePointLoad(LoadIDType id);
          void ClearPointLoads() noexcept;
          IndexType GetPointLoadCount() const noexcept;
@@ -85,7 +85,7 @@ namespace WBFL
          // Distributed loads
          DistributedLoad& CreateDistributedLoad(LoadIDType id, MemberIDType memberID, LoadDirection direction, Float64 startLocation, Float64 endLocation, Float64 wStart, Float64 wEnd, LoadOrientation orientation = LoadOrientation::Member);
          DistributedLoad* FindDistributedLoad(LoadIDType id) const noexcept;
-         DistributedLoad* GetDistributedLoadByIndex(IndexType index) const noexcept;
+         DistributedLoad* GetDistributedLoadByIndex(IndexType index) const; ///< The index must be less than the item count (precondition)
          bool RemoveDistributedLoad(LoadIDType id);
          void ClearDistributedLoads() noexcept;
          IndexType GetDistributedLoadCount() const noexcept;
@@ -93,7 +93,7 @@ namespace WBFL
          // Member strains
          MemberStrain& CreateMemberStrain(LoadIDType id, MemberIDType memberID, Float64 startLocation, Float64 endLocation, Float64 axialStrain, Float64 curvatureStrain);
          MemberStrain* FindMemberStrain(LoadIDType id) const noexcept;
-         MemberStrain* GetMemberStrainByIndex(IndexType index) const noexcept;
+         MemberStrain* GetMemberStrainByIndex(IndexType index) const; ///< The index must be less than the item count (precondition)
          bool RemoveMemberStrain(LoadIDType id);
          void ClearMemberStrains() noexcept;
          IndexType GetMemberStrainCount() const noexcept;

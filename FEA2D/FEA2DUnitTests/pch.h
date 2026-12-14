@@ -8,6 +8,7 @@
 #pragma once
 
 #include "CppUnitTest.h"
+#include <System/ExpectThrow.h>
 
 #include <FEA2D\Model.h>
 #include <FEA2D\XFEA2D.h>

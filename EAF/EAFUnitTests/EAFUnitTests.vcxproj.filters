@@ -39,6 +39,9 @@
     <ClCompile Include="TestPersistence.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="TestPluginManagerBase.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="TestLegalNoticeWiz.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>

@@ -63,10 +63,9 @@ JointLoad* Loading::FindJointLoad(LoadIDType id) const noexcept
    return it == m_JointLoads.end() ? nullptr : it->second.get();
 }
 
-JointLoad* Loading::GetJointLoadByIndex(IndexType index) const noexcept
+JointLoad* Loading::GetJointLoadByIndex(IndexType index) const
 {
-   if (m_JointLoads.size() <= index)
-      return nullptr;
+   PRECONDITION_INDEX(index, m_JointLoads.size());
    auto it = m_JointLoads.begin();
    std::advance(it, index);
    return it->second.get();
@@ -116,10 +115,9 @@ JointDisplacement* Loading::FindJointDisplacement(LoadIDType id) const noexcept
    return it == m_JointDisplacements.end() ? nullptr : it->second.get();
 }
 
-JointDisplacement* Loading::GetJointDisplacementByIndex(IndexType index) const noexcept
+JointDisplacement* Loading::GetJointDisplacementByIndex(IndexType index) const
 {
-   if (m_JointDisplacements.size() <= index)
-      return nullptr;
+   PRECONDITION_INDEX(index, m_JointDisplacements.size());
    auto it = m_JointDisplacements.begin();
    std::advance(it, index);
    return it->second.get();
@@ -169,10 +167,9 @@ PointLoad* Loading::FindPointLoad(LoadIDType id) const noexcept
    return it == m_PointLoads.end() ? nullptr : it->second.get();
 }
 
-PointLoad* Loading::GetPointLoadByIndex(IndexType index) const noexcept
+PointLoad* Loading::GetPointLoadByIndex(IndexType index) const
 {
-   if (m_PointLoads.size() <= index)
-      return nullptr;
+   PRECONDITION_INDEX(index, m_PointLoads.size());
    auto it = m_PointLoads.begin();
    std::advance(it, index);
    return it->second.get();
@@ -222,10 +219,9 @@ DistributedLoad* Loading::FindDistributedLoad(LoadIDType id) const noexcept
    return it == m_DistributedLoads.end() ? nullptr : it->second.get();
 }
 
-DistributedLoad* Loading::GetDistributedLoadByIndex(IndexType index) const noexcept
+DistributedLoad* Loading::GetDistributedLoadByIndex(IndexType index) const
 {
-   if (m_DistributedLoads.size() <= index)
-      return nullptr;
+   PRECONDITION_INDEX(index, m_DistributedLoads.size());
    auto it = m_DistributedLoads.begin();
    std::advance(it, index);
    return it->second.get();
@@ -275,10 +271,9 @@ MemberStrain* Loading::FindMemberStrain(LoadIDType id) const noexcept
    return it == m_MemberStrains.end() ? nullptr : it->second.get();
 }
 
-MemberStrain* Loading::GetMemberStrainByIndex(IndexType index) const noexcept
+MemberStrain* Loading::GetMemberStrainByIndex(IndexType index) const
 {
-   if (m_MemberStrains.size() <= index)
-      return nullptr;
+   PRECONDITION_INDEX(index, m_MemberStrains.size());
    auto it = m_MemberStrains.begin();
    std::advance(it, index);
    return it->second.get();

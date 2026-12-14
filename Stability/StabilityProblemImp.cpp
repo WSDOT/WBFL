@@ -565,7 +565,7 @@ bool StabilityProblemImp::SetFpe(LPCTSTR strName,IndexType fpeIdx,Float64 X,Floa
       return false;
    }
 
-   CHECK(fpeIdx < m_vFpe[idx].second.size());
+   PRECONDITION_INDEX(fpeIdx, m_vFpe[idx].second.size());
 
    auto iter(m_vFpe[idx].second.begin());
    for ( IndexType i = 0; i < fpeIdx; i++)
@@ -599,7 +599,7 @@ bool StabilityProblemImp::GetFpe(LPCTSTR strName,IndexType fpeIdx,Float64* pX,Fl
       return false;
    }
 
-   CHECK(fpeIdx < m_vFpe[idx].second.size());
+   PRECONDITION_INDEX(fpeIdx, m_vFpe[idx].second.size());
 
    auto iter(m_vFpe[idx].second.begin());
    for (IndexType i = 0; i < fpeIdx; i++)

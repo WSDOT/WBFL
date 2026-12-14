@@ -75,8 +75,6 @@ public:
       ASSERT_EQ(p0->GetID(), 0); ASSERT_EQ(p0->GetX(), 2); ASSERT_EQ(p0->GetY(), 3);
       ASSERT_EQ(p1->GetID(), 5); ASSERT_EQ(p1->GetX(), 55); ASSERT_EQ(p1->GetY(), 35);
 
-      ASSERT_TRUE(model.GetJointByIndex(2) == nullptr);
-
       Joint* psj = model.GetJointByIndex(0);
 
       ASSERT_TRUE(psj != nullptr);

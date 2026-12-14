@@ -305,8 +305,8 @@ namespace WBFL
             Float64 Yps ///< Vertical location in section coordinates
          );
 
-         /// Changes previously defined the effective prestress parameters
-         // \return false if strName is invalid
+         /// Changes previously defined the effective prestress parameters. fpeIdx must be less than GetFpeCount(strName) (precondition).
+         /// \return false if strName is invalid
          bool SetFpe(
             LPCTSTR strName, ///< prestress element name
             IndexType fpeIdx, ///< index of effective prestress parameters
@@ -316,7 +316,7 @@ namespace WBFL
             Float64 Yps ///< Vertical location in section coordinates
          );
 
-         /// Gets effective prestress parameters
+         /// Gets effective prestress parameters. fpeIdx must be less than GetFpeCount(strName) (precondition).
          /// \return false if strName is invalid
          bool GetFpe(
             LPCTSTR strName, ///< [in] prestress element name
@@ -548,7 +548,7 @@ namespace WBFL
          /// \return false if strName is invalid
          bool SetFpe(LPCTSTR strName, IndexType fpeIdx, Float64 X, Float64 Fpe, Float64 Xps, Float64 Yps) { return m_Imp.SetFpe(strName, fpeIdx, X, Fpe, Xps, Yps); }
 
-         /// Gets effective prestress parameters
+         /// Gets effective prestress parameters. fpeIdx must be less than GetFpeCount(strName) (precondition).
          /// \return false if strName is invalid
          /// \param[in] strName prestress element name
          /// \param[in] fpeIdx index of effective prestress parameters
@@ -624,7 +624,7 @@ namespace WBFL
          /// Names of the effective prestress elements
          virtual std::vector<LPCTSTR> GetPrestressNames() const override { return m_Imp.GetPrestressNames(); }
 
-         /// Gets effective prestress parameters
+         /// Gets effective prestress parameters. fpeIdx must be less than GetFpeCount(strName) (precondition).
          /// \return false if strName is invalid
          /// \param[in] strName prestress element name
          /// \param[in] X Location from left end of girder
@@ -738,7 +738,7 @@ namespace WBFL
          /// \return false if strName is invalid
          bool SetFpe(LPCTSTR strName, IndexType fpeIdx, Float64 X, Float64 Fpe, Float64 Xps, Float64 Yps) { return m_Imp.SetFpe(strName, fpeIdx, X, Fpe, Xps, Yps); }
 
-         /// Gets effective prestress parameters
+         /// Gets effective prestress parameters. fpeIdx must be less than GetFpeCount(strName) (precondition).
          /// \return false if strName is invalid
          /// \param[in] strName prestress element name
          /// \param[in] fpeIdx index of effective prestress parameters
@@ -812,7 +812,7 @@ namespace WBFL
          /// Names of the effective prestress elements
          virtual std::vector<LPCTSTR> GetPrestressNames() const override { return m_Imp.GetPrestressNames(); }
 
-         /// Gets effective prestress parameters
+         /// Gets effective prestress parameters. fpeIdx must be less than GetFpeCount(strName) (precondition).
          /// \return false if strName is invalid
          /// \param[in] strName prestress element name
          /// \param[in] X Location from left end of girder
@@ -981,7 +981,7 @@ namespace WBFL
          /// \return false if strName is invalid
          bool SetFpe(LPCTSTR strName, IndexType fpeIdx, Float64 X, Float64 Fpe, Float64 Xps, Float64 Yps) { return m_Imp.SetFpe(strName, fpeIdx, X, Fpe, Xps, Yps); }
 
-         /// Gets effective prestress parameters
+         /// Gets effective prestress parameters. fpeIdx must be less than GetFpeCount(strName) (precondition).
          /// \return false if strName is invalid
          /// \param[in] strName prestress element name
          /// \param[in] fpeIdx index of effective prestress parameters
@@ -1062,7 +1062,7 @@ namespace WBFL
          /// Names of the effective prestress elements
          virtual std::vector<LPCTSTR> GetPrestressNames() const override { return m_Imp.GetPrestressNames(); }
 
-         /// Gets effective prestress parameters
+         /// Gets effective prestress parameters. fpeIdx must be less than GetFpeCount(strName) (precondition).
          /// \return false if strName is invalid
          /// \param[in] strName prestress element name
          /// \param[in] X Location from left end of girder

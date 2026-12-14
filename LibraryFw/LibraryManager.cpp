@@ -100,26 +100,14 @@ std::_tstring LibraryManager::GetLibraryDisplayName(IndexType index) const
 
 ILibrary* LibraryManager::GetLibrary(IndexType index)
 {
-   if (0 <= index && index < m_Libraries.size())
-   {
-      return m_Libraries[index].get();
-   }
-   else
-   {
-      return nullptr;
-   }
+   PRECONDITION_INDEX(index, m_Libraries.size());
+   return m_Libraries[index].get();
 }
 
 const ILibrary* LibraryManager::GetLibrary(IndexType index) const
 {
-   if (0 <= index && index < m_Libraries.size())
-   {
-      return m_Libraries[index].get();
-   }
-   else
-   {
-      return nullptr;
-   }
+   PRECONDITION_INDEX(index, m_Libraries.size());
+   return m_Libraries[index].get();
 }
 
 ILibrary* LibraryManager::FindLibrary(LPCTSTR displayName)

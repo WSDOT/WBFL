@@ -92,7 +92,7 @@ namespace WBFL
          /// @brief Get the display name of a library based on its index
          std::_tstring GetLibraryDisplayName(IndexType index) const;
 
-         /// @brief Get a pointer to a library based on its index
+         /// @brief Get a pointer to a library based on its index. The index must be less than the library count (precondition).
          ILibrary* GetLibrary(IndexType index);
          const ILibrary* GetLibrary(IndexType index) const;
 

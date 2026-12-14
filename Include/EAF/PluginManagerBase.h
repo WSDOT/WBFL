@@ -187,12 +187,10 @@ namespace WBFL
             return nullptr;
          }
 
+         /// Returns a plug-in by index. The index must be less than the plug-in count (precondition).
          std::shared_ptr<T> GetPlugin(IndexType idx)
          {
-            if (m_Plugins.size() <= idx)
-            {
-               return nullptr;
-            }
+            PRECONDITION_INDEX(idx, m_Plugins.size());
 
             auto iter = m_Plugins.begin();
             for (IndexType i = 0; i < idx; i++)
