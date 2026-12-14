@@ -858,15 +858,9 @@ namespace MathUnitTests
          Assert::AreEqual((IndexType)1, MaxMagnitudeIndex(-3.0, 3.0)); // tie: the later value
       }
 
-      BEGIN_TEST_METHOD_ATTRIBUTE(MaxMagnitudeIndex_ThreeAndFour)
-         TEST_IGNORE()
-      END_TEST_METHOD_ATTRIBUTE()
       TEST_METHOD(MaxMagnitudeIndex_ThreeAndFour)
       {
-         // Known bug: the three- and four-value forms pass the pairwise *indices*
-         // (0 or 1) back in as values, so they return only 0 or 1. Used by
-         // XBeamRate's LoadRater (four values), which therefore never selects the
-         // maximum live-load configuration.
+         // every position can win (XBeamRate's LoadRater relies on 2 and 3 for the maximum envelope)
          Assert::AreEqual((IndexType)0, MaxMagnitudeIndex(5.0, 1.0, 2.0));
          Assert::AreEqual((IndexType)1, MaxMagnitudeIndex(1.0, -7.0, 3.0));
          Assert::AreEqual((IndexType)2, MaxMagnitudeIndex(1.0, 2.0, -9.0));
@@ -883,16 +877,56 @@ namespace MathUnitTests
          Assert::AreEqual((IndexType)0, MinMagnitudeIndex(-3.0, 3.0)); // tie: the first value
       }
 
-      BEGIN_TEST_METHOD_ATTRIBUTE(MinMagnitudeIndex_ThreeAndFour)
-         TEST_IGNORE()
-      END_TEST_METHOD_ATTRIBUTE()
       TEST_METHOD(MinMagnitudeIndex_ThreeAndFour)
       {
-         // Known bug: the same as MaxMagnitudeIndex (indices passed back in as values).
+         // every position can win
          Assert::AreEqual((IndexType)1, MinMagnitudeIndex(5.0, 1.0, 2.0));
          Assert::AreEqual((IndexType)2, MinMagnitudeIndex(5.0, 3.0, -1.0));
          Assert::AreEqual((IndexType)0, MinMagnitudeIndex(-1.0, 9.0, 8.0, 7.0));
          Assert::AreEqual((IndexType)3, MinMagnitudeIndex(9.0, 8.0, 7.0, 1.0));
+      }
+
+      TEST_METHOD(MagnitudeIndex_AllCombinations_PointAtTheMagnitudeValue)
+      {
+         // Every combination of three and four values from the set below, including ties
+         // and equal magnitudes of opposite sign. The expected index is found by a plain
+         // search: for Max, the last value of greatest magnitude; for Min, the first value
+         // of least magnitude. The value there must be what MaxMagnitude/MinMagnitude return.
+         const Float64 values[] = { -3.0, -1.0, 0.0, 1.0, 3.0 };
+         auto expected_max = [](const std::vector<Float64>& v)
+         {
+            IndexType index = 0;
+            for (IndexType i = 1; i < v.size(); i++) { if (!(fabs(v[i]) < fabs(v[index]))) index = i; }
+            return index;
+         };
+         auto expected_min = [](const std::vector<Float64>& v)
+         {
+            IndexType index = 0;
+            for (IndexType i = 1; i < v.size(); i++) { if (fabs(v[i]) < fabs(v[index])) index = i; }
+            return index;
+         };
+
+         for (auto a : values) for (auto b : values) for (auto c : values)
+         {
+            std::vector<Float64> v{ a, b, c };
+            IndexType imax = MaxMagnitudeIndex(a, b, c);
+            IndexType imin = MinMagnitudeIndex(a, b, c);
+            Assert::AreEqual(expected_max(v), imax);
+            Assert::AreEqual(expected_min(v), imin);
+            Assert::AreEqual(MaxMagnitude(a, b, c), v[imax]);
+            Assert::AreEqual(MinMagnitude(a, b, c), v[imin]);
+
+            for (auto d : values)
+            {
+               std::vector<Float64> w{ a, b, c, d };
+               imax = MaxMagnitudeIndex(a, b, c, d);
+               imin = MinMagnitudeIndex(a, b, c, d);
+               Assert::AreEqual(expected_max(w), imax);
+               Assert::AreEqual(expected_min(w), imin);
+               Assert::AreEqual(MaxMagnitude(a, b, c, d), w[imax]);
+               Assert::AreEqual(MinMagnitude(a, b, c, d), w[imin]);
+            }
+         }
       }
 
       ///////////////////////////////////////////////////////////////////

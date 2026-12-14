@@ -596,27 +596,28 @@ inline IndexType MaxMagnitudeIndex(const T& a,const T& b)
 
 /// Returns the index of the value with the greatest magnitude (absolute value),
 /// the value that MaxMagnitude(a, b, c) returns.
-/// @return 0 for a, 1 for b, 2 for c
-/// \bug Passes the index found for a and b back in as a value, so it returns only
-/// 0 or 1, and often the wrong one: MaxMagnitudeIndex(5.0, 1.0, 2.0) is 1.
+/// @return 0 for a, 1 for b, 2 for c; on a tie, the later value
 template <class T>
 inline IndexType MaxMagnitudeIndex(const T& a,const T& b,const T& c)
 {
-   // want the value with the greatest magnitude, but we want to retain the sign
-   return MaxMagnitudeIndex((T)MaxMagnitudeIndex(a,b),c);
+   // the larger of a and b, then that value against c (as in MaxMagnitude)
+   IndexType ab = MaxMagnitudeIndex(a,b);
+   const T& vab = (ab == 0 ? a : b);
+   return (fabs(c) < fabs(vab) ? ab : 2);
 }
 
 /// Returns the index of the value with the greatest magnitude (absolute value),
 /// the value that MaxMagnitude(a, b, c, d) returns.
-/// @return 0 for a, 1 for b, 2 for c, 3 for d
-/// \bug Passes the indices found for (a, b) and (c, d) back in as values, so it
-/// returns only 0 or 1, and often the wrong one: MaxMagnitudeIndex(1.0, 2.0, 3.0, 9.0)
-/// is 1. XBeamRate's LoadRater uses this form.
+/// @return 0 for a, 1 for b, 2 for c, 3 for d; on a tie, the later value
 template <class T>
 inline IndexType MaxMagnitudeIndex(const T& a,const T& b,const T& c,const T& d)
 {
-   // want the value with the greatest magnitude, but we want to retain the sign
-   return MaxMagnitudeIndex((T)MaxMagnitudeIndex(a,b),(T)MaxMagnitudeIndex(c,d));
+   // the larger of a and b, the larger of c and d, then those two values (as in MaxMagnitude)
+   IndexType ab = MaxMagnitudeIndex(a,b);
+   IndexType cd = MaxMagnitudeIndex(c,d);
+   const T& vab = (ab == 0 ? a : b);
+   const T& vcd = (cd == 0 ? c : d);
+   return (fabs(vcd) < fabs(vab) ? ab : 2 + cd);
 }
 
 /// Returns the value with the smaller magnitude (absolute value), keeping its sign.
@@ -658,26 +659,28 @@ inline IndexType MinMagnitudeIndex(const T& a,const T& b)
 
 /// Returns the index of the value with the smallest magnitude (absolute value),
 /// the value that MinMagnitude(a, b, c) returns.
-/// @return 0 for a, 1 for b, 2 for c
-/// \bug Passes the index found for a and b back in as a value, so it returns only
-/// 0 or 1, and often the wrong one: MinMagnitudeIndex(5.0, 1.0, 2.0) is 0.
+/// @return 0 for a, 1 for b, 2 for c; on a tie, the earlier value
 template <class T>
 inline IndexType MinMagnitudeIndex(const T& a,const T& b,const T& c)
 {
-   // want the value with the smallest magnitude, but we want to retain the sign
-   return MinMagnitudeIndex((T)MinMagnitudeIndex(a,b),c);
+   // the smaller of a and b, then that value against c (as in MinMagnitude)
+   IndexType ab = MinMagnitudeIndex(a,b);
+   const T& vab = (ab == 0 ? a : b);
+   return (fabs(c) < fabs(vab) ? 2 : ab);
 }
 
 /// Returns the index of the value with the smallest magnitude (absolute value),
 /// the value that MinMagnitude(a, b, c, d) returns.
-/// @return 0 for a, 1 for b, 2 for c, 3 for d
-/// \bug Passes the indices found for (a, b) and (c, d) back in as values, so it
-/// returns only 0 or 1, and often the wrong one: MinMagnitudeIndex(9.0, 8.0, 7.0, 1.0) is 0.
+/// @return 0 for a, 1 for b, 2 for c, 3 for d; on a tie, the earlier value
 template <class T>
 inline IndexType MinMagnitudeIndex(const T& a,const T& b,const T& c,const T& d)
 {
-   // want the value with the smallest magnitude, but we want to retain the sign
-   return MinMagnitudeIndex((T)MinMagnitudeIndex(a,b),(T)MinMagnitudeIndex(c,d));
+   // the smaller of a and b, the smaller of c and d, then those two values (as in MinMagnitude)
+   IndexType ab = MinMagnitudeIndex(a,b);
+   IndexType cd = MinMagnitudeIndex(c,d);
+   const T& vab = (ab == 0 ? a : b);
+   const T& vcd = (cd == 0 ? c : d);
+   return (fabs(vcd) < fabs(vab) ? 2 + cd : ab);
 }
 
 /// Returns the percent error of an approximate value: |approx - exact| / exact * 100.
