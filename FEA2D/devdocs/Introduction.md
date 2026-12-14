@@ -42,3 +42,7 @@ It's also worth noting the features this engine deliberately does **not** suppor
 @subpage WBFL_FEA2D_Sign_Conventions
 
 @subpage WBFL_FEA2D_Performance
+
+## WBFL
+
+This library is part of the \ref WBFL_Introduction "Washington Bridge Foundation Libraries (WBFL)". The conventions that apply to every WBFL library are in \ref WBFL_Implementor_Notes. It builds on \ref WBFL_System "System" and \ref WBFL_Types "WBFLTypes".

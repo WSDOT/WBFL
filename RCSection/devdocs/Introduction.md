@@ -69,3 +69,6 @@ The Internals topic describes some of the internal implementation details and ai
 
 * \subpage WBFL_RCSection_Internals
 
+## WBFL
+
+This library is part of the \ref WBFL_Introduction "Washington Bridge Foundation Libraries (WBFL)". The conventions that apply to every WBFL library are in \ref WBFL_Implementor_Notes. It builds on \ref WBFL_GeomModel "GeomModel", \ref WBFL_Materials "Materials", and \ref WBFL_System "System".

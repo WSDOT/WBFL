@@ -18,3 +18,7 @@ Class Naming Convension:
       EndCouple,IntermediateCouple,CenterLoad, or CenterCouple
 
       Example:  PFRightTriangle - Pinned-Fixed beam with a right triangle load. See Loading 25.
+
+## WBFL
+
+This library is part of the \ref WBFL_Introduction "Washington Bridge Foundation Libraries (WBFL)". The conventions that apply to every WBFL library are in \ref WBFL_Implementor_Notes. It builds on \ref WBFL_System "System".

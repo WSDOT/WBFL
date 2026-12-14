@@ -189,3 +189,7 @@ if (pDeclaration != nullptr)
    UnitsXML::Initialize(pDeclaration, mgr); // apply this document's <ExtendedUnits>/<ConsistentUnits>
 }
 ~~~
+
+## WBFL
+
+This library is part of the \ref WBFL_Introduction "Washington Bridge Foundation Libraries (WBFL)". The conventions that apply to every WBFL library are in \ref WBFL_Implementor_Notes. It builds on \ref WBFL_System "System".

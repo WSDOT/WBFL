@@ -1,5 +1,5 @@
 \mainpage
-# Introduction {#DManip}
+# Introduction {#WBFL_DManip}
 
 This is the Direct Manipulation (DManip) library. This library provides services that allow direct, on screen, manipulation of graphical objects by the end user. This library extends the MFC CScrollView class with the CDisplayView class. CDisplayView provides display object management services as well as view interaction services such as zooming and panning.
 
@@ -32,3 +32,7 @@ This topics provide additional information
 \subpage tools
 
 \subpage tasks
+
+## WBFL
+
+This library is part of the \ref WBFL_Introduction "Washington Bridge Foundation Libraries (WBFL)". The conventions that apply to every WBFL library are in \ref WBFL_Implementor_Notes. It builds on \ref WBFL_CoordGeom "CoordGeom", \ref WBFL_GeomModel "GeomModel", \ref WBFL_Math "Math", \ref WBFL_System "System", and \ref WBFL_Units "Units".

@@ -13,3 +13,7 @@ There are several general concepts used consistently throughout the WBFL COGO li
 \subpage WBFL_COGO_Offsets
 
 \subpage WBFL_COGO_Units
+
+## WBFL
+
+This library is part of the \ref WBFL_Introduction "Washington Bridge Foundation Libraries (WBFL)". The conventions that apply to every WBFL library are in \ref WBFL_Implementor_Notes. It builds on \ref WBFL_Geometry "Geometry", \ref WBFL_UnitServer "UnitServer", \ref WBFL_Tools "WBFLTools", and \ref WBFL_Types "WBFLTypes".

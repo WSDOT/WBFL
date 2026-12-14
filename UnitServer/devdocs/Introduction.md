@@ -38,4 +38,6 @@ There are several general concepts used consistently throughout the WBFL Unit Se
 
 \subpage WBFL_UnitServer_CustomBaseUnits
 
+## WBFL
 
+This library is part of the \ref WBFL_Introduction "Washington Bridge Foundation Libraries (WBFL)". The conventions that apply to every WBFL library are in \ref WBFL_Implementor_Notes. It builds on \ref WBFL_Types "WBFLTypes".

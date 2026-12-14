@@ -24,3 +24,6 @@ The WBFL EAF Library provides an Extensible Application Framework. The framework
 
 @subpage WBFL_EAF_StartPage
 
+## WBFL
+
+This library is part of the \ref WBFL_Introduction "Washington Bridge Foundation Libraries (WBFL)". The conventions that apply to every WBFL library are in \ref WBFL_Implementor_Notes. It builds on \ref WBFL_Graphing "Graphing", \ref WBFL_Reporting "ReportManager", \ref WBFL_System "System", \ref WBFL_Units "Units", and \ref WBFL_Types "WBFLTypes".

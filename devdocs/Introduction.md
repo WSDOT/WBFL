@@ -1,54 +1,50 @@
-# Washington Bridge Foundation Libraries (WBFL)
+# Washington Bridge Foundation Libraries (WBFL) {#WBFL_Introduction}
 
-The Washington Bridge Foundation Libraries (WBFL) provides a foundation upon which to build bridge engineering software.
+The Washington Bridge Foundation Libraries (WBFL) provide a foundation upon which to build bridge engineering software.
 
-The WBFL consists of the Engineering Services Layer and the Applications Services Layer.
+These pages are the introduction to the WBFL and the information that applies to all of its libraries. Each library has its own documentation, linked below; a library without a link has no developer documentation yet.
+
+## General information
+
+\subpage WBFL_Implementor_Notes covers the conventions every library follows: error handling, naming lookups (Find and Get), logging, unit testing, and the C++ idioms used throughout.
 
 ## Engineering Services Layer
-The Engineering Services Layer (ESL) provides libraries for building engineering applications. The libraries include
-* \subpage WBFL_CoordGeom - Coordinate geometry modeling
-* EngTools - Engineering tools such as Mohr's circle and biaxial strain plane modeling
-* \subpage WBFL_FEA2D - 2D, plane frame, finite element analysis
+The Engineering Services Layer (ESL) provides libraries for building engineering applications.
+* \ref WBFL_CoordGeom "CoordGeom" - Coordinate geometry modeling
+* \ref WBFL_EngTools "EngTools" - Engineering tools such as Mohr's circle and biaxial strain plane modeling
+* \ref WBFL_FEA2D "FEA2D" - 2D, plane frame, finite element analysis
 * GenericBridge - Generic bridge modeling
 * GenericBridgeTools - Tools for manipulating and extracting data from a generic bridge model
-* GeometricPrimitives - Geometric primitives such as points, lines, and shapes
-* \subpage WBFL_GeomModel - Modeling of geometric shapes such as girder cross sections
-* \subpage WBFL_Graphing - a library for graphing and plotting
-* LBAM - Longitudinal Bridge Analysis Model, high level modeling of plane frame bridges for dead and live load analysis.
-* Library - A general library system
+* \ref WBFL_GeomModel "GeomModel" - Modeling of geometric shapes such as girder cross sections
+* LBAM - Longitudinal Bridge Analysis Model, high level modeling of plane frame bridges for dead and live load analysis
 * Loading - Bridge load modeling and management
-* LRFD - Support procedures for the AASHTO LRFD Bridge Design Specification
-* Material - Modeling of engineering materials such as concrete and steel
-* Math - Math routines include equation modeling, root finding, and numerical integration
-* \subpage WBFL_RCSection - Nominal flexural capacity calculations for reinforced concrete elements (uniaxial and biaxial analysis)
-* \subpage WBFL_RoarkBeams - Closed form beam equations for moment, shear, and deflection based on Roark's Formulas for Stress and Strain
-* \subpage WBFL_Stability - Stability analysis precast concrete girders
+* \ref WBFL_LRFD "LRFD" - Support procedures for the AASHTO LRFD Bridge Design Specifications
+* \ref WBFL_Materials "Materials" - Modeling of engineering materials such as concrete and steel
+* \ref WBFL_Math "Math" - Math routines including equation modeling, root finding, and numerical integration
+* \ref WBFL_RCSection "RCSection" - Nominal flexural capacity calculations for reinforced concrete elements (uniaxial and biaxial analysis)
+* \ref WBFL_RoarkBeams "Roark" - Closed form beam equations for moment, shear, and deflection based on Roark's Formulas for Stress and Strain
+* \ref WBFL_Stability "Stability" - Stability analysis of precast concrete girders
 
 ## Application Services Layer
-The Application Services Layer (ASL) provides libraries for building applications. The libraries include
-* Core - Core features of the Agent/Broker architecture
-* DManip - Direct manipulation framework for graphical user interfaces
-* DManipTools - Tools for making use of the DManip library easier
-* EAF - Engineering Application Framework: Framework for engineering applications with support for data persistence, reporting, graphing, plug-ins, extensions, Agent/Broker architecture, and more.
-* GraphManager - A ready to use graph manager
-* GraphManagerAgent - A wrapper on the GraphManager for use with the Agent/Broker architecture
-* MFCTools - Extensions to the Microsoft Foundation Class (MFC) library
-* \subpage WBFL_Reporter - Report content definition
-* ReportManager - Report management
-* ReportManagerAgent - A wrapper on the ReportManager for use with the Agent/Broker architecture
-* System - Provides common services such as object persistence, string manipulations, debugging and diagnostics.
-* \subpage WBFL_Units - Definition of units of measure
-* UnitMgt and \subpage WBFL_UnitServer - Management of a system of units (SI/US) and indirect display units
-* \subpage WBFL_Tools - Miscellaneous tools such as object persistence, progress monitors, and generic containers
-* Types - System independent data type definitions
+The Application Services Layer (ASL) provides libraries for building applications.
+* \ref WBFL_DManip "DManip" - Direct manipulation framework for graphical user interfaces
+* \ref WBFL_EAF "EAF" - Engineering Application Framework: data persistence, reporting, graphing, plug-ins, extensions, the Agent/Broker architecture, and more
+* \ref WBFL_Graphing "Graphing" - Graphing and plotting, and the graph manager
+* LibraryFw - A general library system
+* MfcTools - Extensions to the Microsoft Foundation Class (MFC) library
+* \ref WBFL_Reporter "Reporter" - Report content definition
+* \ref WBFL_Reporting "ReportManager" - Report management
+* \ref WBFL_System "System" - Common services such as object persistence, string manipulation, debugging and diagnostics
+* \ref WBFL_Units "Units" - Definition of units of measure
+* \ref WBFL_Types "WBFLTypes" - System independent data type definitions
 
 ## OLE Automation Compatible Libraries
-To enable more widespread usage of the WBFL, some services are available as OLE Automation compatible libraries. This allows these libraries to be used from a variety of programming systems including Visual Basic for Applications (VBA). The OLE Automation compatible libraries include:
-* \subpage WBFL_Geometry - Geometric primitives such as points, lines, and shapes
-* \subpage WBFL_COGO - Coordinate geometry modeling
-* \subpage WBFL_RCCapacity - Nominal flexural capacity calculations for reinforced concrete elements (uniaxial and biaxial analysis)
-
-
+To enable more widespread usage of the WBFL, some services are available as OLE Automation compatible (COM) libraries. This allows these libraries to be used from a variety of programming systems including Visual Basic for Applications (VBA).
+* \ref WBFL_COGO "COGO" - Coordinate geometry modeling
+* \ref WBFL_Geometry "Geometry" - Geometric primitives such as points, lines, and shapes
+* \ref WBFL_RCCapacity "RCCapacity" - Nominal flexural capacity calculations for reinforced concrete elements (uniaxial and biaxial analysis)
+* \ref WBFL_UnitServer "UnitServer" - Management of a system of units (SI/US) and indirect display units
+* \ref WBFL_Tools "WBFLTools" - Miscellaneous tools such as object persistence, progress monitors, and generic containers
 
 ## Getting Started
 
@@ -75,6 +71,12 @@ you can still build the BridgeLink suite by following these steps:
 This will permit you to build the code. The substitute grid code does not simulate grid functionality. Dialogs and windows that use ObjectiveGrid are likely to crash the application when using the substitute code.
 
 The no-grid option is not well maintained. If you find that some methods are missing, please stub them out and submit a pull request.
+
+### Building the documentation
+
+Run `BuildDocumentation.bat` in the WBFL folder. It builds these pages and every library's documentation, each into its `devdocs/API/html` folder. Doxygen must be on the PATH. The documentation isn't part of the WBFL solution build.
+
+Each project's `Doxyfile.dox` holds only its own settings (name, inputs, tag file, the projects it links to); the settings they share are in `WBFL/devdocs/Doxygen`. A library links to another through the other's tag file, so a library that starts using another library adds that library's tag file to its `TAGFILES`.
 
 ## Authors
 This project is jointly developed by the Washington State and Texas Departments of Transportation

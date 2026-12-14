@@ -30,3 +30,7 @@ Select the NuGet package and install with the `Install` button
 ![](Dependencies.png)
 
 Select the `Installed` tab and confirm both `Microsoft.Web.WebView2` and `Microsoft.Windows.ImplementationLibrary` are installed. If `Microsoft.Web.WebView2` is missing, return to the `Browse` tab, search for `Microsoft.Web.WebView2` and install it.
+
+## WBFL
+
+This library is part of the \ref WBFL_Introduction "Washington Bridge Foundation Libraries (WBFL)". The conventions that apply to every WBFL library are in \ref WBFL_Implementor_Notes. It builds on \ref WBFL_Reporter "Reporter" and \ref WBFL_System "System".

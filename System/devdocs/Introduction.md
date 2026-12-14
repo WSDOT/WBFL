@@ -22,3 +22,7 @@ Diagnostic macros for checking (see \ref WBFL_Error_Handling):
     ASSERTVALID[X]                  calls your class's AssertValid() method (Debug builds, when __ASSERTVALID is defined)
     WATCH[X]                        output a tracing text stream (retired in favour of Logger; Debug builds, __WATCH)
     WARN[X]                         output a warning text stream (retired in favour of Logger; Debug builds, __WARN)
+
+## WBFL
+
+This library is part of the \ref WBFL_Introduction "Washington Bridge Foundation Libraries (WBFL)". The conventions that apply to every WBFL library are in \ref WBFL_Implementor_Notes. It builds on \ref WBFL_Types "WBFLTypes".

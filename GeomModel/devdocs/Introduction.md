@@ -54,3 +54,7 @@ Geometric Utilities
 --------------------
 Several geometric utility objects are implemented in this library. These objects perform geometric manipulations such as coordinate transformations, computing intersection points of line and circle, and generating coordinates.
  
+
+## WBFL
+
+This library is part of the \ref WBFL_Introduction "Washington Bridge Foundation Libraries (WBFL)". The conventions that apply to every WBFL library are in \ref WBFL_Implementor_Notes. It builds on \ref WBFL_System "System".

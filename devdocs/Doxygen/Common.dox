@@ -1,0 +1,39 @@
+# Doxygen settings shared by every WBFL documentation project (Doxygen 1.17).
+#
+# The general WBFL pages (WBFL/devdocs/Doxyfile.dox) include this file directly.
+# The libraries include it through Library.dox. A project's own Doxyfile.dox
+# sets only what is its own: name, inputs, tag file and links to other projects.
+# Only settings that differ from Doxygen's defaults are listed.
+#
+# Build all of the documentation with WBFL/BuildDocumentation.bat.
+
+OUTPUT_DIRECTORY       = ./API/
+
+# Input
+RECURSIVE              = YES
+FILE_PATTERNS          = *.h \
+                         *.md
+EXCLUDE                = API
+
+# Parsing and extraction
+JAVADOC_AUTOBRIEF      = YES
+TOC_INCLUDE_HEADINGS   = 0
+BUILTIN_STL_SUPPORT    = YES
+EXTRACT_ALL            = YES
+EXTRACT_STATIC         = YES
+EXTRACT_LOCAL_CLASSES  = NO
+CASE_SENSE_NAMES       = NO
+SORT_MEMBERS_CTORS_1ST = YES
+FULL_PATH_NAMES        = NO
+VERBATIM_HEADERS       = NO
+
+# Links to other projects (TAGFILES): their classes and pages can be referenced,
+# but aren't listed in this project's indexes
+EXTERNAL_PAGES         = NO
+
+# Output
+GENERATE_LATEX         = NO
+USE_MATHJAX            = YES
+MATHJAX_VERSION        = MathJax_4
+HAVE_DOT               = YES
+DOT_GRAPH_MAX_NODES    = 100

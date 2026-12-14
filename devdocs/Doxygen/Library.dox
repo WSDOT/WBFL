@@ -1,0 +1,15 @@
+# Doxygen settings shared by the WBFL library documentation projects.
+#
+# Each library's devdocs/Doxyfile.dox includes this file, then sets its name,
+# inputs and tag file, and appends (TAGFILES +=) the libraries it links to.
+# Build all of the documentation with WBFL/BuildDocumentation.bat.
+
+@INCLUDE               = ../../devdocs/Doxygen/Common.dox
+
+# The library's Introduction.md is its main page
+USE_MDFILE_AS_MAINPAGE = Introduction.md
+
+IMAGE_PATH             = ./
+
+# Every library links to the general WBFL pages (error handling, testing, ...)
+TAGFILES               = ../../devdocs/WBFL.tag=../../../../devdocs/API/html

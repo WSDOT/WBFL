@@ -46,3 +46,7 @@ Several of the components in this library depend upon specific units of measure 
 If the WBFL default units of kilogram, meter, second, centigrade, and radians is adequate for your application, then there is nothing you need to do. However, if you wish to work with different base units you must create and configure a UnitServer and supply that unit server to the unit dependent objects. See the WBFL Unit Server documentation for information on configuring a unit server.
 
 If you are using your own material models for concrete, pretensioning steel, and mild reinforcement, you will have to configure them with the appropriate unit server as well.
+
+## WBFL
+
+This library is part of the \ref WBFL_Introduction "Washington Bridge Foundation Libraries (WBFL)". The conventions that apply to every WBFL library are in \ref WBFL_Implementor_Notes. It builds on \ref WBFL_Geometry "Geometry", \ref WBFL_UnitServer "UnitServer", \ref WBFL_Tools "WBFLTools", and \ref WBFL_Types "WBFLTypes".

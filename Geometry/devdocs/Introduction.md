@@ -42,3 +42,7 @@ Several geometric utility objects are implemented in this library. These
  ----------
  * @subpage WBFL_Geometry_Examples
  
+
+## WBFL
+
+This library is part of the \ref WBFL_Introduction "Washington Bridge Foundation Libraries (WBFL)". The conventions that apply to every WBFL library are in \ref WBFL_Implementor_Notes. It builds on \ref WBFL_Types "WBFLTypes".
