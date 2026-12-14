@@ -45,11 +45,11 @@ namespace WBFL
          // Returns a pointer to an instance of the rebar pool.
          static const RebarPool* GetInstance();
 
-         //------------------------------------------------------------------------
-         const WBFL::Materials::Rebar* GetRebar(Int32 key) const;
+         /// @brief Finds a bar by its lookup key; nullptr if no bar in the pool has this key
+         const WBFL::Materials::Rebar* FindRebar(Int32 key) const;
 
-         //------------------------------------------------------------------------
-         const WBFL::Materials::Rebar* GetRebar(WBFL::Materials::Rebar::Type type,
+         /// @brief Finds a bar by type, grade and size; nullptr if the pool has no such bar
+         const WBFL::Materials::Rebar* FindRebar(WBFL::Materials::Rebar::Type type,
                                       WBFL::Materials::Rebar::Grade grade,
                                       WBFL::Materials::Rebar::Size size ) const;
 

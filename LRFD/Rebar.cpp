@@ -74,7 +74,7 @@ Float64 Rebar::GetMinConfinementAvS()
    // #3 bars at 6" max spacing
    const RebarPool* rp = RebarPool::GetInstance();
    CHECK(rp);
-   const WBFL::Materials::Rebar* pr = rp->GetRebar(WBFL::Materials::Rebar::Type::A615,WBFL::Materials::Rebar::Grade::Grade60,WBFL::Materials::Rebar::Size::bs3);
+   const WBFL::Materials::Rebar* pr = rp->FindRebar(WBFL::Materials::Rebar::Type::A615,WBFL::Materials::Rebar::Grade::Grade60,WBFL::Materials::Rebar::Size::bs3);
    CHECK(pr);
 
    Float64 s  = Rebar::GetMaxConfinementBarSpacing();

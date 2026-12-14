@@ -62,7 +62,7 @@ STDMETHODIMP CPrestressingStrand::InterfaceSupportsErrorInfo(REFIID riid)
 const WBFL::Materials::PsStrand* CPrestressingStrand::GetStrand()
 {
    const auto* pStrandPool = WBFL::LRFD::StrandPool::GetInstance();
-   const WBFL::Materials::PsStrand* pStrand = pStrandPool->GetStrand((WBFL::Materials::PsStrand::Grade)m_Grade,
+   const WBFL::Materials::PsStrand* pStrand = pStrandPool->FindStrand((WBFL::Materials::PsStrand::Grade)m_Grade,
                                                        (WBFL::Materials::PsStrand::Type)m_Type,
                                                        (WBFL::Materials::PsStrand::Coating)m_Coating,
                                                        (WBFL::Materials::PsStrand::Size)m_Size);

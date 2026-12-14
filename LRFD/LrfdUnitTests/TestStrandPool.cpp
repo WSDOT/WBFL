@@ -51,7 +51,7 @@ namespace LrfdUnitTests
                   for (cSize = nSize; cSize < sizeof(size) / sizeof(WBFL::Materials::PsStrand::Size); cSize++)
                   {
                      hashval = pPool->GetStrandKey(grade, type, coating, size[cSize]);
-                     pStrand = pPool->GetStrand(hashval);
+                     pStrand = pPool->FindStrand(hashval);
                      if (pStrand)
                      {
                         Assert::IsTrue(pStrand->GetGrade() == grade);

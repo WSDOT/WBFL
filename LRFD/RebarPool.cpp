@@ -231,7 +231,7 @@ void RebarPool::GetTransverseBarSizeRange(WBFL::Materials::Rebar::Type type,WBFL
    maxSize = WBFL::Materials::Rebar::Size::bs8; // LRFD 5.10.2.1
 }
 
-const WBFL::Materials::Rebar* RebarPool::GetRebar(Int32 key) const
+const WBFL::Materials::Rebar* RebarPool::FindRebar(Int32 key) const
 {
    std::map<Int32, std::shared_ptr<WBFL::Materials::Rebar> >::iterator found;
 
@@ -244,11 +244,11 @@ const WBFL::Materials::Rebar* RebarPool::GetRebar(Int32 key) const
    return (*found).second.get();
 } 
 
-const WBFL::Materials::Rebar* RebarPool::GetRebar( WBFL::Materials::Rebar::Type type,
+const WBFL::Materials::Rebar* RebarPool::FindRebar( WBFL::Materials::Rebar::Type type,
                                          WBFL::Materials::Rebar::Grade grade,
                                          WBFL::Materials::Rebar::Size size ) const
 {
-   return GetRebar( hash(grade,type,size) );
+   return FindRebar( hash(grade,type,size) );
 }
 
 Int32 RebarPool::GetRebarKey(const WBFL::Materials::Rebar* pRebar) const

@@ -24,9 +24,9 @@ namespace LrfdUnitTests
 				{
 					for (auto size : sizes)
 					{
-						const auto* rebar = pool->GetRebar(type, grade, size);
+						const auto* rebar = pool->FindRebar(type, grade, size);
 						auto key = pool->GetRebarKey(rebar);
-						const auto* same_rebar = pool->GetRebar(key);
+						const auto* same_rebar = pool->FindRebar(key);
 						Assert::IsTrue(rebar == same_rebar);
 					}
 				}

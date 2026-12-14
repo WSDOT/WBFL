@@ -47,11 +47,14 @@ namespace WBFL
          /// @brief Returns a pointer to an instance of the strand pool.
          static const StrandPool* GetInstance();
 
-         const WBFL::Materials::PsStrand* GetStrand(Int64 key,BDSManager::Units units) const;
+         /// @brief Finds a strand by its lookup key, in the given units; nullptr if no strand in the pool has this key
+         const WBFL::Materials::PsStrand* FindStrand(Int64 key,BDSManager::Units units) const;
 
-         const WBFL::Materials::PsStrand* GetStrand(Int64 key) const;
+         /// @brief Finds a strand by its lookup key, in the current units; nullptr if no strand in the pool has this key
+         const WBFL::Materials::PsStrand* FindStrand(Int64 key) const;
 
-         const WBFL::Materials::PsStrand* GetStrand(WBFL::Materials::PsStrand::Grade grade,
+         /// @brief Finds a strand by grade, type, coating and size; nullptr if the pool has no such strand
+         const WBFL::Materials::PsStrand* FindStrand(WBFL::Materials::PsStrand::Grade grade,
                                       WBFL::Materials::PsStrand::Type type,
                                       WBFL::Materials::PsStrand::Coating coating,
                                       WBFL::Materials::PsStrand::Size size ) const;

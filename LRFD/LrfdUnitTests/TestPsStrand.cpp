@@ -25,7 +25,7 @@ namespace LrfdUnitTests
          BDSManager::SetUnits(BDSManager::Units::SI);
 
          // Grade 1725 SR
-         const auto* pStrand = pPool->GetStrand(WBFL::Materials::PsStrand::Grade::Gr1725, WBFL::Materials::PsStrand::Type::StressRelieved, WBFL::Materials::PsStrand::Coating::None, WBFL::Materials::PsStrand::Size::D1270);
+         const auto* pStrand = pPool->FindStrand(WBFL::Materials::PsStrand::Grade::Gr1725, WBFL::Materials::PsStrand::Type::StressRelieved, WBFL::Materials::PsStrand::Coating::None, WBFL::Materials::PsStrand::Size::D1270);
          Pjack = PsStrand::GetPjack(*pStrand, nStrands, xferTime);
          Pjack = WBFL::Units::ConvertFromSysUnits(Pjack, WBFL::Units::Measure::Kilonewton);
          Assert::AreEqual(1153.82, Pjack, 0.01);
@@ -40,19 +40,19 @@ namespace LrfdUnitTests
          Assert::AreEqual(1225931.625, PsStrand::GetPjackPT(*pStrand, nStrands));
 
          // Grade 1725 LR
-         pStrand = pPool->GetStrand(WBFL::Materials::PsStrand::Grade::Gr1725, WBFL::Materials::PsStrand::Type::LowRelaxation, WBFL::Materials::PsStrand::Coating::None, WBFL::Materials::PsStrand::Size::D1270);
+         pStrand = pPool->FindStrand(WBFL::Materials::PsStrand::Grade::Gr1725, WBFL::Materials::PsStrand::Type::LowRelaxation, WBFL::Materials::PsStrand::Coating::None, WBFL::Materials::PsStrand::Size::D1270);
          Pjack = PsStrand::GetPjack(*pStrand, nStrands, xferTime);
          Pjack = WBFL::Units::ConvertFromSysUnits(Pjack, WBFL::Units::Measure::Kilonewton);
          Assert::AreEqual(1249.97, Pjack, 0.01);
 
          // Grade 1860 SR
-         pStrand = pPool->GetStrand(WBFL::Materials::PsStrand::Grade::Gr1860, WBFL::Materials::PsStrand::Type::StressRelieved, WBFL::Materials::PsStrand::Coating::None, WBFL::Materials::PsStrand::Size::D1270);
+         pStrand = pPool->FindStrand(WBFL::Materials::PsStrand::Grade::Gr1860, WBFL::Materials::PsStrand::Type::StressRelieved, WBFL::Materials::PsStrand::Coating::None, WBFL::Materials::PsStrand::Size::D1270);
          Pjack = PsStrand::GetPjack(*pStrand, nStrands, xferTime);
          Pjack = WBFL::Units::ConvertFromSysUnits(Pjack, WBFL::Units::Measure::Kilonewton);
          Assert::AreEqual(1321.92, Pjack, 0.01);
 
          // Grade 1860 LR
-         pStrand = pPool->GetStrand(WBFL::Materials::PsStrand::Grade::Gr1860, WBFL::Materials::PsStrand::Type::LowRelaxation, WBFL::Materials::PsStrand::Coating::None, WBFL::Materials::PsStrand::Size::D1270);
+         pStrand = pPool->FindStrand(WBFL::Materials::PsStrand::Grade::Gr1860, WBFL::Materials::PsStrand::Type::LowRelaxation, WBFL::Materials::PsStrand::Coating::None, WBFL::Materials::PsStrand::Size::D1270);
          Pjack = PsStrand::GetPjack(*pStrand, nStrands, xferTime);
          Pjack = WBFL::Units::ConvertFromSysUnits(Pjack, WBFL::Units::Measure::Kilonewton);
          Assert::AreEqual(1432.08, Pjack, 0.01);
@@ -98,7 +98,7 @@ namespace LrfdUnitTests
          BDSManager::SetUnits(BDSManager::Units::SI);
 
          // Grade 1725 SR
-         const auto* pStrand = pPool->GetStrand(WBFL::Materials::PsStrand::Grade::Gr1725, WBFL::Materials::PsStrand::Type::StressRelieved, WBFL::Materials::PsStrand::Coating::None, WBFL::Materials::PsStrand::Size::D1270);
+         const auto* pStrand = pPool->FindStrand(WBFL::Materials::PsStrand::Grade::Gr1725, WBFL::Materials::PsStrand::Type::StressRelieved, WBFL::Materials::PsStrand::Coating::None, WBFL::Materials::PsStrand::Size::D1270);
          Pjack = PsStrand::GetPjack(*pStrand, nStrands, xferTime);
          Pjack = WBFL::Units::ConvertFromSysUnits(Pjack, WBFL::Units::Measure::Kilonewton);
          Assert::AreEqual(9446.32, Pjack, 0.01);
@@ -109,19 +109,19 @@ namespace LrfdUnitTests
          Assert::AreEqual(12.407481507120016, PsStrand::GetDevLength(*pStrand, 0.95 * fpj, 0.85 * fpj, WBFL::Units::ConvertToSysUnits(12., WBFL::Units::Measure::Inch), false));
 
          // Grade 1725 LR
-         pStrand = pPool->GetStrand(WBFL::Materials::PsStrand::Grade::Gr1725, WBFL::Materials::PsStrand::Type::LowRelaxation, WBFL::Materials::PsStrand::Coating::None, WBFL::Materials::PsStrand::Size::D1270);
+         pStrand = pPool->FindStrand(WBFL::Materials::PsStrand::Grade::Gr1725, WBFL::Materials::PsStrand::Type::LowRelaxation, WBFL::Materials::PsStrand::Coating::None, WBFL::Materials::PsStrand::Size::D1270);
          Pjack = PsStrand::GetPjack(*pStrand, nStrands, xferTime);
          Pjack = WBFL::Units::ConvertFromSysUnits(Pjack, WBFL::Units::Measure::Kilonewton);
          Assert::AreEqual(41377.73, Pjack, 0.01);
 
          // Grade 1860 SR
-         pStrand = pPool->GetStrand(WBFL::Materials::PsStrand::Grade::Gr1860, WBFL::Materials::PsStrand::Type::StressRelieved, WBFL::Materials::PsStrand::Coating::None, WBFL::Materials::PsStrand::Size::D1270);
+         pStrand = pPool->FindStrand(WBFL::Materials::PsStrand::Grade::Gr1860, WBFL::Materials::PsStrand::Type::StressRelieved, WBFL::Materials::PsStrand::Coating::None, WBFL::Materials::PsStrand::Size::D1270);
          Pjack = PsStrand::GetPjack(*pStrand, nStrands, xferTime);
          Pjack = WBFL::Units::ConvertFromSysUnits(Pjack, WBFL::Units::Measure::Kilonewton);
          Assert::AreEqual(10822.61, Pjack, 0.01);
 
          // Grade 1860 LR
-         pStrand = pPool->GetStrand(WBFL::Materials::PsStrand::Grade::Gr1860, WBFL::Materials::PsStrand::Type::LowRelaxation, WBFL::Materials::PsStrand::Coating::None, WBFL::Materials::PsStrand::Size::D1270);
+         pStrand = pPool->FindStrand(WBFL::Materials::PsStrand::Grade::Gr1860, WBFL::Materials::PsStrand::Type::LowRelaxation, WBFL::Materials::PsStrand::Coating::None, WBFL::Materials::PsStrand::Size::D1270);
          Pjack = PsStrand::GetPjack(*pStrand, nStrands, xferTime);
          Pjack = WBFL::Units::ConvertFromSysUnits(Pjack, WBFL::Units::Measure::Kilonewton);
          Assert::AreEqual(47406.29, Pjack, 0.01);

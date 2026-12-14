@@ -52,7 +52,7 @@ const StrandPool* StrandPool::GetInstance()
    return ms_pInstance;
 }
 
-const WBFL::Materials::PsStrand* StrandPool::GetStrand(Int64 key,BDSManager::Units units) const
+const WBFL::Materials::PsStrand* StrandPool::FindStrand(Int64 key,BDSManager::Units units) const
 {
    std::map<Int64, std::shared_ptr<WBFL::Materials::PsStrand> >::iterator found;
 
@@ -72,17 +72,17 @@ const WBFL::Materials::PsStrand* StrandPool::GetStrand(Int64 key,BDSManager::Uni
    return (*found).second.get();
 } 
 
-const WBFL::Materials::PsStrand* StrandPool::GetStrand(Int64 key) const
+const WBFL::Materials::PsStrand* StrandPool::FindStrand(Int64 key) const
 {
-   return GetStrand(key,BDSManager::GetUnits());
+   return FindStrand(key,BDSManager::GetUnits());
 } 
 
-const WBFL::Materials::PsStrand* StrandPool::GetStrand(WBFL::Materials::PsStrand::Grade grade,
+const WBFL::Materials::PsStrand* StrandPool::FindStrand(WBFL::Materials::PsStrand::Grade grade,
                                              WBFL::Materials::PsStrand::Type type,
                                              WBFL::Materials::PsStrand::Coating coating,
                                              WBFL::Materials::PsStrand::Size size ) const
 {
-   return GetStrand( hash(grade,type,coating, size) );
+   return FindStrand( hash(grade,type,coating, size) );
 }
 
 Int64 StrandPool::GetStrandKey(const WBFL::Materials::PsStrand* pStrand) const
