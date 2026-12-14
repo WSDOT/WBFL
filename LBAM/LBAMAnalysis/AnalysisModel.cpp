@@ -1155,7 +1155,7 @@ void CAnalysisModel::ClearLoads()
 
    for (IndexType ild = 0; ild<num_loadings; ild++)
    {
-      WBFL::FEA2D::Loading* fem_loading = m_pFem2d->FindLoadingByIndex(ild);
+      WBFL::FEA2D::Loading* fem_loading = m_pFem2d->GetLoadingByIndex(ild);
 
       LoadCaseIDType fem_lc_id = fem_loading->GetID();
       if (0 <= fem_lc_id)
@@ -4915,7 +4915,7 @@ void CAnalysisModel::ClearInfluenceLoads()
    IndexType num_loadings = m_pFem2d->GetLoadingCount();
    for (IndexType ild = 0; ild < num_loadings; ild++)
    {
-      WBFL::FEA2D::Loading* fem_loading = m_pFem2d->FindLoadingByIndex(ild);
+      WBFL::FEA2D::Loading* fem_loading = m_pFem2d->GetLoadingByIndex(ild);
       LoadCaseIDType id = fem_loading->GetID();
       if (id < INFLUENCE_LC+1)
       {

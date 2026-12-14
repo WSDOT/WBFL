@@ -77,7 +77,7 @@ Joint* Model::FindJoint(JointIDType id) const noexcept
    return it == m_Joints.end() ? nullptr : it->second.get();
 }
 
-Joint* Model::FindJointByIndex(IndexType index) const noexcept
+Joint* Model::GetJointByIndex(IndexType index) const noexcept
 {
    if (m_Joints.size() <= index)
       return nullptr;
@@ -140,7 +140,7 @@ Member* Model::FindMember(MemberIDType id) const noexcept
    return it == m_Members.end() ? nullptr : it->second.get();
 }
 
-Member* Model::FindMemberByIndex(IndexType index) const noexcept
+Member* Model::GetMemberByIndex(IndexType index) const noexcept
 {
    if (m_Members.size() <= index)
       return nullptr;
@@ -207,7 +207,7 @@ Loading* Model::FindLoading(LoadCaseIDType id) const noexcept
    return it == m_Loadings.end() ? nullptr : it->second.get();
 }
 
-Loading* Model::FindLoadingByIndex(IndexType index) const noexcept
+Loading* Model::GetLoadingByIndex(IndexType index) const noexcept
 {
    if (m_Loadings.size() <= index)
       return nullptr;
@@ -273,7 +273,7 @@ POI* Model::FindPOI(PoiIDType id) const noexcept
    return it == m_POIs.end() ? nullptr : it->second.get();
 }
 
-POI* Model::FindPOIByIndex(IndexType index) const noexcept
+POI* Model::GetPOIByIndex(IndexType index) const noexcept
 {
    if (m_POIs.size() <= index)
       return nullptr;

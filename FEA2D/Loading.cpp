@@ -63,7 +63,7 @@ JointLoad* Loading::FindJointLoad(LoadIDType id) const noexcept
    return it == m_JointLoads.end() ? nullptr : it->second.get();
 }
 
-JointLoad* Loading::FindJointLoadByIndex(IndexType index) const noexcept
+JointLoad* Loading::GetJointLoadByIndex(IndexType index) const noexcept
 {
    if (m_JointLoads.size() <= index)
       return nullptr;
@@ -116,7 +116,7 @@ JointDisplacement* Loading::FindJointDisplacement(LoadIDType id) const noexcept
    return it == m_JointDisplacements.end() ? nullptr : it->second.get();
 }
 
-JointDisplacement* Loading::FindJointDisplacementByIndex(IndexType index) const noexcept
+JointDisplacement* Loading::GetJointDisplacementByIndex(IndexType index) const noexcept
 {
    if (m_JointDisplacements.size() <= index)
       return nullptr;
@@ -169,7 +169,7 @@ PointLoad* Loading::FindPointLoad(LoadIDType id) const noexcept
    return it == m_PointLoads.end() ? nullptr : it->second.get();
 }
 
-PointLoad* Loading::FindPointLoadByIndex(IndexType index) const noexcept
+PointLoad* Loading::GetPointLoadByIndex(IndexType index) const noexcept
 {
    if (m_PointLoads.size() <= index)
       return nullptr;
@@ -222,7 +222,7 @@ DistributedLoad* Loading::FindDistributedLoad(LoadIDType id) const noexcept
    return it == m_DistributedLoads.end() ? nullptr : it->second.get();
 }
 
-DistributedLoad* Loading::FindDistributedLoadByIndex(IndexType index) const noexcept
+DistributedLoad* Loading::GetDistributedLoadByIndex(IndexType index) const noexcept
 {
    if (m_DistributedLoads.size() <= index)
       return nullptr;
@@ -275,7 +275,7 @@ MemberStrain* Loading::FindMemberStrain(LoadIDType id) const noexcept
    return it == m_MemberStrains.end() ? nullptr : it->second.get();
 }
 
-MemberStrain* Loading::FindMemberStrainByIndex(IndexType index) const noexcept
+MemberStrain* Loading::GetMemberStrainByIndex(IndexType index) const noexcept
 {
    if (m_MemberStrains.size() <= index)
       return nullptr;

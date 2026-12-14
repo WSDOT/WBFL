@@ -63,7 +63,7 @@ BOOL CAddPointLoadDlg::OnInitDialog()
    IndexType count = m_Model->GetLoadingCount();
    for ( IndexType i = 0; i < count; i++ )
    {
-      WBFL::FEA2D::Loading* loading = m_Model->FindLoadingByIndex(i);
+      WBFL::FEA2D::Loading* loading = m_Model->GetLoadingByIndex(i);
 
       CString strID;
       LoadCaseIDType ID = loading->GetID();

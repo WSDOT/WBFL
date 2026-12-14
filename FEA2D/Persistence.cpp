@@ -436,23 +436,23 @@ namespace
 
       // sub-collection order is part of the on-disk format and must not change
       SaveLoadingSubCollection(psave, _T("JointLoads"), lc.GetJointLoadCount());
-      for (IndexType i = 0; i < lc.GetJointLoadCount(); i++) SaveJointLoad(psave, *lc.FindJointLoadByIndex(i));
+      for (IndexType i = 0; i < lc.GetJointLoadCount(); i++) SaveJointLoad(psave, *lc.GetJointLoadByIndex(i));
       psave->EndUnit();
 
       SaveLoadingSubCollection(psave, _T("DistributedLoads"), lc.GetDistributedLoadCount());
-      for (IndexType i = 0; i < lc.GetDistributedLoadCount(); i++) SaveDistributedLoad(psave, *lc.FindDistributedLoadByIndex(i));
+      for (IndexType i = 0; i < lc.GetDistributedLoadCount(); i++) SaveDistributedLoad(psave, *lc.GetDistributedLoadByIndex(i));
       psave->EndUnit();
 
       SaveLoadingSubCollection(psave, _T("MemberStrains"), lc.GetMemberStrainCount());
-      for (IndexType i = 0; i < lc.GetMemberStrainCount(); i++) SaveMemberStrain(psave, *lc.FindMemberStrainByIndex(i));
+      for (IndexType i = 0; i < lc.GetMemberStrainCount(); i++) SaveMemberStrain(psave, *lc.GetMemberStrainByIndex(i));
       psave->EndUnit();
 
       SaveLoadingSubCollection(psave, _T("JointDeflections"), lc.GetJointDisplacementCount());
-      for (IndexType i = 0; i < lc.GetJointDisplacementCount(); i++) SaveJointDisplacement(psave, *lc.FindJointDisplacementByIndex(i));
+      for (IndexType i = 0; i < lc.GetJointDisplacementCount(); i++) SaveJointDisplacement(psave, *lc.GetJointDisplacementByIndex(i));
       psave->EndUnit();
 
       SaveLoadingSubCollection(psave, _T("PointLoads"), lc.GetPointLoadCount());
-      for (IndexType i = 0; i < lc.GetPointLoadCount(); i++) SavePointLoad(psave, *lc.FindPointLoadByIndex(i));
+      for (IndexType i = 0; i < lc.GetPointLoadCount(); i++) SavePointLoad(psave, *lc.GetPointLoadByIndex(i));
       psave->EndUnit();
 
       psave->EndUnit();

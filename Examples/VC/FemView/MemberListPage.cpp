@@ -50,7 +50,7 @@ BOOL CMemberListPage::OnInitDialog()
    IndexType nMembers = pParent->m_pFem2d->GetMemberCount();
    for ( IndexType mbrIdx = 0; mbrIdx < nMembers; mbrIdx++ )
    {
-      WBFL::FEA2D::Member* mbr = pParent->m_pFem2d->FindMemberByIndex(mbrIdx);
+      WBFL::FEA2D::Member* mbr = pParent->m_pFem2d->GetMemberByIndex(mbrIdx);
 
       MemberIDType ID = mbr->GetID();
 

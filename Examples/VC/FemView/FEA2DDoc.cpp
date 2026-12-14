@@ -168,7 +168,7 @@ void CFEA2DDoc::OnGTStrudl()
    IndexType nJoints = m_Model->GetJointCount();
    for ( IndexType jntIdx = 0; jntIdx < nJoints; jntIdx++ )
    {
-      WBFL::FEA2D::Joint* joint = m_Model->FindJointByIndex(jntIdx);
+      WBFL::FEA2D::Joint* joint = m_Model->GetJointByIndex(jntIdx);
       Float64 x = joint->GetX();
       Float64 y = joint->GetY();
 
@@ -183,7 +183,7 @@ void CFEA2DDoc::OnGTStrudl()
    ofile << _T("STATUS SUPPORT");
    for ( IndexType jntIdx = 0; jntIdx < nJoints; jntIdx++ )
    {
-      WBFL::FEA2D::Joint* joint = m_Model->FindJointByIndex(jntIdx);
+      WBFL::FEA2D::Joint* joint = m_Model->GetJointByIndex(jntIdx);
 
       if ( joint->IsSupport() )
       {
@@ -198,7 +198,7 @@ void CFEA2DDoc::OnGTStrudl()
    ofile << _T("JOINT RELEASES") << std::endl;
    for ( IndexType jntIdx = 0; jntIdx < nJoints; jntIdx++ )
    {
-      WBFL::FEA2D::Joint* joint = m_Model->FindJointByIndex(jntIdx);
+      WBFL::FEA2D::Joint* joint = m_Model->GetJointByIndex(jntIdx);
 
       if ( joint->IsSupport() )
       {
@@ -236,7 +236,7 @@ void CFEA2DDoc::OnGTStrudl()
    IndexType nMembers = m_Model->GetMemberCount();
    for ( IndexType mbrIdx = 0; mbrIdx < nMembers; mbrIdx++ )
    {
-      WBFL::FEA2D::Member* member = m_Model->FindMemberByIndex(mbrIdx);
+      WBFL::FEA2D::Member* member = m_Model->GetMemberByIndex(mbrIdx);
 
       MemberIDType mbrID = member->GetID();
 
@@ -250,7 +250,7 @@ void CFEA2DDoc::OnGTStrudl()
    ofile << _T("MEMBER RELEASES") << std::endl;
    for (IndexType mbrIdx = 0; mbrIdx < nMembers; mbrIdx++)
    {
-      WBFL::FEA2D::Member* member = m_Model->FindMemberByIndex(mbrIdx);
+      WBFL::FEA2D::Member* member = m_Model->GetMemberByIndex(mbrIdx);
 
       MemberIDType mbrID = member->GetID();
 
@@ -302,7 +302,7 @@ void CFEA2DDoc::OnGTStrudl()
    ofile << _T("$ E will be set to 1.0 below.") << std::endl;
    for ( IndexType mbrIdx = 0; mbrIdx < nMembers; mbrIdx++ )
    {
-      WBFL::FEA2D::Member* member = m_Model->FindMemberByIndex(mbrIdx);
+      WBFL::FEA2D::Member* member = m_Model->GetMemberByIndex(mbrIdx);
 
       MemberIDType mbrID = member->GetID();
 
@@ -332,7 +332,7 @@ void CFEA2DDoc::OnGTStrudl()
    IndexType nLoadings = m_Model->GetLoadingCount();
    for ( IndexType ldIdx = 0; ldIdx < nLoadings; ldIdx++ )
    {
-      WBFL::FEA2D::Loading* loading = m_Model->FindLoadingByIndex(ldIdx);
+      WBFL::FEA2D::Loading* loading = m_Model->GetLoadingByIndex(ldIdx);
 
       LoadCaseIDType lcID = loading->GetID();
 
@@ -342,7 +342,7 @@ void CFEA2DDoc::OnGTStrudl()
       IndexType nLoads = loading->GetDistributedLoadCount();
       for ( IndexType idx = 0; idx < nLoads; idx++ )
       {
-         WBFL::FEA2D::DistributedLoad* load = loading->FindDistributedLoadByIndex(idx);
+         WBFL::FEA2D::DistributedLoad* load = loading->GetDistributedLoadByIndex(idx);
 
          MemberIDType mbrID = load->GetMemberID();
 
@@ -372,7 +372,7 @@ void CFEA2DDoc::OnGTStrudl()
       IndexType nPtLoads = loading->GetPointLoadCount();
       for ( IndexType idx = 0; idx < nPtLoads; idx++ )
       {
-         WBFL::FEA2D::PointLoad* load = loading->FindPointLoadByIndex(idx);
+         WBFL::FEA2D::PointLoad* load = loading->GetPointLoadByIndex(idx);
 
          MemberIDType mbrID = load->GetMemberID();
 

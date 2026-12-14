@@ -60,24 +60,24 @@ public:
 
       // remove joint 2 (by ID), then remove whatever is now at index 1 (joint 4)
       ASSERT_TRUE(model.RemoveJoint(2));
-      JointIDType idAtIndex1 = model.FindJointByIndex(1)->GetID();
+      JointIDType idAtIndex1 = model.GetJointByIndex(1)->GetID();
       ASSERT_EQ(idAtIndex1, 4);
       ASSERT_TRUE(model.RemoveJoint(idAtIndex1));
 
       ASSERT_EQ(model.GetJointCount(), 2u);
 
       // remaining joints, in sorted-ID order: 0, 5
-      Joint* p0 = model.FindJointByIndex(0);
+      Joint* p0 = model.GetJointByIndex(0);
 
-      Joint* p1 = model.FindJointByIndex(1);
+      Joint* p1 = model.GetJointByIndex(1);
 
       ASSERT_TRUE(p0 != nullptr && p1 != nullptr);
       ASSERT_EQ(p0->GetID(), 0); ASSERT_EQ(p0->GetX(), 2); ASSERT_EQ(p0->GetY(), 3);
       ASSERT_EQ(p1->GetID(), 5); ASSERT_EQ(p1->GetX(), 55); ASSERT_EQ(p1->GetY(), 35);
 
-      ASSERT_TRUE(model.FindJointByIndex(2) == nullptr);
+      ASSERT_TRUE(model.GetJointByIndex(2) == nullptr);
 
-      Joint* psj = model.FindJointByIndex(0);
+      Joint* psj = model.GetJointByIndex(0);
 
       ASSERT_TRUE(psj != nullptr);
       ASSERT_EQ(psj->GetID(), 0);

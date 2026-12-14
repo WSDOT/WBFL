@@ -57,7 +57,7 @@ BOOL CResultsListPage::OnInitDialog()
    IndexType nLoadings = pParent->m_pFem2d->GetLoadingCount();
    for ( IndexType loadingIdx = 0; loadingIdx < nLoadings; loadingIdx++ )
    {
-      WBFL::FEA2D::Loading* loading = pParent->m_pFem2d->FindLoadingByIndex(loadingIdx);
+      WBFL::FEA2D::Loading* loading = pParent->m_pFem2d->GetLoadingByIndex(loadingIdx);
       LoadCaseIDType id = loading->GetID();
       CString strID;
       strID.Format(_T("%d"),id);
@@ -83,7 +83,7 @@ void CResultsListPage::OnLoadingChanged()
    IndexType nMembers = model->GetMemberCount();
    for ( IndexType mbrIdx = 0; mbrIdx < nMembers; mbrIdx++ )
    {
-      WBFL::FEA2D::Member* member = model->FindMemberByIndex(mbrIdx);
+      WBFL::FEA2D::Member* member = model->GetMemberByIndex(mbrIdx);
       MemberIDType mbrID = member->GetID();
 
       Float64 FxStart,FyStart,MzStart;

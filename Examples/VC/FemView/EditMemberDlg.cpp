@@ -66,7 +66,7 @@ BOOL CEditMemberDlg::OnInitDialog()
    IndexType count = m_Model->GetJointCount();
    for ( IndexType i = 0; i < count; i++ )
    {
-      WBFL::FEA2D::Joint* jnt = m_Model->FindJointByIndex(i);
+      WBFL::FEA2D::Joint* jnt = m_Model->GetJointByIndex(i);
 
       JointIDType ID = jnt->GetID();
 

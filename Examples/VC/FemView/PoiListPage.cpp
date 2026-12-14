@@ -48,7 +48,7 @@ BOOL CPoiListPage::OnInitDialog()
    IndexType nPoi = pParent->m_pFem2d->GetPOICount();
    for ( IndexType poiIdx = 0; poiIdx < nPoi; poiIdx++ )
    {
-      WBFL::FEA2D::POI* poi = pParent->m_pFem2d->FindPOIByIndex(poiIdx);
+      WBFL::FEA2D::POI* poi = pParent->m_pFem2d->GetPOIByIndex(poiIdx);
 
       PoiIDType ID = poi->GetID();
 

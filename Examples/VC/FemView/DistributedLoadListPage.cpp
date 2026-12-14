@@ -58,12 +58,12 @@ BOOL CDistributedLoadListPage::OnInitDialog()
    IndexType nLoadings = pParent->m_pFem2d->GetLoadingCount();
    for ( IndexType idx = 0; idx < nLoadings; idx++ )
    {
-      WBFL::FEA2D::Loading* loading = pParent->m_pFem2d->FindLoadingByIndex(idx);
+      WBFL::FEA2D::Loading* loading = pParent->m_pFem2d->GetLoadingByIndex(idx);
 
       IndexType nLoads = loading->GetDistributedLoadCount();
       for ( IndexType ldIdx = 0; ldIdx < nLoads; ldIdx++ )
       {
-         WBFL::FEA2D::DistributedLoad* load = loading->FindDistributedLoadByIndex(ldIdx);
+         WBFL::FEA2D::DistributedLoad* load = loading->GetDistributedLoadByIndex(ldIdx);
 
          IDType ID = load->GetID();
 

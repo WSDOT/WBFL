@@ -29,14 +29,6 @@ namespace WBFL
 {
    namespace FEA2D
    {
-      /// How a joint/member/etc. collection is accessed - by sequential
-      /// index or by ID.
-      enum class AccessType
-      {
-         Index = 0,
-         ID = 1
-      };
-
       /// Member end release condition.
       enum class MemberReleaseType
       {

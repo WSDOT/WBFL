@@ -2705,7 +2705,7 @@ void StabilityEngineer::FindMember(FEA2D::Model& model, Float64 distFromStartOfM
 
    for (IndexType idx = 0; idx < mbrcnt; idx++)
    {
-      Member* mbr = model.FindMemberByIndex(idx);
+      Member* mbr = model.GetMemberByIndex(idx);
 
       JointIDType jntID1 = mbr->GetStartJoint();
       JointIDType jntID2 = mbr->GetEndJoint();

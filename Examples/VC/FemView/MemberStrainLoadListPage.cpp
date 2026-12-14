@@ -53,12 +53,12 @@ BOOL CMemberStrainLoadListPage::OnInitDialog()
    IndexType nLoadings = pParent->m_pFem2d->GetLoadingCount();
    for ( IndexType idx = 0; idx < nLoadings; idx++ )
    {
-      WBFL::FEA2D::Loading* loading = pParent->m_pFem2d->FindLoadingByIndex(idx);
+      WBFL::FEA2D::Loading* loading = pParent->m_pFem2d->GetLoadingByIndex(idx);
 
       IndexType nLoads = loading->GetMemberStrainCount();
       for ( IndexType ldIdx = 0; ldIdx < nLoads; ldIdx++ )
       {
-         WBFL::FEA2D::MemberStrain* load = loading->FindMemberStrainByIndex(ldIdx);
+         WBFL::FEA2D::MemberStrain* load = loading->GetMemberStrainByIndex(ldIdx);
 
          IDType ID = load->GetID();
 

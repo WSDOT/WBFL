@@ -74,7 +74,7 @@ namespace WBFL
          // Joints
          Joint& CreateJoint(JointIDType id, Float64 x = 0.0, Float64 y = 0.0);
          Joint* FindJoint(JointIDType id) const noexcept;
-         Joint* FindJointByIndex(IndexType index) const noexcept;
+         Joint* GetJointByIndex(IndexType index) const noexcept;
          bool RemoveJoint(JointIDType id);
          void ClearJoints() noexcept;
          IndexType GetJointCount() const noexcept;
@@ -82,7 +82,7 @@ namespace WBFL
          // Members
          Member& CreateMember(MemberIDType id, JointIDType startJoint, JointIDType endJoint, Float64 EA, Float64 EI);
          Member* FindMember(MemberIDType id) const noexcept;
-         Member* FindMemberByIndex(IndexType index) const noexcept;
+         Member* GetMemberByIndex(IndexType index) const noexcept;
          bool RemoveMember(MemberIDType id);
          void ClearMembers() noexcept;
          IndexType GetMemberCount() const noexcept;
@@ -95,7 +95,7 @@ namespace WBFL
          // Loadings
          Loading& CreateLoading(LoadCaseIDType id);
          Loading* FindLoading(LoadCaseIDType id) const noexcept;
-         Loading* FindLoadingByIndex(IndexType index) const noexcept;
+         Loading* GetLoadingByIndex(IndexType index) const noexcept;
          bool RemoveLoading(LoadCaseIDType id);
          void ClearLoadings() noexcept;
          IndexType GetLoadingCount() const noexcept;
@@ -103,7 +103,7 @@ namespace WBFL
          // POIs
          POI& CreatePOI(PoiIDType id, MemberIDType memberID, Float64 location);
          POI* FindPOI(PoiIDType id) const noexcept;
-         POI* FindPOIByIndex(IndexType index) const noexcept;
+         POI* GetPOIByIndex(IndexType index) const noexcept;
          bool RemovePOI(PoiIDType id);
          void ClearPOIs() noexcept;
          IndexType GetPOICount() const noexcept;

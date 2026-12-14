@@ -51,7 +51,7 @@ BOOL CJointListPage::OnInitDialog()
    IndexType nJoints = pParent->m_pFem2d->GetJointCount();
    for ( IndexType jntIdx = 0; jntIdx < nJoints; jntIdx++ )
    {
-      WBFL::FEA2D::Joint* joint = pParent->m_pFem2d->FindJointByIndex(jntIdx);
+      WBFL::FEA2D::Joint* joint = pParent->m_pFem2d->GetJointByIndex(jntIdx);
 
       JointIDType ID = joint->GetID();
 

@@ -147,7 +147,7 @@ void CFEA2DView::BuildJointDisplayObjects()
 
    for ( IndexType jnt = 0; jnt < nJnts; jnt++ )
    {
-      WBFL::FEA2D::Joint* joint = model->FindJointByIndex(jnt);
+      WBFL::FEA2D::Joint* joint = model->GetJointByIndex(jnt);
 
       Float64 x = joint->GetX();
       Float64 y = joint->GetY();
@@ -192,7 +192,7 @@ void CFEA2DView::BuildMemberDisplayObjects()
    IndexType nMembers = model->GetMemberCount();
    for ( IndexType mbr = 0; mbr < nMembers; mbr++ )
    {
-      WBFL::FEA2D::Member* pMbr = model->FindMemberByIndex(mbr);
+      WBFL::FEA2D::Member* pMbr = model->GetMemberByIndex(mbr);
 
       JointIDType startJntID = pMbr->GetStartJoint();
       JointIDType endJntID = pMbr->GetEndJoint();
@@ -286,13 +286,13 @@ void CFEA2DView::BuildLoadDisplayObjects()
       }
       COLORREF color = colors[clrIdx];
 
-      WBFL::FEA2D::Loading* loading = model->FindLoadingByIndex(i);
+      WBFL::FEA2D::Loading* loading = model->GetLoadingByIndex(i);
 
       IndexType cPtLoads = loading->GetPointLoadCount();
 
       for ( IndexType j = 0; j < cPtLoads; j++ )
       {
-         WBFL::FEA2D::PointLoad* ptLoad = loading->FindPointLoadByIndex(j);
+         WBFL::FEA2D::PointLoad* ptLoad = loading->GetPointLoadByIndex(j);
 
          MemberIDType mbrID = ptLoad->GetMemberID();
 
@@ -564,7 +564,7 @@ void CFEA2DView::OnLoadsAddPointLoad()
 
    if ( dlg.DoModal() == IDOK )
    {
-      WBFL::FEA2D::Loading* loading = model->FindLoadingByIndex(dlg.m_LoadingID);
+      WBFL::FEA2D::Loading* loading = model->GetLoadingByIndex(dlg.m_LoadingID);
 
       try
       {

@@ -247,7 +247,7 @@ void CMemberDropSite::OnDropped(COleDataObject* pDataObject,DROPEFFECT dropEffec
          dlg.m_MbrID = mbrID;
          if ( dlg.DoModal() == IDOK )
          {
-            WBFL::FEA2D::Loading* loading = model->FindLoadingByIndex(dlg.m_LoadingID);
+            WBFL::FEA2D::Loading* loading = model->GetLoadingByIndex(dlg.m_LoadingID);
 
             try
             {
