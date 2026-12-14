@@ -186,6 +186,8 @@ Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "EAFUnitTests", "EAF\EAFUnit
 EndProject
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "GraphingUnitTests", "Graphing\GraphingUnitTests\GraphingUnitTests.vcxproj", "{D458BF55-B7B3-4A93-90A2-D77905A77161}"
 EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "ReportManagerUnitTests", "ReportManager\ReportManagerUnitTests\ReportManagerUnitTests.vcxproj", "{6D9D1778-7CC8-47B6-846A-8746EEEF25A9}"
+EndProject
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "ReporterUnitTests", "Reporter\ReporterUnitTests\ReporterUnitTests.vcxproj", "{B0EB79E9-DE1C-441E-968A-8E98C40FDED1}"
 EndProject
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "WBFLDManip", "DManip\DManip.vcxproj", "{D1F33FFC-EBCE-46F2-936C-3F7F0465D8C9}"
@@ -451,6 +453,10 @@ Global
 		{D458BF55-B7B3-4A93-90A2-D77905A77161}.Debug|x64.Build.0 = Debug|x64
 		{D458BF55-B7B3-4A93-90A2-D77905A77161}.Release|x64.ActiveCfg = Release|x64
 		{D458BF55-B7B3-4A93-90A2-D77905A77161}.Release|x64.Build.0 = Release|x64
+		{6D9D1778-7CC8-47B6-846A-8746EEEF25A9}.Debug|x64.ActiveCfg = Debug|x64
+		{6D9D1778-7CC8-47B6-846A-8746EEEF25A9}.Debug|x64.Build.0 = Debug|x64
+		{6D9D1778-7CC8-47B6-846A-8746EEEF25A9}.Release|x64.ActiveCfg = Release|x64
+		{6D9D1778-7CC8-47B6-846A-8746EEEF25A9}.Release|x64.Build.0 = Release|x64
 		{B0EB79E9-DE1C-441E-968A-8E98C40FDED1}.Debug|x64.ActiveCfg = Debug|x64
 		{B0EB79E9-DE1C-441E-968A-8E98C40FDED1}.Debug|x64.Build.0 = Debug|x64
 		{B0EB79E9-DE1C-441E-968A-8E98C40FDED1}.Release|x64.ActiveCfg = Release|x64

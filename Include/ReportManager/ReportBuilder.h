@@ -69,7 +69,7 @@ namespace WBFL
          std::shared_ptr<TitlePageBuilder> GetTitlePageBuilder();
 
          /// Adds a chapter builder to generate a chapter for the report. Appends to the end of the
-         /// report's existing chapters - use IEAFReportManager::GetReportBuilder to get a handle on
+         /// report's existing chapters - use IEAFReportManager::FindReportBuilder to get a handle on
          /// another agent's already-registered report before calling this, if extending it rather
          /// than building a brand new one.
          void AddChapterBuilder(std::shared_ptr<ChapterBuilder> pChapterBuilder);
@@ -92,7 +92,7 @@ namespace WBFL
          /// Number of chapter builders
          IndexType GetChapterBuilderCount() const;
 
-         /// Returns a chapter builder at the specified index
+         /// Returns a chapter builder at the specified index. The index must be less than GetChapterBuilderCount() (precondition).
          std::shared_ptr<ChapterBuilder> GetChapterBuilder(IndexType idx);
          std::shared_ptr<const ChapterBuilder> GetChapterBuilder(IndexType idx) const;
 

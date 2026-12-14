@@ -49,19 +49,26 @@ public:
    /// @copydoc IEAFReportManager::FindReportBuilder(LPCTSTR)
    virtual std::shared_ptr<WBFL::ReportMgr::ReportBuilder> FindReportBuilder(const std::_tstring& strReportName) = 0;
 
-   /// @brief Unregisters and returns a report by name
+   /// @brief Unregisters and returns a report by name. Returns nullptr if no report has this name.
    virtual std::shared_ptr<WBFL::ReportMgr::ReportBuilder> RemoveReportBuilder(LPCTSTR strReportName) = 0;
    /// @copydoc IEAFReportManager::RemoveReportBuilder(LPCTSTR)
    virtual std::shared_ptr<WBFL::ReportMgr::ReportBuilder> RemoveReportBuilder(const std::_tstring& strReportName) = 0;
 
    /// @brief Names of all registered reports
    virtual std::vector<std::_tstring> GetReportNames(bool bIncludeHidden = false) const = 0;
+   /// @brief The description of a registered report. A report with this name must be registered (precondition).
    virtual WBFL::ReportMgr::ReportDescription GetReportDescription(LPCTSTR strReportName) = 0;
+   /// @copydoc IEAFReportManager::GetReportDescription(LPCTSTR)
    virtual WBFL::ReportMgr::ReportDescription GetReportDescription(const std::_tstring& strReportName) = 0;
+   /// @brief The menu bitmap of a registered report. A report with this name must be registered (precondition).
    virtual const CBitmap* GetMenuBitmap(LPCTSTR strReportName) = 0;
+   /// @copydoc IEAFReportManager::GetMenuBitmap(LPCTSTR)
    virtual const CBitmap* GetMenuBitmap(const std::_tstring& strReportName) = 0;
+   /// @brief The specification builder of a registered report. A report with this name must be registered (precondition).
    virtual std::shared_ptr<WBFL::ReportMgr::ReportSpecificationBuilder> GetReportSpecificationBuilder(LPCTSTR strReportName) = 0;
+   /// @copydoc IEAFReportManager::GetReportSpecificationBuilder(LPCTSTR)
    virtual std::shared_ptr<WBFL::ReportMgr::ReportSpecificationBuilder> GetReportSpecificationBuilder(const std::_tstring& strReportName) = 0;
+   /// @copydoc IEAFReportManager::GetReportSpecificationBuilder(LPCTSTR)
    virtual std::shared_ptr<WBFL::ReportMgr::ReportSpecificationBuilder> GetReportSpecificationBuilder(const WBFL::ReportMgr::ReportDescription& rptDesc) = 0;
    virtual void SetReportBrowserType(WBFL::ReportMgr::ReportBrowser::Type browserType) = 0;
    virtual WBFL::ReportMgr::ReportBrowser::Type GetReportBrowserType() const = 0;

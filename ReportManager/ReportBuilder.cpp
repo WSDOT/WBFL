@@ -130,6 +130,7 @@ IndexType ReportBuilder::GetChapterBuilderCount() const
 
 std::shared_ptr<ChapterBuilder> ReportBuilder::GetChapterBuilder(IndexType idx)
 {
+   PRECONDITION_INDEX(idx, m_ChapterBuilders.size());
    return m_ChapterBuilders[idx];
 }
 
@@ -148,6 +149,7 @@ std::shared_ptr<ChapterBuilder> ReportBuilder::FindChapterBuilder(LPCTSTR strKey
 
 std::shared_ptr<const ChapterBuilder> ReportBuilder::GetChapterBuilder(IndexType idx) const
 {
+   PRECONDITION_INDEX(idx, m_ChapterBuilders.size());
    return m_ChapterBuilders[idx];
 }
 

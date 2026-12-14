@@ -138,7 +138,7 @@ ReportDescription ReportBuilderManager::GetReportDescription(LPCTSTR strReportNa
 ReportDescription ReportBuilderManager::GetReportDescription(const std::_tstring& strReportName) const
 {
    auto pRptBuilder = FindReportBuilder(strReportName);
-   CHECK( pRptBuilder != nullptr ); // report builder not found
+   PRECONDITION_FOUND(pRptBuilder != nullptr, strReportName);
 
    return pRptBuilder->GetReportDescription();
 }
@@ -151,7 +151,7 @@ const CBitmap* ReportBuilderManager::GetMenuBitmap(LPCTSTR strReportName)
 const CBitmap* ReportBuilderManager::GetMenuBitmap(const std::_tstring& strReportName)
 {
    std::shared_ptr<ReportBuilder> pRptBuilder = FindReportBuilder(strReportName);
-   CHECK( pRptBuilder != nullptr ); // report builder not found
+   PRECONDITION_FOUND(pRptBuilder != nullptr, strReportName);
 
    return pRptBuilder->GetMenuBitmap();
 }
@@ -164,10 +164,7 @@ std::shared_ptr<ReportSpecificationBuilder> ReportBuilderManager::GetReportSpeci
 std::shared_ptr<ReportSpecificationBuilder> ReportBuilderManager::GetReportSpecificationBuilder(const std::_tstring& strReportName)
 {
    std::shared_ptr<ReportBuilder> pRptBuilder = FindReportBuilder(strReportName);
-   if ( pRptBuilder == nullptr )
-   {
-      return nullptr;
-   }
+   PRECONDITION_FOUND(pRptBuilder != nullptr, strReportName);
 
    return pRptBuilder->GetReportSpecificationBuilder();
 }

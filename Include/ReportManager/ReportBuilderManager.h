@@ -61,20 +61,20 @@ namespace WBFL
          std::shared_ptr<const ReportBuilder> FindReportBuilder(LPCTSTR strReportName) const;
          std::shared_ptr<const ReportBuilder> FindReportBuilder(const std::_tstring& strReportName) const;
 
-         /// Removes a report builder
+         /// Removes a report builder. Returns nullptr if no report has this name.
          std::shared_ptr<ReportBuilder> RemoveReportBuilder(LPCTSTR strReportName);
          std::shared_ptr<ReportBuilder> RemoveReportBuilder(const std::_tstring& strReportName);
          std::vector<std::_tstring> GetReportNames(bool bIncludeHidden = false) const;
 
-         /// Gets the ReportDescription for the specified report
+         /// Gets the ReportDescription for the specified report. A report with this name must exist (precondition).
          ReportDescription GetReportDescription(LPCTSTR strReportName) const;
          ReportDescription GetReportDescription(const std::_tstring& strReportName) const;
 
-         /// Returns the bitmap displayed on the Report menu for the specified report
+         /// Returns the bitmap displayed on the Report menu for the specified report. A report with this name must exist (precondition).
          const CBitmap* GetMenuBitmap(LPCTSTR strReportName);
          const CBitmap* GetMenuBitmap(const std::_tstring& strReportName);
 
-         /// Returns the ReportSpecificationBuilder for the specified report
+         /// Returns the ReportSpecificationBuilder for the specified report. A report with this name must exist (precondition).
          std::shared_ptr<ReportSpecificationBuilder> GetReportSpecificationBuilder(LPCTSTR strReportName);
          std::shared_ptr<ReportSpecificationBuilder> GetReportSpecificationBuilder(const std::_tstring& strReportName);
          std::shared_ptr<ReportSpecificationBuilder> GetReportSpecificationBuilder(const ReportDescription& rptDesc);
