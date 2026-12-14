@@ -186,6 +186,8 @@ const GraphBuilder& GraphManager::GetGraphBuilder(IndexType index) const
 
 ## Lookups: Find and Get
 
+The naming rule itself, with how to choose between the two and the exceptions to it, is in \ref WBFL_Find_And_Get. This section covers what each does when the item is missing.
+
 - `Find...()` returns nothing when the item isn't found: `nullptr` or `std::nullopt`. Python callers get `None`. Use it wherever "not found" is a legitimate result, e.g. a name read from a file.
 - `Get...()` requires the item to exist. A missing item is a programming error: a precondition with the NotFound kind (Python `KeyError`).
 - A lookup by index is never a legitimate "not found": `PRECONDITION_INDEX`.

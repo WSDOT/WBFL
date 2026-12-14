@@ -9,6 +9,8 @@ The implementor notes pages provide documentation and discussion of general impl
 
 \subpage WBFL_Error_Handling
 
+\subpage WBFL_Find_And_Get
+
 \subpage WBFL_Logging
 
 \subpage WBFL_Testing
