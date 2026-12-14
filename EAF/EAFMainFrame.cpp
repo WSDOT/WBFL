@@ -1047,8 +1047,7 @@ std::shared_ptr<WBFL::EAF::ToolBar> CEAFMainFrame::GetToolBar(UINT toolbarID)
    ToolBarInfo::iterator found = std::find(m_ToolBarInfo.begin(),m_ToolBarInfo.end(),key);
    if ( found == m_ToolBarInfo.end() )
    {
-      CHECK(false); // not found? why?
-      return nullptr;
+      return nullptr; // like CFrameWnd::GetControlBar
    }
 
    ToolBarRecord tbRecord = *found;
