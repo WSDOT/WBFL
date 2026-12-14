@@ -1263,17 +1263,22 @@ public:
 
          IDType surfaceID = 0;
 
+         // the surface doesn't exist yet
          Float64 val;
-         profile->Elevation(surfaceID,CComVariant(100.00),0.0,&val);
+         ASSERT_EQ(profile->Elevation(surfaceID, CComVariant(100.00), 0.0, &val), E_INVALIDARG);
+         ASSERT_EQ(profile->CrossSlope(surfaceID, CComVariant(100.00), 10.0, &val), E_INVALIDARG);
+
+         // the profile grade line of an empty profile is flat at zero
+         ASSERT_EQ(profile->Elevation(INVALID_ID, CComVariant(100.00), 0.0, &val), S_OK);
          ASSERT_EQ(IsZero(val),true);
 
-         profile->Grade(CComVariant(100.00), &val);
+         ASSERT_EQ(profile->Grade(CComVariant(100.00), &val), S_OK);
          ASSERT_EQ(IsZero(val),true);
 
-         profile->CrossSlope(surfaceID,CComVariant(100.00) ,-10.0,&val);
+         ASSERT_EQ(profile->CrossSlope(INVALID_ID, CComVariant(100.00), -10.0, &val), S_OK);
          ASSERT_EQ(IsZero(val),true);
 
-         profile->CrossSlope(surfaceID,CComVariant(100.00), 10.0,&val);
+         ASSERT_EQ(profile->CrossSlope(INVALID_ID, CComVariant(100.00), 10.0, &val), S_OK);
          ASSERT_EQ(IsZero(val),true);
 
          // add a surface and re-test the slopes
