@@ -108,6 +108,7 @@ public:
    const CEAFTemplateGroup* GetGroup(GroupIndexType grpIdx) const;
    CEAFTemplateGroup* GetGroup(GroupIndexType grpIdx);
 
+   // Searches the sub-groups at every level for a group with this name. Returns nullptr if there is none.
    const CEAFTemplateGroup* FindGroup(LPCTSTR lpszGroupName) const;
    CEAFTemplateGroup* FindGroup(LPCTSTR lpszGroupName);
 

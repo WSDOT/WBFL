@@ -214,21 +214,14 @@ CEAFTemplateGroup* CEAFTemplateGroup::GetGroup(GroupIndexType grpIdx)
 
 const CEAFTemplateGroup* CEAFTemplateGroup::FindGroup(LPCTSTR lpszGroupName) const
 {
-   std::vector<CEAFTemplateGroup*>::const_iterator groupIter(m_Groups.begin());
-   std::vector<CEAFTemplateGroup*>::const_iterator groupIterEnd(m_Groups.end());
-   for ( ; groupIter != groupIterEnd; groupIter++ )
+   // depth first search of the sub-groups and their sub-groups
+   for (CEAFTemplateGroup* pGroup : m_Groups)
    {
-      CEAFTemplateGroup* pGroup = *groupIter;
       if ( pGroup->GetGroupName() == lpszGroupName )
          return pGroup;
 
-      GroupIndexType nGroups = pGroup->GetGroupCount();
-      for ( GroupIndexType grpIdx = 0; grpIdx < nGroups; grpIdx++ )
-      {
-         CEAFTemplateGroup* pSubGroup = pGroup->GetGroup(grpIdx);
-         if ( pSubGroup->FindGroup(lpszGroupName) != nullptr )
-            return pSubGroup;
-      }
+      if (const CEAFTemplateGroup* pFound = pGroup->FindGroup(lpszGroupName); pFound != nullptr)
+         return pFound;
    }
 
    return nullptr;
@@ -236,21 +229,14 @@ const CEAFTemplateGroup* CEAFTemplateGroup::FindGroup(LPCTSTR lpszGroupName) con
 
 CEAFTemplateGroup* CEAFTemplateGroup::FindGroup(LPCTSTR lpszGroupName)
 {
-   std::vector<CEAFTemplateGroup*>::const_iterator groupIter(m_Groups.begin());
-   std::vector<CEAFTemplateGroup*>::const_iterator groupIterEnd(m_Groups.end());
-   for ( ; groupIter != groupIterEnd; groupIter++ )
+   // depth first search of the sub-groups and their sub-groups
+   for (CEAFTemplateGroup* pGroup : m_Groups)
    {
-      CEAFTemplateGroup* pGroup = *groupIter;
       if ( pGroup->GetGroupName() == lpszGroupName )
          return pGroup;
 
-      GroupIndexType nGroups = pGroup->GetGroupCount();
-      for ( GroupIndexType grpIdx = 0; grpIdx < nGroups; grpIdx++ )
-      {
-         CEAFTemplateGroup* pSubGroup = pGroup->GetGroup(grpIdx);
-         if ( pSubGroup->FindGroup(lpszGroupName) != nullptr )
-            return pSubGroup;
-      }
+      if (CEAFTemplateGroup* pFound = pGroup->FindGroup(lpszGroupName); pFound != nullptr)
+         return pFound;
    }
 
    return nullptr;
