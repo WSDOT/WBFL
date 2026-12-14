@@ -53,6 +53,14 @@ namespace WBFL
                                       WBFL::Materials::Rebar::Grade grade,
                                       WBFL::Materials::Rebar::Size size ) const;
 
+         /// @brief Returns a bar by its lookup key. A bar with this key must be in the pool (precondition), so the result is never nullptr.
+         const WBFL::Materials::Rebar* GetRebar(Int32 key) const;
+
+         /// @brief Returns a bar by type, grade and size. The pool must have this bar (precondition), so the result is never nullptr.
+         const WBFL::Materials::Rebar* GetRebar(WBFL::Materials::Rebar::Type type,
+                                      WBFL::Materials::Rebar::Grade grade,
+                                      WBFL::Materials::Rebar::Size size ) const;
+
          //------------------------------------------------------------------------
          // Returns the lookup key for pRebar.  If pRebar is not a member of
          // the rebar pool, returns -1

@@ -59,6 +59,18 @@ namespace WBFL
                                       WBFL::Materials::PsStrand::Coating coating,
                                       WBFL::Materials::PsStrand::Size size ) const;
 
+         /// @brief Returns a strand by its lookup key, in the given units. A strand with this key must be in the pool (precondition), so the result is never nullptr.
+         const WBFL::Materials::PsStrand* GetStrand(Int64 key,BDSManager::Units units) const;
+
+         /// @brief Returns a strand by its lookup key, in the current units. A strand with this key must be in the pool (precondition), so the result is never nullptr.
+         const WBFL::Materials::PsStrand* GetStrand(Int64 key) const;
+
+         /// @brief Returns a strand by grade, type, coating and size. The pool must have this strand (precondition), so the result is never nullptr.
+         const WBFL::Materials::PsStrand* GetStrand(WBFL::Materials::PsStrand::Grade grade,
+                                      WBFL::Materials::PsStrand::Type type,
+                                      WBFL::Materials::PsStrand::Coating coating,
+                                      WBFL::Materials::PsStrand::Size size ) const;
+
          /// @brief Returns the lookup key for pStrand.  If pStrand is not a member of the strand pool, returns -1
          Int64 GetStrandKey(const WBFL::Materials::PsStrand* pStrand) const;
          Int64 GetStrandKey(WBFL::Materials::PsStrand::Grade grade, WBFL::Materials::PsStrand::Type type, WBFL::Materials::PsStrand::Coating coating, WBFL::Materials::PsStrand::Size size) const;

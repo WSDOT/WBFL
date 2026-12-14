@@ -1,7 +1,10 @@
 #include "pch.h"
 #include "CppUnitTest.h"
+#include <System/ExpectThrow.h>
 
 using namespace Microsoft::VisualStudio::CppUnitTestFramework;
+using WBFL::System::ExpectThrow;
+using WBFL::System::XProgrammingError;
 using namespace WBFL::LRFD;
 
 namespace LrfdUnitTests
@@ -63,6 +66,26 @@ namespace LrfdUnitTests
                }
             }
          }
+      }
+
+      TEST_METHOD(GetStrand_KnownStrand_SameAsFindStrand)
+      {
+         auto pool = WBFL::LRFD::StrandPool::GetInstance();
+         const auto* found = pool->FindStrand(WBFL::Materials::PsStrand::Grade::Gr1860, WBFL::Materials::PsStrand::Type::LowRelaxation, WBFL::Materials::PsStrand::Coating::None, WBFL::Materials::PsStrand::Size::D1524);
+         Assert::IsNotNull(found);
+         Assert::IsTrue(found == pool->GetStrand(WBFL::Materials::PsStrand::Grade::Gr1860, WBFL::Materials::PsStrand::Type::LowRelaxation, WBFL::Materials::PsStrand::Coating::None, WBFL::Materials::PsStrand::Size::D1524));
+         Assert::IsTrue(found == pool->GetStrand(pool->GetStrandKey(found)));
+      }
+
+      TEST_METHOD(FindStrand_UnknownKey_ReturnsNull)
+      {
+         Assert::IsNull(WBFL::LRFD::StrandPool::GetInstance()->FindStrand(-12345));
+      }
+
+      TEST_METHOD(GetStrand_UnknownKey_Precondition)
+      {
+         auto e = ExpectThrow<XProgrammingError>([] { WBFL::LRFD::StrandPool::GetInstance()->GetStrand(-12345); });
+         Assert::IsTrue(e.GetReasonCode() == XProgrammingError::Reason::NotFound);
       }
 
       TEST_METHOD(StrandIterator)

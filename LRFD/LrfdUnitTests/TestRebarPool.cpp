@@ -1,7 +1,10 @@
 #include "pch.h"
 #include "CppUnitTest.h"
+#include <System/ExpectThrow.h>
 
 using namespace Microsoft::VisualStudio::CppUnitTestFramework;
+using WBFL::System::ExpectThrow;
+using WBFL::System::XProgrammingError;
 using namespace WBFL::LRFD;
 
 namespace LrfdUnitTests
@@ -31,6 +34,33 @@ namespace LrfdUnitTests
 					}
 				}
 			}
+		}
+
+		TEST_METHOD(GetRebar_KnownBar_SameAsFindRebar)
+		{
+			auto pool = RebarPool::GetInstance();
+			const auto* found = pool->FindRebar(WBFL::Materials::Rebar::Type::A615, WBFL::Materials::Rebar::Grade::Grade60, WBFL::Materials::Rebar::Size::bs5);
+			Assert::IsNotNull(found);
+			Assert::IsTrue(found == pool->GetRebar(WBFL::Materials::Rebar::Type::A615, WBFL::Materials::Rebar::Grade::Grade60, WBFL::Materials::Rebar::Size::bs5));
+			Assert::IsTrue(found == pool->GetRebar(pool->GetRebarKey(found)));
+		}
+
+		TEST_METHOD(FindRebar_UnknownKey_ReturnsNull)
+		{
+			Assert::IsNull(RebarPool::GetInstance()->FindRebar(-12345));
+		}
+
+		TEST_METHOD(GetRebar_UnknownKey_Precondition)
+		{
+			auto e = ExpectThrow<XProgrammingError>([] { RebarPool::GetInstance()->GetRebar(-12345); });
+			Assert::IsTrue(e.GetReasonCode() == XProgrammingError::Reason::NotFound);
+		}
+
+		TEST_METHOD(GetRebar_NoSuchBar_Precondition)
+		{
+			// the pool has no bar of size bsNone
+			auto e = ExpectThrow<XProgrammingError>([] { RebarPool::GetInstance()->GetRebar(WBFL::Materials::Rebar::Type::A615, WBFL::Materials::Rebar::Grade::Grade60, WBFL::Materials::Rebar::Size::bsNone); });
+			Assert::IsTrue(e.GetReasonCode() == XProgrammingError::Reason::NotFound);
 		}
 
 		TEST_METHOD(MapOldRebarKey)

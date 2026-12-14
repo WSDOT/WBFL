@@ -85,6 +85,26 @@ const WBFL::Materials::PsStrand* StrandPool::FindStrand(WBFL::Materials::PsStran
    return FindStrand( hash(grade,type,coating, size) );
 }
 
+const WBFL::Materials::PsStrand* StrandPool::GetStrand(Int64 key,BDSManager::Units units) const
+{
+   const auto* pStrand = FindStrand(key, units);
+   PRECONDITION_FOUND(pStrand != nullptr, key);
+   return pStrand;
+}
+
+const WBFL::Materials::PsStrand* StrandPool::GetStrand(Int64 key) const
+{
+   return GetStrand(key,BDSManager::GetUnits());
+}
+
+const WBFL::Materials::PsStrand* StrandPool::GetStrand(WBFL::Materials::PsStrand::Grade grade,
+                                             WBFL::Materials::PsStrand::Type type,
+                                             WBFL::Materials::PsStrand::Coating coating,
+                                             WBFL::Materials::PsStrand::Size size ) const
+{
+   return GetStrand( hash(grade,type,coating, size) );
+}
+
 Int64 StrandPool::GetStrandKey(const WBFL::Materials::PsStrand* pStrand) const
 {
    return hash( pStrand->GetGrade(), pStrand->GetType(), pStrand->GetCoating(), pStrand->GetSize() );

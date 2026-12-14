@@ -251,6 +251,20 @@ const WBFL::Materials::Rebar* RebarPool::FindRebar( WBFL::Materials::Rebar::Type
    return FindRebar( hash(grade,type,size) );
 }
 
+const WBFL::Materials::Rebar* RebarPool::GetRebar(Int32 key) const
+{
+   const auto* pRebar = FindRebar(key);
+   PRECONDITION_FOUND(pRebar != nullptr, key);
+   return pRebar;
+}
+
+const WBFL::Materials::Rebar* RebarPool::GetRebar( WBFL::Materials::Rebar::Type type,
+                                         WBFL::Materials::Rebar::Grade grade,
+                                         WBFL::Materials::Rebar::Size size ) const
+{
+   return GetRebar( hash(grade,type,size) );
+}
+
 Int32 RebarPool::GetRebarKey(const WBFL::Materials::Rebar* pRebar) const
 {
    return pRebar ? hash(pRebar->GetGrade(), pRebar->GetType(), pRebar->GetSize()) : -1;
