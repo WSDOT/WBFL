@@ -91,6 +91,9 @@
 
 #if defined UNICODE || defined _UNICODE
 #define _tstring wstring
+#define _tstring_view wstring_view
+#define _tformat_string wformat_string
+#define make_tformat_args make_wformat_args
 #define to_tstring to_wstring
 #define _tstringstream wstringstream
 #define _tostringstream wostringstream
@@ -103,6 +106,9 @@
 #define _tcin wcin
 #else
 #define _tstring string
+#define _tstring_view string_view
+#define _tformat_string format_string
+#define make_tformat_args make_format_args
 #define to_tstring to_string
 #define _tstringstream stringstream
 #define _tostringstream ostringstream

@@ -2,7 +2,7 @@
 
 This page is the standard for logging in WBFL's libraries, in EAF and in the applications built on them. It goes with \ref WBFL_Error_Handling, which says who throws, who catches and who logs a failure.
 
-> **Status (December 2026):** this standard has been decided but is still being implemented. Today `WBFL::System::Logger` is one stream with one global level, EAF writes one `<app>.log` that is overwritten at every start, and several older mechanisms (listed at the end) are still in use. Names marked *(planned)* don't exist yet. New code follows this page.
+> **Status (December 2026):** the facade is in WBFL System (`System/Logger.h`, `System/LogSinks.h`): severities, categories and their levels, sinks, scopes, timed blocks, `Logger::Exception`, the flight recorder, and configuration through the API and the `WBFL_LOG` environment variable. WBFL's own libraries log through it. The host side isn't done yet: EAF still writes one `<app>.log` that is overwritten at every start, and the session files, `/v:<category>`, `/log:json`, crash dumps and the replacement of the older mechanisms (listed at the end) are still to come. Names marked *(planned)* don't exist yet. New code follows this page.
 
 ## What the log is for
 
@@ -55,57 +55,63 @@ Every record has a category, and each category can have its own level, so detail
 
 **Log or throw, never both.** Code that throws or rethrows doesn't log the exception; the boundary that ends its journey does.
 
-### The macros *(planned)*
+### The macros
 
 ~~~
 WBFL_LOG(category, severity, format, args...)   // formats only if some sink, or the flight recorder, will keep it
-WBFL_LOG_SCOPE(name, fields...)                 // adds a scope (document, operation, iteration) to every record inside it
+WBFL_LOG_SCOPE(name)                            // adds a scope (document, operation, iteration) to every record inside it
+WBFL_LOG_SCOPE(name, format, args...)           // ... with its details: "Flexure design (segment 3)"
 WBFL_LOG_TIMED(category, name)                  // logs the time a block took, at Debug
 Logger::Exception(category, ex)                 // for boundaries: the exception with its reason, context and causes
 ~~~
+
+`severity` is the bare name: `Trace`, `Debug`, `Info`, `Warning`, `Error` or `Critical`. Categories and format strings are `_T("...")` strings.
 
 For example:
 
 ~~~
 void Designer::DesignForFlexure(const SegmentKey& segmentKey)
 {
-   WBFL_LOG_SCOPE(_T("Flexure design"), {{_T("segment"), segmentKey}});
+   WBFL_LOG_SCOPE(_T("Flexure design"), _T("segment {}"), segmentKey.segmentIndex);
    WBFL_LOG_TIMED(_T("PGS.Designer"), _T("DesignForFlexure"));
    for (auto iteration = 0; ...; iteration++)
    {
-      WBFL_LOG(_T("PGS.Designer"), Severity::Trace, _T("iteration {}: strands {}, fc {}"), iteration, nStrands, fc);
+      WBFL_LOG(_T("PGS.Designer"), Trace, _T("iteration {}: strands {}, fc {}"), iteration, nStrands, fc);
       ...
    }
 }
 ~~~
 
-Formatting uses `std::format`, and the level is checked before anything is formatted, so a record nobody will read costs almost nothing.
+Formatting uses `std::format`, and the level is checked before anything is formatted, so a record nobody will read costs almost nothing: a Trace record in a category that hasn't asked for Trace costs one integer comparison. Text arguments (character pointers, string views) are copied when the record is made, because the message may be formatted later, after the caller's temporaries are gone.
 
 ### Records
 
-Each record has: the time (to the millisecond), the severity, the category, the message, its fields (name = value), the scope stack (document, operation, ...), the thread, and for an exception its type, reason, file, line, context and cause chain.
+Each record (`LogRecord`) has: the time (to the millisecond), the severity, the category, the message, the file and line that logged it, the scope stack (document, operation, ...), the thread, and for an exception its type, reason, file, line, context fields (name = value) and cause chain.
 
 ### Sinks
 
-Each sink has its own level, and the host chooses which sinks are on.
+The host chooses which sinks are on (`Logger::AddSink`). A sink takes a record when its severity is at least the category's level, if the category has one, or else the sink's own level; a sink with no level of its own follows the default level (`Logger::Verbosity`). A sink can also be limited to one category and its sub-categories.
 
-| Sink | Notes |
-|---|---|
-| Session log file | text, UTF-8, one line per record with its fields |
-| Debug window | `OutputDebugString` |
-| JSON Lines file | one JSON object per record, for tools, support scripts and MCP. Off by default in the UI; on for headless hosts, MCP servers and with `/v`; can be switched on alone (`/log:json`) |
-| Capture | for unit tests: tests check what was logged (\ref WBFL_Testing) |
-| `.err` file | command-line runs |
-| Host callback | Python's `logging` module, an MCP server |
-| Per-category file | a category with its own reader, e.g. the designer trace |
+| Sink | Class | Notes |
+|---|---|---|
+| Session log file | `TextFileLogSink` | text, UTF-8, one line per record, then the exception's details |
+| Debug window | `DebugWindowLogSink` | `OutputDebugString` |
+| JSON Lines file | `JsonLinesFileLogSink` | one JSON object per record, for tools, support scripts and MCP. Off by default in the UI; on for headless hosts, MCP servers and with `/v`; can be switched on alone (`/log:json`) |
+| Capture | `CaptureLogSink` | for unit tests: tests check what was logged (\ref WBFL_Testing) |
+| Stream | `StreamLogSink` | any `std::ostream`; `Logger::SetOutput` uses one in the earlier one-line format |
+| `.err` file | `TextFileLogSink` | command-line runs *(planned in EAF)* |
+| Host callback | `CallbackLogSink` | Python's `logging` module, an MCP server |
+| Per-category file | `TextFileLogSink` with a category filter | a category with its own reader, e.g. the designer trace |
+
+A sink that throws doesn't stop the others, and a sink that logs while writing doesn't re-enter the logger (that record is dropped).
 
 Writes are locked, so any thread can log. Sinks write on the calling thread; an asynchronous sink can be added later if measurement shows a need.
 
 ### The flight recorder
 
-A ring buffer of the last 2,000 records at Debug and above is kept **whatever the verbosity**. When a boundary logs an Error or Critical, it writes the failing operation's buffered records to the log under "context before the error".
+A ring buffer of the last 2,000 records at Debug and above is kept **whatever the verbosity**. When a boundary logs an Error or Critical with `Logger::Exception`, the buffered records of the failing operation that no sink has written (those logged on the same thread since the outermost active scope began, or all of this thread's records when no scope is active) are written first, under "context before the error", whatever the sinks' levels. Each record is written as context once only.
 
-A buffered record keeps its format string and a copy of its arguments; the text is formatted only if the record is written out. Trace records aren't buffered unless their category asks for it. The buffer size can be changed through the API or `WBFL_LOG`.
+A buffered record keeps its format string and a copy of its arguments; the text is formatted only if the record is written out. Trace records aren't buffered unless their category asks for it (`Logger::SetRecordTrace`, or a trailing `+` in the settings). The buffer size can be changed through the API (`Logger::SetFlightRecorderSize`).
 
 The flight recorder is why there are no "developer-only" logs: the detail is always there when something fails.
 
@@ -116,8 +122,10 @@ The flight recorder is why there are no "developer-only" logs: the detail is alw
 | `/v` | everything at Debug goes to the session log (and the JSON Lines file) |
 | `/v:<category>=<level>` | one category, e.g. `/v:PGS.Designer=Trace` |
 | `/log:json` | the JSON Lines file only |
-| `WBFL_LOG` environment variable | the same settings, for headless hosts and tests |
-| The API | the same settings, for hosts |
+| `WBFL_LOG` environment variable | the same settings, for headless hosts and tests, read by `Logger::ConfigureFromEnvironment` |
+| The API | the same settings, for hosts: `Logger::Configure`, `Verbosity`, `SetCategoryLevel`, `SetRecordTrace` |
+
+The settings text is a list separated by `;` or `,`: a bare severity sets the default level, `category=severity` a category's level (covering its sub-categories), and a trailing `+` keeps that category's Trace records in the flight recorder. For example `WBFL_LOG=Debug;PGS.Designer=Trace+`.
 
 EAF's logging-verbosity command keeps working.
 
@@ -137,7 +145,7 @@ EAF's logging-verbosity command keeps working.
 | `WBFL::System::Logger` (one stream, one global level) | the facade, with sinks, categories, scopes and the flight recorder |
 | EAF's `%APPDATA%\<app>\<app>.log`, overwritten at start | the session log files (the old file is deleted once) |
 | `IEAFProjectLog::LogMessage` | a severity argument and the document scope, or direct `Logger` calls |
-| `Debug::Diagnostics` (`WATCH`, `WARN`) | `WBFL_LOG` at Debug or Warning in the component's category |
+| `Debug::Diagnostics` (`WATCH`, `WARN`) | `WBFL_LOG` at Debug or Warning in the component's category (done in WBFL; libraries use Debug or Trace) |
 | `Debug::LogContext` | retired |
 | PGSuper's agent logs (`LOG`, `LOGX`, Debug builds only) | Debug records in `PGS.<Agent>` |
 | `LOG_EXECUTION_TIME` | `WBFL_LOG_TIMED` |
