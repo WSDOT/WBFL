@@ -1,6 +1,6 @@
 WBFL RCCapacity {#WBFL_RCCapacity}
 ========================
-This library provides services for computing the section capacity of reinforced and prestressed concrete beams and columns. The objects implemented in this library are OLE Automation Compatible. This means you can use the services of this library from Visual Basic, Visual Basic for Applications, Visual C++ and Java.
+This library provides services for computing the section capacity of reinforced and prestressed concrete beams and columns. It is a COM library. It remains because other code still depends on it; new code uses the native \ref WBFL_RCSection "RCSection" library.
 
 This library is comprised of two categories of classes. One category focuses on the capacity of symmetric concrete beams subjected to uniaxial bending. The other focuses on general analysis biaxial bending analysis.
 

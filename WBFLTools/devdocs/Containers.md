@@ -1,6 +1,6 @@
 Containers {#WBFL_Tools_Containers}
 ========================
-The WBFL Tools provides OLE Automation compatible containers for common data types and generic objects. The containers model a sequence of items in a zero-based indexable array.
+The WBFL Tools provides COM containers for common data types and generic objects. They remain because other code still depends on them; new code uses the C++ standard library containers. The containers model a sequence of items in a zero-based indexable array.
 
 The containers support the following data types:
 

@@ -3,7 +3,7 @@ The WBFL COGO library has two functional areas. The first is coordinate geometry
 
 The second functional area roadway geometrics. The curvilinear path of a roadway is modeled with a horizontal alignment. An alignment is comprised of Points, Line Segments, and Horizontal Curves with or without transition spirals. A vertical profile can be associated with an alignment to model the elevation along the curvilinear alignment. Vertical profiles consist of Profile Points and Vertical Curves. Roadway cross sections may be associated with the profile to describe the roadway surface on the left and right sides of the survey line. The cross sections are used to model crown slopes and superelevation transitions.
 
-This library is an OLE Automation adapter for the WBFL::CoordGeom library.
+This library is a COM adapter for the native \ref WBFL_CoordGeom "CoordGeom" library. It remains because other code still depends on it; new code uses CoordGeom.
 
 ## General Concepts
 There are several general concepts used consistently throughout the WBFL COGO library. The following topics explain them.

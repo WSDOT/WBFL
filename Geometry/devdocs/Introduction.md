@@ -3,10 +3,9 @@ WBFL Geometry {#WBFL_Geometry}
 Introduction
 ------------
 
-This library provides geometric modeling services. The objects implemented 
- in this library are OLE Automation Compatible. This means you can use 
- the services of this library from Visual Basic, Visual Basic for Applications, 
- Visual C++ and Java.
+This library provides geometric modeling services. It is a COM library over the native 
+ \ref WBFL_GeomModel "GeomModel" library. It remains because other code still depends on it; 
+ new code uses GeomModel.
 
 This library provides Geometric Primitives services, Shape Modeling 
  services, and Geometric Utility classes.

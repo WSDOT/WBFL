@@ -38,8 +38,8 @@ The Application Services Layer (ASL) provides libraries for building application
 * \ref WBFL_Units "Units" - Definition of units of measure
 * \ref WBFL_Types "WBFLTypes" - System independent data type definitions
 
-## OLE Automation Compatible Libraries
-To enable more widespread usage of the WBFL, some services are available as OLE Automation compatible (COM) libraries. This allows these libraries to be used from a variety of programming systems including Visual Basic for Applications (VBA).
+## COM Libraries
+These COM libraries remain because other code still depends on them. New code uses the native libraries above: CoordGeom instead of COGO, GeomModel instead of Geometry, RCSection instead of RCCapacity, Units instead of UnitServer, and the C++ standard library instead of WBFLTools' containers. Each COM library is removed once nothing depends on it.
 * \ref WBFL_COGO "COGO" - Coordinate geometry modeling
 * \ref WBFL_Geometry "Geometry" - Geometric primitives such as points, lines, and shapes
 * \ref WBFL_RCCapacity "RCCapacity" - Nominal flexural capacity calculations for reinforced concrete elements (uniaxial and biaxial analysis)
