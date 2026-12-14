@@ -36,7 +36,7 @@ using namespace WBFL::EngTools;
 
 Float64 BearingCalculator::ComputeBearingHeight(const Bearing& brg) const
 {
-	int n = brg.GetNumIntLayers();
+	auto n = brg.GetNumIntLayers();
 	Float64 hrt = brg.GetTotalElastomerThickness();
 	Float64 hst = brg.GetSteelShimThickness();
 	Float64 totalHeight = hrt + (n + 1) * hst;
@@ -171,7 +171,7 @@ Float64 BearingCalculator::GetStaticRotationalPrimaryShearStrain(const Bearing& 
 	Float64 rot_static = brg_loads.GetStaticRotation();
 	IndexType Nlay = brg.GetNumIntLayers();
 	Float64 tcover = brg.GetCoverThickness();
-	Float64 es = Dr * pow(l / tlayer, 2) * rot_static / (Nlay + (tcover >= 0.5 * tlayer ? 1 : 0));
+	Float64 es = Dr * pow(l / tlayer, 2) * rot_static / (Nlay + ((0.5 * tlayer) <= tcover ? 1 : 0));
 	return es;
 }
 
@@ -183,7 +183,7 @@ Float64 BearingCalculator::GetCyclicRotationalPrimaryShearStrain(const Bearing& 
 	Float64 rot_cyclic = brg_loads.GetCyclicRotation();
 	IndexType Nlay = brg.GetNumIntLayers();
 	Float64 tcover = brg.GetCoverThickness();
-	Float64 es = Dr * pow(l / tlayer, 2) * rot_cyclic / (Nlay + (tcover >= 0.5 * tlayer ? 1 : 0));
+	Float64 es = Dr * pow(l / tlayer, 2) * rot_cyclic / (Nlay + ((0.5 * tlayer) <= tcover ? 1 : 0));
 	return es;
 }
 
@@ -246,7 +246,7 @@ Float64 BearingCalculator::GetStaticRotationalSecondaryShearStrain(const Bearing
 	IndexType Nlay = brg.GetNumIntLayers();
 	Float64 tcover = brg.GetCoverThickness();
 
-	Float64 es = Dr * pow(w / tlayer, 2) * 0.01 / (Nlay + (tcover >= 0.5 * tlayer ? 1 : 0));
+	Float64 es = Dr * pow(w / tlayer, 2) * 0.01 / (Nlay + ((0.5 * tlayer) <= tcover ? 1 : 0));
 	return es;
 }
 
