@@ -39,9 +39,6 @@
 /// first, so each call reads like the inequality it tests: `IsLT(value, threshold)`
 /// is value < threshold, and `IsGT(threshold, value)` is threshold < value, that is,
 /// value > threshold.
-///
-/// Known bugs are marked \\bug on the functions concerned. Each has an ignored test
-/// in `Math/MathUnitTests/TestMathEx.cpp` that describes the correct behaviour.
 
 #include <WBFLTypes.h>
 
@@ -75,11 +72,11 @@ inline bool IsZero(const T& value, T tolerance = TOLERANCE)
 /// @param val1 the first value
 /// @param val2 the second value
 /// @param tolerance the absolute tolerance, 0 or more
-/// @return true if |val1 - val2| <= tolerance; false if either value is NaN
-/// \bug IsEqual(Inf, Inf) is false, because Inf - Inf is NaN.
+/// @return true if val1 == val2 (so two infinities of the same sign are equal) or
+///         |val1 - val2| <= tolerance; false if either value is NaN
 template <class T>
 inline bool IsEqual(const T& val1, const T& val2, T tolerance = TOLERANCE)
-{   return IsZero(val1-val2,tolerance); }
+{   return val1 == val2 || IsZero(val1-val2,tolerance); }
 
 /// Returns true if two indices are the same (exact comparison, no tolerance).
 /// @param v1 the first index
@@ -159,17 +156,11 @@ inline bool IsNearby(Float64 val1, Float64 val2, Float64 tolerance = TOLERANCE)
 
 /// Rounds a to the nearest whole number. Halves round away from zero (2.5 gives 3).
 /// @param a the value to round; infinities and NaN are returned unchanged
-/// @return the nearest whole number, as a T
-/// \bug Negative values are truncated toward zero instead of rounded:
-/// Round(-2.6) is -2, and Round(-2.5) is -2.
+/// @return the nearest whole number, as a T (Round(-2.5) is -3)
 template <class T>
 inline T Round(const T& a)
 {
-   Float64 i;
-   if (0.5 <= modf(a,&i))
-      return 0 <= a ? ceil(a) : floor(a);
-   else
-      return a < 0 ? ceil(a) : floor(a);
+   return static_cast<T>(std::round(a));
 }
 
 /// Rounds a to the nearest multiple of accuracy. Halves round away from zero, and
@@ -201,11 +192,9 @@ inline Float64 RoundOff(const Float64& a,Float64 accuracy)
 }
 
 /// Returns the largest multiple of multiple that is less than or equal to a.
-/// @param a the value. Float64_Max and +Inf are returned unchanged.
+/// @param a the value. Float64_Max and infinities are returned unchanged; NaN gives NaN.
 /// @param multiple the multiple; must be greater than 0 (asserts)
 /// @return the multiple at or below a (FloorOff(-7.3, 2.0) is -8)
-/// \bug a/multiple goes through a 32-bit long, so the result is wrong when
-/// |a/multiple| exceeds 2,147,483,647, and -Inf is not handled.
 inline Float64 FloorOff(const Float64& a,Float64 multiple)
 {
    assert(0.0 < multiple);
@@ -214,7 +203,7 @@ inline Float64 FloorOff(const Float64& a,Float64 multiple)
       return a;
    }
 
-   Float64 tst = (Float64)((long)(a/multiple)*multiple);
+   Float64 tst = std::trunc(a/multiple)*multiple;
    if (tst == a)
    {
       return a;
@@ -225,18 +214,17 @@ inline Float64 FloorOff(const Float64& a,Float64 multiple)
    }
    else
    {
-      return (Float64)((long)(a / multiple - 1)*multiple);
+      return std::trunc(a / multiple - 1)*multiple;
    }
 }
 
 /// Like FloorOff(), but when a is within tolerance of the multiple next to it toward
 /// zero, a itself is returned rather than that multiple. A value just below a
 /// multiple is still floored to the multiple below it.
-/// @param a the value. Float64_Max and +Inf are returned unchanged.
+/// @param a the value. Float64_Max and infinities are returned unchanged; NaN gives NaN.
 /// @param multiple the multiple; must be greater than 0 (asserts)
 /// @param tolerance the absolute tolerance
 /// @return the multiple at or below a, or a itself (see above)
-/// \bug The same 32-bit long limit as FloorOff().
 inline Float64 FloorOffTol(const Float64& a,Float64 multiple, Float64 tolerance = TOLERANCE)
 {
    assert(0.0 < multiple);
@@ -245,7 +233,7 @@ inline Float64 FloorOffTol(const Float64& a,Float64 multiple, Float64 tolerance 
       return a;
    }
 
-   Float64 tst = (Float64)((long)(a/multiple)*multiple);
+   Float64 tst = std::trunc(a/multiple)*multiple;
    if (IsEqual(tst, a, tolerance))
    {
       return a;
@@ -256,16 +244,14 @@ inline Float64 FloorOffTol(const Float64& a,Float64 multiple, Float64 tolerance 
    }
    else
    {
-      return (Float64)((long)(a / multiple - 1)*multiple);
+      return std::trunc(a / multiple - 1)*multiple;
    }
 }
 
 /// Returns the smallest multiple of multiple that is greater than or equal to a.
-/// @param a the value. Float64_Max and +Inf are returned unchanged.
+/// @param a the value. Float64_Max and infinities are returned unchanged; NaN gives NaN.
 /// @param multiple the multiple; must be greater than 0 (asserts)
 /// @return the multiple at or above a (CeilOff(-7.3, 2.0) is -6)
-/// \bug a/multiple goes through a 32-bit long, so the result is wrong when
-/// |a/multiple| exceeds 2,147,483,647, and -Inf is not handled.
 inline Float64 CeilOff(const Float64& a,Float64 multiple)
 {
    assert(0.0 < multiple);
@@ -274,14 +260,14 @@ inline Float64 CeilOff(const Float64& a,Float64 multiple)
       return a;
    }
 
-   Float64 tst = (Float64)((long)(a/multiple)*multiple);
+   Float64 tst = std::trunc(a/multiple)*multiple;
    if (tst == a)
    {
       return a;
    }
    else if (0 < a)
    {
-      return (Float64)((long)(a / multiple + 1)*multiple);
+      return std::trunc(a / multiple + 1)*multiple;
    }
    else
    {
@@ -292,11 +278,10 @@ inline Float64 CeilOff(const Float64& a,Float64 multiple)
 /// Like CeilOff(), but when a is within tolerance of the multiple next to it toward
 /// zero, a itself is returned instead of going up to the next multiple:
 /// CeilOffTol(6.000001, 2.0) is 6.000001, where CeilOff() gives 8.
-/// @param a the value. Float64_Max and +Inf are returned unchanged.
+/// @param a the value. Float64_Max and infinities are returned unchanged; NaN gives NaN.
 /// @param multiple the multiple; must be greater than 0 (asserts)
 /// @param tolerance the absolute tolerance
 /// @return the multiple at or above a, or a itself (see above)
-/// \bug The same 32-bit long limit as CeilOff().
 inline Float64 CeilOffTol(const Float64& a,Float64 multiple, Float64 tolerance = TOLERANCE)
 {
    assert(0.0 < multiple);
@@ -305,14 +290,14 @@ inline Float64 CeilOffTol(const Float64& a,Float64 multiple, Float64 tolerance =
       return a;
    }
 
-   Float64 tst = (Float64)((long)(a/multiple)*multiple);
+   Float64 tst = std::trunc(a/multiple)*multiple;
    if (IsEqual(tst, a, tolerance))
    {
       return a;
    }
    else if (0 < a)
    {
-      return (Float64)((long)(a / multiple + 1)*multiple);
+      return std::trunc(a / multiple + 1)*multiple;
    }
    else
    {
@@ -683,18 +668,17 @@ inline IndexType MinMagnitudeIndex(const T& a,const T& b,const T& c,const T& d)
    return (fabs(vcd) < fabs(vab) ? 2 + cd : ab);
 }
 
-/// Returns the percent error of an approximate value: |approx - exact| / exact * 100.
+/// Returns the percent error of an approximate value: |approx - exact| / |exact| * 100.
 /// @param approx the approximate value
 /// @param exact the exact value
 /// @return the percent error, 0 or more; 0 if exact is 0
-/// \bug Divides by exact, not |exact|, so the result is negative when exact is negative.
 template <class T>
 inline T PercentError(const T& approx,const T& exact)
 {
    if (exact == 0)
       return 0;
 
-   return (fabs(approx-exact)/exact)*(T)100;
+   return (fabs(approx-exact)/fabs(exact))*(T)100;
 }
 
 /// Returns the percent change from an old value a to a new value b: (b - a) / a * 100.
@@ -711,20 +695,18 @@ inline T PercentChange(const T& a,const T& b)
 }
 
 /// Returns the difference between two values as a percentage of their average:
-/// |a - b| / ((a + b) / 2) * 100. Use it when both values mean the same kind of
+/// |a - b| / |(a + b) / 2| * 100. Use it when both values mean the same kind of
 /// thing and neither is more significant than the other.
 /// @param a the first value
 /// @param b the second value
 /// @return the percent difference, 0 or more; 0 if a + b is within #TOLERANCE of 0
-/// \bug Divides by the average, not its magnitude, so the result is negative when
-/// both values are negative.
 template <class T>
 inline T PercentDifference(const T& a,const T& b)
 {
    if ( IsZero(a+b) )
       return 0;
 
-   return ((fabs(a-b)/((a+b)/2)))*(T)100;
+   return ((fabs(a-b)/fabs((a+b)/2)))*(T)100;
 }
 
 /// Returns true if value is an even number (integral types; negative values too).

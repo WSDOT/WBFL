@@ -10,10 +10,6 @@ using namespace WBFL::Math;
 // Expected values are hand calculations. Comparisons of computed floating-point
 // results use EXACT_TOL, a few units in the last place for values near 1, unless
 // a test is about a tolerance itself.
-//
-// Tests marked TEST_IGNORE describe the correct behaviour of a known bug; the bug
-// is listed with them. Whoever fixes it removes the ignore (every bug fix starts
-// with a failing test).
 
 namespace
 {
@@ -143,14 +139,19 @@ namespace MathUnitTests
          Assert::IsTrue(IsEqual(Float64_Max, Float64_Max));
       }
 
-      BEGIN_TEST_METHOD_ATTRIBUTE(IsEqual_SameInfinity_True)
-         TEST_IGNORE()
-      END_TEST_METHOD_ATTRIBUTE()
       TEST_METHOD(IsEqual_SameInfinity_True)
       {
-         // Known bug: Inf - Inf is NaN, so IsEqual(Inf, Inf) is false today.
+         // Inf - Inf is NaN, so equal values are recognized before the difference is taken
          Assert::IsTrue(IsEqual(Inf, Inf));
          Assert::IsTrue(IsEqual(-Inf, -Inf));
+      }
+
+      TEST_METHOD(IsLE_IsGE_SameInfinity_True)
+      {
+         Assert::IsTrue(IsLE(Inf, Inf));
+         Assert::IsTrue(IsGE(-Inf, -Inf));
+         Assert::IsFalse(IsLT(Inf, Inf));
+         Assert::IsFalse(IsGT(Inf, Inf));
       }
 
       TEST_METHOD(IsEqual_OppositeInfinities_False)
@@ -430,16 +431,12 @@ namespace MathUnitTests
          Assert::AreEqual(-2.0, Round(-2.4));
       }
 
-      BEGIN_TEST_METHOD_ATTRIBUTE(Round_NegativeFractionHalfOrMore_RoundsAwayFromZero)
-         TEST_IGNORE()
-      END_TEST_METHOD_ATTRIBUTE()
       TEST_METHOD(Round_NegativeFractionHalfOrMore_RoundsAwayFromZero)
       {
-         // Known bug: modf gives a negative fraction for a negative number, so the
-         // 0.5 <= fraction test never passes and every negative value is truncated
-         // toward zero: Round(-2.6) is -2 today. Round(2.5) is 3, so -2.5 should be -3.
+         // symmetric with Round(2.5), which is 3
          Assert::AreEqual(-3.0, Round(-2.5));
          Assert::AreEqual(-3.0, Round(-2.6));
+         Assert::AreEqual(-1.0, Round(-0.5));
       }
 
       TEST_METHOD(Round_Infinity_Unchanged)
@@ -528,16 +525,55 @@ namespace MathUnitTests
          Assert::AreEqual(Inf, FloorOff(Inf, 1.0));
       }
 
-      BEGIN_TEST_METHOD_ATTRIBUTE(FloorOff_QuotientBeyondLong_Correct)
-         TEST_IGNORE()
-      END_TEST_METHOD_ATTRIBUTE()
       TEST_METHOD(FloorOff_QuotientBeyondLong_Correct)
       {
-         // Known bug: a/multiple is truncated through a 32-bit long, so any quotient
-         // beyond +/-2,147,483,647 gives a wrong result (and -Inf is not handled).
+         // quotients beyond the range of a 32-bit long, and -Inf
          Assert::AreEqual(1.0e10, FloorOff(1.0e10 + 0.5, 1.0));
          Assert::AreEqual(-1.0e10 - 1, FloorOff(-1.0e10 - 0.5, 1.0));
          Assert::AreEqual(-Inf, FloorOff(-Inf, 1.0));
+      }
+
+      TEST_METHOD(FloorCeilOff_WithinLongRange_SameAsLongFormula)
+      {
+         // FloorOff, CeilOff and their Tol forms once truncated a/multiple through a
+         // 32-bit long. Within that range std::trunc gives exactly the same results.
+         auto floor_long = [](Float64 a, Float64 m)
+         {
+            Float64 tst = (Float64)((long)(a / m) * m);
+            return tst == a ? a : 0 <= a ? tst : (Float64)((long)(a / m - 1) * m);
+         };
+         auto ceil_long = [](Float64 a, Float64 m)
+         {
+            Float64 tst = (Float64)((long)(a / m) * m);
+            return tst == a ? a : 0 < a ? (Float64)((long)(a / m + 1) * m) : tst;
+         };
+         auto floor_tol_long = [](Float64 a, Float64 m)
+         {
+            Float64 tst = (Float64)((long)(a / m) * m);
+            return IsEqual(tst, a) ? a : 0 <= a ? tst : (Float64)((long)(a / m - 1) * m);
+         };
+         auto ceil_tol_long = [](Float64 a, Float64 m)
+         {
+            Float64 tst = (Float64)((long)(a / m) * m);
+            return IsEqual(tst, a) ? a : 0 < a ? (Float64)((long)(a / m + 1) * m) : tst;
+         };
+
+         const Float64 multiples[] = { 0.001, 0.1, 0.25, 1.0, 2.0, 6.0, 100.0, 6894.757 * 100 };
+         unsigned int seed = 12345; // fixed seed: deterministic
+         auto next = [&seed]() { seed = seed * 1103515245u + 12345u; return (seed >> 8) / Float64(1 << 24); };
+         for (auto m : multiples)
+         {
+            for (int k = -50; k <= 50; k++)
+            {
+               for (Float64 a : { k * m, k * m + m / 3, k * m - m / 7, (k + next()) * m * 1000 })
+               {
+                  Assert::AreEqual(floor_long(a, m), FloorOff(a, m));
+                  Assert::AreEqual(ceil_long(a, m), CeilOff(a, m));
+                  Assert::AreEqual(floor_tol_long(a, m), FloorOffTol(a, m));
+                  Assert::AreEqual(ceil_tol_long(a, m), CeilOffTol(a, m));
+               }
+            }
+         }
       }
 
       TEST_METHOD(FloorOffTol_ExactMultiple_Unchanged)
@@ -562,6 +598,16 @@ namespace MathUnitTests
       {
          Assert::AreEqual(Float64_Max, FloorOffTol(Float64_Max, 1.0));
          Assert::AreEqual(Inf, FloorOffTol(Inf, 1.0));
+         Assert::AreEqual(-Inf, FloorOffTol(-Inf, 1.0));
+         Assert::AreEqual(1.0e10, FloorOffTol(1.0e10 + 0.5, 1.0));
+      }
+
+      TEST_METHOD(FloorCeilOff_NaN_NaN)
+      {
+         Assert::IsTrue(std::isnan(FloorOff(NaN, 1.0)));
+         Assert::IsTrue(std::isnan(CeilOff(NaN, 1.0)));
+         Assert::IsTrue(std::isnan(FloorOffTol(NaN, 1.0)));
+         Assert::IsTrue(std::isnan(CeilOffTol(NaN, 1.0)));
       }
 
       ///////////////////////////////////////////////////////////////////
@@ -592,12 +638,9 @@ namespace MathUnitTests
          Assert::AreEqual(Inf, CeilOff(Inf, 1.0));
       }
 
-      BEGIN_TEST_METHOD_ATTRIBUTE(CeilOff_QuotientBeyondLong_Correct)
-         TEST_IGNORE()
-      END_TEST_METHOD_ATTRIBUTE()
       TEST_METHOD(CeilOff_QuotientBeyondLong_Correct)
       {
-         // Known bug: the same 32-bit long truncation as FloorOff.
+         // quotients beyond the range of a 32-bit long, and -Inf
          Assert::AreEqual(1.0e10 + 1, CeilOff(1.0e10 + 0.5, 1.0));
          Assert::AreEqual(-1.0e10, CeilOff(-1.0e10 - 0.5, 1.0));
          Assert::AreEqual(-Inf, CeilOff(-Inf, 1.0));
@@ -621,6 +664,8 @@ namespace MathUnitTests
       {
          Assert::AreEqual(Float64_Max, CeilOffTol(Float64_Max, 1.0));
          Assert::AreEqual(Inf, CeilOffTol(Inf, 1.0));
+         Assert::AreEqual(-Inf, CeilOffTol(-Inf, 1.0));
+         Assert::AreEqual(1.0e10 + 1, CeilOffTol(1.0e10 + 0.5, 1.0));
       }
 
       ///////////////////////////////////////////////////////////////////
@@ -944,12 +989,9 @@ namespace MathUnitTests
          Assert::AreEqual(0.0, PercentError(5.0, 0.0));
       }
 
-      BEGIN_TEST_METHOD_ATTRIBUTE(PercentError_NegativeExact_Positive)
-         TEST_IGNORE()
-      END_TEST_METHOD_ATTRIBUTE()
       TEST_METHOD(PercentError_NegativeExact_Positive)
       {
-         // Known bug: divides by exact, not |exact|, so a negative exact value gives a negative error.
+         // the error is relative to |exact|
          Assert::AreEqual(10.0, PercentError(-110.0, -100.0), EXACT_TOL);
       }
 
@@ -978,13 +1020,11 @@ namespace MathUnitTests
          Assert::AreEqual(0.0, PercentDifference(5.0, -5.0));
       }
 
-      BEGIN_TEST_METHOD_ATTRIBUTE(PercentDifference_NegativeValues_Positive)
-         TEST_IGNORE()
-      END_TEST_METHOD_ATTRIBUTE()
       TEST_METHOD(PercentDifference_NegativeValues_Positive)
       {
-         // Known bug: divides by the average, not its magnitude, so two negative values give a negative difference.
+         // the difference is relative to the magnitude of the average
          Assert::AreEqual(20.0, PercentDifference(-90.0, -110.0), EXACT_TOL);
+         Assert::AreEqual(20.0, PercentDifference(-110.0, -90.0), EXACT_TOL);
       }
 
       ///////////////////////////////////////////////////////////////////
