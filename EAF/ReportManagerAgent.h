@@ -61,8 +61,8 @@ namespace WBFL
       public:
          void AddReportBuilder(std::shared_ptr<WBFL::ReportMgr::ReportBuilder>& pReportBuilder) override;
          IndexType GetReportBuilderCount(bool bIncludeHidden) const override;
-         std::shared_ptr<WBFL::ReportMgr::ReportBuilder> GetReportBuilder(LPCTSTR strReportName) override;
-         std::shared_ptr<WBFL::ReportMgr::ReportBuilder> GetReportBuilder(const std::_tstring& strReportName) override;
+         std::shared_ptr<WBFL::ReportMgr::ReportBuilder> FindReportBuilder(LPCTSTR strReportName) override;
+         std::shared_ptr<WBFL::ReportMgr::ReportBuilder> FindReportBuilder(const std::_tstring& strReportName) override;
          std::shared_ptr<WBFL::ReportMgr::ReportBuilder> RemoveReportBuilder(LPCTSTR strReportName) override;
          std::shared_ptr<WBFL::ReportMgr::ReportBuilder> RemoveReportBuilder(const std::_tstring& strReportName) override;
          std::vector<std::_tstring> GetReportNames(bool bIncludeHidden) const override;

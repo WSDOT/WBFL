@@ -189,7 +189,7 @@ void ReportBrowser::Print(bool bPrompt)
 
 bool ReportBrowser::Edit(bool bUpdate)
 {
-   auto pRptBuilder = m_pRptMgr->GetReportBuilder(m_pRptSpec->GetReportName());
+   auto pRptBuilder = m_pRptMgr->FindReportBuilder(m_pRptSpec->GetReportName());
    ReportDescription rptDesc = pRptBuilder->GetReportDescription();
 
    std::shared_ptr<const ReportSpecificationBuilder> pReportSpecBuilder(m_pRptSpecBuilder);

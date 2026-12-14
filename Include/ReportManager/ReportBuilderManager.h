@@ -55,11 +55,11 @@ namespace WBFL
             bool bIncludeHidden = false ///< If true, the count includes hidden report builders
          ) const;
 
-         /// Returns a report builder
-         std::shared_ptr<ReportBuilder> GetReportBuilder(LPCTSTR strReportName);
-         std::shared_ptr<ReportBuilder> GetReportBuilder(const std::_tstring& strReportName);
-         std::shared_ptr<const ReportBuilder> GetReportBuilder(LPCTSTR strReportName) const;
-         std::shared_ptr<const ReportBuilder> GetReportBuilder(const std::_tstring& strReportName) const;
+         /// Finds a report builder by report name; nullptr if no report has this name
+         std::shared_ptr<ReportBuilder> FindReportBuilder(LPCTSTR strReportName);
+         std::shared_ptr<ReportBuilder> FindReportBuilder(const std::_tstring& strReportName);
+         std::shared_ptr<const ReportBuilder> FindReportBuilder(LPCTSTR strReportName) const;
+         std::shared_ptr<const ReportBuilder> FindReportBuilder(const std::_tstring& strReportName) const;
 
          /// Removes a report builder
          std::shared_ptr<ReportBuilder> RemoveReportBuilder(LPCTSTR strReportName);

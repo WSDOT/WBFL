@@ -96,9 +96,9 @@ namespace WBFL
          std::shared_ptr<ChapterBuilder> GetChapterBuilder(IndexType idx);
          std::shared_ptr<const ChapterBuilder> GetChapterBuilder(IndexType idx) const;
 
-         /// Returns a chapter builder with the specified key
-         std::shared_ptr<ChapterBuilder> GetChapterBuilder(LPCTSTR strKey);
-         std::shared_ptr<const ChapterBuilder> GetChapterBuilder(LPCTSTR strKey) const;
+         /// Finds the chapter builder with the specified key; nullptr if there is none
+         std::shared_ptr<ChapterBuilder> FindChapterBuilder(LPCTSTR strKey);
+         std::shared_ptr<const ChapterBuilder> FindChapterBuilder(LPCTSTR strKey) const;
 
          /// Returns the report description
          ReportDescription GetReportDescription() const;

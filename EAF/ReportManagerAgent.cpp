@@ -52,14 +52,14 @@ IndexType ReportManagerAgent::GetReportBuilderCount(bool bIncludeHidden) const
    return m_pRptMgr->GetReportBuilderCount(bIncludeHidden);
 }
 
-std::shared_ptr<WBFL::ReportMgr::ReportBuilder> ReportManagerAgent::GetReportBuilder(LPCTSTR strReportName)
+std::shared_ptr<WBFL::ReportMgr::ReportBuilder> ReportManagerAgent::FindReportBuilder(LPCTSTR strReportName)
 {
-   return m_pRptMgr->GetReportBuilder(strReportName);
+   return m_pRptMgr->FindReportBuilder(strReportName);
 }
 
-std::shared_ptr<WBFL::ReportMgr::ReportBuilder> ReportManagerAgent::GetReportBuilder(const std::_tstring& strReportName)
+std::shared_ptr<WBFL::ReportMgr::ReportBuilder> ReportManagerAgent::FindReportBuilder(const std::_tstring& strReportName)
 {
-   return m_pRptMgr->GetReportBuilder(strReportName);
+   return m_pRptMgr->FindReportBuilder(strReportName);
 }
 
 std::shared_ptr<WBFL::ReportMgr::ReportBuilder> ReportManagerAgent::RemoveReportBuilder(LPCTSTR strReportName)

@@ -181,7 +181,7 @@ void CEditCustomReportDlg::FillChapterData(bool initial)
       m_ParentReportCombo.GetLBText(sel, rptname);
 
       GET_IFACE2(m_pConfigureReportsDlg->m_pBroker,IEAFReportManager,pReportMgr);
-      std::shared_ptr<WBFL::ReportMgr::ReportBuilder> pBuilder = pReportMgr->GetReportBuilder(rptname);
+      std::shared_ptr<WBFL::ReportMgr::ReportBuilder> pBuilder = pReportMgr->FindReportBuilder(rptname);
       IndexType nc = pBuilder->GetChapterBuilderCount();
       for (IndexType ic = 0; ic<nc; ic++)
       {

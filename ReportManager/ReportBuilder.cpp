@@ -133,7 +133,7 @@ std::shared_ptr<ChapterBuilder> ReportBuilder::GetChapterBuilder(IndexType idx)
    return m_ChapterBuilders[idx];
 }
 
-std::shared_ptr<ChapterBuilder> ReportBuilder::GetChapterBuilder(LPCTSTR strKey)
+std::shared_ptr<ChapterBuilder> ReportBuilder::FindChapterBuilder(LPCTSTR strKey)
 {
    for( const auto& pChBuilder : m_ChapterBuilders)
    {
@@ -151,7 +151,7 @@ std::shared_ptr<const ChapterBuilder> ReportBuilder::GetChapterBuilder(IndexType
    return m_ChapterBuilders[idx];
 }
 
-std::shared_ptr<const ChapterBuilder> ReportBuilder::GetChapterBuilder(LPCTSTR strKey) const
+std::shared_ptr<const ChapterBuilder> ReportBuilder::FindChapterBuilder(LPCTSTR strKey) const
 {
    for (const auto& pChBuilder : m_ChapterBuilders)
    {
@@ -202,7 +202,7 @@ bool ReportBuilder::NeedsUpdate(const std::shared_ptr<const ReportHint> pHint, c
 
    for( const auto& chInfo : vchInfo)
    {
-      auto pChBuilder = GetChapterBuilder( chInfo.Key.c_str() );
+      auto pChBuilder = FindChapterBuilder( chInfo.Key.c_str() );
       if ( pChBuilder && pChBuilder->NeedsUpdate(pHint,pRptSpec,chInfo.MaxLevel) )
       {
          return true;
@@ -227,7 +227,7 @@ std::shared_ptr<rptReport> ReportBuilder::CreateReport(const std::shared_ptr<con
 
    for( const auto& chInfo : vchInfo)
    {
-      auto pChBuilder = GetChapterBuilder( chInfo.Key.c_str() );
+      auto pChBuilder = FindChapterBuilder( chInfo.Key.c_str() );
       if ( pChBuilder )
       {
          rptChapter* pChapter = pChBuilder->Build( pRptSpec, chInfo.MaxLevel );

@@ -236,7 +236,7 @@ void CEAFReportView::CreateReportSpecification(IndexType rptIdx,BOOL bPromptForS
       rptName = rptNames[rptIdx];
    }
 
-   auto pRptBuilder = GetReportBuilder(rptName);
+   auto pRptBuilder = FindReportBuilder(rptName);
    WBFL::ReportMgr::ReportDescription rptDesc = pRptBuilder->GetReportDescription();
 
    m_pRptSpecBuilder = pRptBuilder->GetReportSpecificationBuilder();
@@ -287,7 +287,7 @@ HRESULT CEAFReportView::UpdateReportBrowser(const std::shared_ptr<const WBFL::Re
       // if we already have a report browser, just refresh the report
       if ( m_pReportBrowser )
       {
-         auto pBuilder = GetReportBuilder( m_pReportSpec->GetReportName() );
+         auto pBuilder = FindReportBuilder( m_pReportSpec->GetReportName() );
 
          // It is possible for the report builder to be deleted dynamically (e.g., if it is a custom report)
          if (!pBuilder)
@@ -389,7 +389,7 @@ void CEAFReportView::RefreshReport()
 {
    m_pReportSpec = m_pReportBrowser->GetReportSpecification();
 
-   auto pRptBuilder = GetReportBuilder(m_pReportSpec->GetReportName());
+   auto pRptBuilder = FindReportBuilder(m_pReportSpec->GetReportName());
 
    std::shared_ptr<rptReport> pReport = pRptBuilder->CreateReport( m_pReportSpec );
 
@@ -750,15 +750,15 @@ std::vector<std::_tstring> CEAFReportView::GetReportNames()
    }
 }
 
-std::shared_ptr<const WBFL::ReportMgr::ReportBuilder> CEAFReportView::GetReportBuilder(const std::_tstring& strRptName) const
+std::shared_ptr<const WBFL::ReportMgr::ReportBuilder> CEAFReportView::FindReportBuilder(const std::_tstring& strRptName) const
 {
    if ( m_pReportBuilderMgr )
    {
-      return m_pReportBuilderMgr->GetReportBuilder(strRptName);
+      return m_pReportBuilderMgr->FindReportBuilder(strRptName);
    }
    else
    {
-      return m_pRptMgr->GetReportBuilder(strRptName);
+      return m_pRptMgr->FindReportBuilder(strRptName);
    }
 }
 

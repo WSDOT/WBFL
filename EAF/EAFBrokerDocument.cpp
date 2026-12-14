@@ -1111,7 +1111,7 @@ void CEAFBrokerDocument::IntegrateCustomReports(bool bFirst)
       if ( itfnd == m_BuiltInReportNames.end() )
       {
          // get parent report
-         std::shared_ptr<WBFL::ReportMgr::ReportBuilder> pParentBuilder = reportManager->GetReportBuilder(rCustom.m_ParentReportName);
+         std::shared_ptr<WBFL::ReportMgr::ReportBuilder> pParentBuilder = reportManager->FindReportBuilder(rCustom.m_ParentReportName);
          if (pParentBuilder)
          {
             // found parent. Now we can create new builder for custom
@@ -1135,7 +1135,7 @@ void CEAFBrokerDocument::IntegrateCustomReports(bool bFirst)
             std::vector<std::_tstring>::iterator itChapName = rCustom.m_Chapters.begin();
             while(itChapName != rCustom.m_Chapters.end())
             {
-               std::shared_ptr<WBFL::ReportMgr::ChapterBuilder> pChapterB( pParentBuilder->GetChapterBuilder( itChapName->c_str() ) );
+               std::shared_ptr<WBFL::ReportMgr::ChapterBuilder> pChapterB( pParentBuilder->FindChapterBuilder( itChapName->c_str() ) );
                if ( pChapterB )
                {
                   newBuilder->AddChapterBuilder( pChapterB );

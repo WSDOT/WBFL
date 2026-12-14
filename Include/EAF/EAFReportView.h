@@ -168,6 +168,6 @@ private:
    CReportButton* m_pBtnEdit;
 
    std::vector<std::_tstring> GetReportNames();
-   std::shared_ptr<const WBFL::ReportMgr::ReportBuilder> GetReportBuilder(const std::_tstring& strRptName) const;
+   std::shared_ptr<const WBFL::ReportMgr::ReportBuilder> FindReportBuilder(const std::_tstring& strRptName) const;
    std::shared_ptr<WBFL::ReportMgr::ReportBrowser> CreateReportBrowser(HWND hwndParent, DWORD dwStyle,const std::shared_ptr<WBFL::ReportMgr::ReportSpecification>& pRptSpec, const std::shared_ptr<const WBFL::ReportMgr::ReportSpecificationBuilder>& pRptSpecBuilder);
 };

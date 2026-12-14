@@ -44,9 +44,10 @@ public:
    /// @brief Looks up a registered report by name - including reports registered by other
    /// agents/extension agents. Use WBFL::ReportMgr::ReportBuilder::InsertChapterBuilder or
    /// RemoveChapterBuilder on the result to add or remove chapters from an existing report.
-   virtual std::shared_ptr<WBFL::ReportMgr::ReportBuilder> GetReportBuilder(LPCTSTR strReportName) = 0;
-   /// @copydoc IEAFReportManager::GetReportBuilder(LPCTSTR)
-   virtual std::shared_ptr<WBFL::ReportMgr::ReportBuilder> GetReportBuilder(const std::_tstring& strReportName) = 0;
+   /// Returns nullptr if no report has this name.
+   virtual std::shared_ptr<WBFL::ReportMgr::ReportBuilder> FindReportBuilder(LPCTSTR strReportName) = 0;
+   /// @copydoc IEAFReportManager::FindReportBuilder(LPCTSTR)
+   virtual std::shared_ptr<WBFL::ReportMgr::ReportBuilder> FindReportBuilder(const std::_tstring& strReportName) = 0;
 
    /// @brief Unregisters and returns a report by name
    virtual std::shared_ptr<WBFL::ReportMgr::ReportBuilder> RemoveReportBuilder(LPCTSTR strReportName) = 0;

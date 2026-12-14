@@ -64,12 +64,12 @@ IndexType ReportBuilderManager::GetReportBuilderCount(bool bIncludeHidden) const
    return nReportBuilders;
 }
 
-std::shared_ptr<ReportBuilder> ReportBuilderManager::GetReportBuilder(LPCTSTR strReportName)
+std::shared_ptr<ReportBuilder> ReportBuilderManager::FindReportBuilder(LPCTSTR strReportName)
 {
-   return GetReportBuilder(std::_tstring(strReportName));
+   return FindReportBuilder(std::_tstring(strReportName));
 }
 
-std::shared_ptr<ReportBuilder> ReportBuilderManager::GetReportBuilder(const std::_tstring& strReportName)
+std::shared_ptr<ReportBuilder> ReportBuilderManager::FindReportBuilder(const std::_tstring& strReportName)
 {
    RptBuilderContainer::iterator found = m_RptBuilders.find(strReportName);
    if ( found == m_RptBuilders.end() )
@@ -80,12 +80,12 @@ std::shared_ptr<ReportBuilder> ReportBuilderManager::GetReportBuilder(const std:
    return (*found).second;
 }
 
-std::shared_ptr<const ReportBuilder> ReportBuilderManager::GetReportBuilder(LPCTSTR strReportName) const
+std::shared_ptr<const ReportBuilder> ReportBuilderManager::FindReportBuilder(LPCTSTR strReportName) const
 {
-   return GetReportBuilder(std::_tstring(strReportName));
+   return FindReportBuilder(std::_tstring(strReportName));
 }
 
-std::shared_ptr<const ReportBuilder> ReportBuilderManager::GetReportBuilder(const std::_tstring& strReportName) const
+std::shared_ptr<const ReportBuilder> ReportBuilderManager::FindReportBuilder(const std::_tstring& strReportName) const
 {
    RptBuilderContainer::const_iterator found = m_RptBuilders.find(strReportName);
    if (found == m_RptBuilders.end())
@@ -137,7 +137,7 @@ ReportDescription ReportBuilderManager::GetReportDescription(LPCTSTR strReportNa
 
 ReportDescription ReportBuilderManager::GetReportDescription(const std::_tstring& strReportName) const
 {
-   auto pRptBuilder = GetReportBuilder(strReportName);
+   auto pRptBuilder = FindReportBuilder(strReportName);
    CHECK( pRptBuilder != nullptr ); // report builder not found
 
    return pRptBuilder->GetReportDescription();
@@ -150,7 +150,7 @@ const CBitmap* ReportBuilderManager::GetMenuBitmap(LPCTSTR strReportName)
 
 const CBitmap* ReportBuilderManager::GetMenuBitmap(const std::_tstring& strReportName)
 {
-   std::shared_ptr<ReportBuilder> pRptBuilder = GetReportBuilder(strReportName);
+   std::shared_ptr<ReportBuilder> pRptBuilder = FindReportBuilder(strReportName);
    CHECK( pRptBuilder != nullptr ); // report builder not found
 
    return pRptBuilder->GetMenuBitmap();
@@ -163,7 +163,7 @@ std::shared_ptr<ReportSpecificationBuilder> ReportBuilderManager::GetReportSpeci
 
 std::shared_ptr<ReportSpecificationBuilder> ReportBuilderManager::GetReportSpecificationBuilder(const std::_tstring& strReportName)
 {
-   std::shared_ptr<ReportBuilder> pRptBuilder = GetReportBuilder(strReportName);
+   std::shared_ptr<ReportBuilder> pRptBuilder = FindReportBuilder(strReportName);
    if ( pRptBuilder == nullptr )
    {
       return nullptr;
@@ -210,6 +210,6 @@ INT_PTR ReportBuilderManager::DisplayReportDialog(DWORD flags, const std::shared
 
 std::shared_ptr<rptReport> ReportBuilderManager::CreateReport(const std::shared_ptr<ReportSpecification>& pRptSpec) const
 {
-   auto pRptBuilder = GetReportBuilder(pRptSpec->GetReportName());
+   auto pRptBuilder = FindReportBuilder(pRptSpec->GetReportName());
    return pRptBuilder->CreateReport( pRptSpec );
 }
