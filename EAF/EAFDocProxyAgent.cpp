@@ -541,9 +541,9 @@ bool CEAFDocProxyAgent::RemoveByStatusGroupID(StatusGroupIDType id)
    return m_pDoc->GetStatusCenter().RemoveByStatusGroupID(id);
 }
 
-std::shared_ptr<WBFL::EAF::StatusItem> CEAFDocProxyAgent::GetByID(StatusItemIDType id)
+std::shared_ptr<WBFL::EAF::StatusItem> CEAFDocProxyAgent::FindByID(StatusItemIDType id)
 {
-   return m_pDoc->GetStatusCenter().GetByID(id);
+   return m_pDoc->GetStatusCenter().FindByID(id);
 }
 
 std::shared_ptr<WBFL::EAF::StatusItem> CEAFDocProxyAgent::GetByIndex(IndexType index)

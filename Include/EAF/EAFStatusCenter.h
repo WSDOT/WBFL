@@ -47,7 +47,7 @@ public:
    virtual bool RemoveByID(StatusItemIDType id) = 0;
    virtual bool RemoveByIndex(IndexType index) = 0;
    virtual bool RemoveByStatusGroupID(StatusGroupIDType statusGroupID) = 0;
-   virtual std::shared_ptr<WBFL::EAF::StatusItem> GetByID(StatusItemIDType id) = 0;
+   virtual std::shared_ptr<WBFL::EAF::StatusItem> FindByID(StatusItemIDType id) = 0;
    virtual std::shared_ptr<WBFL::EAF::StatusItem> GetByIndex(IndexType index) = 0;
    virtual WBFL::EAF::StatusSeverityType GetSeverity(std::shared_ptr<const WBFL::EAF::StatusItem> pItem) = 0;
    virtual WBFL::EAF::StatusSeverityType GetSeverity() = 0;

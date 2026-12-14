@@ -159,12 +159,12 @@ namespace WBFL
          /// @brief Call this method when you are done with the broker. Calls ShutDown() on all agents
          void ShutDown();
 
-         /// @brief Gets an interface based on its interface identifier, IID
+         /// @brief Finds an interface by its interface identifier, IID
          /// @tparam T The interface type
          /// @param iid The interface identifier
          /// @return The interface if found, otherwise nullptr
          template <typename T>
-            std::shared_ptr<T> GetInterface(const IID& iid)
+            std::shared_ptr<T> FindInterface(const IID& iid)
          {
             auto sort_by_usage_frequency = [](const auto& item1, const auto& item2) {
                return *(item2.usage_count) < *(item1.usage_count);

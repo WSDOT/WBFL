@@ -176,7 +176,7 @@ namespace WBFL
             return m_Plugins.size();
          }
 
-         std::shared_ptr<T> GetPlugin(const CLSID& clsid)
+         std::shared_ptr<T> FindPlugin(const CLSID& clsid) // nullptr if no plug-in has this CLSID
          {
             auto found = m_Plugins.find(clsid);
             if (found != m_Plugins.end())

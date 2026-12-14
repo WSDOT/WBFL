@@ -43,7 +43,7 @@ long DocTemplateRegistrar::AddDocTemplate(CEAFDocTemplate* pNewDocTemplate)
    return key;
 }
 
-CEAFDocTemplate* DocTemplateRegistrar::GetDocTemplate(long key)
+CEAFDocTemplate* DocTemplateRegistrar::FindDocTemplate(long key)
 {
    TemplateContainer::iterator found;
    found = m_Templates.find(key);

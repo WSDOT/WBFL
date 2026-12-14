@@ -183,7 +183,7 @@ bool StatusCenter::RemoveByStatusGroupID(StatusGroupIDType id)
    return bItemsRemoved;
 }
 
-std::shared_ptr<StatusItem> StatusCenter::GetByID(StatusItemIDType id)
+std::shared_ptr<StatusItem> StatusCenter::FindByID(StatusItemIDType id)
 {
    for (auto pItem : m_Items)
    {
@@ -194,7 +194,7 @@ std::shared_ptr<StatusItem> StatusCenter::GetByID(StatusItemIDType id)
    return nullptr;
 }
 
-std::shared_ptr<const StatusItem> StatusCenter::GetByID(StatusItemIDType id) const
+std::shared_ptr<const StatusItem> StatusCenter::FindByID(StatusItemIDType id) const
 {
    for(const auto pItem : m_Items)
    {
@@ -297,14 +297,14 @@ StatusCallbackIDType StatusCenter::RegisterCallbackItem(std::shared_ptr<StatusCa
 
 WBFL::EAF::StatusSeverityType StatusCenter::GetSeverity(StatusCallbackIDType callbackID) const
 {
-   const auto pCallback = GetCallback(callbackID);
+   const auto pCallback = FindCallback(callbackID);
    if ( !pCallback )
       return WBFL::EAF::StatusSeverityType::Information;
 
    return pCallback->GetSeverity();
 }
 
-std::shared_ptr<StatusCallback> StatusCenter::GetCallback(StatusCallbackIDType callbackID)
+std::shared_ptr<StatusCallback> StatusCenter::FindCallback(StatusCallbackIDType callbackID)
 {
    auto found = m_Callbacks.find(callbackID);
    if (found == m_Callbacks.end())
@@ -313,7 +313,7 @@ std::shared_ptr<StatusCallback> StatusCenter::GetCallback(StatusCallbackIDType c
    return (*found).second;
 }
 
-const std::shared_ptr<StatusCallback> StatusCenter::GetCallback(StatusCallbackIDType callbackID) const
+const std::shared_ptr<StatusCallback> StatusCenter::FindCallback(StatusCallbackIDType callbackID) const
 {
    auto found = m_Callbacks.find(callbackID);
    if (found == m_Callbacks.end())
@@ -327,11 +327,11 @@ void StatusCenter::EditItem(StatusItemIDType id)
    if ( !IsEnabled() )
       return;
 
-   auto pItem = GetByID(id);
+   auto pItem = FindByID(id);
    ASSERT(pItem != nullptr);
 
    StatusCallbackIDType callbackID = pItem->GetCallbackID();
-   auto pCallback = GetCallback(callbackID);
+   auto pCallback = FindCallback(callbackID);
    ASSERT(pCallback != nullptr);
 
    if ( pCallback )

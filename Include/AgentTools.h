@@ -69,25 +69,25 @@ namespace WBFL
    };
 };
 
-#define GET_IFACE(_i_,_ptr_) ASSERT(m_pBroker!=nullptr); auto _ptr_ = WBFL::EAF::IFacePtr<_i_>(m_pBroker->GetInterface<_i_>(IID_##_i_))
-#define GET_IFACE_(_ns_,_i_,_ptr_) ASSERT(m_pBroker!=nullptr); auto _ptr_ = WBFL::EAF::IFacePtr<_ns_::_i_>(m_pBroker->GetInterface<_ns_::_i_>(##_ns_::IID_##_i_))
-#define GET_IFACE_NOCHECK(_i_,_ptr_) ASSERT(m_pBroker!=nullptr); auto _ptr_ = m_pBroker->GetInterface<_i_>(IID_##_i_)
-#define GET_IFACE2(_b_,_i_,_ptr_) auto _ptr_ = WBFL::EAF::IFacePtr<_i_>(_b_->GetInterface<_i_>(IID_##_i_))
-#define GET_IFACE2_(_ns_,_b_,_i_,_ptr_) auto _ptr_ = WBFL::EAF::IFacePtr<_ns_::_i_>(_b_->GetInterface<_ns_::_i_>(##_ns_::IID_##_i_))
-#define GET_IFACE2_NOCHECK(_b_,_i_,_ptr_) auto _ptr_ = _b_->GetInterface<_i_>(IID_##_i_)
-#define ASSIGN_IFACE(_i_,_ptr_) ASSERT(m_pBroker!=nullptr); _ptr_ = m_pBroker->GetInterface<_i_>( IID_##_i_)
-#define ASSIGN_IFACE2(_b_,_i_,_ptr_) _ptr_ = _b_->GetInterface<_i_>( IID_##_i_)
+#define GET_IFACE(_i_,_ptr_) ASSERT(m_pBroker!=nullptr); auto _ptr_ = WBFL::EAF::IFacePtr<_i_>(m_pBroker->FindInterface<_i_>(IID_##_i_))
+#define GET_IFACE_(_ns_,_i_,_ptr_) ASSERT(m_pBroker!=nullptr); auto _ptr_ = WBFL::EAF::IFacePtr<_ns_::_i_>(m_pBroker->FindInterface<_ns_::_i_>(##_ns_::IID_##_i_))
+#define GET_IFACE_NOCHECK(_i_,_ptr_) ASSERT(m_pBroker!=nullptr); auto _ptr_ = m_pBroker->FindInterface<_i_>(IID_##_i_)
+#define GET_IFACE2(_b_,_i_,_ptr_) auto _ptr_ = WBFL::EAF::IFacePtr<_i_>(_b_->FindInterface<_i_>(IID_##_i_))
+#define GET_IFACE2_(_ns_,_b_,_i_,_ptr_) auto _ptr_ = WBFL::EAF::IFacePtr<_ns_::_i_>(_b_->FindInterface<_ns_::_i_>(##_ns_::IID_##_i_))
+#define GET_IFACE2_NOCHECK(_b_,_i_,_ptr_) auto _ptr_ = _b_->FindInterface<_i_>(IID_##_i_)
+#define ASSIGN_IFACE(_i_,_ptr_) ASSERT(m_pBroker!=nullptr); _ptr_ = m_pBroker->FindInterface<_i_>( IID_##_i_)
+#define ASSIGN_IFACE2(_b_,_i_,_ptr_) _ptr_ = _b_->FindInterface<_i_>( IID_##_i_)
 
 #else
 
-#define GET_IFACE(_i_,_ptr_) ASSERT(m_pBroker!=nullptr); auto _ptr_ = std::shared_ptr<_i_>(m_pBroker->GetInterface<_i_>(IID_##_i_))
-#define GET_IFACE_(_ns_,_i_,_ptr_) ASSERT(m_pBroker!=nullptr); auto _ptr_ = std::shared_ptr<_ns_::_i_>(m_pBroker->GetInterface<_ns_::_i_>(##_ns_::IID_##_i_))
-#define GET_IFACE_NOCHECK(_i_,_ptr_) ASSERT(m_pBroker!=nullptr); auto _ptr_ = m_pBroker->GetInterface<_i_>(IID_##_i_)
-#define GET_IFACE2(_b_,_i_,_ptr_) auto _ptr_ = std::shared_ptr<_i_>(_b_->GetInterface<_i_>(IID_##_i_))
-#define GET_IFACE2_(_ns_,_b_,_i_,_ptr_) auto _ptr_ = std::shared_ptr<_ns_::_i_>(_b_->GetInterface<_ns_::_i_>(##_ns_::IID_##_i_))
-#define GET_IFACE2_NOCHECK(_b_,_i_,_ptr_) auto _ptr_ = _b_->GetInterface<_i_>(IID_##_i_)
-#define ASSIGN_IFACE(_i_,_ptr_) ASSERT(m_pBroker!=nullptr); _ptr_ = m_pBroker->GetInterface<_i_>( IID_##_i_)
-#define ASSIGN_IFACE2(_b_,_i_,_ptr_) _ptr_ = _b_->GetInterface<_i_>( IID_##_i_)
+#define GET_IFACE(_i_,_ptr_) ASSERT(m_pBroker!=nullptr); auto _ptr_ = std::shared_ptr<_i_>(m_pBroker->FindInterface<_i_>(IID_##_i_))
+#define GET_IFACE_(_ns_,_i_,_ptr_) ASSERT(m_pBroker!=nullptr); auto _ptr_ = std::shared_ptr<_ns_::_i_>(m_pBroker->FindInterface<_ns_::_i_>(##_ns_::IID_##_i_))
+#define GET_IFACE_NOCHECK(_i_,_ptr_) ASSERT(m_pBroker!=nullptr); auto _ptr_ = m_pBroker->FindInterface<_i_>(IID_##_i_)
+#define GET_IFACE2(_b_,_i_,_ptr_) auto _ptr_ = std::shared_ptr<_i_>(_b_->FindInterface<_i_>(IID_##_i_))
+#define GET_IFACE2_(_ns_,_b_,_i_,_ptr_) auto _ptr_ = std::shared_ptr<_ns_::_i_>(_b_->FindInterface<_ns_::_i_>(##_ns_::IID_##_i_))
+#define GET_IFACE2_NOCHECK(_b_,_i_,_ptr_) auto _ptr_ = _b_->FindInterface<_i_>(IID_##_i_)
+#define ASSIGN_IFACE(_i_,_ptr_) ASSERT(m_pBroker!=nullptr); _ptr_ = m_pBroker->FindInterface<_i_>( IID_##_i_)
+#define ASSIGN_IFACE2(_b_,_i_,_ptr_) _ptr_ = _b_->FindInterface<_i_>( IID_##_i_)
 
 #endif
 

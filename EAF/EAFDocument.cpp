@@ -380,7 +380,7 @@ CView* CEAFDocument::CreateView(long key,LPVOID pData)
    CEAFMainFrame* pMainFrame = EAFGetMainFrame();
 
    auto pRegistrar = pApp->GetDocTemplateRegistrar();
-   CEAFDocTemplate*          pTemplate  = pRegistrar->GetDocTemplate(key);
+   CEAFDocTemplate*          pTemplate  = pRegistrar->FindDocTemplate(key);
    pTemplate->SetViewCreationData(pData);
    CView*                    pView      = pMainFrame->CreateOrActivateFrame(pTemplate);
    
@@ -401,7 +401,7 @@ void CEAFDocument::UpdateRegisteredView(long key,CView* pSender,LPARAM lHint,COb
    ASSERT(pApp->IsKindOf(RUNTIME_CLASS(CEAFApp)));
 
    auto pRegistrar = pApp->GetDocTemplateRegistrar();
-   CEAFDocTemplate*          pTemplate  = pRegistrar->GetDocTemplate(key);
+   CEAFDocTemplate*          pTemplate  = pRegistrar->FindDocTemplate(key);
    if ( pTemplate == nullptr )
    {
       // the template was not found.... probably a bad key
@@ -447,7 +447,7 @@ std::vector<CView*> CEAFDocument::GetRegisteredView(long key)
    ASSERT(pApp->IsKindOf(RUNTIME_CLASS(CEAFApp)));
 
    auto pRegistrar = pApp->GetDocTemplateRegistrar();
-   CEAFDocTemplate*          pTemplate  = pRegistrar->GetDocTemplate(key);
+   CEAFDocTemplate*          pTemplate  = pRegistrar->FindDocTemplate(key);
    if ( pTemplate == nullptr )
    {
       // the template was not found.... probably a bad key

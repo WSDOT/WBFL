@@ -40,7 +40,7 @@ namespace WBFL
 		  virtual ~DocTemplateRegistrar();
 
 		 long AddDocTemplate(CEAFDocTemplate* pNewDocTemplate);
-		 CEAFDocTemplate* GetDocTemplate(long key);
+		 CEAFDocTemplate* FindDocTemplate(long key); // nullptr if no template is registered with this key
 		 void RemoveDocTemplate(long key);
 
 	  private:

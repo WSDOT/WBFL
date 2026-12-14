@@ -1838,7 +1838,7 @@ void CEAFPluginApp::OnManageApplicationPlugins()
          if ( state.InitiallyEnabled() )
          {
             // was initially enabled, now it is disabled
-            auto pluginApp = pPluginMgr->GetPlugin( state.GetCLSID());
+            auto pluginApp = pPluginMgr->FindPlugin(state.GetCLSID());
             pluginApp->IntegrateWithUI(FALSE);
             
             pPluginMgr->RemovePlugin(state.GetCLSID());

@@ -59,8 +59,8 @@ namespace WBFL
          bool RemoveByID(StatusItemIDType id);
          bool RemoveByIndex(IndexType index);
          bool RemoveByStatusGroupID(StatusGroupIDType id);
-         std::shared_ptr<StatusItem> GetByID(StatusItemIDType id);
-         std::shared_ptr<const StatusItem> GetByID(StatusItemIDType id) const;
+         std::shared_ptr<StatusItem> FindByID(StatusItemIDType id);
+         std::shared_ptr<const StatusItem> FindByID(StatusItemIDType id) const;
          std::shared_ptr<StatusItem> GetByIndex(IndexType index);
          std::shared_ptr<const StatusItem> GetByIndex(IndexType index) const;
          IndexType Count() const;
@@ -97,8 +97,8 @@ namespace WBFL
          using Callbacks = std::map<StatusCallbackIDType,std::shared_ptr<StatusCallback>>;
          Callbacks m_Callbacks;
 
-         std::shared_ptr<StatusCallback> GetCallback(StatusCallbackIDType callbackID);
-         const std::shared_ptr<StatusCallback> GetCallback(StatusCallbackIDType callbackID) const;
+         std::shared_ptr<StatusCallback> FindCallback(StatusCallbackIDType callbackID);
+         const std::shared_ptr<StatusCallback> FindCallback(StatusCallbackIDType callbackID) const;
 
          void NotifyAdded(std::shared_ptr<const StatusItem> pNewItem);
          void NotifyRemoved(StatusItemIDType id);
