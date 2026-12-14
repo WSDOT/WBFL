@@ -90,7 +90,7 @@ bool CSupportEvents::OnLButtonDown(std::shared_ptr<WBFL::DManip::iDisplayObject>
    if ( bMultiSelect )
    {
       // clear all selected objects that aren't part of the support list
-      dispMgr->ClearSelectedObjectsByList(SUPPORT_LIST,AccessType::ByIndex,FALSE);
+      dispMgr->ClearSelectedObjectsByListIndex(SUPPORT_LIST,FALSE);
    }
 
    dispMgr->SelectObject(pDO,!bMultiSelect);

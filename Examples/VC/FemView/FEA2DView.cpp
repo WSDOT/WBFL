@@ -219,8 +219,8 @@ void CFEA2DView::BuildMemberDisplayObjects()
       auto startPlug = connector->GetStartPlug();
       auto endPlug = connector->GetEndPlug();
 
-      auto pStartJntRep = dispMgr->FindDisplayObject(startJntID,JNT_LIST,AccessType::ByID);
-      auto pEndJntRep   = dispMgr->FindDisplayObject(endJntID,  JNT_LIST,AccessType::ByID);
+      auto pStartJntRep = dispMgr->FindDisplayObject(startJntID,JNT_LIST);
+      auto pEndJntRep   = dispMgr->FindDisplayObject(endJntID,  JNT_LIST);
 
       auto startConnectable = std::dynamic_pointer_cast<iConnectable>(pStartJntRep);
       std::shared_ptr<iSocket> socket;

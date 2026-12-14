@@ -62,12 +62,12 @@ namespace WBFL
          /// @brief Returns a display object from the list
          /// @param index Index of the display object
          /// @return If the display list is empty, a nullptr is returned
-         virtual std::shared_ptr<iDisplayObject> GetDisplayObject(IndexType index) = 0;
-         virtual std::shared_ptr<const iDisplayObject> GetDisplayObject(IndexType index) const = 0;
+         virtual std::shared_ptr<iDisplayObject> GetDisplayObjectByIndex(IndexType index) = 0;
+         virtual std::shared_ptr<const iDisplayObject> GetDisplayObjectByIndex(IndexType index) const = 0;
          
          /// @brief Searches for a display object based on its identifier
          /// @param id 
-         /// @return 
+         /// @return the display object, or nullptr if there is no display object with this ID
          virtual std::shared_ptr<iDisplayObject> FindDisplayObject(IDType id) = 0;
          virtual std::shared_ptr<const iDisplayObject> FindDisplayObject(IDType id) const = 0;
 
@@ -96,10 +96,13 @@ namespace WBFL
          virtual std::vector<std::shared_ptr<const iDisplayObject>> FindDisplayObjects(const WBFL::Geometry::Point2d& point) const = 0;
 
 
-         /// @brief Removes a display object
-         /// @param key display object identifier
-         /// @param access Indicates identifier type
-         virtual void RemoveDisplayObject(IDType key,AccessType access) = 0;
+         /// @brief Removes a display object, identified by its ID. Does nothing if there is no display object with this ID.
+         /// @param id display object identifier
+         virtual void RemoveDisplayObject(IDType id) = 0;
+
+         /// @brief Removes a display object, identified by its index. Does nothing if the index is out of range.
+         /// @param index index of the display object
+         virtual void RemoveDisplayObjectByIndex(IndexType index) = 0;
 
          /// @brief Clears the display, removing all display objects
          virtual void Clear() = 0;

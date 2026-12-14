@@ -412,7 +412,7 @@ bool CLBAMTruckDisplayImpl::OnLButtonDown(std::shared_ptr<WBFL::DManip::iDisplay
    if ( bMultiSelect )
    {
       // clear all selected objects that aren't part of the load list
-      dispMgr->ClearSelectedObjectsByList(LOAD_LIST,AccessType::ByID,FALSE);
+      dispMgr->ClearSelectedObjectsByList(LOAD_LIST,FALSE);
    }
 
    dispMgr->SelectObject(pDO,!bMultiSelect);

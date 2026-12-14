@@ -76,15 +76,15 @@ namespace WBFL
          /// @return true if successful
          virtual bool AddDisplayList(std::shared_ptr<iDisplayList> pDL) = 0;
 
-         /// @brief Returns a display list
+         /// @brief Returns a display list by its index
          /// @param idx 
          /// @return 
-         virtual std::shared_ptr<iDisplayList> GetDisplayList(IndexType idx) = 0;
-         virtual std::shared_ptr<const iDisplayList> GetDisplayList(IndexType idx) const = 0;
+         virtual std::shared_ptr<iDisplayList> GetDisplayListByIndex(IndexType idx) = 0;
+         virtual std::shared_ptr<const iDisplayList> GetDisplayListByIndex(IndexType idx) const = 0;
 
          /// @brief Find a display list based on its ID
          /// @param id 
-         /// @return 
+         /// @return the display list, or nullptr if there is no display list with this ID
          virtual std::shared_ptr<iDisplayList> FindDisplayList(IDType id) = 0;
          virtual std::shared_ptr<const iDisplayList> FindDisplayList(IDType id) const = 0;
 
@@ -92,27 +92,40 @@ namespace WBFL
          /// @return 
          virtual IndexType GetDisplayListCount() const = 0;
 
-         /// @brief Removes a display list
-         /// @param key 
-         /// @param access 
-         virtual void RemoveDisplayList(IDType key,AccessType access) = 0;
+         /// @brief Removes a display list, identified by its ID. Does nothing if there is no display list with this ID.
+         /// @param id 
+         virtual void RemoveDisplayList(IDType id) = 0;
+
+         /// @brief Removes a display list, identified by its index
+         /// @param index 
+         virtual void RemoveDisplayListByIndex(IndexType index) = 0;
 
          /// @brief Clears all display lists
          virtual void ClearDisplayLists() = 0;
 
-         /// @brief Adds a display object to a display list
+         /// @brief Adds a display object to a display list, identified by its ID. Does nothing if there is no display list with this ID.
          /// @param pDO 
-         /// @param key key that identifies the display list
-         /// @param access Identifies the type of key
-         virtual void AddDisplayObject(std::shared_ptr<iDisplayObject> pDO,IDType key,AccessType access) = 0;
+         /// @param listID ID of the display list
+         virtual void AddDisplayObject(std::shared_ptr<iDisplayObject> pDO,IDType listID) = 0;
 
-         /// @brief Find a display object
+         /// @brief Adds a display object to a display list, identified by its index
+         /// @param pDO 
+         /// @param listIndex index of the display list
+         virtual void AddDisplayObjectByListIndex(std::shared_ptr<iDisplayObject> pDO,IndexType listIndex) = 0;
+
+         /// @brief Finds a display object in a display list, identified by its ID
          /// @param id ID of the display object to find
-         /// @param listKey 
-         /// @param access 
-         /// @return 
-         virtual std::shared_ptr<iDisplayObject> FindDisplayObject(IDType id, IDType listKey, AccessType access) = 0;
-         virtual std::shared_ptr<const iDisplayObject> FindDisplayObject(IDType id, IDType listKey, AccessType access) const = 0;
+         /// @param listID ID of the display list
+         /// @return the display object, or nullptr if there is no such display list or display object
+         virtual std::shared_ptr<iDisplayObject> FindDisplayObject(IDType id, IDType listID) = 0;
+         virtual std::shared_ptr<const iDisplayObject> FindDisplayObject(IDType id, IDType listID) const = 0;
+
+         /// @brief Finds a display object in a display list, identified by its index
+         /// @param id ID of the display object to find
+         /// @param listIndex index of the display list
+         /// @return the display object, or nullptr if the display list doesn't have a display object with this ID
+         virtual std::shared_ptr<iDisplayObject> FindDisplayObjectByListIndex(IDType id, IndexType listIndex) = 0;
+         virtual std::shared_ptr<const iDisplayObject> FindDisplayObjectByListIndex(IDType id, IndexType listIndex) const = 0;
 
          /// @brief Searches all display lists to find display objects containing a logical point
          /// @param point 
@@ -138,20 +151,21 @@ namespace WBFL
          virtual std::vector<std::shared_ptr<iDisplayObject>> FindDisplayObjects(const WBFL::Geometry::Rect2d& rect) = 0;
          virtual std::vector<std::shared_ptr<const iDisplayObject>> FindDisplayObjects(const WBFL::Geometry::Rect2d& rect) const = 0;
 
-         /// @brief Removes a display object from a display list
-         /// @param doKey 
-         /// @param doAccess 
-         /// @param dlKey 
-         /// @param dlAccess 
-         virtual void RemoveDisplayObject(IDType doKey,AccessType doAccess,IDType dlKey,AccessType dlAccess) = 0;
+         /// @brief Removes a display object from a display list. Does nothing if there is no such display list or display object.
+         /// @param id ID of the display object
+         /// @param listID ID of the display list
+         virtual void RemoveDisplayObject(IDType id,IDType listID) = 0;
 
          /// @brief Clears all display objects from all display lists
          virtual void ClearDisplayObjects() = 0;
 
-         /// @brief Clears all display objects from the specified display list
-         /// @param key 
-         /// @param access 
-         virtual void ClearDisplayObjects(IDType key,AccessType access) = 0;
+         /// @brief Clears all display objects from a display list, identified by its ID. Does nothing if there is no display list with this ID.
+         /// @param listID 
+         virtual void ClearDisplayObjects(IDType listID) = 0;
+
+         /// @brief Clears all display objects from a display list, identified by its index
+         /// @param listIndex 
+         virtual void ClearDisplayObjectsByListIndex(IndexType listIndex) = 0;
 
          /// @brief Returns the number of display objects in all display lists
          /// @return 
@@ -180,11 +194,15 @@ namespace WBFL
          /// @brief Clears all selected display objects
          virtual void ClearSelectedObjects() = 0;
 
-         /// @brief Clears all selected display objects associated with a display list
-         /// @param key 
-         /// @param access 
+         /// @brief Clears all selected display objects associated with a display list, identified by its ID
+         /// @param listID 
          /// @param bInclusive If true, the selected display objects belonging to the specified display list are unselected, otherwise all but the selected display objects belonging to the specified display list are unselected
-         virtual void ClearSelectedObjectsByList(IDType key,AccessType access,bool bInclusive) = 0;
+         virtual void ClearSelectedObjectsByList(IDType listID,bool bInclusive) = 0;
+
+         /// @brief Clears all selected display objects associated with a display list, identified by its index
+         /// @param listIndex 
+         /// @param bInclusive If true, the selected display objects belonging to the specified display list are unselected, otherwise all but the selected display objects belonging to the specified display list are unselected
+         virtual void ClearSelectedObjectsByListIndex(IndexType listIndex,bool bInclusive) = 0;
 
          /// @brief Returns the selected display objects
          /// @return 

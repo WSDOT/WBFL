@@ -491,7 +491,7 @@ void CGraphXyDisplayObject::DrawCurves(GraphMapper& mapper)
          AddMyDisplayObject(dataPoint);
 
          auto dp_connectable = std::dynamic_pointer_cast<WBFL::DManip::iConnectable>(dataPoint);
-         end_socket = dp_connectable->GetSocket(0, AccessType::ByIndex);
+         end_socket = dp_connectable->GetSocketByIndex(0);
 
          if (!first)
          {
@@ -598,7 +598,7 @@ void CGraphXyDisplayObject::ClearDisplayObjects()
       IndexType cnt = GetDisplayObjectCount();
       for (IndexType ic = 0; ic < cnt; ic++)
       {
-         auto pdo = GetDisplayObject(ic, AccessType::ByIndex);
+         auto pdo = GetDisplayObjectByIndex(ic);
 
          auto connectable = std::dynamic_pointer_cast<WBFL::DManip::iConnectable>(pdo);
 

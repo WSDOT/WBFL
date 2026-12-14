@@ -145,11 +145,15 @@ namespace WBFL
          /// @return 
          virtual std::shared_ptr<iSocket> AddSocket(IDType id,const WBFL::Geometry::Point2d& pos) = 0;
 
-         /// @brief Returns the specified socket
-         /// @param key 
-         /// @param access 
-         /// @return 
-         virtual std::shared_ptr<iSocket> GetSocket(IDType key,AccessType access) = 0;
+         /// @brief Finds a socket by its ID
+         /// @param id the socket's ID
+         /// @return the socket, or nullptr if there is no socket with this ID
+         virtual std::shared_ptr<iSocket> FindSocket(IDType id) = 0;
+
+         /// @brief Returns a socket by its index
+         /// @param index index of the socket
+         /// @return the socket, or nullptr if the index is out of range
+         virtual std::shared_ptr<iSocket> GetSocketByIndex(IndexType index) = 0;
 
          /// @brief Find a socket within a rectangular space
          /// @param rect 
@@ -160,11 +164,15 @@ namespace WBFL
          /// @return 
          virtual IndexType GetSocketCount() const = 0;
 
-         /// @brief Removes a socket
-         /// @param key 
-         /// @param access 
-         /// @return 
-         virtual bool RemoveSocket(IDType key,AccessType access) = 0;
+         /// @brief Removes a socket, identified by its ID
+         /// @param id the socket's ID
+         /// @return true if the socket was removed, false if there is no socket with this ID
+         virtual bool RemoveSocket(IDType id) = 0;
+
+         /// @brief Removes a socket, identified by its index
+         /// @param index index of the socket
+         /// @return true if the socket was removed, false if the index is out of range
+         virtual bool RemoveSocketByIndex(IndexType index) = 0;
 
          /// @brief Removes all sockets
          virtual void RemoveAllSockets() = 0;
@@ -174,18 +182,27 @@ namespace WBFL
          /// @param pMap 
          virtual void DrawSockets(CDC* pDC,std::shared_ptr<const iCoordinateMap> pMap) = 0;
 
-         /// @brief Connects a plug to the specified socket
-         /// @param key Key to identify the socket
-         /// @param access Defines how key is interpreted
+         /// @brief Connects a plug to a socket, identified by its ID
+         /// @param socketID the socket's ID
          /// @param plug 
-         /// @return The plug identifier
-         virtual DWORD Connect(IDType key,AccessType access,std::shared_ptr<iPlug> plug) = 0;
+         /// @return The plug identifier, or -1 if there is no socket with this ID
+         virtual DWORD Connect(IDType socketID,std::shared_ptr<iPlug> plug) = 0;
 
-         /// @brief Disconnects a plug from the specifed socket
-         /// @param key Key to identify the socket
-         /// @param access Defines how key is interpreted
+         /// @brief Connects a plug to a socket, identified by its index
+         /// @param socketIndex index of the socket
+         /// @param plug 
+         /// @return The plug identifier, or -1 if the index is out of range
+         virtual DWORD ConnectByIndex(IndexType socketIndex,std::shared_ptr<iPlug> plug) = 0;
+
+         /// @brief Disconnects a plug from a socket, identified by its ID
+         /// @param socketID the socket's ID
          /// @param dwCookie The plug identifier returned from Connect
-         virtual void Disconnect(IDType key,AccessType access,DWORD dwCookie) = 0;
+         virtual void Disconnect(IDType socketID,DWORD dwCookie) = 0;
+
+         /// @brief Disconnects a plug from a socket, identified by its index
+         /// @param socketIndex index of the socket
+         /// @param dwCookie The plug identifier returned from Connect
+         virtual void DisconnectByIndex(IndexType socketIndex,DWORD dwCookie) = 0;
       };
 
       /// @brief Interface defining a connect object. Connectors are object such as lines that connect two connectable object together.

@@ -50,11 +50,12 @@ namespace WBFL
          virtual std::shared_ptr<const iDisplayMgr> GetDisplayMgr() const override;
 
          virtual void AddDisplayObject(std::shared_ptr<iDisplayObject> pDO) override;
-         virtual std::shared_ptr<iDisplayObject> GetDisplayObject(IndexType index) override;
-         virtual std::shared_ptr<const iDisplayObject> GetDisplayObject(IndexType index) const override;
+         virtual std::shared_ptr<iDisplayObject> GetDisplayObjectByIndex(IndexType index) override;
+         virtual std::shared_ptr<const iDisplayObject> GetDisplayObjectByIndex(IndexType index) const override;
          virtual std::shared_ptr<iDisplayObject> FindDisplayObject(IDType id) override;
          virtual std::shared_ptr<const iDisplayObject> FindDisplayObject(IDType id) const override;
-         virtual void RemoveDisplayObject(IDType key, AccessType access) override;
+         virtual void RemoveDisplayObject(IDType id) override;
+         virtual void RemoveDisplayObjectByIndex(IndexType index) override;
          virtual void Clear() override;
          virtual IndexType GetDisplayObjectCount() const override;
 

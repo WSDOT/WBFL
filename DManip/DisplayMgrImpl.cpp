@@ -123,13 +123,13 @@ bool DisplayMgr::AddDisplayList(std::shared_ptr<iDisplayList> pDL)
    return true;
 }
 
-std::shared_ptr<iDisplayList> DisplayMgr::GetDisplayList(IndexType idx)
+std::shared_ptr<iDisplayList> DisplayMgr::GetDisplayListByIndex(IndexType idx)
 {
    PRECONDITION_INDEX(idx, m_DisplayLists.size());
    return m_DisplayLists[idx];
 }
 
-std::shared_ptr<const iDisplayList> DisplayMgr::GetDisplayList(IndexType idx) const
+std::shared_ptr<const iDisplayList> DisplayMgr::GetDisplayListByIndex(IndexType idx) const
 {
    PRECONDITION_INDEX(idx, m_DisplayLists.size());
    return m_DisplayLists[idx];
@@ -164,30 +164,26 @@ IndexType DisplayMgr::GetDisplayListCount() const
    return m_DisplayLists.size();
 }
 
-void DisplayMgr::RemoveDisplayList(IDType key,AccessType access)
+void DisplayMgr::RemoveDisplayList(IDType id)
 {
-   std::shared_ptr<iDisplayList> pDL;
-   decltype(m_DisplayLists.begin()) iter;
-   if ( access == AccessType::ByIndex )
-   {
-      // Remove by index
-      IndexType index = (IndexType)key;
-      PRECONDITION_INDEX(index, m_DisplayLists.size());
-
-      iter = m_DisplayLists.begin() + index;
-   }
-   else
-   {
-      // Remove by id
-      iter = std::find_if(m_DisplayLists.begin(), m_DisplayLists.end(), [key](auto& list) {return list->GetID() == key; });
-   }
-
+   auto iter = std::find_if(m_DisplayLists.begin(), m_DisplayLists.end(), [id](auto& list) {return list->GetID() == id; });
    if (iter != m_DisplayLists.end())
    {
-      pDL = *iter;
-      pDL->UnregisterEventSink();
-      m_DisplayLists.erase(iter);
+      RemoveDisplayList_Private(iter);
    }
+}
+
+void DisplayMgr::RemoveDisplayListByIndex(IndexType index)
+{
+   PRECONDITION_INDEX(index, m_DisplayLists.size());
+   RemoveDisplayList_Private(m_DisplayLists.begin() + index);
+}
+
+void DisplayMgr::RemoveDisplayList_Private(std::vector<std::shared_ptr<iDisplayList>>::iterator iter)
+{
+   auto pDL = *iter;
+   pDL->UnregisterEventSink();
+   m_DisplayLists.erase(iter);
 }
 
 void DisplayMgr::ClearDisplayLists()
@@ -196,14 +192,16 @@ void DisplayMgr::ClearDisplayLists()
    m_DisplayLists.clear();
 }
 
-void DisplayMgr::AddDisplayObject(std::shared_ptr<iDisplayObject> pDO, IDType key, AccessType access)
+void DisplayMgr::AddDisplayObject(std::shared_ptr<iDisplayObject> pDO, IDType listID)
 {
-   std::shared_ptr<iDisplayList> pDL;
-   if ( access == AccessType::ByIndex )
-      pDL = GetDisplayList(key);
-   else
-      pDL = FindDisplayList(key);
+   auto pDL = FindDisplayList(listID);
+   if ( pDL )
+      pDL->AddDisplayObject(pDO);
+}
 
+void DisplayMgr::AddDisplayObjectByListIndex(std::shared_ptr<iDisplayObject> pDO, IndexType listIndex)
+{
+   auto pDL = GetDisplayListByIndex(listIndex);
    if ( pDL )
       pDL->AddDisplayObject(pDO);
 }
@@ -237,17 +235,11 @@ void DisplayMgr::SelectObjects(const RECT& rect)
    std::for_each(dispObjs.begin(), dispObjs.end(), [this](auto& dispObj) {this->SelectObject(dispObj, FALSE); }); // Don't clear current selection
 }
 
-void DisplayMgr::RemoveDisplayObject(IDType doKey,AccessType doAccess,IDType dlKey,AccessType dlAccess)
+void DisplayMgr::RemoveDisplayObject(IDType id,IDType listID)
 {
-   std::shared_ptr<iDisplayList> pDL;
-
-   if ( dlAccess == AccessType::ByIndex )
-      pDL = GetDisplayList(dlKey);
-   else
-      pDL = FindDisplayList(dlKey);
-
+   auto pDL = FindDisplayList(listID);
    if ( pDL )
-      pDL->RemoveDisplayObject(doKey,doAccess);
+      pDL->RemoveDisplayObject(id);
 }
 
 void DisplayMgr::ClearDisplayObjects()
@@ -258,15 +250,17 @@ void DisplayMgr::ClearDisplayObjects()
    std::for_each(m_DisplayLists.begin(), m_DisplayLists.end(), [](auto& list) {list->Clear(); });
 }
 
-void DisplayMgr::ClearDisplayObjects(IDType key,AccessType access)
+void DisplayMgr::ClearDisplayObjects(IDType listID)
 {
-   // Clear the display objects from the specified display list;
-   std::shared_ptr<iDisplayList> pDL;
-   if ( access == AccessType::ByIndex )
-      pDL = GetDisplayList(key);
-   else
-      pDL = FindDisplayList(key);
+   // Clear the display objects from the specified display list
+   auto pDL = FindDisplayList(listID);
+   if ( pDL )
+      pDL->Clear();
+}
 
+void DisplayMgr::ClearDisplayObjectsByListIndex(IndexType listIndex)
+{
+   auto pDL = GetDisplayListByIndex(listIndex);
    if ( pDL )
       pDL->Clear();
 }
@@ -305,20 +299,14 @@ void DisplayMgr::ClearSelectedObjects()
    m_SelectedObjects.clear();
 }
 
-void DisplayMgr::ClearSelectedObjectsByList(IDType key,AccessType access,bool bInclusive)
+void DisplayMgr::ClearSelectedObjectsByListIndex(IndexType listIndex,bool bInclusive)
+{
+   ClearSelectedObjectsByList(GetDisplayListByIndex(listIndex)->GetID(), bInclusive);
+}
+
+void DisplayMgr::ClearSelectedObjectsByList(IDType listID,bool bInclusive)
 {
    // Clears all selection objects that belong to the specified display list
-   IDType listID;
-
-   if ( access == AccessType::ByIndex )
-   {
-      auto list = GetDisplayList(key);
-      listID = list->GetID();
-   }
-   else
-   {
-      listID = key;
-   }
 
    std::erase_if(m_SelectedObjects, [listID, bInclusive](auto& disp_obj)
       {
@@ -935,7 +923,7 @@ std::shared_ptr<iDisplayObject> FindToolTipDisplayObject(CPoint point,std::share
          IndexType nDO = compDO->GetDisplayObjectCount();
          for (IndexType doIdx = 0; doIdx < nDO; doIdx++)
          {
-            auto pSubDO = compDO->GetDisplayObject(doIdx, AccessType::ByIndex);
+            auto pSubDO = compDO->GetDisplayObjectByIndex(doIdx);
 
             if (pSubDO->HitTest(point))
             {
@@ -1146,25 +1134,27 @@ void DisplayMgr::OnDragFinished(DROPEFFECT de)
    }
 }
 
-std::shared_ptr<iDisplayObject> DisplayMgr::FindDisplayObject(IDType id,IDType listKey,AccessType access)
+std::shared_ptr<iDisplayObject> DisplayMgr::FindDisplayObject(IDType id,IDType listID)
 {
-   std::shared_ptr<iDisplayList> pDL;
-   if ( access == AccessType::ByIndex )
-      pDL = GetDisplayList(listKey);
-   else
-      pDL = FindDisplayList(listKey);
-
+   auto pDL = FindDisplayList(listID);
    return pDL ? pDL->FindDisplayObject(id) : nullptr;
 }
 
-std::shared_ptr<const iDisplayObject> DisplayMgr::FindDisplayObject(IDType id, IDType listKey, AccessType access) const
+std::shared_ptr<const iDisplayObject> DisplayMgr::FindDisplayObject(IDType id, IDType listID) const
 {
-   std::shared_ptr<const iDisplayList> pDL;
-   if (access == AccessType::ByIndex)
-      pDL = GetDisplayList(listKey);
-   else
-      pDL = FindDisplayList(listKey);
+   auto pDL = FindDisplayList(listID);
+   return pDL ? pDL->FindDisplayObject(id) : nullptr;
+}
 
+std::shared_ptr<iDisplayObject> DisplayMgr::FindDisplayObjectByListIndex(IDType id,IndexType listIndex)
+{
+   auto pDL = GetDisplayListByIndex(listIndex);
+   return pDL ? pDL->FindDisplayObject(id) : nullptr;
+}
+
+std::shared_ptr<const iDisplayObject> DisplayMgr::FindDisplayObjectByListIndex(IDType id, IndexType listIndex) const
+{
+   auto pDL = GetDisplayListByIndex(listIndex);
    return pDL ? pDL->FindDisplayObject(id) : nullptr;
 }
 
@@ -1373,7 +1363,7 @@ WBFL::Geometry::Rect2d DisplayMgr::GetBoundingBox(bool boundOrigin) const
       for ( IndexType i = 0; i < nDisplayObjects; i++ )
       {
          bHasDO = true;
-         auto pDO = pDL->GetDisplayObject(i);
+         auto pDO = pDL->GetDisplayObjectByIndex(i);
 
          if ( pDO->IsVisible() )
          {
@@ -1418,7 +1408,7 @@ std::vector<std::shared_ptr<iDisplayObject> > DisplayMgr::FindAllDisplayObjects(
       IndexType doCount = dl->GetDisplayObjectCount();
       for ( IndexType i = 0; i < doCount; i++ )
       {
-         auto dispObj = dl->GetDisplayObject(i);
+         auto dispObj = dl->GetDisplayObjectByIndex(i);
          if ( dispObj->HitTest(point) )
             dispObjects.push_back(dispObj);
       }
@@ -1436,7 +1426,7 @@ std::vector<std::shared_ptr<iDisplayObject>> DisplayMgr::FindAllSelectableDispla
       IndexType doCount = dl->GetDisplayObjectCount();
       for ( IndexType i = 0; i < doCount; i++ )
       {
-         auto dispObj = dl->GetDisplayObject(i);
+         auto dispObj = dl->GetDisplayObjectByIndex(i);
          if ( dispObj->GetSelectionType() == SelectionType::All && dispObj->HitTest(point) )
             dispObjects.push_back(dispObj);
       }

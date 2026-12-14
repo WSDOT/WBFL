@@ -36,13 +36,6 @@ namespace WBFL
          All    ///< can be selected by any means
       };
 
-      /// @brief Defines the access key type for display lists, display objects, etc.
-      enum class AccessType
-      {
-         ByID,
-         ByIndex
-      };
-
       /// @brief Defines mapping modes for scaling views
       enum class MapMode 
       {

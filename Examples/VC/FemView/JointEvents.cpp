@@ -97,7 +97,7 @@ bool CJointEvents::OnLButtonDown(std::shared_ptr<iDisplayObject> pDO,UINT nFlags
    if ( bMultiSelect )
    {
       // clear all selected objects that aren't part of the joint list
-      dispMgr->ClearSelectedObjectsByList(JNT_LIST,AccessType::ByID,FALSE);
+      dispMgr->ClearSelectedObjectsByList(JNT_LIST,FALSE);
    }
 
    dispMgr->SelectObject(pDO,!bMultiSelect);

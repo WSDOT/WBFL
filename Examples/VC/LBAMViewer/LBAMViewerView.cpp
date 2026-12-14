@@ -572,17 +572,17 @@ void CLBAMViewerView::BuildSpanDisplayObjects(CLBAMViewerDoc* pDoc, std::shared_
       auto startPlug = connector->GetStartPlug();
       auto endPlug   = connector->GetEndPlug();
 
-      auto pstart_support_rep = dispMgr->FindDisplayObject(nspan,SUPPORT_LIST,AccessType::ByID);
+      auto pstart_support_rep = dispMgr->FindDisplayObject(nspan,SUPPORT_LIST);
 
-      auto pend_support_rep = dispMgr->FindDisplayObject(nspan+1,SUPPORT_LIST,AccessType::ByID);
+      auto pend_support_rep = dispMgr->FindDisplayObject(nspan+1,SUPPORT_LIST);
 
       auto startConnectable = std::dynamic_pointer_cast<iConnectable>(pstart_support_rep);
-      auto socket = startConnectable->GetSocket(0,AccessType::ByIndex);
+      auto socket = startConnectable->GetSocketByIndex(0);
       DWORD dwCookie;
       dwCookie = socket->Connect(startPlug);
 
       auto endConnectable = std::dynamic_pointer_cast<iConnectable>(pend_support_rep);
-      socket = endConnectable->GetSocket(0,AccessType::ByIndex);
+      socket = endConnectable->GetSocketByIndex(0);
       dwCookie = socket->Connect(endPlug);
 
       CString strToolTip;
@@ -716,11 +716,11 @@ void CLBAMViewerView::BuildSSMDisplayObjects(CLBAMViewerDoc* pDoc, std::shared_p
       auto endPlug = connector->GetEndPlug();
 
       auto startConnectable = std::dynamic_pointer_cast<iConnectable>(startpt_rep);
-      auto socket = startConnectable->GetSocket(0,AccessType::ByIndex);
+      auto socket = startConnectable->GetSocketByIndex(0);
       DWORD dwCookie = socket->Connect(startPlug);
 
       auto endConnectable = std::dynamic_pointer_cast<iConnectable>(endpt_rep);
-      socket = endConnectable->GetSocket(0,AccessType::ByIndex);
+      socket = endConnectable->GetSocketByIndex(0);
       dwCookie = socket->Connect(endPlug);
 
       CString strToolTip;
@@ -800,11 +800,11 @@ void BuildSegmentDisplayObjects(CString& Stage, double xStart, double yStart, do
       auto endPlug = connector->GetEndPlug();
 
       auto startConnectable = std::dynamic_pointer_cast<iConnectable>(startpt_rep);
-      auto socket = startConnectable->GetSocket(0,AccessType::ByIndex);
+      auto socket = startConnectable->GetSocketByIndex(0);
       DWORD dwCookie = socket->Connect(startPlug);
 
       auto endConnectable = std::dynamic_pointer_cast<iConnectable>(endpt_rep);
-      endConnectable->GetSocket(0,AccessType::ByIndex);
+      endConnectable->GetSocketByIndex(0);
       dwCookie = socket->Connect(endPlug);
 
       CString strToolTip;
@@ -1057,7 +1057,7 @@ void CLBAMViewerView::DealWithExceptions()
       IndexType cnt = dispMgr->GetDisplayListCount();
       for (IndexType i=0; i<cnt; i++)
       {
-         auto pDL = dispMgr->GetDisplayList(i);
+         auto pDL = dispMgr->GetDisplayListByIndex(i);
          pDL->Clear();
       }
 

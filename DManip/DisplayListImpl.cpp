@@ -60,14 +60,14 @@ void DisplayList::AddDisplayObject(std::shared_ptr<iDisplayObject> pDO)
    Fire_OnDisplayObjectAdded(pDO);
 }
 
-std::shared_ptr<iDisplayObject> DisplayList::GetDisplayObject(IndexType index)
+std::shared_ptr<iDisplayObject> DisplayList::GetDisplayObjectByIndex(IndexType index)
 {
    PRECONDITION_RANGE(index, 0, m_DisplayObjects.size());
    if (m_DisplayObjects.empty()) return nullptr;
    return m_DisplayObjects[index];
 }
 
-std::shared_ptr<const iDisplayObject> DisplayList::GetDisplayObject(IndexType index) const
+std::shared_ptr<const iDisplayObject> DisplayList::GetDisplayObjectByIndex(IndexType index) const
 {
    PRECONDITION_RANGE(index, 0, m_DisplayObjects.size());
    if (m_DisplayObjects.empty()) return nullptr;
@@ -86,34 +86,24 @@ std::shared_ptr<const iDisplayObject> DisplayList::FindDisplayObject(IDType id) 
    return (iter == m_DisplayObjects.cend() ? nullptr : *iter);
 }
 
-void DisplayList::RemoveDisplayObject(IDType key,AccessType access)
+void DisplayList::RemoveDisplayObject(IDType id)
 {
-   IDType doID = INVALID_ID;
-   if ( access == AccessType::ByIndex )
-   {
-      IndexType index = (IndexType)key;
-      // Remove display object by index
-      if ( index < 0 || m_DisplayObjects.size() <= index )
-         return;
+   auto iter = std::find_if(m_DisplayObjects.begin(), m_DisplayObjects.end(), [id](auto& dispObj) {return dispObj->GetID() == id; });
+   if (iter == m_DisplayObjects.end())
+      return;
 
-      auto iter = m_DisplayObjects.begin() + index;
-      auto pDO(*iter);
-      
-      doID = pDO->GetID();
+   m_DisplayObjects.erase(iter);
+   Fire_OnDisplayObjectRemoved(id);
+}
 
-      m_DisplayObjects.erase(iter);
-   }
-   else
-   {
-      // Remove display object by id
-      auto iter = std::find_if(m_DisplayObjects.begin(), m_DisplayObjects.end(), [key](auto& dispObj) {return dispObj->GetID() == key; });
-      if (iter == m_DisplayObjects.end())
-         return;
+void DisplayList::RemoveDisplayObjectByIndex(IndexType index)
+{
+   if ( m_DisplayObjects.size() <= index )
+      return;
 
-      doID = key;
-      m_DisplayObjects.erase(iter);
-   }
-
+   auto iter = m_DisplayObjects.begin() + index;
+   IDType doID = (*iter)->GetID();
+   m_DisplayObjects.erase(iter);
    Fire_OnDisplayObjectRemoved(doID);
 }
 

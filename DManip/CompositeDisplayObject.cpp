@@ -43,18 +43,26 @@ void CompositeDisplayObject::AddDisplayObject(std::shared_ptr<iDisplayObject> pD
    m_BoundingBox.reset();
 }
 
-void CompositeDisplayObject::RemoveDisplayObject(IDType key,AccessType access)
+void CompositeDisplayObject::RemoveDisplayObject(IDType id)
 {
-   m_CompositeItems->RemoveDisplayObject(key,access);
+   m_CompositeItems->RemoveDisplayObject(id);
    m_BoundingBox.reset();
 }
 
-std::shared_ptr<iDisplayObject> CompositeDisplayObject::GetDisplayObject(IDType key,AccessType access)
+void CompositeDisplayObject::RemoveDisplayObjectByIndex(IndexType index)
 {
-   if ( access == AccessType::ByIndex )
-      return m_CompositeItems->GetDisplayObject(key);
-   else
-      return m_CompositeItems->FindDisplayObject(key);
+   m_CompositeItems->RemoveDisplayObjectByIndex(index);
+   m_BoundingBox.reset();
+}
+
+std::shared_ptr<iDisplayObject> CompositeDisplayObject::FindDisplayObject(IDType id)
+{
+   return m_CompositeItems->FindDisplayObject(id);
+}
+
+std::shared_ptr<iDisplayObject> CompositeDisplayObject::GetDisplayObjectByIndex(IndexType index)
+{
+   return m_CompositeItems->GetDisplayObjectByIndex(index);
 }
 
 IndexType CompositeDisplayObject::GetDisplayObjectCount()
@@ -93,7 +101,7 @@ void CompositeDisplayObject::Visible(bool bVisible)
    IndexType nDO = m_CompositeItems->GetDisplayObjectCount();
    for ( IndexType i = 0; i < nDO; i++ )
    {
-      auto dispObj = m_CompositeItems->GetDisplayObject(i);
+      auto dispObj = m_CompositeItems->GetDisplayObjectByIndex(i);
       dispObj->Visible(bVisible);
    }
 
@@ -117,7 +125,7 @@ void CompositeDisplayObject::Highlight(CDC* pDC,bool bHighlight)
    IndexType nDO = m_CompositeItems->GetDisplayObjectCount();
    for ( IndexType i = 0; i < nDO; i++ )
    {
-      auto dispObj = m_CompositeItems->GetDisplayObject(i);
+      auto dispObj = m_CompositeItems->GetDisplayObjectByIndex(i);
       dispObj->Highlight(pDC,bHighlight);
    }
 }
@@ -135,7 +143,7 @@ RECT CompositeDisplayObject::GetLogicalBoundingBox() const
    IndexType nDO = m_CompositeItems->GetDisplayObjectCount();
    for ( IndexType i = 0; i < nDO; i++ )
    {
-      auto dispObj = m_CompositeItems->GetDisplayObject(i);
+      auto dispObj = m_CompositeItems->GetDisplayObjectByIndex(i);
       CRect doBox = dispObj->GetLogicalBoundingBox();
       if ( i == 0 )
          box = doBox;
@@ -156,7 +164,7 @@ WBFL::Geometry::Rect2d CompositeDisplayObject::GetBoundingBox() const
    IndexType nDO = m_CompositeItems->GetDisplayObjectCount();
    for ( IndexType i = 0; i < nDO; i++ )
    {
-      auto dispObj = m_CompositeItems->GetDisplayObject(i);
+      auto dispObj = m_CompositeItems->GetDisplayObjectByIndex(i);
 
       auto box = dispObj->GetBoundingBox();
       if ( i == 0 )
@@ -188,7 +196,7 @@ bool CompositeDisplayObject::HitTest(const POINT& point) const
       IndexType nDO = m_CompositeItems->GetDisplayObjectCount();
       for ( IndexType i = 0; i < nDO; i++ )
       {
-         auto dispObj = m_CompositeItems->GetDisplayObject(i);
+         auto dispObj = m_CompositeItems->GetDisplayObjectByIndex(i);
          if ( dispObj->HitTest(point) )
             return TRUE;
       }
@@ -204,7 +212,7 @@ bool CompositeDisplayObject::TouchesRect(const RECT& r) const
    IndexType nDO = m_CompositeItems->GetDisplayObjectCount();
    for ( IndexType i = 0; i < nDO; i++ )
    {
-      auto dispObj = m_CompositeItems->GetDisplayObject(i);
+      auto dispObj = m_CompositeItems->GetDisplayObjectByIndex(i);
       if ( dispObj->TouchesRect(r) )
          return TRUE;
    }
@@ -221,7 +229,7 @@ void CompositeDisplayObject::Select(bool bSelect)
    IndexType nDO = m_CompositeItems->GetDisplayObjectCount();
    for ( IndexType i = 0; i < nDO; i++ )
    {
-      auto dispObj = m_CompositeItems->GetDisplayObject(i);
+      auto dispObj = m_CompositeItems->GetDisplayObjectByIndex(i);
       dispObj->Select(bSelect);
    }
 
@@ -233,7 +241,7 @@ void CompositeDisplayObject::SetSelectionType(SelectionType st)
    IndexType nDO = m_CompositeItems->GetDisplayObjectCount();
    for ( IndexType i = 0; i < nDO; i++ )
    {
-      auto dispObj = m_CompositeItems->GetDisplayObject(i);
+      auto dispObj = m_CompositeItems->GetDisplayObjectByIndex(i);
       dispObj->SetSelectionType(st);
    }
 
@@ -245,7 +253,7 @@ void CompositeDisplayObject::RetainSelection(bool bRetain)
    IndexType nDO = m_CompositeItems->GetDisplayObjectCount();
    for (IndexType i = 0; i < nDO; i++)
    {
-      auto dispObj = m_CompositeItems->GetDisplayObject(i);
+      auto dispObj = m_CompositeItems->GetDisplayObjectByIndex(i);
       dispObj->RetainSelection(bRetain);
    }
 

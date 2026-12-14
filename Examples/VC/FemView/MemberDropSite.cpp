@@ -74,7 +74,7 @@ bool CMemberDropSite::OnLButtonDown(std::shared_ptr<iDisplayObject> pDO,UINT nFl
    if ( bMultiSelect )
    {
       // clear all selected objects that aren't part of the member list
-      dispMgr->ClearSelectedObjectsByList(MBR_LIST,AccessType::ByID,FALSE);
+      dispMgr->ClearSelectedObjectsByList(MBR_LIST,FALSE);
    }
 
    dispMgr->SelectObject(pDO,!bMultiSelect);
@@ -153,7 +153,7 @@ void CMemberDropSite::OnSelect(std::shared_ptr<iDisplayObject> pDO)
    dimLine->SetID(mbrID);
 
    // 7. Add the new display object to the display
-   dispMgr->AddDisplayObject(dimLine,DIMLINE_LIST,AccessType::ByID);
+   dispMgr->AddDisplayObject(dimLine,DIMLINE_LIST);
 }
 
 void CMemberDropSite::OnUnselect(std::shared_ptr<iDisplayObject> pDO)

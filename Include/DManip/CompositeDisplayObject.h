@@ -42,9 +42,11 @@ namespace WBFL
          virtual ~CompositeDisplayObject();
 
          void AddDisplayObject(std::shared_ptr<iDisplayObject> pDO);
-         void RemoveDisplayObject(IDType key, AccessType access);
+         void RemoveDisplayObject(IDType id);
+         void RemoveDisplayObjectByIndex(IndexType index);
          IndexType GetDisplayObjectCount();
-         std::shared_ptr<iDisplayObject> GetDisplayObject(IDType key, AccessType access);
+         std::shared_ptr<iDisplayObject> FindDisplayObject(IDType id); ///< nullptr if there is no display object with this ID
+         std::shared_ptr<iDisplayObject> GetDisplayObjectByIndex(IndexType index);
          void ClearDisplayObjects();
          std::shared_ptr<iDisplayList> GetDisplayObjects();
 

@@ -65,9 +65,16 @@ namespace WBFL
             return new_socket;
          }
 
-         virtual std::shared_ptr<iSocket> GetSocket(IDType key, AccessType access) override
+         virtual std::shared_ptr<iSocket> FindSocket(IDType id) override
          {
-            auto iter = GetSocket_Private(key, access);
+            auto iter = FindSocket_Private(id);
+            if (iter != m_Sockets.end()) return *iter;
+            return nullptr;
+         }
+
+         virtual std::shared_ptr<iSocket> GetSocketByIndex(IndexType index) override
+         {
+            auto iter = GetSocketByIndex_Private(index);
             if (iter != m_Sockets.end()) return *iter;
             return nullptr;
          }
@@ -88,16 +95,14 @@ namespace WBFL
             return m_Sockets.size();
          }
 
-         virtual bool RemoveSocket(IDType key, AccessType access) override
+         virtual bool RemoveSocket(IDType id) override
          {
-            auto iter = GetSocket_Private(key, access);
-            if (iter == m_Sockets.end())
-               return false;
+            return RemoveSocket_Private(FindSocket_Private(id));
+         }
 
-            auto& socket(*iter);
-            socket->DisconnectAll();
-            m_Sockets.erase(iter);
-            return true;
+         virtual bool RemoveSocketByIndex(IndexType index) override
+         {
+            return RemoveSocket_Private(GetSocketByIndex_Private(index));
          }
 
          virtual void RemoveAllSockets() override
@@ -117,9 +122,9 @@ namespace WBFL
             }
          }
 
-         virtual DWORD Connect(IDType key, AccessType access, std::shared_ptr<iPlug> plug) override
+         virtual DWORD Connect(IDType socketID, std::shared_ptr<iPlug> plug) override
          {
-            auto socket = GetSocket(key, access);
+            auto socket = FindSocket(socketID);
             if (socket)
             {
                return socket->Connect(plug);
@@ -127,9 +132,26 @@ namespace WBFL
             return -1;
          }
 
-         virtual void Disconnect(IDType key, AccessType access, DWORD dwCookie) override
+         virtual DWORD ConnectByIndex(IndexType socketIndex, std::shared_ptr<iPlug> plug) override
          {
-            auto socket = GetSocket(key, access);
+            auto socket = GetSocketByIndex(socketIndex);
+            if (socket)
+            {
+               return socket->Connect(plug);
+            }
+            return -1;
+         }
+
+         virtual void Disconnect(IDType socketID, DWORD dwCookie) override
+         {
+            auto socket = FindSocket(socketID);
+            if (socket)
+               socket->Disconnect(dwCookie);
+         }
+
+         virtual void DisconnectByIndex(IndexType socketIndex, DWORD dwCookie) override
+         {
+            auto socket = GetSocketByIndex(socketIndex);
             if (socket)
                socket->Disconnect(dwCookie);
          }
@@ -142,29 +164,28 @@ namespace WBFL
          std::shared_ptr<iSocketFactory> m_pSocketFactory = std::make_shared<SocketFactory>();
          std::weak_ptr<iConnectable> m_ConnectableParent; // the parent of this connectable
 
-         SocketContainer::iterator GetSocket_Private(IDType key, AccessType access)
+         SocketContainer::iterator GetSocketByIndex_Private(IndexType index)
          {
-            if (access == AccessType::ByIndex)
-            {
-               IndexType index = (IndexType)key;
-               if (index < 0 || m_Sockets.size() <= index)
-                  return m_Sockets.end();
+            if (m_Sockets.size() <= index)
+               return m_Sockets.end();
 
-               return m_Sockets.begin() + index;
-            }
-            else
-            {
-               SocketContainer::iterator iter;
-               for (iter = m_Sockets.begin(); iter != m_Sockets.end(); iter++)
-               {
-                  auto& socket(*iter);
-                  if (socket->GetID() == key)
-                  {
-                     return iter;
-                  }
-               }
-            }
-            return m_Sockets.end();
+            return m_Sockets.begin() + index;
+         }
+
+         SocketContainer::iterator FindSocket_Private(IDType id)
+         {
+            return std::find_if(m_Sockets.begin(), m_Sockets.end(), [id](auto& socket) {return socket->GetID() == id; });
+         }
+
+         bool RemoveSocket_Private(SocketContainer::iterator iter)
+         {
+            if (iter == m_Sockets.end())
+               return false;
+
+            auto& socket(*iter);
+            socket->DisconnectAll();
+            m_Sockets.erase(iter);
+            return true;
          }
       };
    };

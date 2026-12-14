@@ -66,18 +66,23 @@ namespace WBFL
          // Display List Management
          virtual std::shared_ptr<iDisplayList> CreateDisplayList(IDType id) override;
          virtual bool AddDisplayList(std::shared_ptr<iDisplayList> pDL) override;
-         virtual std::shared_ptr<iDisplayList> GetDisplayList(IndexType idx) override;
-         virtual std::shared_ptr<const iDisplayList> GetDisplayList(IndexType idx) const override;
+         virtual std::shared_ptr<iDisplayList> GetDisplayListByIndex(IndexType idx) override;
+         virtual std::shared_ptr<const iDisplayList> GetDisplayListByIndex(IndexType idx) const override;
          virtual std::shared_ptr<iDisplayList> FindDisplayList(IDType id) override;
          virtual std::shared_ptr<const iDisplayList> FindDisplayList(IDType id) const override;
          virtual IndexType GetDisplayListCount() const override;
-         virtual void RemoveDisplayList(IDType key, AccessType access) override;
+         virtual void RemoveDisplayList(IDType id) override;
+         virtual void RemoveDisplayListByIndex(IndexType index) override;
+         void RemoveDisplayList_Private(std::vector<std::shared_ptr<iDisplayList>>::iterator iter);
          virtual void ClearDisplayLists() override;
 
          // Display Object Management
-         virtual void AddDisplayObject(std::shared_ptr<iDisplayObject> pDO, IDType key, AccessType access) override;
-         virtual std::shared_ptr<iDisplayObject> FindDisplayObject(IDType id, IDType listKey, AccessType access) override;
-         virtual std::shared_ptr<const iDisplayObject> FindDisplayObject(IDType id, IDType listKey, AccessType access) const override;
+         virtual void AddDisplayObject(std::shared_ptr<iDisplayObject> pDO, IDType listID) override;
+         virtual void AddDisplayObjectByListIndex(std::shared_ptr<iDisplayObject> pDO, IndexType listIndex) override;
+         virtual std::shared_ptr<iDisplayObject> FindDisplayObject(IDType id, IDType listID) override;
+         virtual std::shared_ptr<const iDisplayObject> FindDisplayObject(IDType id, IDType listID) const override;
+         virtual std::shared_ptr<iDisplayObject> FindDisplayObjectByListIndex(IDType id, IndexType listIndex) override;
+         virtual std::shared_ptr<const iDisplayObject> FindDisplayObjectByListIndex(IDType id, IndexType listIndex) const override;
          virtual std::vector<std::shared_ptr<iDisplayObject>> FindDisplayObjects(const POINT& point) override;
          virtual std::vector<std::shared_ptr<const iDisplayObject>> FindDisplayObjects(const POINT& point) const override;
          virtual std::vector<std::shared_ptr<iDisplayObject>> FindDisplayObjects(const WBFL::Geometry::Point2d& point) override;
@@ -86,9 +91,10 @@ namespace WBFL
          virtual std::vector<std::shared_ptr<const iDisplayObject>> FindDisplayObjects(const RECT& rect) const override;
          virtual std::vector<std::shared_ptr<iDisplayObject>> FindDisplayObjects(const WBFL::Geometry::Rect2d& rect) override;
          virtual std::vector<std::shared_ptr<const iDisplayObject>> FindDisplayObjects(const WBFL::Geometry::Rect2d& rect) const override;
-         virtual void RemoveDisplayObject(IDType doKey, AccessType doAccess, IDType dlKey, AccessType dlAccess) override;
+         virtual void RemoveDisplayObject(IDType id, IDType listID) override;
          virtual void ClearDisplayObjects() override;
-         virtual void ClearDisplayObjects(IDType key, AccessType access) override;
+         virtual void ClearDisplayObjects(IDType listID) override;
+         virtual void ClearDisplayObjectsByListIndex(IndexType listIndex) override;
          virtual IndexType GetDisplayObjectCount() const override;
          virtual IndexType GetDisplayObjectFactoryCount() const override;
          virtual void AddDisplayObjectFactory(std::shared_ptr<iDisplayObjectFactory> factory) override;
@@ -99,7 +105,8 @@ namespace WBFL
          virtual void SelectObject(std::shared_ptr<iDisplayObject> pDO, bool bClearSelection) override;
          virtual void SelectObjects(const RECT& r) override;
          virtual void ClearSelectedObjects() override;
-         virtual void ClearSelectedObjectsByList(IDType key, AccessType access, bool bInclusive) override;
+         virtual void ClearSelectedObjectsByList(IDType listID, bool bInclusive) override;
+         virtual void ClearSelectedObjectsByListIndex(IndexType listIndex, bool bInclusive) override;
          virtual std::vector<std::shared_ptr<iDisplayObject>> GetSelectedObjects() override;
          virtual std::vector<std::shared_ptr<const iDisplayObject>> GetSelectedObjects() const override;
          virtual void SelectAll(bool bSelect = true) override;
