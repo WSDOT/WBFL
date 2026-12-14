@@ -350,39 +350,25 @@ inline V LinInterp( const H& a, const V& l,const V& h, const H& delta)
 }
 
 /// Returns y at x on the line through (x1, y1) and (x2, y2), extrapolating
-/// outside [x1, x2].
+/// outside [x1, x2]. The line cannot be vertical.
 /// @param x1 x of the first point
 /// @param y1 y of the first point
-/// @param x2 x of the second point
+/// @param x2 x of the second point; must differ from x1 (asserts)
 /// @param y2 y of the second point
 /// @param x where to evaluate the line
-/// @return y at x. For a vertical line (x1 == x2), y1 when x == x1; for any other
-///         x there is no solution: asserts and returns infinity.
+/// @return y at x
 template <typename T>
 inline T LinInterpLine(const T& x1, const T& y1, const T& x2, const T& y2, const T& x)
 {
-   auto dX = x - x1;
+   assert(x1 != x2);
    auto deltaY = y2 - y1;
-   auto deltaX = x2 - x1;
-   if (deltaX == 0)
-   {
-      if (dX == 0)
-      {
-         return y1;
-      }
-      else
-      {
-         assert(false);
-         return std::numeric_limits<T>::infinity(); // No Solution. For lack of better option
-      }
-   }
-   else if (deltaY==0)
+   if (deltaY == 0)
    {
       return y1;
    }
    else
    {
-      return y1 + dX * deltaY / deltaX;
+      return y1 + (x - x1) * deltaY / (x2 - x1);
    }
 }
 

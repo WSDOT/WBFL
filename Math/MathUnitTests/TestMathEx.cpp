@@ -762,12 +762,6 @@ namespace MathUnitTests
          Assert::AreEqual(7.0, LinInterpLine(0.0, 7.0, 10.0, 7.0, 3.0));
       }
 
-      TEST_METHOD(LinInterpLine_VerticalAtX_ReturnsY1)
-      {
-         // x2 == x1: defined only at that x (other x asserts and returns infinity; not tested, it shows a dialog)
-         Assert::AreEqual(1.0, LinInterpLine(5.0, 1.0, 5.0, 9.0, 5.0));
-      }
-
       ///////////////////////////////////////////////////////////////////
       // ForceIntoRange(l, v, h)
 
