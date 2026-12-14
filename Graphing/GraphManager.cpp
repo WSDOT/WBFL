@@ -62,16 +62,12 @@ bool GraphManager::AddGraphBuilder(std::unique_ptr<GraphBuilder>&& pGraphBuilder
 {
    PRECONDITION(pGraphBuilder != nullptr);
    std::_tstring strName = pGraphBuilder->GetName();
-   try
+   if (std::any_of(m_GraphBuilders.begin(), m_GraphBuilders.end(), [&strName](auto& builder) {return builder->GetName() == strName; }))
    {
-      auto& builder = GetGraphBuilder(strName);
-      return false; // if the exception doesn't throw, a graph building already exists
+      return false; // a graph builder with this name is already being managed
    }
-   catch (...)
-   {
-      // Failed to get the graph builder - that means we can add this one
-      m_GraphBuilders.emplace_back(std::move(pGraphBuilder));
-   }
+
+   m_GraphBuilders.emplace_back(std::move(pGraphBuilder));
 
    if (m_bSort) Sort();
 
@@ -90,8 +86,7 @@ GraphBuilder& GraphManager::GetGraphBuilder(LPCTSTR strGraphName)
 
 GraphBuilder& GraphManager::GetGraphBuilder(IndexType index)
 {
-   if (m_GraphBuilders.size() <= index)
-      throw std::invalid_argument("GraphManager::GetGraphBuilder - invalid index");
+   PRECONDITION_INDEX(index, m_GraphBuilders.size());
 
    return *m_GraphBuilders[index].get();
 }
@@ -99,10 +94,7 @@ GraphBuilder& GraphManager::GetGraphBuilder(IndexType index)
 GraphBuilder& GraphManager::GetGraphBuilder(const std::_tstring& strGraphName)
 {
    auto found = std::find_if(m_GraphBuilders.begin(), m_GraphBuilders.end(), [strGraphName](auto& builder) {return builder->GetName() == strGraphName;});
-   if (found == m_GraphBuilders.end())
-   {
-      throw std::invalid_argument("GraphManager::GetGraphBuilder - invalid graph builder name");
-   }
+   PRECONDITION_FOUND(found != m_GraphBuilders.end(), strGraphName);
 
    auto& graph_builder = (*found);
    return *graph_builder.get();
@@ -110,8 +102,7 @@ GraphBuilder& GraphManager::GetGraphBuilder(const std::_tstring& strGraphName)
 
 std::unique_ptr<GraphBuilder> GraphManager::RemoveGraphBuilder(IndexType index)
 {
-   if (m_GraphBuilders.size() <= index)
-      throw std::invalid_argument("GraphManager::RemoveGraphBuilder - invalid index");
+   PRECONDITION_INDEX(index, m_GraphBuilders.size());
 
    auto graphBuilder = std::move(m_GraphBuilders[index]); // move the graph builder from the unique_ptr inside the container to a unique_ptr outside the container
    m_GraphBuilders.erase(m_GraphBuilders.begin() + index);

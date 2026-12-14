@@ -1,8 +1,11 @@
 #include "pch.h"
 #include "CppUnitTest.h"
+#include <System/ExpectThrow.h>
 
 using namespace Microsoft::VisualStudio::CppUnitTestFramework;
 using namespace WBFL::Graphing;
+using WBFL::System::ExpectThrow;
+using WBFL::System::XProgrammingError;
 
 namespace GraphingUnitTests
 {
@@ -45,11 +48,45 @@ namespace GraphingUnitTests
 			Assert::IsNotNull(mgr.RemoveGraphBuilder(_T("Alpha")).get());
 			Assert::AreEqual((IndexType)2, mgr.GetGraphBuilderCount());
 
-			Assert::ExpectException<std::invalid_argument>([&]() {mgr.GetGraphBuilder(100); });
-			Assert::ExpectException<std::invalid_argument>([&]() {mgr.GetGraphBuilder(_T("Junk")); });
-
 			mgr.ClearAll();
 			Assert::AreEqual((IndexType)0, mgr.GetGraphBuilderCount());
+		}
+
+		TEST_METHOD(GetGraphBuilder_IndexPastEnd_Precondition)
+		{
+			GraphManager mgr;
+			mgr.AddGraphBuilder(TestGB(_T("Alpha")));
+
+			auto e = ExpectThrow<XProgrammingError>([&] { mgr.GetGraphBuilder((IndexType)1); });
+			Assert::IsTrue(e.GetReasonCode() == XProgrammingError::Reason::IndexOutOfRange);
+		}
+
+		TEST_METHOD(GetGraphBuilder_UnknownName_Precondition)
+		{
+			GraphManager mgr;
+			mgr.AddGraphBuilder(TestGB(_T("Alpha")));
+
+			auto e = ExpectThrow<XProgrammingError>([&] { mgr.GetGraphBuilder(_T("Junk")); });
+			Assert::IsTrue(e.GetReasonCode() == XProgrammingError::Reason::NotFound);
+		}
+
+		TEST_METHOD(GetMenuBitmap_UnknownName_Precondition)
+		{
+			GraphManager mgr;
+			mgr.AddGraphBuilder(TestGB(_T("Alpha")));
+
+			auto e = ExpectThrow<XProgrammingError>([&] { mgr.GetMenuBitmap(_T("Junk")); });
+			Assert::IsTrue(e.GetReasonCode() == XProgrammingError::Reason::NotFound);
+		}
+
+		TEST_METHOD(RemoveGraphBuilder_IndexPastEnd_Precondition)
+		{
+			GraphManager mgr;
+			mgr.AddGraphBuilder(TestGB(_T("Alpha")));
+
+			auto e = ExpectThrow<XProgrammingError>([&] { mgr.RemoveGraphBuilder((IndexType)1); });
+			Assert::IsTrue(e.GetReasonCode() == XProgrammingError::Reason::IndexOutOfRange);
+			Assert::AreEqual((IndexType)1, mgr.GetGraphBuilderCount());
 		}
 	};
 }

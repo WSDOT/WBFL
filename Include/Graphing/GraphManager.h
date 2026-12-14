@@ -64,22 +64,22 @@ namespace WBFL
          /// Returns the number of builders
          IndexType GetGraphBuilderCount() const;
 
-         /// Returns a graph builder by index
+         /// Returns a graph builder by index. The index must be less than GetGraphBuilderCount() (precondition).
          GraphBuilder& GetGraphBuilder(IndexType index);
 
-         /// Returns a graph builder by name
+         /// Returns a graph builder by name. A graph builder with this name must exist (precondition).
          GraphBuilder& GetGraphBuilder(LPCTSTR strGraphName);
 
-         /// Returns a graph builder by name
+         /// Returns a graph builder by name. A graph builder with this name must exist (precondition).
          GraphBuilder& GetGraphBuilder(const std::_tstring& strGraphName);
 
-         /// Removes a graph builder by index
+         /// Removes a graph builder by index. The index must be less than GetGraphBuilderCount() (precondition).
          std::unique_ptr<GraphBuilder> RemoveGraphBuilder(IndexType index);
 
-         /// Removes a graph builder by name
+         /// Removes a graph builder by name. Returns nullptr if there is no graph builder with this name.
          std::unique_ptr<GraphBuilder> RemoveGraphBuilder(LPCTSTR strGraphName);
 
-         /// Removes a graph builder by name
+         /// Removes a graph builder by name. Returns nullptr if there is no graph builder with this name.
          std::unique_ptr<GraphBuilder> RemoveGraphBuilder(const std::_tstring& strGraphName);
 
          /// Clears all graph builders
@@ -88,11 +88,11 @@ namespace WBFL
          /// Returns a list of graph builder names
          std::vector<std::_tstring> GetGraphNames() const;
 
-         /// Gets a bitmap that represents the graph
-         const CBitmap* GetMenuBitmap(LPCTSTR strReportName);
+         /// Gets a bitmap that represents the graph. A graph builder with this name must exist (precondition).
+         const CBitmap* GetMenuBitmap(LPCTSTR strGraphName);
 
-         /// Gets a bitmap that represents the graph
-         const CBitmap* GetMenuBitmap(const std::_tstring& strReportName);
+         /// Gets a bitmap that represents the graph. A graph builder with this name must exist (precondition).
+         const CBitmap* GetMenuBitmap(const std::_tstring& strGraphName);
 
       private:
          std::vector<std::unique_ptr<GraphBuilder>> m_GraphBuilders;
