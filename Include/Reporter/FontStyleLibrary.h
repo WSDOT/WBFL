@@ -62,10 +62,10 @@ public:
    /// The first name in this list will always be "Default".
    void GetStyleNames( std::vector<rptStyleName, std::allocator<rptStyleName> >& myNames ) const;
 
-   /// Returns a named style definition.
+   /// Returns a named style definition. "Default" or a style added with AddNamedStyle must be named (precondition).
    const rptRiStyle& GetNamedStyle(const rptStyleName& rmyStyleName) const;
 
-   /// Returns a named style definition.
+   /// Returns a named style definition. "Default" or a style added with AddNamedStyle must be named (precondition).
    rptRiStyle& GetNamedStyle(const rptStyleName& myStyle);
 
    /// Returns the heading style definition

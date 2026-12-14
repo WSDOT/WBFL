@@ -101,14 +101,8 @@ const rptRiStyle& rptFontStyleLibrary::GetNamedStyle(const rptStyleName& rmyStyl
 
    // search through custom style list
    StyleMap::const_iterator my_i = m_StyleMap.find(rmyStyleName);
-   if (my_i != m_StyleMap.end() )
-      return (*my_i).second;
-   else
-   {
-      // should not have a case where looking for a named style that doesn't exist
-      CHECKX(0,_T("Could not find named style in library"));
-      return m_DefaultStyle;
-   }
+   PRECONDITION_FOUND(my_i != m_StyleMap.end(), rmyStyleName);
+   return (*my_i).second;
 }
 
 rptRiStyle& rptFontStyleLibrary::GetNamedStyle(const rptStyleName& rmyStyleName)
@@ -119,15 +113,8 @@ rptRiStyle& rptFontStyleLibrary::GetNamedStyle(const rptStyleName& rmyStyleName)
 
    // search through custom style list
    StyleMap::iterator my_i = m_StyleMap.find(rmyStyleName);
-   if (my_i != m_StyleMap.end() )
-      return (*my_i).second;
-   else
-   {
-        // should not have a case where looking for a named style that doesn't exist
-        CHECKX(0, _T("Could not find named style in library"));
-        return m_DefaultStyle;
-   }
-
+   PRECONDITION_FOUND(my_i != m_StyleMap.end(), rmyStyleName);
+   return (*my_i).second;
 }
 
 const rptRiStyle& rptFontStyleLibrary::GetHeadingStyle(IndexType hLevel) const

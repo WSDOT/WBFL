@@ -1,7 +1,10 @@
 #include "pch.h"
 #include "CppUnitTest.h"
+#include <System/ExpectThrow.h>
 
 using namespace Microsoft::VisualStudio::CppUnitTestFramework;
+using WBFL::System::ExpectThrow;
+using WBFL::System::XProgrammingError;
 
 namespace ReporterUnitTests
 {
@@ -47,6 +50,22 @@ namespace ReporterUnitTests
 			const rptRiStyle& defaultStyle = styleLibrary->GetDefaultStyle();
 			const rptRiStyle& retrievedDefaultStyle = styleLibrary->GetNamedStyle(_T("Default"));
 			Assert::AreEqual(defaultStyle.GetFontSize(), retrievedDefaultStyle.GetFontSize());
+		}
+
+		TEST_METHOD(GetNamedStyle_UnknownName_Precondition)
+		{
+			rptFontStyleLibrary* styleLibrary = rptFontStyleLibrary::Instance();
+
+			auto e = ExpectThrow<XProgrammingError>([&] { styleLibrary->GetNamedStyle(_T("NoSuchStyle")); });
+			Assert::IsTrue(e.GetReasonCode() == XProgrammingError::Reason::NotFound);
+		}
+
+		TEST_METHOD(GetNamedStyle_Const_UnknownName_Precondition)
+		{
+			const rptFontStyleLibrary* styleLibrary = rptFontStyleLibrary::Instance();
+
+			auto e = ExpectThrow<XProgrammingError>([&] { styleLibrary->GetNamedStyle(_T("NoSuchStyle")); });
+			Assert::IsTrue(e.GetReasonCode() == XProgrammingError::Reason::NotFound);
 		}
 
 		TEST_METHOD(GetHeadingStyleTest)
