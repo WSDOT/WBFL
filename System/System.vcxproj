@@ -203,6 +203,8 @@
     <ClCompile Include="FileLogContext.cpp" />
     <ClCompile Include="Logger.cpp" />
     <ClCompile Include="LogSinks.cpp" />
+    <ClCompile Include="DeferredDeleter.cpp" />
+    <ClCompile Include="ValidationReport.cpp" />
     <ClCompile Include="UnitTestLog.cpp" />
     <ClCompile Include="main.cpp">
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Create</PrecompiledHeader>
@@ -246,6 +248,8 @@
     <ClInclude Include="..\Include\System\IStructuredSave.h" />
     <ClInclude Include="..\Include\System\Logger.h" />
     <ClInclude Include="..\Include\System\LogSinks.h" />
+    <ClInclude Include="..\Include\System\DeferredDeleter.h" />
+    <ClInclude Include="..\Include\System\ValidationReport.h" />
     <ClInclude Include="..\Include\System\UnitTestLog.h" />
     <ClInclude Include="..\Include\System\NumericFormatTool.h" />
     <ClInclude Include="..\Include\System\SectionValue.h" />

@@ -45,6 +45,12 @@
     <ClCompile Include="TestLogger.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="TestValidationReport.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="TestDeferredDeleter.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="TestLogContext.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>

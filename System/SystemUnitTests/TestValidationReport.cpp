@@ -1,0 +1,139 @@
+#include "pch.h"
+#include "CppUnitTest.h"
+#include <System/ValidationReport.h>
+#include <System/ExpectThrow.h>
+
+using namespace Microsoft::VisualStudio::CppUnitTestFramework;
+using namespace WBFL::System;
+
+namespace SystemUnitTests
+{
+   enum class TestReason { Unused, NegativeLength, PiersOutOfOrder };
+
+   enum class XTestLibraryReason { InvalidModel };
+   class XTestLibrary : public XBaseT<XTestLibrary, XTestLibraryReason>
+   {
+   public:
+      using Reason = XTestLibraryReason;
+      using XBaseT::XBaseT;
+   };
+
+   TEST_CLASS(TestValidationReport)
+   {
+   public:
+      TEST_METHOD(Empty)
+      {
+         ValidationReport report;
+         Assert::IsTrue(report.IsEmpty());
+         Assert::IsFalse(report.HasErrors());
+         Assert::IsFalse(report.HasWarnings());
+         Assert::AreEqual((IndexType)0, report.GetCount());
+         Assert::IsTrue(report.GetText().empty());
+         ThrowIfErrors(report); // doesn't throw
+      }
+
+      TEST_METHOD(AddAndCount)
+      {
+         ValidationReport report;
+         report.AddInfo(_T("Test.Info"), _T("information"));
+         report.AddWarning(_T("Test.Skew"), _T("unusual skew"), { {_T("pier"), 2}, {_T("skew"), 61.5} });
+         report.Add(ValidationSeverity::Error, TestReason::PiersOutOfOrder, _T("Test.PierOrder"), _T("piers out of order"), { {_T("pier"), 3} });
+
+         Assert::IsFalse(report.IsEmpty());
+         Assert::IsTrue(report.HasErrors());
+         Assert::IsTrue(report.HasWarnings());
+         Assert::AreEqual((IndexType)3, report.GetCount());
+         Assert::AreEqual((IndexType)1, report.GetCount(ValidationSeverity::Error));
+         Assert::AreEqual((IndexType)1, report.GetCount(ValidationSeverity::Warning));
+         Assert::AreEqual((IndexType)1, report.GetCount(ValidationSeverity::Info));
+
+         const auto& error = report.GetEntries().back();
+         Assert::IsTrue(error.Reason.has_value());
+         Assert::AreEqual((Int32)TestReason::PiersOutOfOrder, *error.Reason);
+         Assert::IsFalse(report.GetEntries().front().Reason.has_value());
+
+         Assert::IsTrue(report.Contains(_T("Test.Skew")));
+         Assert::IsFalse(report.Contains(_T("Test.Missing")));
+         Assert::AreEqual((size_t)1, report.FindEntries(_T("Test.PierOrder")).size());
+         Assert::IsTrue(report.FindEntries(_T("Test.Missing")).empty());
+
+         report.Clear();
+         Assert::IsTrue(report.IsEmpty());
+      }
+
+      TEST_METHOD(Text)
+      {
+         ValidationReport report;
+         report.AddWarning(_T("Test.Skew"), _T("unusual skew"), { {_T("pier"), 2}, {_T("skew"), 61.5} });
+         report.AddError(_T("Test.Length"), _T("negative length"));
+         Assert::AreEqual(std::_tstring(_T("Warning [Test.Skew] unusual skew (pier = 2, skew = 61.5)\nError [Test.Length] negative length\n")), report.GetText());
+      }
+
+      TEST_METHOD(Append)
+      {
+         ValidationReport a, b;
+         a.AddError(_T("A"), _T("a"));
+         b.AddWarning(_T("B"), _T("b"));
+         a.Append(b);
+         Assert::AreEqual((IndexType)2, a.GetCount());
+         a.Append(a); // appending a report to itself copies its findings once
+         Assert::AreEqual((IndexType)4, a.GetCount());
+      }
+
+      TEST_METHOD(Tiers_StopAtTheFirstTierWithErrors)
+      {
+         ValidationReport report;
+         int nRun = 0;
+         auto warn = [&nRun](ValidationReport& r) { nRun++; r.AddWarning(_T("Test.Warning"), _T("warning")); };
+         auto fail = [&nRun](ValidationReport& r) { nRun++; r.AddError(_T("Test.Error"), _T("error")); };
+         auto pass = [&nRun](ValidationReport&) { nRun++; };
+
+         Assert::IsTrue(report.Tier(warn, pass)); // warnings don't stop the next tier
+         Assert::IsFalse(report.Tier(fail, pass)); // both checks of a tier run, even after one finds an error
+         Assert::AreEqual(4, nRun);
+         Assert::IsFalse(report.Tier(pass)); // a later tier doesn't run
+         Assert::AreEqual(4, nRun);
+      }
+
+      TEST_METHOD(ThrowIfErrors_ThrowsXValidationWithTheReport)
+      {
+         ValidationReport report;
+         report.AddWarning(_T("Test.Skew"), _T("unusual skew"));
+         ThrowIfErrors(report); // warnings don't throw
+
+         report.AddError(_T("Test.Length"), _T("negative length"), { {_T("span"), 1} });
+         report.AddError(_T("Test.PierOrder"), _T("piers out of order"));
+         auto e = ExpectThrow<XValidation>([&] { ThrowIfErrors(report, _T(__FILE__), __LINE__); });
+
+         Assert::IsTrue(e.GetReasonCode() == XValidation::Reason::HasErrors);
+         Assert::AreEqual((IndexType)3, e.GetReport().GetCount());
+         Assert::AreEqual(std::_tstring(_T("2")), *e.FindContextValue(_T("errors")));
+         Assert::AreEqual(std::_tstring(_T("Test.Length")), *e.FindContextValue(_T("rule")));
+         auto message = e.GetErrorMessage();
+         Assert::IsTrue(message.find(_T("[Test.Length] negative length")) != std::_tstring::npos);
+         Assert::IsTrue(message.find(_T("[Test.PierOrder] piers out of order")) != std::_tstring::npos);
+         Assert::IsTrue(message.find(_T("unusual skew")) == std::_tstring::npos); // only the errors
+      }
+
+      TEST_METHOD(ThrowIfErrors_ThrowsALibraryExceptionWithTheReportAsItsCause)
+      {
+         ValidationReport report;
+         ThrowIfErrors<XTestLibrary>(report, XTestLibrary::Reason::InvalidModel); // no errors, no throw
+
+         report.AddError(_T("Test.Length"), _T("negative length"));
+         auto e = ExpectThrow<XTestLibrary>([&] { ThrowIfErrors<XTestLibrary>(report, XTestLibrary::Reason::InvalidModel, _T(__FILE__), __LINE__); });
+         Assert::IsTrue(e.GetReasonCode() == XTestLibrary::Reason::InvalidModel);
+         Assert::AreEqual(std::_tstring(_T("Test.Length")), *e.FindContextValue(_T("rule")));
+
+         Assert::IsTrue(e.GetCause() != nullptr);
+         try
+         {
+            std::rethrow_exception(e.GetCause());
+         }
+         catch (const XValidation& cause)
+         {
+            Assert::AreEqual((IndexType)1, cause.GetReport().GetCount());
+         }
+      }
+   };
+}

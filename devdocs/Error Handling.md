@@ -216,10 +216,10 @@ Every file a BridgeLink application, plug-in or extension reads (project files, 
 
 ## Validation
 
-- **`WBFL::System::ValidationReport`** *(planned)* holds entries with a severity (Info, Warning, Error), a reason, a stable rule identifier, and the IDs and values involved.
-- **Tiers:** a tier runs only if the tiers before it found no errors. Checks within a tier are independent. Validation only reads.
+- **`WBFL::System::ValidationReport`** (`System/ValidationReport.h`) holds entries with a severity (Info, Warning, Error), a stable rule identifier, an optional reason, a message, and the IDs and values involved.
+- **Tiers:** a tier runs only if the tiers before it found no errors. Checks within a tier are independent. Validation only reads. `report.Tier(checkSpans, checkPiers) && report.Tier(checkGirders)` runs the second tier only if the first found no errors.
 - **Calculations never run on a model with errors.** They throw (the application's `XUnwind`, naming the findings; in a library, the library's reason).
-- **One rule, one place.** A rule lives in a validator next to the data it checks. The input owner, the dialogs and the Status Center all call the same validator. `ThrowIfErrors(report)` turns a report into a rejection.
+- **One rule, one place.** A rule lives in a validator next to the data it checks. The input owner, the dialogs and the Status Center all call the same validator. `ThrowIfErrors(report)` turns a report into a rejection: it throws `XValidation`, which carries the report, if the report has errors. `ThrowIfErrors<X>(report, reason)` throws the library's or application's own exception `X` instead, with the errors' context and the `XValidation` as its cause. Warnings and Info findings never throw.
 - **Reject or report?** A value that is **wrong on its own** is rejected when it's set (negative length, unknown entry). A value that is **inconsistent with other data** is accepted and reported, so an edit can pass through invalid intermediate states (a user moving piers one at a time). Library setters follow the same rule: they reject an impossible value and leave cross-checks to the validator.
 - Corrupted models produce a report and never crash; robustness tests prove it.
 
@@ -268,7 +268,7 @@ A transaction's `Execute()` runs in an edit scope and **completes or throws**; i
 
 ### Deleting stale caches in the background
 
-A sink may hand a stale cache to the document's `WBFL::System::DeferredDeleter` *(planned)* so the application doesn't wait for a large deletion:
+A sink may hand a stale cache to the document's `WBFL::System::DeferredDeleter` (`System/DeferredDeleter.h`) so the application doesn't wait for a large deletion:
 
 ~~~
 void CBridgeAgentImp::InvalidateSectionProperties(pgsTypes::SectionPropertyType type) noexcept
@@ -279,7 +279,8 @@ void CBridgeAgentImp::InvalidateSectionProperties(pgsTypes::SectionPropertyType 
 
 - `Dispose()` takes a `std::unique_ptr` of any type and is `noexcept`. One worker thread per document deletes the objects in order. If it can't queue the object, it deletes it on the calling thread.
 - A destructor that throws on the worker is caught and logged; the worker carries on.
-- Destroying a document's broker waits for its deletions; the application waits for every document's deletions before it exits.
+- Destroying a deleter waits for its deletions (`Drain()` waits on demand); `DeferredDeleter::DrainAll()` waits for every deleter, and the application calls it before it exits. The broker owning a deleter, and the application's call, are planned in EAF.
+- A deleter is never a static or global object: its destructor waits for a thread, which would hang while a DLL is unloaded.
 - **A disposed object must not refer back to its agent or the broker:** they may be gone by the time it's deleted.
 
 ## Hosts and boundaries

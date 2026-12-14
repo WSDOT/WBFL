@@ -36,6 +36,9 @@
 #include <System\Date.h>
 #include <System\DllTest.h>
 #include <System\Logger.h>
+#include <System\LogSinks.h>
+#include <System\ValidationReport.h>
+#include <System\DeferredDeleter.h>
 #include <System\LogContext.h>
 #include <System\EngNotation.h>
 #include <System\Exception.h>

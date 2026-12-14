@@ -114,6 +114,8 @@
     <ClCompile Include="TestFileLogContext.cpp" />
     <ClCompile Include="TestLog.cpp" />
     <ClCompile Include="TestLogger.cpp" />
+    <ClCompile Include="TestDeferredDeleter.cpp" />
+    <ClCompile Include="TestValidationReport.cpp" />
     <ClCompile Include="TestLogContext.cpp" />
     <ClCompile Include="TestNumericFormatTool.cpp" />
     <ClCompile Include="TestSectionValue.cpp" />
