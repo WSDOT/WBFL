@@ -23,6 +23,7 @@
 ///////////////////////////////////////////////////////////////////////
 
 #include <Lrfd\LrfdLib.h>
+#include <System\Logger.h>
 #include <Lrfd/BDSManager.h>
 #include <Lrfd/BDSManagerListener.h>
 #include <algorithm>
@@ -64,7 +65,7 @@ BDSManager::Edition BDSManager::SetEdition(Edition edition)
    if ( BDSManager::Edition::FourthEdition2007 <= ms_Edition && ms_Units == BDSManager::Units::SI )
    {
       // SI units were dropped from LRFD starting with 4th Edition 2007
-      WATCH(_T("LRFD Specification units forced to US"));
+      WBFL_LOG(_T("WBFL.LRFD"), Debug, _T("LRFD Specification units forced to US"));
       ms_Units = BDSManager::Units::US;
    }
 
@@ -94,7 +95,7 @@ BDSManager::Units BDSManager::SetUnits(Units units)
    if ( BDSManager::Edition::FourthEdition2007 <= ms_Edition && ms_Units == BDSManager::Units::SI )
    {
       // SI units were dropped from LRFD starting with 4th Edition 2007
-      WATCH(_T("LRFD Specification units forced to US"));
+      WBFL_LOG(_T("WBFL.LRFD"), Debug, _T("LRFD Specification units forced to US"));
       ms_Units = BDSManager::Units::US;
    }
 

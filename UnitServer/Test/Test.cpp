@@ -58,12 +58,6 @@ int main(int argc, TCHAR* argv[])
 {
    ::CoInitialize(nullptr);
 
-   // DynamicPhysical's debug-only "duplicates a compile-time unit" diagnostic (and any other WARN()-based
-   // diagnostic) defaults to popping up a blocking message box (Diagnostics::bWarnPopup defaults to true).
-   // Disable that here so this console test run never gets stuck waiting on a dialog; the
-   // OutputDebugString-based message still fires normally.
-   DIAG_WARNPOPUP(false);
-
    {
       CTestUnitServer::Test();
       CTestUnitModeController::Test();

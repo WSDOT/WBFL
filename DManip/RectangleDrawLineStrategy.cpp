@@ -22,6 +22,7 @@
 ///////////////////////////////////////////////////////////////////////
 
 #include "pch.h"
+#include <System\Logger.h>
 #include <DManip/RectangleDrawLineStrategy.h>
 #include <DManip/LineDisplayObject.h>
 #include <DManip/DisplayList.h>
@@ -29,7 +30,6 @@
 #include <DManip/CoordinateMap.h>
 #include <DManip/Connections.h>
 #include <Colors.h>
-#include "DManipDebug.h"
 #include "Helpers.h"
 
 using namespace WBFL::DManip;
@@ -83,13 +83,13 @@ void RectangleDrawLineStrategy::Draw(std::shared_ptr<const iLineDisplayObject> p
    CSize  vpExt = pDC->GetViewportExt();
    CSize  wnExt = pDC->GetWindowExt();
 
-   WATCHX(DManip,1,_T("Viewport Origin:  x = ") << vpOrg.x  << _T(" y = ") << vpOrg.y);
-   WATCHX(DManip,1,_T("Viewport Extent:  x = ") << vpExt.cx << _T(" y = ") << vpExt.cy);
-   WATCHX(DManip,1,_T("Window   Origin:  x = ") << wnOrg.x  << _T(" y = ") << wnOrg.y);
-   WATCHX(DManip,1,_T("Window   Extent:  x = ") << wnExt.cx << _T(" y = ") << wnExt.cy);
+   WBFL_LOG(_T("WBFL.DManip"), Trace, _T("Viewport Origin:  x = {} y = {}"), vpOrg.x, vpOrg.y);
+   WBFL_LOG(_T("WBFL.DManip"), Trace, _T("Viewport Extent:  x = {} y = {}"), vpExt.cx, vpExt.cy);
+   WBFL_LOG(_T("WBFL.DManip"), Trace, _T("Window   Origin:  x = {} y = {}"), wnOrg.x, wnOrg.y);
+   WBFL_LOG(_T("WBFL.DManip"), Trace, _T("Window   Extent:  x = {} y = {}"), wnExt.cx, wnExt.cy);
    CPoint p1d = p1;
    pDC->LPtoDP(&p1d);
-   WATCHX(DManip,1,_T("LP x = ") << p1.x << _T(" y = ") << p1.y << _T(" -> DP x = ") << p1d.x << _T(" y = ") << p1d.y);
+   WBFL_LOG(_T("WBFL.DManip"), Trace, _T("LP x = {} y = {} -> DP x = {} y = {}"), p1.x, p1.y, p1d.x, p1d.y);
 }
 
 void RectangleDrawLineStrategy::DrawDragImage(std::shared_ptr<const iLineDisplayObject> pDO,CDC* pDC, std::shared_ptr<const iCoordinateMap> map, const POINT& dragStart, const POINT& dragPoint) const

@@ -22,8 +22,8 @@
 ///////////////////////////////////////////////////////////////////////
 
 #include "pch.h"
+#include <System\Logger.h>
 #include "ForeignDragDropFSM.h"
-#include "DManipDebug.h"
 
 using namespace WBFL::DManip;
 
@@ -178,7 +178,7 @@ m_pState(&Start)
 
 void ForeignDragDropFSM::SetState(ForeignDragDropFSMState& state) 
 { 
-   WATCHX(DManip,1,_T("Entering state ") << state.StateName());
+   WBFL_LOG(_T("WBFL.DManip"), Debug, _T("Entering state {}"), state.StateName());
    m_pState = &state; 
 }
 ForeignDragDropFSMState& ForeignDragDropFSM::GetState() const 

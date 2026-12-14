@@ -23,6 +23,7 @@
 ///////////////////////////////////////////////////////////////////////
 
 #include <Lrfd\LrfdLib.h>
+#include <System\Logger.h>
 #include <Lrfd\PTRefinedLosses.h>
 #include <Lrfd\ElasticShortening.h>
 #include <Lrfd/BDSManager.h>
@@ -277,7 +278,7 @@ Float64 pt_relaxation_after_transfer(WBFL::Materials::PsStrand::Type type,Float6
 
    if ( losses < 0 )
    {
-      WATCH(_T("Losses less than zero. Setting them to zero"));
+      WBFL_LOG(_T("WBFL.LRFD"), Debug, _T("Losses less than zero. Setting them to zero"));
       losses = 0; // Per Bijan Khaleghi 12/18/98
    }
 

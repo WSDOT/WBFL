@@ -107,12 +107,12 @@ namespace WBFL
          /// @brief Clears all entries from all contained libraries. This function can
          /// be dangerous because it will try to delete entries regardless if
          /// they have outstanding references (see ILibrary::RemoveAll(), which this
-         /// calls for every library -- a non-blocking WARN() diagnostic is raised
-         /// per-library if any cleared entry still has outstanding references).
+         /// calls for every library -- a Debug record is logged per library if any
+         /// cleared entry still has outstanding references).
          virtual void ClearAllEntries();
 
          /// @brief Clears libraries from collection. Calls ClearAllEntries() first,
-         /// so the same outstanding-reference WARN() diagnostic applies here too.
+         /// so the same outstanding-reference Debug record applies here too.
          virtual void ClearLibraries();
 
          /// @brief set flags to enable (or disable) editing for all entries in all libraries

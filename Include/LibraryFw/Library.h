@@ -24,6 +24,7 @@
 #pragma once
 
 #include <map>
+#include <System\Logger.h>
 #include <set>
 
 #include <memory>
@@ -81,8 +82,10 @@ namespace WBFL
          /// already exists.
          bool NewEntry(LPCTSTR key)
          {
-            WARN(GetLibraryManager() == nullptr,
-               _T("NewEntry() called before this Library was registered via LibraryManager::AddLibrary() -- this entry's GetLibrary() will return nullptr"));
+            if (GetLibraryManager() == nullptr)
+            {
+               WBFL_LOG(_T("WBFL.LibraryFw"), Debug, _T("NewEntry() called before this Library was registered via LibraryManager::AddLibrary() -- this entry's GetLibrary() will return nullptr"));
+            }
 
             if ( IsReservedName(key) )
             {
@@ -110,8 +113,10 @@ namespace WBFL
          /// @brief Add an entry based on another. key must be unique. Returns false if failed.
          bool AddEntry( const T& rNewValue, LPCTSTR key, bool bAddRef = false )
          {
-            WARN(GetLibraryManager() == nullptr,
-               _T("AddEntry() called before this Library was registered via LibraryManager::AddLibrary() -- this entry's GetLibrary() will return nullptr"));
+            if (GetLibraryManager() == nullptr)
+            {
+               WBFL_LOG(_T("WBFL.LibraryFw"), Debug, _T("AddEntry() called before this Library was registered via LibraryManager::AddLibrary() -- this entry's GetLibrary() will return nullptr"));
+            }
 
             if ( IsReservedName(key) )
             {
@@ -145,8 +150,10 @@ namespace WBFL
          /// Returns false if unsuccessful.
          bool CloneEntry(LPCTSTR key, LPCTSTR newkey)
          {
-            WARN(GetLibraryManager() == nullptr,
-               _T("CloneEntry() called before this Library was registered via LibraryManager::AddLibrary() -- the new entry's GetLibrary() will return nullptr"));
+            if (GetLibraryManager() == nullptr)
+            {
+               WBFL_LOG(_T("WBFL.LibraryFw"), Debug, _T("CloneEntry() called before this Library was registered via LibraryManager::AddLibrary() -- the new entry's GetLibrary() will return nullptr"));
+            }
 
             if ( IsReservedName(newkey) )
             {
@@ -361,8 +368,8 @@ namespace WBFL
          /// @brief Remove all entries. This unconditionally clears every entry, even
          /// those with outstanding references -- unlike RemoveEntry(), this does not
          /// refuse to remove a referenced entry. If any cleared entry still has
-         /// outstanding references, a non-blocking WARN() diagnostic is raised (see
-         /// System\Checks.h); this does not stop or alter the clear.
+         /// outstanding references, a Debug record is logged (category WBFL.LibraryFw);
+         /// this does not stop or alter the clear.
          void RemoveAll()
          {
             bool bAnyReferenced = false;
@@ -374,7 +381,10 @@ namespace WBFL
                   break;
                }
             }
-            WARN(bAnyReferenced, _T("RemoveAll() is clearing one or more entries that still have outstanding references"));
+            if (bAnyReferenced)
+            {
+               WBFL_LOG(_T("WBFL.LibraryFw"), Debug, _T("RemoveAll() is clearing one or more entries that still have outstanding references"));
+            }
 
             m_EntryList.clear();
          }

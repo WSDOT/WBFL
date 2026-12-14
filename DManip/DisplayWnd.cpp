@@ -22,11 +22,11 @@
 ///////////////////////////////////////////////////////////////////////
 
 #include "pch.h"
+#include <System\Logger.h>
 #include <DManip/DisplayWnd.h>
 #include <DManip/DisplayMgrImpl.h>
 #include <DManip/MappingImpl.h>
 #include <DManip/TaskFactory.h>
-#include "DManipDebug.h"
 #include <Colors.h>
 #include <math.h>
 
@@ -543,7 +543,7 @@ void CDisplayWnd::ScaleToFit(bool reDraw)
           PassedPD(wid, orig_width,  pd_tolerance, 1.0e-4) &&
           PassedPD(hgt, orig_height, pd_tolerance, 1.0e-4) )
       {
-         WATCHX(DManip,1,_T("Found bounding rect after ") << it << _T(" iterations"));
+         WBFL_LOG(_T("WBFL.DManip"), Trace, _T("Found bounding rect after {} iterations"), it);
          break;
       }
       else 

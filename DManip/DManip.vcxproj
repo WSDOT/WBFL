@@ -247,7 +247,6 @@
     <ClInclude Include="CenterOnPointFSM.h" />
     <ClInclude Include="CenterOnPointTask.h" />
     <ClInclude Include="CenterOnPointTaskImpl.h" />
-    <ClInclude Include="DManipDebug.h" />
     <ClInclude Include="ForeignDragDropFSM.h" />
     <ClInclude Include="ForeignDragDropTask.h" />
     <ClInclude Include="ForeignDragDropTaskImpl.h" />

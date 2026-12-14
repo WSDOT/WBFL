@@ -22,6 +22,7 @@
 ///////////////////////////////////////////////////////////////////////
 
 #include "stdafx.h"
+#include <System\Logger.h>
 #include "Truck.h"
 #include "MathEx.h"
 #include "LiveLoaderUtils.h"
@@ -565,24 +566,23 @@ void FixedTruck::DumpAxles(Float64 position)
 
          if ( axleIdx == m_PivotAxleIndex )
          {
-            WATCH(_T("P = ") << axle_wgt << _T(" X = ") << axle_loc << _T(" *"));
+            WBFL_LOG(_T("WBFL.LBAM"), Trace, _T("P = {} X = {} *"), axle_wgt, axle_loc);
          }
          else
          {
-            WATCH(_T("P = ") << axle_wgt << _T(" X = ") << axle_loc);
+            WBFL_LOG(_T("WBFL.LBAM"), Trace, _T("P = {} X = {}"), axle_wgt, axle_loc);
          }
 
          if ( axleIdx == m_VariableAxleIndex )
          {
-            WATCH(_T("   S = ") << m_VariableAxleSpacing << _T(" v"));
+            WBFL_LOG(_T("WBFL.LBAM"), Trace, _T("   S = {} v"), m_VariableAxleSpacing);
          }
          else
          {
-            WATCH(_T("   S = ") << iter->m_OriginalSpacing);
+            WBFL_LOG(_T("WBFL.LBAM"), Trace, _T("   S = {}"), iter->m_OriginalSpacing);
          }
       }
       axleIdx++;
    }
-   WATCH(_T(""));
 }
 #endif

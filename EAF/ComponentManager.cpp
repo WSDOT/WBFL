@@ -22,6 +22,7 @@
 ///////////////////////////////////////////////////////////////////////
 
 #include "stdafx.h"
+#include <System\Logger.h>
 
 #include <EAF/EAFApp.h>
 #include <EAF/ComponentManager.h>
@@ -204,7 +205,7 @@ std::shared_ptr<ComponentObject> ComponentManager::CreateComponent(const Compone
          std::_tostringstream os;
          os << _T("Object creation failed : ") << component.name << _T(", ") << EAFStringFromCLSID(component.clsid);
          WBFL::System::Logger::Error(os.str());
-         WATCH(os.str());
+         WBFL_LOG(_T("EAF.Components"), Debug, _T("{}"), os.str());
       }
       return class_object;
    }
@@ -213,7 +214,7 @@ std::shared_ptr<ComponentObject> ComponentManager::CreateComponent(const Compone
       std::_tstringstream os;
       os << e.what() << _T(" - ") << lib_path;
       WBFL::System::Logger::Error(os.str());
-      WATCH(os.str());
+      WBFL_LOG(_T("EAF.Components"), Debug, _T("{}"), os.str());
    }
    return nullptr;
 }

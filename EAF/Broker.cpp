@@ -22,12 +22,11 @@
 ///////////////////////////////////////////////////////////////////////
 
 #include "stdafx.h"
+#include <System\Logger.h>
 #include <EAF\Broker.h>
 #include <EAF\Agent.h>
 #include <EAF\ComponentManager.h>
 #include <EAF\EAFUtilities.h>
-
-DIAG_DEFINE_GROUP(Broker, DIAG_GROUP_ENABLE, 0);
 
 using namespace WBFL::EAF;
 
@@ -122,12 +121,12 @@ void BrokerChecker::DumpState()
 {
    for (auto& agent_checker : AgentCheckers)
    {
-      WATCH(_T("Agent: ") << agent_checker.first);
-      WATCH(_T("   RegisterInterfaces: ") << (agent_checker.second->bRegisterInterfacesCalled ? _T("true") : _T("false")));
-      WATCH(_T("   Init: ") << (agent_checker.second->bInitCalled ? _T("true") : _T("false")));
-      WATCH(_T("   Reset: ") << (agent_checker.second->bResetCalled ? _T("true") : _T("false")));
-      WATCH(_T("   ShutDown: ") << (agent_checker.second->bShutDownCalled ? _T("true") : _T("false")));
-      WATCH(_T("   Destroyed: ") << (agent_checker.second->bDestroyed ? _T("true") : _T("false")));
+      WBFL_LOG(_T("EAF.Broker"), Debug, _T("Agent: {}"), agent_checker.first);
+      WBFL_LOG(_T("EAF.Broker"), Debug, _T("   RegisterInterfaces: {}"), agent_checker.second->bRegisterInterfacesCalled);
+      WBFL_LOG(_T("EAF.Broker"), Debug, _T("   Init: {}"), agent_checker.second->bInitCalled);
+      WBFL_LOG(_T("EAF.Broker"), Debug, _T("   Reset: {}"), agent_checker.second->bResetCalled);
+      WBFL_LOG(_T("EAF.Broker"), Debug, _T("   ShutDown: {}"), agent_checker.second->bShutDownCalled);
+      WBFL_LOG(_T("EAF.Broker"), Debug, _T("   Destroyed: {}"), agent_checker.second->bDestroyed);
    }
 }
 
@@ -148,7 +147,7 @@ bool BrokerChecker::CheckInitial()
 bool BrokerChecker::CheckFinal()
 {
    bool bResult = true;
-   WATCH(_T("Broker Destroyed: ") << (bBrokerDestroyed ? _T("true") : _T("false")));
+   WBFL_LOG(_T("EAF.Broker"), Debug, _T("Broker Destroyed: {}"), bBrokerDestroyed);
    bResult &= bBrokerDestroyed;
 
    DumpState();
@@ -795,17 +794,17 @@ std::_tstring Broker::TranslateCLSID(LPCTSTR strCLSID)
 #if defined _DEBUG
 void Broker::ListInterfaceUsage()
 {
-   WATCHX(Broker, 0, _T("Most frequently used interfaces"));
+   WBFL_LOG(_T("EAF.Broker"), Debug, _T("Most frequently used interfaces"));
    for(auto& item : m_MostFrequentlyUsed)
    {
       OLECHAR szGUID[39];
       ::StringFromGUID2(item.iid, szGUID, 39);
-      WATCHX(Broker, 0, item.agent->GetName() << _T(": IID = ") << (LPCTSTR)CString(szGUID) << _T(" Usage Count = ") << (*item.usage_count));
+      WBFL_LOG(_T("EAF.Broker"), Debug, _T("{}: IID = {} Usage Count = {}"), item.agent->GetName(), (LPCTSTR)CString(szGUID), *item.usage_count);
 
    }
 
-   WATCHX(Broker, 0, _T(""));
-   WATCHX(Broker, 0, _T("Total interface usage count"));
+   
+   WBFL_LOG(_T("EAF.Broker"), Debug, _T("Total interface usage count"));
 
    // fill up a temporary vector so we can sort and report by CLSID
    std::vector<InterfaceItem> interfaces;
@@ -822,10 +821,10 @@ void Broker::ListInterfaceUsage()
       OLECHAR szGUID[39];
       ::StringFromGUID2(item.iid, szGUID, 39);
 
-      WATCHX(Broker, 0, item.agent->GetName() << _T(" IID = ") << (LPCTSTR)CString(szGUID) << _T(" Usage Count = ") << (*item.usage_count));
+      WBFL_LOG(_T("EAF.Broker"), Debug, _T("{} IID = {} Usage Count = {}"), item.agent->GetName(), (LPCTSTR)CString(szGUID), *item.usage_count);
 
       count += (*item.usage_count);
    }
-   WATCHX(Broker, 0, _T("Total count = ") << count);
+   WBFL_LOG(_T("EAF.Broker"), Debug, _T("Total count = {}"), count);
 }
 #endif // _DEBUG

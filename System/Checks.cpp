@@ -23,10 +23,6 @@
 
 #define BUILD_CHECKS
 
-#if !defined __WATCH
-#define __WATCH
-#endif
-
 #include <System\SysLib.h>
 #include <System\Checks.h>
 #include <System\XProgrammingError.h>
@@ -34,52 +30,6 @@
 #include <atomic>
 
 using namespace WBFL::Debug;
-
-DIAG_DEFINE_GROUP(Def,1,0);
-
-bool Diagnostics::bWarnPopup = true;
-
-void Diagnostics::Watch(const std::_tstring& group, const std::_tstring& msg,
-                         const std::_tstring& fname, Uint32 line )
-{
-   Diagnostics::Message( _T("Watch"), group, msg, fname, line, false );
-}
-
-void Diagnostics::Warn( const std::_tstring& group, const std::_tstring& msg,
-                        const std::_tstring& fname, Uint32 line )
-{
-   Diagnostics::Message( _T("Warn"), group, msg, fname, line, bWarnPopup );
-}
-
-void Diagnostics::Message( const std::_tstring& type,
-                           const std::_tstring& group, const std::_tstring& msg,
-                           const std::_tstring& fname, Uint32 line, bool bPopup)
-{
-    std::_tostringstream out;
-    out << type << _T(' ') << fname << _T(' ') << line
-        << _T(": [") << group << _T("] ") << msg
-        << std::endl;
-    std::_tstring message = out.str();
-    Output( message.c_str() );
-
-   if ( bPopup )
-      ::MessageBox(0, message.c_str(), _T("Warning"), MB_OK | MB_ICONWARNING );
-}
-
-void Diagnostics::Output( const std::_tstring& msg )
-{
-    ::OutputDebugString(msg.c_str());
-}
-
-void Diagnostics::EnableWarnPopup(bool bEnable)
-{
-   bWarnPopup = bEnable;
-}
-
-bool Diagnostics::IsWarnPopupEnabled()
-{
-   return bWarnPopup;
-}
 
 namespace
 {
@@ -132,14 +82,10 @@ void Checks::CheckFailed(LPCTSTR condition, LPCTSTR function, LPCTSTR file, Uint
    {
       std::_tostringstream os;
       os << file << _T("(") << line << _T("): [Check] ") << (condition ? condition : _T(""))
-         << _T(" failed in ") << (function ? function : _T("")) << std::endl;
+         << _T(" failed in ") << (function ? function : _T(""));
       auto message = os.str();
-      ::OutputDebugString(message.c_str());
-#if defined _UNICODE
-      WBFL::System::Logger::Error(message);
-#else
-      WBFL::System::Logger::Error(std::string(message));
-#endif
+      ::OutputDebugString((message + _T("\n")).c_str());
+      WBFL::System::Logger::LogText(_T("WBFL.Checks"), WBFL::System::LogSeverity::Error, file, line, message);
    }
    catch (...) // conformance: reporting a failed check must not throw
    {

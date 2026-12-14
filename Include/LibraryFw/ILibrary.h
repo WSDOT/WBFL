@@ -124,9 +124,8 @@ namespace WBFL
          /// @brief Remove all entries. This unconditionally clears every entry, even
          /// those with outstanding references (see AddRef/Release/GetRefCount) --
          /// unlike RemoveEntry(), this does not refuse to remove a referenced entry.
-         /// If any cleared entry still has outstanding references, a non-blocking
-         /// WARN() diagnostic is raised (see System\Checks.h); this does not stop
-         /// or alter the clear.
+         /// If any cleared entry still has outstanding references, a Debug record is
+         /// logged (category WBFL.LibraryFw); this does not stop or alter the clear.
          virtual void RemoveAll() = 0;
 
          /// @brief Save to structured storage

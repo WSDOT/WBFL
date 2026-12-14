@@ -24,6 +24,7 @@
 #include <Units\UnitsLib.h>
 #include <Units\DynamicPhysical.h>
 #include <System\Checks.h>
+#include <System\Logger.h>
 #include <MathEx.h>
 
 
@@ -95,10 +96,10 @@ m_PreTerm(preTerm), m_ConvFactor(cf), m_PostTerm(postTerm), m_UnitTag(tag)
       for (const auto& known : g_KnownDimensions)
       {
          bool bMatch = (m_Mass == known.Mass && m_Length == known.Length && m_Time == known.Time && m_Temperature == known.Temperature && m_Angle == known.Angle);
-         WARN(bMatch, _T("DynamicPhysical \"") << m_UnitTag.c_str() << _T("\" has the same dimensionality as the compile-time unit type WBFL::Units::") << known.Name
-            << _T(". Consider using that type, and the Measure catalog, instead of DynamicPhysical."));
          if (bMatch)
          {
+            WBFL_LOG(_T("WBFL.Units"), Debug, _T("DynamicPhysical \"{}\" has the same dimensionality as the compile-time unit type WBFL::Units::{}. Consider using that type, and the Measure catalog, instead of DynamicPhysical."),
+               m_UnitTag, known.Name);
             break;
          }
       }

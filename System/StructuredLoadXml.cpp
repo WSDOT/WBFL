@@ -21,6 +21,7 @@
 // Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
 ///////////////////////////////////////////////////////////////////////
 #include <System\SysLib.h>
+#include <System\Logger.h>
 #include <System\StructuredLoadXml.h>
 #include <istream>
 #include <list>
@@ -242,7 +243,10 @@ m_spDoc(0)
 
 StructuredLoadXml_Impl::~StructuredLoadXml_Impl()
 {
-   WARN( m_pIStream != 0, "Did you forget to call FinishLoad()?" );
+   if (m_pIStream != 0)
+   {
+      WBFL_LOG(_T("WBFL.System"), Debug, _T("StructuredLoadXml destroyed before FinishLoad was called"));
+   }
 
    // this is a shitty way to make exception safe, but BeginLoad Forces this...
    if (m_pIStream!=0)
@@ -319,13 +323,8 @@ void StructuredLoadXml_Impl::BeginLoad(IStream* pis)
    {
       throw e;
    }
-#if defined __WARN
-   catch(_com_error& e) 
-#else
-   catch(_com_error& /*e*/) 
-#endif // __WARN
+   catch(_com_error&)
    {
-      WARN(0,(LPTSTR)(e.Description()));
       THROW_LOAD(InvalidFileFormat,this);
    }
    catch(...)
@@ -337,19 +336,10 @@ void StructuredLoadXml_Impl::BeginLoad(IStream* pis)
 void StructuredLoadXml_Impl::EndLoad()
 {
    PRECONDITION( m_pIStream );
-   bool bWasWarnPopupEnabled = WBFL::Debug::Diagnostics::IsWarnPopupEnabled();
-   WBFL::Debug::Diagnostics::EnableWarnPopup(false);
-   WARN(m_Level!=0,"Error: BeginUnit-EndUnit mismatch in structured load");
-#if defined _DEBUG
-   UnitListConstIterator iter(m_UnitList.begin());
-   UnitListConstIterator end(m_UnitList.end());
-   for ( ; iter != end; iter++ )
+   if (m_Level != 0)
    {
-      const ListItem& item = *iter;
-      //WATCH(_T("Open Unit: ") << item.Name);
+      WBFL_LOG(_T("WBFL.System"), Debug, _T("BeginUnit-EndUnit mismatch in structured load"));
    }
-#endif
-   WBFL::Debug::Diagnostics::EnableWarnPopup(bWasWarnPopupEnabled);
 
    // free up com resources
    m_pIStream->Release();
@@ -414,13 +404,8 @@ bool StructuredLoadXml_Impl::BeginUnit(LPCTSTR name)
          retval = true; // got our work done
       }
    }
-#if defined __WARN
-   catch(_com_error& e) 
-#else
-   catch(_com_error& /*e*/) 
-#endif // __WARN
+   catch(_com_error&)
    {
-      WARN(0,(LPTSTR)(e.Description()));
       THROW_LOAD(InvalidFileFormat,this);
    }
    catch(...)
@@ -456,13 +441,8 @@ bool StructuredLoadXml_Impl::EndUnit()
    {
       throw e;
    }
-#if defined __WARN
-   catch(_com_error& e) 
-#else
-   catch(_com_error& /*e*/) 
-#endif // __WARN
+   catch(_com_error&)
    {
-      WARN(0,(LPTSTR)(e.Description()));
       THROW_LOAD(InvalidFileFormat,this);
    }
    catch(...)
@@ -897,13 +877,8 @@ bool StructuredLoadXml_Impl::GetProperty(LPCTSTR name, _variant_t* pval)
          }
       }
    }
-#if defined __WARN
-   catch(_com_error& e) 
-#else
-   catch(_com_error& /*e*/) 
-#endif // __WARN
+   catch(_com_error&)
    {
-      WARN(0,(LPTSTR)(e.Description()));
       THROW_LOAD(InvalidFileFormat,this);
    }
    catch(...)

@@ -23,6 +23,7 @@
 ///////////////////////////////////////////////////////////////////////
 
 #include <Lrfd\LrfdLib.h>
+#include <System\Logger.h>
 #include <Lrfd\Shear.h>
 #include <Lrfd\XShear.h>
 #include <Lrfd\XCodeVersion.h>
@@ -486,7 +487,7 @@ void compute_theta_and_beta1(ShearData* pData)
    if ( get_vfc(get_vfc_count()-1) < vfc )
    {
       vfc = get_vfc(get_vfc_count()-1);  // used to THROW(XShear,vfcOutOfRange);
-      WARN(true,"v/fc > 0.25 - Setting to 0.25 in lrfdShear");
+      WBFL_LOG(_T("WBFL.LRFD"), Debug, _T("v/fc > 0.25 - Setting to 0.25"));
    }
 
    if ( vfc < get_vfc(0) )
@@ -599,7 +600,7 @@ void compute_theta_and_beta2(ShearData* pData)
    if ( get_vfc(get_vfc_count()-1) < vfc )
    {
       vfc = get_vfc(get_vfc_count()-1);  // used to THROW(XShear,vfcOutOfRange);
-      WARN(true,"v/fc > 0.25 - Setting to 0.25 in lrfdShear");
+      WBFL_LOG(_T("WBFL.LRFD"), Debug, _T("v/fc > 0.25 - Setting to 0.25"));
    }
 
    if ( vfc < get_vfc(0) )
@@ -627,7 +628,7 @@ void compute_theta_and_beta2(ShearData* pData)
    Int16 col;
    for ( col = 0; col < get_ex_count()-1; col++ )
    {
-      WATCH( _T("Checking for intersection between col ") << col << _T(" and ") << (col+1) );
+      WBFL_LOG(_T("WBFL.LRFD"), Trace, _T("Checking for intersection between col {} and {}"), col, col + 1);
 
       // Interpolation variables
       Float64 a;
@@ -780,7 +781,7 @@ void compute_theta_and_beta3_tbl1(ShearData* pData, bool bWSDOT)
    if ( get_vfc(get_vfc_count()-1) < vfc )
    {
       vfc = get_vfc(get_vfc_count()-1);  // used to THROW(XShear,vfcOutOfRange);
-      WARN(true,"v/fc > 0.25 - Setting to 0.25 in lrfdShear");
+      WBFL_LOG(_T("WBFL.LRFD"), Debug, _T("v/fc > 0.25 - Setting to 0.25"));
    }
 
    if ( vfc < get_vfc(0) )
@@ -1193,7 +1194,7 @@ void compute_theta_and_beta4(ShearData* pData)
    if ( get_vfc(get_vfc_count()-1) < vfc )
    {
       vfc = get_vfc(get_vfc_count()-1);  // used to THROW(XShear,vfcOutOfRange);
-      WARN(true,"v/fc > 0.25 - Setting to 0.25 in WBFL::LRFD::Shear");
+      WBFL_LOG(_T("WBFL.LRFD"), Debug, _T("v/fc > 0.25 - Setting to 0.25"));
    }
 
    if ( vfc < get_vfc(0) )

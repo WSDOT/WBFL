@@ -245,13 +245,8 @@ void StructuredSaveXml_Impl::BeginSave(IStream* pis)
       m_spDoc = pDoc;
       m_spCurrentUnit = pDoc;
    }
-#if defined __WARN
-   catch(_com_error& e) 
-#else
-   catch(_com_error& /*e*/) 
-#endif // __WARN
+   catch(_com_error&)
    {
-      WARN(0,(LPTSTR)(e.Description()));
       WBFL_THROW(XStructuredSave, CantInitializeTheParser);
    }
    catch(...)
@@ -282,13 +277,8 @@ void StructuredSaveXml_Impl::EndSave()
       m_spDoc.Release();
       m_spDoc = 0;
    }
-#if defined __WARN
-   catch(_com_error& e) 
-#else
-   catch(_com_error& /*e*/) 
-#endif // __WARN
+   catch(_com_error&)
    {
-      WARN(0,(LPTSTR)(e.Description()));
       WBFL_THROW(XStructuredSave, BadWrite);
    }
    catch(...)
@@ -639,18 +629,12 @@ MSXML::IXMLDOMNodePtr StructuredSaveXml_Impl::MakeChildNode(LPCTSTR name, Float6
         }
      }
    }
-#if defined __WARN
-   catch(_com_error& e) 
-#else
-   catch(_com_error& /*e*/) 
-#endif // __WARN
+   catch(_com_error&)
    {
-      WARN(0,(LPTSTR)(e.Description()));
       WBFL_THROW(XStructuredSave, BadWrite);
    }
    catch(...)
    {
-      WARN(0,"Caught unknown exception");
       WBFL_THROW(XStructuredSave, BadWrite);
    }
 

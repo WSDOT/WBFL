@@ -22,6 +22,7 @@
 ///////////////////////////////////////////////////////////////////////
 
 #include <Math\MathLib.h>
+#include <System\Logger.h>
 #include <Math\RootFinder.h>
 #include <Math\Function.h>
 #include <Math\XRootFinder.h>
@@ -163,7 +164,7 @@ RootFinder::BracketOutcome RootFinder::Bracket(const std::function<Float64(Float
    
       if (f0*f1 < 0.0)
       {
-         WATCH(_T("bracket complete, n = ") << j);
+         WBFL_LOG(_T("WBFL.Math"), Trace, _T("bracket complete, n = {}"), j);
          return BracketOutcome::Bracketted; // normal return
       }  
       else if (fabs(f0) < fabs(f1))
@@ -237,7 +238,7 @@ RootFinder::BracketOutcome RootFinder::BracketConstrainedMin(const std::function
    
       if (f0*f1 < 0.0) 
       {
-         WATCH(_T("bracket complete, n = ") << j);
+         WBFL_LOG(_T("WBFL.Math"), Trace, _T("bracket complete, n = {}"), j);
          return BracketOutcome::Bracketted; // normal return
       }  
       else if (!constrainedMin && (f0 < f1)) 
@@ -327,7 +328,7 @@ RootFinder::BracketOutcome RootFinder::BracketConstrainedMax(const std::function
    
       if (f0*f1 < 0.0) 
       {
-         WATCH(_T("bracket complete, n = ") << j);
+         WBFL_LOG(_T("WBFL.Math"), Trace, _T("bracket complete, n = {}"), j);
          return BracketOutcome::Bracketted; // normal return
       }  
       else if (!constrainedMax && (f0 < f1)) 

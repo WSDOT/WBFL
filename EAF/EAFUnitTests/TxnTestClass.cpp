@@ -22,11 +22,12 @@
 ///////////////////////////////////////////////////////////////////////
 
 #include "pch.h"
+#include <System\Logger.h>
 #include "TxnTestClass.h"
 
 testUndoableTxn::testUndoableTxn() {}
-bool testUndoableTxn::Execute() { WATCH(_T("testUndoableTxn::Execute()")); return true; }
-void testUndoableTxn::Undo() { WATCH(_T("Undoing testUndoableTxn")); }
+bool testUndoableTxn::Execute() { WBFL_LOG(_T("EAF.Test"), Debug, _T("testUndoableTxn::Execute()")); return true; }
+void testUndoableTxn::Undo() { WBFL_LOG(_T("EAF.Test"), Debug, _T("Undoing testUndoableTxn")); }
 std::unique_ptr<WBFL::EAF::Transaction> testUndoableTxn::CreateClone() const { return std::make_unique<testUndoableTxn>(); }
 void testUndoableTxn::Log(std::_tostream& os) const { os << Name() << std::endl; }
 std::_tstring testUndoableTxn::Name() const { return _T("Undoable Txn"); }
@@ -35,7 +36,7 @@ bool testUndoableTxn::IsRepeatable() const { return true; }
 
 
 testNotUndoableTxn::testNotUndoableTxn() : WBFL::EAF::Transaction() {}
-bool testNotUndoableTxn::Execute() { WATCH(_T("testNotUndoableTxn::Execute()")); return true;}
+bool testNotUndoableTxn::Execute() { WBFL_LOG(_T("EAF.Test"), Debug, _T("testNotUndoableTxn::Execute()")); return true;}
 std::unique_ptr<WBFL::EAF::Transaction> testNotUndoableTxn::CreateClone() const { return std::make_unique<testNotUndoableTxn>(); }
 void testNotUndoableTxn::Log(std::_tostream& os) const { os << Name() << std::endl; }
 std::_tstring testNotUndoableTxn::Name() const { return _T("Not Undoable Txn"); }
@@ -43,8 +44,8 @@ bool testNotUndoableTxn::IsUndoable() const { return false; }
 bool testNotUndoableTxn::IsRepeatable() const { return true; }
 
 testNotRepeatableTxn::testNotRepeatableTxn() : WBFL::EAF::Transaction() {}
-bool testNotRepeatableTxn::Execute() { WATCH(_T("testNotRepeatableTxn::Execute()")); return true; }
-void testNotRepeatableTxn::Undo() { WATCH(_T("Undoing testNotRepeatableTxn")); }
+bool testNotRepeatableTxn::Execute() { WBFL_LOG(_T("EAF.Test"), Debug, _T("testNotRepeatableTxn::Execute()")); return true; }
+void testNotRepeatableTxn::Undo() { WBFL_LOG(_T("EAF.Test"), Debug, _T("Undoing testNotRepeatableTxn")); }
 std::unique_ptr<WBFL::EAF::Transaction> testNotRepeatableTxn::CreateClone() const { return std::make_unique<testNotRepeatableTxn>(); }
 void testNotRepeatableTxn::Log(std::_tostream& os) const { os << Name() << std::endl; }
 std::_tstring testNotRepeatableTxn::Name() const { return _T("Not Repeatable Txn"); }

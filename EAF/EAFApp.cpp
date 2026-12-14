@@ -25,6 +25,7 @@
 //
 
 #include "stdafx.h"
+#include <System\Logger.h>
 
 #include "resource.h"
 #include <EAF\EAFMainFrame.h>
@@ -647,7 +648,7 @@ void CEAFApp::LoadManifest(LPCTSTR manifest)
                auto filename = entry.path().filename()._tstring();
                if (extension.size() < filename.size() && filename.substr(filename.size() - extension.size()) == extension)
                {
-                  WATCH(_T("Loading Manifest: ") << entry.path()._tstring());
+                  WBFL_LOG(_T("EAF.App"), Debug, _T("Loading Manifest: {}"), entry.path()._tstring());
                   WBFL::EAF::ComponentManager::GetInstance().Load(entry.path()._tstring());
                }
             }

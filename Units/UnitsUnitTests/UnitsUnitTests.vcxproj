@@ -105,7 +105,6 @@
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Create</PrecompiledHeader>
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Create</PrecompiledHeader>
     </ClCompile>
-    <ClCompile Include="ModuleInitialize.cpp" />
     <ClCompile Include="TestAnnotatedDisplayUnitFormatter.cpp" />
     <ClCompile Include="TestAutoSystem.cpp" />
     <ClCompile Include="TestConvert.cpp" />

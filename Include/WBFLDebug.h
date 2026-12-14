@@ -36,16 +36,12 @@
 #if defined WBFL_DEBUG
 #undef __ASSERTVALID
 #undef __CHECK
-#undef __WATCH
-#undef __WARN
 #undef __PRECONDITION
 #undef __CONFIRM
 #undef SIMERR
 
 #define __ASSERTVALID
 #define __CHECK
-#define __WATCH
-#define __WARN
 #define __PRECONDITION
 #define __CONFIRM
 #define SIMERR
