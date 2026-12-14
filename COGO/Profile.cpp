@@ -203,7 +203,7 @@ STDMETHODIMP CProfile::GetSurface(IDType id, ISurface** ppSurface)
    else
    {
       auto surface = found->second;
-      ATLASSERT(cogoUtil::GetInnerSurface(surface) == m_Profile->GetSurface(id));
+      ATLASSERT(cogoUtil::GetInnerSurface(surface) == m_Profile->FindSurface(id));
       return surface.CopyTo(ppSurface);
    }
 }

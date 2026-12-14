@@ -78,7 +78,7 @@ void CAlignment::Validate() const
 
    for (const auto& [ID,profile] : m_Profiles)
    {
-      ATLASSERT(cogoUtil::GetInnerProfile(profile) == m_Alignment->GetProfile(ID));
+      ATLASSERT(cogoUtil::GetInnerProfile(profile) == m_Alignment->FindProfile(ID));
    }
 }
 #else
@@ -176,7 +176,7 @@ STDMETHODIMP CAlignment::GetProfile(IDType id,IProfile** pVal)
       return E_INVALIDARG;
 
    auto profile = found->second;
-   ATLASSERT(cogoUtil::GetInnerProfile(profile) == m_Alignment->GetProfile(id));
+   ATLASSERT(cogoUtil::GetInnerProfile(profile) == m_Alignment->FindProfile(id));
 
    return profile.CopyTo(pVal);
 }

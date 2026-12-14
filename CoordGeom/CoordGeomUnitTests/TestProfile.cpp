@@ -43,7 +43,7 @@ namespace CoordGeomUnitTests
       void TestCrownSlopes(const Profile& profile, IndexType surfaceIdx, IndexType ridgePointIdx, Float64 results[][2], long minStation = 440, long maxStation = 1560, long inc = 160)
       {
          auto alignment = profile.GetAlignment();
-         auto surface = profile.GetSurface(surfaceIdx);
+         auto surface = profile.FindSurface(surfaceIdx);
 
          IndexType leftSegmentIdx = ridgePointIdx - 1;
          IndexType rightSegmentIdx = ridgePointIdx;

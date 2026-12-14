@@ -245,13 +245,13 @@ void Alignment::AddProfile(IDType id,std::shared_ptr<Profile> profile)
    iter->second->SetAlignment(weak_from_this());
 }
 
-std::shared_ptr<Profile> Alignment::GetProfile(IDType id)
+std::shared_ptr<Profile> Alignment::FindProfile(IDType id)
 {
    auto found = m_Profiles.find(id);
    return (found == m_Profiles.end()) ? nullptr : found->second;
 }
 
-std::shared_ptr<const Profile> Alignment::GetProfile(IDType id) const
+std::shared_ptr<const Profile> Alignment::FindProfile(IDType id) const
 {
    auto found = m_Profiles.find(id);
    return (found == m_Profiles.end()) ? nullptr : found->second;

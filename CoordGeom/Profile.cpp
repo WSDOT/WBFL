@@ -82,9 +82,9 @@ void Profile::AddSurface(IDType id,std::shared_ptr<Surface> surface)
    m_pImpl->AddSurface(id, surface);
 }
 
-std::shared_ptr<const Surface> Profile::GetSurface(IDType id) const
+std::shared_ptr<const Surface> Profile::FindSurface(IDType id) const
 {
-   return m_pImpl->GetSurface(id);
+   return m_pImpl->FindSurface(id);
 }
 
 const std::map<IDType, std::shared_ptr<const Surface>>& Profile::GetSurfaces() const
@@ -109,7 +109,7 @@ std::pair<IDType, std::shared_ptr<const Surface>> Profile::GetSurfaceContainingS
 
 std::shared_ptr<SurfaceTemplate> Profile::CreateSurfaceTemplateSectionCut(IDType surfaceID, const Station& station, bool bApplySuperelevations) const
 {
-   return CreateSurfaceTemplateSectionCut(GetSurface(surfaceID), station, bApplySuperelevations);
+   return CreateSurfaceTemplateSectionCut(FindSurface(surfaceID), station, bApplySuperelevations);
 }
 
 std::shared_ptr<SurfaceTemplate> Profile::CreateSurfaceTemplateSectionCut(std::shared_ptr<const Surface> surface, const Station& station, bool bApplySuperelevations) const

@@ -96,15 +96,15 @@ namespace WBFL
          /// @param profile 
          void AddProfile(IDType id, std::shared_ptr<Profile> profile);
 
-         /// @brief Gets a profile with the specified ID
+         /// @brief Finds the profile with the specified ID
          /// @param id The profile ID
-         /// @return 
-         std::shared_ptr<Profile> GetProfile(IDType id);
+         /// @return the profile, or nullptr if the alignment has no profile with this ID
+         std::shared_ptr<Profile> FindProfile(IDType id);
 
-         /// @brief Gets a profile with the specified ID
+         /// @brief Finds the profile with the specified ID
          /// @param id The profile ID
-         /// @return 
-         std::shared_ptr<const Profile> GetProfile(IDType id) const;
+         /// @return the profile, or nullptr if the alignment has no profile with this ID
+         std::shared_ptr<const Profile> FindProfile(IDType id) const;
 
          /// @brief Returns all of the profiles
          /// @return 

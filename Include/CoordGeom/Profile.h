@@ -90,10 +90,10 @@ namespace WBFL
          /// @param surface 
          void AddSurface(IDType id,std::shared_ptr<Surface> surface);
 
-         /// @brief Returns a Surface
+         /// @brief Finds the surface with the specified ID
          /// @param id ID of the surface
-         /// @return 
-         std::shared_ptr<const Surface> GetSurface(IDType id) const;
+         /// @return the surface, or nullptr if the profile has no surface with this ID
+         std::shared_ptr<const Surface> FindSurface(IDType id) const;
 
          /// @brief Returns the surfaces along with their IDs
          /// @return 

@@ -81,7 +81,7 @@ namespace WBFL
          /// @brief Returns a Surface
          /// @param id ID of the surface
          /// @return 
-         std::shared_ptr<const Surface> GetSurface(IDType id) const;
+         std::shared_ptr<const Surface> FindSurface(IDType id) const;
 
          /// @brief Returns the surfaces along with their IDs
          /// @return 

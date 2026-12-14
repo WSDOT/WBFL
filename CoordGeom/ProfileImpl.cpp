@@ -90,7 +90,7 @@ void ProfileImpl::AddSurface(IDType id,std::shared_ptr<const Surface> surface)
    m_Surfaces.emplace(id,surface);
 }
 
-std::shared_ptr<const Surface> ProfileImpl::GetSurface(IDType id) const
+std::shared_ptr<const Surface> ProfileImpl::FindSurface(IDType id) const
 {
    auto found = m_Surfaces.find(id);
    return (found == m_Surfaces.end() ? nullptr : found->second);
@@ -166,7 +166,7 @@ Float64 ProfileImpl::Elevation(const Station& station) const
 
 Float64 ProfileImpl::Elevation(IDType surfaceID, const Station& station, Float64 offset) const
 {
-   return Elevation(GetSurface(surfaceID), station, offset);
+   return Elevation(FindSurface(surfaceID), station, offset);
 }
 
 Float64 ProfileImpl::Elevation(std::shared_ptr<const Surface> surface, const Station& station, Float64 offset) const
@@ -183,7 +183,7 @@ Float64 ProfileImpl::Grade(const Station& station) const
 
 Float64 ProfileImpl::SurfaceTemplateSegmentSlope(IDType surfaceID, const Station& station, IndexType segmentIdx) const
 {
-   return SurfaceTemplateSegmentSlope(GetSurface(surfaceID), station, segmentIdx);
+   return SurfaceTemplateSegmentSlope(FindSurface(surfaceID), station, segmentIdx);
 }
 
 Float64 ProfileImpl::SurfaceTemplateSegmentSlope(std::shared_ptr<const Surface> surface, const Station& station, IndexType segmentIdx) const
@@ -194,7 +194,7 @@ Float64 ProfileImpl::SurfaceTemplateSegmentSlope(std::shared_ptr<const Surface> 
 
 Float64 ProfileImpl::CrossSlope(IDType surfaceID, const Station& station, Float64 offset) const
 {
-   return CrossSlope(GetSurface(surfaceID), station, offset);
+   return CrossSlope(FindSurface(surfaceID), station, offset);
 }
 
 Float64 ProfileImpl::CrossSlope(std::shared_ptr<const Surface> surface, const Station& station, Float64 offset) const
@@ -205,7 +205,7 @@ Float64 ProfileImpl::CrossSlope(std::shared_ptr<const Surface> surface, const St
 
 Float64 ProfileImpl::GetRidgePointOffset(IDType surfaceID, const Station& station, IndexType ridgePoint1Idx, IndexType ridgePoint2Idx) const
 {
-   auto surface = GetSurface(surfaceID);
+   auto surface = FindSurface(surfaceID);
    if (surface == nullptr || surface->ContainsStation(station) == false) THROW_COGO(WBFL_COGO_E_INVALIDARG);
 
    auto surface_template = surface->CreateSurfaceTemplateSectionCut(station, true);
@@ -214,7 +214,7 @@ Float64 ProfileImpl::GetRidgePointOffset(IDType surfaceID, const Station& statio
 
 Float64 ProfileImpl::GetRidgePointElevation(IDType surfaceID, const Station& station, IndexType ridgePointIdx) const
 {
-   auto surface = GetSurface(surfaceID);
+   auto surface = FindSurface(surfaceID);
    if (surface == nullptr || surface->ContainsStation(station) == false) THROW_COGO(WBFL_COGO_E_INVALIDARG);
    auto surface_template = surface->CreateSurfaceTemplateSectionCut(station, true);
    return surface_template->GetRidgePointElevation(ridgePointIdx);
@@ -222,7 +222,7 @@ Float64 ProfileImpl::GetRidgePointElevation(IDType surfaceID, const Station& sta
 
 std::pair<Float64, Float64> ProfileImpl::GetRidgePointOffsetAndElevation(IDType surfaceID, const Station& station, IndexType ridgePoint1Idx, IndexType ridgePoint2Idx) const
 {
-   auto surface = GetSurface(surfaceID);
+   auto surface = FindSurface(surfaceID);
    if (surface == nullptr || surface->ContainsStation(station) == false) THROW_COGO(WBFL_COGO_E_INVALIDARG);
 
    auto surface_template = surface->CreateSurfaceTemplateSectionCut(station, true);
