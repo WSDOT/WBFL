@@ -156,10 +156,10 @@ namespace WBFL
          /// @brief Returns the minimum number of required library entires
          virtual IndexType GetMinCount() const = 0;
 
-         /// @brief Get a const pointer to an entry by index
-         /// Returns nullptr if out of range and asserts
+         /// @brief Finds an entry by its key
+         /// Returns nullptr if there is no entry with this key.
          /// DOES NOT INCREASE REFERENCE COUNT!
-         virtual const LibraryEntry* GetEntry(LPCTSTR key) const  = 0;
+         virtual const LibraryEntry* FindEntry(LPCTSTR key) const  = 0;
 
 
          /// @brief Is the library empty?

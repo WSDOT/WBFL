@@ -113,7 +113,7 @@ namespace LibraryFWUnitTests
          mgr.AddLibrary(pLib);
 
          pLib->NewEntry(_T("X"));
-         const LibraryEntry* pEntry = pLib->GetEntry(_T("X"));
+         const LibraryEntry* pEntry = pLib->FindEntry(_T("X"));
          Assert::IsNotNull(pEntry);
          Assert::IsNotNull(pEntry->GetLibrary());
          Assert::IsTrue(pEntry->GetLibrary() == static_cast<const ILibrary*>(pLib));
@@ -153,8 +153,8 @@ namespace LibraryFWUnitTests
 
          pLib->NewEntry(_T("Post")); // added AFTER AddLibrary
 
-         const LibraryEntry* pPre = pLib->GetEntry(_T("Pre"));
-         const LibraryEntry* pPost = pLib->GetEntry(_T("Post"));
+         const LibraryEntry* pPre = pLib->FindEntry(_T("Pre"));
+         const LibraryEntry* pPost = pLib->FindEntry(_T("Post"));
          Assert::IsNotNull(pPre);
          Assert::IsNotNull(pPost);
          Assert::IsNull(pPre->GetLibrary());

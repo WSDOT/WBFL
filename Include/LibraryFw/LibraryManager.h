@@ -96,13 +96,13 @@ namespace WBFL
          ILibrary* GetLibrary(IndexType index);
          const ILibrary* GetLibrary(IndexType index) const;
 
-         /// @brief Get a pointer to a library based on its display name
-         ILibrary* GetLibrary(LPCTSTR displayName);
-         const ILibrary* GetLibrary(LPCTSTR displayName) const;
+         /// @brief Finds a library by its display name; nullptr if there is no such library
+         ILibrary* FindLibrary(LPCTSTR displayName);
+         const ILibrary* FindLibrary(LPCTSTR displayName) const;
 
-         /// @brief Get the index of a library based on its display name
-         //// Returns -1 if no library exists.
-         IndexType GetIndex(LPCTSTR displayName) const;
+         /// @brief Finds the index of a library by its display name
+         /// Returns INVALID_INDEX if there is no such library.
+         IndexType FindIndex(LPCTSTR displayName) const;
 
          /// @brief Clears all entries from all contained libraries. This function can
          /// be dangerous because it will try to delete entries regardless if

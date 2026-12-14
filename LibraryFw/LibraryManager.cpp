@@ -44,7 +44,7 @@ std::_tstring LibraryManager::GetName() const
 IndexType LibraryManager::AddLibrary(ILibrary* pLibrary)
 {
    PRECONDITION(pLibrary);
-   ILibrary* plib = GetLibrary(pLibrary->GetIdName().c_str());
+   ILibrary* plib = FindLibrary(pLibrary->GetIdName().c_str());
    PRECONDITIONX(!plib,_T("Libraries must have unique id names"));
    pLibrary->SetLibraryManager(this);
 
@@ -122,7 +122,7 @@ const ILibrary* LibraryManager::GetLibrary(IndexType index) const
    }
 }
 
-ILibrary* LibraryManager::GetLibrary(LPCTSTR displayName)
+ILibrary* LibraryManager::FindLibrary(LPCTSTR displayName)
 {
    std::_tstring name(displayName);
    for(auto& library : m_Libraries)
@@ -136,7 +136,7 @@ ILibrary* LibraryManager::GetLibrary(LPCTSTR displayName)
 }
 
 
-const ILibrary* LibraryManager::GetLibrary(LPCTSTR displayName) const
+const ILibrary* LibraryManager::FindLibrary(LPCTSTR displayName) const
 {
    std::_tstring name(displayName);
    for (const auto& library : m_Libraries)
@@ -149,7 +149,7 @@ const ILibrary* LibraryManager::GetLibrary(LPCTSTR displayName) const
    return nullptr;
 }
 
-IndexType LibraryManager::GetIndex(LPCTSTR displayName) const
+IndexType LibraryManager::FindIndex(LPCTSTR displayName) const
 {
    IndexType idx = 0;
    std::_tstring name(displayName);
@@ -193,7 +193,7 @@ std::vector<EntryUsageRecord> LibraryManager::GetInUseLibraryEntries() const
       library->KeyList(key_list);
       for(auto& key : key_list)
       {
-         const LibraryEntry* pEntry = library->GetEntry(key.c_str());
+         const LibraryEntry* pEntry = library->FindEntry(key.c_str());
          if ( 0 < pEntry->GetRefCount() )
          {
             EntryUsageRecord record;

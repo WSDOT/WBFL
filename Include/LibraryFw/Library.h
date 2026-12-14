@@ -90,7 +90,7 @@ namespace WBFL
             }
 
             // check if key exists already
-            const T* pentry = LookupEntryPrv(key);
+            const T* pentry = FindEntryPrv(key);
 
             if (!pentry)
             {
@@ -119,7 +119,7 @@ namespace WBFL
             }
 
             // check if key exists already
-            const T* pentry = LookupEntryPrv(key);
+            const T* pentry = FindEntryPrv(key);
 
             if (!pentry)
             {
@@ -153,8 +153,8 @@ namespace WBFL
                return false;
             }
 
-            T* pentry = LookupEntryPrv(key);
-            T* pnewentry = LookupEntryPrv(newkey);
+            T* pentry = FindEntryPrv(key);
+            T* pnewentry = FindEntryPrv(newkey);
             if (!pentry)
             {
                // Attempting to edit an unknown entry - not good form.
@@ -185,7 +185,7 @@ namespace WBFL
          /// @brief Open the editing interface for the given entry. 
          ILibrary::EntryEditOutcome EditEntry( LPCTSTR key,UINT nPage=0 )
          {
-            T* pentry = LookupEntryPrv(key);
+            T* pentry = FindEntryPrv(key);
             if (!pentry)
             {
                // Attempting to edit an unknown entry - not good form.
@@ -205,7 +205,7 @@ namespace WBFL
                   {
                      hint |= Hint_EntryRenamed;
 
-                     T* apentry = LookupEntryPrv(nam.c_str());
+                     T* apentry = FindEntryPrv(nam.c_str());
                      if(apentry)
                      {
                         // user gave entry a name that already exists - too bad.
@@ -274,7 +274,7 @@ namespace WBFL
          /// @brief Update an existing entry by copying another to it.
          bool UpdateEntry( const T& rNewValue, LPCTSTR key )
          {
-            T* pentry = LookupEntryPrv(key);
+            T* pentry = FindEntryPrv(key);
             if (!pentry || pentry==&rNewValue)
             {
                // Attempting to edit an unknown entry - not good form.
@@ -302,7 +302,7 @@ namespace WBFL
             if ( IsReservedName(newKey) )
                return false;
 
-            T* pentry = LookupEntryPrv(newKey);
+            T* pentry = FindEntryPrv(newKey);
             if (pentry)
             {
                // new already exists
@@ -543,10 +543,10 @@ namespace WBFL
             return m_bIsDepreciated;
          }
 
-         /// @brief Get a const pointer to an entry by index
-         /// Returns nullptr if out of range and asserts
+         /// @brief Finds an entry by its key
+         /// Returns nullptr if there is no entry with this key.
          /// DOES NOT INCREASE REFERENCE COUNT!
-         const LibraryEntry* GetEntry(LPCTSTR key) const
+         const LibraryEntry* FindEntry(LPCTSTR key) const
          {
             const auto* pent = LookupEntry(key);
             if (pent != nullptr)
@@ -586,7 +586,7 @@ namespace WBFL
 
          virtual void EnableCopy(LPCTSTR key,bool enable)
          {
-            T* pent = LookupEntryPrv(key);
+            T* pent = FindEntryPrv(key);
             if (pent!=nullptr)
             {
                pent->EnableCopying(enable);
@@ -631,7 +631,7 @@ namespace WBFL
          /// @brief set flag which enables entry to be edited
          virtual void EnableEditing(LPCTSTR key, bool enable) 
          {
-            T* pent = LookupEntryPrv(key);
+            T* pent = FindEntryPrv(key);
             if (pent!=nullptr)
             {
                pent->EnableEditing(enable);
@@ -742,7 +742,7 @@ namespace WBFL
          std::set<std::_tstring> m_ReservedNamesList;
 
          /// @brief Return a non-const pointer to an entry based on its key. Returns zero if failed
-         T*  LookupEntryPrv( LPCTSTR key)
+         T*  FindEntryPrv( LPCTSTR key)
          {
             // if the name is on the reserved list, get outta here
             if ( IsReservedName(key) )
