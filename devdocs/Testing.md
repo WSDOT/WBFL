@@ -59,8 +59,8 @@ TEST_METHOD(GetGraphBuilder_IndexPastEnd_Precondition)
    GraphManager manager;
    manager.AddGraphBuilder(std::make_unique<FakeGraphBuilder>());
 
-   auto e = ExpectThrow<WBFL::System::XProgrammingError>([&] { manager.GetGraphBuilder(1); }); // (planned helper)
-   Assert::IsTrue(e.GetReason() == WBFL::System::XProgrammingError::Reason::IndexOutOfRange);
+   auto e = WBFL::System::ExpectThrow<WBFL::System::XProgrammingError>([&] { manager.GetGraphBuilder(1); }); // System/ExpectThrow.h
+   Assert::IsTrue(e.GetReasonCode() == WBFL::System::XProgrammingError::Reason::IndexOutOfRange);
 }
 
 TEST_METHOD(SetSpanLength_Negative_RejectedAndNothingChanged)
