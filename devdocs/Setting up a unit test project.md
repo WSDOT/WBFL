@@ -38,7 +38,7 @@ The test project needs to reference the DLL project to ensure the tests are buil
 > There is sometimes an error with this step. To get past the error, save the Solution and exit Visual Studio. Restart and open the WBFL project and try again.
 
 ### Include the test DLL main header file into the test project
-Open the pch.h header file and #include the main header file for the DLL that is being tested. The main header file typically has the same name as the project. For example, for the Math project add the following:
+Open the pch.h header file and add an `#include` of the main header file for the DLL that is being tested. The main header file typically has the same name as the project. For example, for the Math project add the following:
 
 ~~~
 #include <Math/Math.h>
