@@ -455,7 +455,7 @@ void Menu::DestroyMenu(std::shared_ptr<Menu> pPopupMenu)
    }
 }
 
-UINT Menu::FindMenuItem(LPCTSTR strTargetMenu)
+int Menu::FindMenuItem(LPCTSTR strTargetMenu)
 {
    CMenu* pMenu = GetMenu();
 
@@ -476,7 +476,7 @@ UINT Menu::FindMenuItem(LPCTSTR strTargetMenu)
       }
       if ( strMenu.Compare(strTargetMenuItem) == 0 )
       {
-         return menuPos - offset;
+         return (int)menuPos - offset;
       }
    }
 

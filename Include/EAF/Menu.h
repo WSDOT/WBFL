@@ -89,7 +89,8 @@ namespace WBFL
 
 		 void DestroyMenu(std::shared_ptr<Menu> pMenu);
 
-		 UINT FindMenuItem(LPCTSTR strTargetMenu);
+		 /// Returns the 0-based position of the menu item with this text (ignoring & and accelerator text), or -1 if there is none, like the MFC FindMenuItem helper
+		 int FindMenuItem(LPCTSTR strTargetMenu);
 
 		 // tuple = mapped ID, original ID, callback
 		 std::tuple<UINT,UINT,std::shared_ptr<WBFL::EAF::ICommandCallback>> GetMenuItemID(UINT nPosition);
