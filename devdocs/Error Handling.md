@@ -338,17 +338,25 @@ The notification service *(planned)*, an MFC-free interface next to the broker, 
 
 ## Enforcement
 
-- **A conformance checker** *(planned)* runs as a build step from a shared property sheet. It fails the build on **new** violations (existing ones are listed in a baseline file until their library is converted). A trailing `// conformance: <reason>` comment marks a deliberate exception. It checks:
+- **A conformance checker** (`Conformance/Check-Conformance.ps1`) runs as a build step from `WBFL.props`, on each project's sources and headers when they change. It fails the build on **new** violations; existing ones are listed in `Conformance/Baseline.txt` until their library is converted (E3 uses the baseline as each library's to-do list). A comment containing `conformance: <reason>` on the line marks a deliberate exception, and a file containing `// conformance-file: boundary` may use `catch (...)`. It checks:
   - plain `PRECONDITION`s that should be typed (index, null and range patterns), and ternaries inside a precondition
-  - `throw std::...` in WBFL code
-  - raw `assert`, `ASSERT`, `ATLASSERT` outside the allowed MFC files
-  - `throw e;` inside a catch
+  - `throw std::...`
+  - raw `assert`, `ASSERT`, `ATLASSERT`, `_ASSERT` and `_ASSERTE` (MFC code converts them in E3b; until then they're in the baseline)
+  - `throw e;` of the caught exception inside its catch
   - `throw new`, and `catch` of a pointer other than MFC's `CException*`
   - `catch (...)` outside boundaries and guards
   - `noexcept` functions containing a precondition
   - `what()` converted with the ANSI code page
-  - non-ASCII characters outside the files allowed to have them
-  - unit tests with no assertion (see \ref WBFL_Testing)
+
+  *(planned)*: non-ASCII characters outside the files allowed to have them, and unit tests with no assertion (see \ref WBFL_Testing).
+
+  The checker matches text, line by line, so it can miss a violation split over several lines and can flag one that isn't (mark those with `conformance:`). To skip it in a build, pass `/p:WBFLConformance=false`. When code is fixed, or to start over, rewrite the baseline:
+
+  ~~~
+  powershell -NoProfile -ExecutionPolicy Bypass -File Conformance\Check-Conformance.ps1 -Root . -UpdateBaseline
+  ~~~
+
+  `-Report` lists every violation, in the baseline or not.
 - **Compiler analysis**, run periodically rather than on every build: MSVC Code Analysis (e.g. C26440 and C26447 for `noexcept`) and clang-tidy (`misc-throw-by-value-catch-by-reference`, `bugprone-exception-escape`, `bugprone-empty-catch`, `modernize-use-nodiscard`).
 - **Judgment calls** (precondition or input rejection? reject or report?) are made in review, against the checklist below, and every public precondition has a test that checks its kind.
 

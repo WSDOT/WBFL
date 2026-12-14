@@ -1,0 +1,1427 @@
+# Conformance baseline: existing violations of the error-handling standard, which the build doesn't report.
+# Written by Check-Conformance.ps1 -UpdateBaseline. Each line: count|path|rule|code. Remove lines as the code is fixed.
+1|bridgeanalysis\loadfactory.cpp|TernaryPrecondition|PRECONDITION( isFractional ? (0.0 < end && end < 1.0) || IsZero(end) || IsEqual(end,1.0) : true );
+1|bridgeanalysis\loadfactory.cpp|TernaryPrecondition|PRECONDITION( isFractional ? (0.0 < start && start < 1.0) || IsZero(start) || IsEqual(start,1.0) : true );
+2|bridgeanalysis\loadfactory.cpp|TernaryPrecondition|PRECONDITION( isFractional ? (0.0 <= location && location <= 1.0) : true );
+1|bridgegeometryagent\bridgegeometryagent.h|RawAssert|ATLASSERT(SUCCEEDED(hr));
+1|bridgemodeling\alignmentobserver.cpp|RawAssert|ATLASSERT( SUCCEEDED(hr) );
+1|bridgemodeling\alignmentobserver.cpp|RawAssert|ATLASSERT(SUCCEEDED(hr));
+1|bridgemodeling\bridge.cpp|RawAssert|ATLASSERT(alignment != NULL);
+1|bridgemodeling\bridge.cpp|RawAssert|ATLASSERT(false); // is this ever called???
+4|bridgemodeling\bundlepattern.cpp|TypedPrecondition|PRECONDITION( idx < m_Bundles.size() );
+2|bridgemodeling\girderpath.cpp|RawAssert|ATLASSERT(engine != NULL);
+2|bridgemodeling\girderpath.cpp|RawAssert|ATLASSERT(geom_util != NULL);
+1|bridgemodeling\lrlayout.cpp|TypedPrecondition|PRECONDITION (zoneNum<m_ZoneVec.size());
+1|bridgemodeling\precastgirder.cpp|RawAssert|ATLASSERT(engine != NULL);
+1|bridgemodeling\span.cpp|RawAssert|ATLASSERT(engine != NULL);
+1|bridgemodeling\splicedgirder.cpp|RawAssert|ATLASSERT(engine != NULL);
+4|bridgemodeling\strandpattern.cpp|TypedPrecondition|PRECONDITION( idx < (StrandIndexType)m_PtrnPoints.size() );
+1|bridgemodeling\trafficbarrier.cpp|TypedPrecondition|PRECONDITION( pTpl != NULL );
+2|bridgemodeling\trafficbarriertemplate.cpp|TypedPrecondition|PRECONDITION( pConc != NULL );
+2|bridgemodeling\trafficbarriertemplate.cpp|TypedPrecondition|PRECONDITION( pTB != NULL );
+1|cogo\alignment.cpp|RawAssert|ATLASSERT(cogoUtil::GetInnerPathElement(path_element) == m_Alignment->GetPathElement(idx));
+1|cogo\alignment.cpp|RawAssert|ATLASSERT(cogoUtil::GetInnerPathElement(path_element) == m_Alignment->GetPathElement(idx++));
+2|cogo\alignment.cpp|RawAssert|ATLASSERT(cogoUtil::GetInnerProfile(profile) == m_Alignment->FindProfile(ID));
+1|cogo\alignment.cpp|RawAssert|ATLASSERT(m_PathElements.size() == m_Alignment->GetPathElementCount());
+1|cogo\alignment.cpp|RawAssert|ATLASSERT(m_Profiles.size() == m_Alignment->GetProfileCount());
+1|cogo\angle.cpp|CatchAll|catch (...)
+1|cogo\angle.cpp|CatchAll|catch(...)
+2|cogo\cogoengine.cpp|RawAssert|ATLASSERT(SUCCEEDED(hr));
+1|cogo\cogohelpers.cpp|CatchAll|catch (...)
+1|cogo\cogohelpers.cpp|RawAssert|ATLASSERT( p1 != 0 && p2 != 0 );
+1|cogo\cogohelpers.cpp|RawAssert|ATLASSERT(alignment);
+1|cogo\cogohelpers.cpp|RawAssert|ATLASSERT(angle);
+4|cogo\cogohelpers.cpp|RawAssert|ATLASSERT(curve);
+2|cogo\cogohelpers.cpp|RawAssert|ATLASSERT(false); // is there a new kind of path element?
+1|cogo\cogohelpers.cpp|RawAssert|ATLASSERT(false); // is there a new kind of profile element?
+1|cogo\cogohelpers.cpp|RawAssert|ATLASSERT(false);// is there a new kind of profile element;
+1|cogo\cogohelpers.cpp|RawAssert|ATLASSERT(hr == S_OK);
+6|cogo\cogohelpers.cpp|RawAssert|ATLASSERT(p);
+1|cogo\cogohelpers.cpp|RawAssert|ATLASSERT(path);
+3|cogo\cogohelpers.cpp|RawAssert|ATLASSERT(point);
+2|cogo\cogohelpers.cpp|RawAssert|ATLASSERT(profile);
+1|cogo\cogohelpers.cpp|RawAssert|ATLASSERT(pTemplate);
+1|cogo\cogohelpers.cpp|RawAssert|ATLASSERT(pVC);
+1|cogo\cogohelpers.cpp|RawAssert|ATLASSERT(s);
+2|cogo\cogohelpers.cpp|RawAssert|ATLASSERT(segment);
+1|cogo\cogohelpers.cpp|RawAssert|ATLASSERT(super);
+1|cogo\cogohelpers.cpp|RawAssert|ATLASSERT(surface);
+1|cogo\cogohelpers.cpp|RawAssert|ATLASSERT(widening);
+56|cogo\cogomodel.cpp|CatchAll|catch (...)
+1|cogo\cogomodel.cpp|CatchAll|catch(...)
+2|cogo\cogomodel.cpp|RawAssert|ATLASSERT(SUCCEEDED(hr));
+4|cogo\compoundcurve.cpp|CatchAll|catch (...) { return E_FAIL; }
+1|cogo\crosssectioncollection.cpp|RawAssert|ATLASSERT(2 <= m_coll.size());
+1|cogo\crosssectioncollection.cpp|RawAssert|ATLASSERT(m_CrownPointPath == NULL);
+1|cogo\crosssectioncollection.cpp|RawAssert|ATLASSERT(SUCCEEDED(hr));
+3|cogo\direction.cpp|CatchAll|catch (...)
+1|cogo\direction.cpp|CatchAll|catch (...) { return E_FAIL; }
+5|cogo\direction.cpp|CatchAll|catch (...) { return E_INVALIDARG; }
+1|cogo\path.cpp|RawAssert|ATLASSERT(cogoUtil::GetInnerPathElement(path_element) == m_Path->GetPathElement(idx++));
+1|cogo\path.cpp|RawAssert|ATLASSERT(m_PathElements.size() == m_Path->GetPathElementCount());
+6|cogo\profile.cpp|CatchAll|catch (...)
+1|cogo\profile.cpp|RawAssert|ATLASSERT(cogoUtil::GetInnerProfileElement(com_profile_element) == profile_element);
+1|cogo\profile.cpp|RawAssert|ATLASSERT(cogoUtil::GetInnerSurface(com_surface) == surface);
+1|cogo\profile.cpp|RawAssert|ATLASSERT(cogoUtil::GetInnerSurface(surface) == m_Profile->FindSurface(id));
+1|cogo\profile.cpp|RawAssert|ATLASSERT(iter1->first == iter2->first); // check IDs
+1|cogo\profile.cpp|RawAssert|ATLASSERT(m_ProfileElements.size() == m_Profile->GetProfileElementCount());
+1|cogo\profile.cpp|RawAssert|ATLASSERT(m_Surfaces.size() == surfaces.size()); // containers must be same size
+1|cogo\station.cpp|CatchAll|catch(...)
+1|cogo\superelevation.cpp|RawAssert|ATLASSERT(pntIdx != INVALID_INDEX);
+1|cogo\surface.cpp|RawAssert|ATLASSERT(cogoUtil::GetInnerSurfaceTemplate(surface_template) == m_Surface->GetSurfaceTemplates()[idx]);
+1|cogo\transitioncurve.cpp|RawAssert|ATLASSERT(!IsEqual(R1,R2)); // both can't same number
+1|cogo\transitioncurve.cpp|RawAssert|ATLASSERT(!IsZero(L)); // curve must have a length
+1|cogo\verticalcurve.cpp|CatchAll|catch (...)
+2|coordgeom\alignment.cpp|TypedPrecondition|PRECONDITION(pathElement != nullptr); // can't be nullptr
+1|coordgeom\angle.cpp|CatchAll|catch (...)
+1|coordgeom\compoundcurve.cpp|CatchAll|catch (...)
+1|coordgeom\compoundcurve.cpp|CatchAll|catch(...)
+3|coordgeom\coordgeomunittests\teststation.cpp|CatchAll|catch (...) { Assert::IsTrue(true); }
+1|coordgeom\cubicspline.cpp|CatchAll|catch (...)
+29|coordgeom\model.cpp|CatchAll|catch (...)
+1|coordgeom\model.cpp|CatchAll|catch(...)
+1|coordgeom\path.cpp|CatchAll|catch (...)
+1|coordgeom\station.cpp|CatchAll|catch (...)
+2|coordgeom\verticalcurve.cpp|CatchAll|catch (...)
+1|dmanip\centeronpointtaskimpl.cpp|RawAssert|ASSERT(FALSE);
+1|dmanip\centeronpointtaskimpl.cpp|RawAssert|ASSERT(hCursor != nullptr);
+1|dmanip\display.cpp|RawAssert|ATLASSERT(Xdpi == Ydpi);
+1|dmanip\displaymgrimpl.cpp|RawAssert|ASSERT( dwKey & MK_CONTROL || dwKey & MK_SHIFT || dwKey & MK_ALT );
+1|dmanip\displayview.cpp|RawAssert|ATLASSERT(false);
+1|dmanip\displaywnd.cpp|RawAssert|ATLASSERT(false);
+1|dmanip\displaywnd.cpp|RawAssert|ATLASSERT(Xdpi == Ydpi);
+1|dmanip\dragdataimpl.cpp|CatchAll|catch(...)
+2|dmanip\editablestationtextblock.cpp|CatchAll|catch (...)
+1|dmanip\editablestationtextblock.cpp|RawAssert|ASSERT(false);
+1|dmanip\foreigndragdroptaskimpl.cpp|RawAssert|ASSERT(FALSE);
+1|dmanip\inplaceeditctrl.cpp|TypedPrecondition|PRECONDITION(m_pTask);
+1|dmanip\inplaceedittaskimpl.cpp|RawAssert|ASSERT(FALSE);
+1|dmanip\localdragdroptaskimpl.cpp|RawAssert|ASSERT(FALSE);
+1|dmanip\onmouseovercursor.cpp|RawAssert|ASSERT( m_TimerID != 0);
+1|dmanip\onmouseovercursor.cpp|RawAssert|ASSERT(bKilled);
+1|dmanip\onmouseovercursor.cpp|RawAssert|ASSERT(m_hOriginalCursor);
+1|dmanip\onmouseovercursor.cpp|RawAssert|ASSERT(m_hOverCursor);
+1|dmanip\rectselecttaskimpl.cpp|RawAssert|ASSERT(FALSE);
+1|dmanip\toolpalette.cpp|RawAssert|ASSERT( tool != nullptr );
+2|dmanip\toolpalette.cpp|RawAssert|ASSERT(pWnd);
+1|dmanip\toolpalette.cpp|RawAssert|ASSERT(pWnd); // if this fires, the dialog does not have an item
+1|dmanip\zoomrecttaskimpl.cpp|RawAssert|ASSERT(FALSE);
+1|eaf\agent.cpp|RawAssert|ASSERT(m_AgentChecker == nullptr);
+4|eaf\broker.cpp|RawAssert|ASSERT(!m_bAgentsInitialized); // Can't load any more agents after InitAgent has been called
+1|eaf\broker.cpp|RawAssert|ASSERT(agent->GetChecker() == result.first->second);
+1|eaf\broker.cpp|RawAssert|ASSERT(false);
+1|eaf\broker.cpp|RawAssert|ASSERT(result.second);
+4|eaf\broker.cpp|WhatAsAnsi|WBFL::System::Logger::Error((LPCTSTR)CString(e.what()));
+1|eaf\componentmanager.cpp|CatchAll|catch (...)
+1|eaf\componentmanager.cpp|StdThrow|throw std::runtime_error(msg.str());
+1|eaf\componentmanager.cpp|StdThrow|throw std::runtime_error(os.str());
+2|eaf\customreportspage.cpp|CatchAll|catch(...)
+1|eaf\eafapp.cpp|RawAssert|ASSERT( cmdInfo.m_bUsageMessage );
+1|eaf\eafapp.cpp|RawAssert|ASSERT( cmdInfo.m_nShellCommand == CCommandLineInfo::FileOpen );
+1|eaf\eafapp.cpp|RawAssert|ASSERT(dwCount == sizeof(dwValue));
+1|eaf\eafapp.cpp|RawAssert|ASSERT(dwType == REG_DWORD);
+2|eaf\eafapp.cpp|RawAssert|ASSERT(dwType == REG_SZ);
+2|eaf\eafapp.cpp|RawAssert|ASSERT(lpszEntry != nullptr);
+3|eaf\eafapp.cpp|RawAssert|ASSERT(lpszSection != nullptr);
+1|eaf\eafapp.cpp|RawAssert|ASSERT(m_pszProfileName != nullptr);
+3|eaf\eafapp.cpp|RawAssert|ASSERT(m_pszRegistryKey != nullptr);
+1|eaf\eafautocalcreportview.cpp|RawAssert|ASSERT( pDocTemplate->IsKindOf(RUNTIME_CLASS(CEAFDocTemplate)) );
+1|eaf\eafautocalcreportview.cpp|RawAssert|ASSERT(pCreateData != nullptr);
+1|eaf\eafbrokerdocument.cpp|RawAssert|ASSERT(graphIdx + baseID <= EAF_GRAPH_MENU_BASE+EAF_GRAPH_MENU_COUNT);
+1|eaf\eafbrokerdocument.cpp|RawAssert|ASSERT(i <= EAF_GRAPH_MENU_COUNT);
+1|eaf\eafbrokerdocument.cpp|RawAssert|ASSERT(i <= EAF_REPORT_MENU_COUNT);
+1|eaf\eafbrokerdocument.cpp|RawAssert|ASSERT(m_pBrokerChecker->CheckFinal() == true);
+1|eaf\eafbrokerdocument.cpp|RawAssert|ASSERT(m_pBrokerChecker->CheckInitial() == true);
+1|eaf\eafbrokerdocument.cpp|RawAssert|ASSERT(rptIdx + baseID <= EAF_REPORT_MENU_BASE+2*EAF_REPORT_MENU_COUNT);
+1|eaf\eafdocmanager.cpp|RawAssert|ASSERT(!filter.IsEmpty()); // must have a file type name
+1|eaf\eafdocmanager.cpp|RawAssert|ASSERT(pTemplate != nullptr);
+1|eaf\eafdocmanager.cpp|RawAssert|ASSERT(strExtension[0] == '.');
+1|eaf\eafdoctemplate.cpp|RawAssert|ASSERT(lpszPathName != nullptr);
+1|eaf\eafdoctemplate.cpp|RawAssert|ASSERT(strFilterExt[0] == '.');
+1|eaf\eafdocument.cpp|RawAssert|ASSERT( CanRedo() );
+1|eaf\eafdocument.cpp|RawAssert|ASSERT( idx != -1 ); // '\' wasn't found
+1|eaf\eafdocument.cpp|RawAssert|ASSERT(FALSE); // should never get here... we aren't using CArchive serialization
+3|eaf\eafdocument.cpp|RawAssert|ASSERT(pApp->IsKindOf(RUNTIME_CLASS(CEAFApp)));
+1|eaf\eafgraphbuilderbase.cpp|CatchAll|catch(...)
+1|eaf\eafgraphbuilderbase.cpp|RawAssert|ASSERT(pParent->IsKindOf(RUNTIME_CLASS(CEAFGraphChildFrame)));
+1|eaf\eafgraphchildframe.cpp|CatchAll|catch (...)
+2|eaf\eafgraphchildframe.cpp|RawAssert|ASSERT(lpRectParam != nullptr);
+1|eaf\eafgraphchildframe.cpp|RawAssert|ASSERT(nFlags == 0 || (nFlags & ~reposNoPosLeftOver) == reposQuery ||
+1|eaf\eafgraphview.cpp|CatchAll|catch(...)
+1|eaf\eafgraphview.cpp|RawAssert|ASSERT( pDocTemplate->IsKindOf(RUNTIME_CLASS(CEAFDocTemplate)) );
+1|eaf\eafgraphview.cpp|RawAssert|ASSERT(pCreateData != nullptr);
+1|eaf\eafmainframe.cpp|RawAssert|ASSERT( offset <= EAF_TOOLBAR_MENU_COUNT );
+2|eaf\eafmainframe.cpp|RawAssert|ASSERT(GetActiveDocument() == nullptr); // there shouldn't be a document open (unless the current document does not have toolbars)
+1|eaf\eafmainframe.cpp|RawAssert|ASSERT(m_ToolBarIDs.size() != 0);
+1|eaf\eafmainframe.cpp|RawAssert|ASSERT(pDoc != nullptr);
+1|eaf\eafmainframe.cpp|RawAssert|ASSERT(pMDIActive != nullptr);
+1|eaf\eafmainframe.cpp|RawAssert|ASSERT(pPopup);
+1|eaf\eafoutputchildframe.cpp|RawAssert|ASSERT(pv!=0);
+3|eaf\eafreportview.cpp|CatchAll|catch(...)
+1|eaf\eafreportview.cpp|RawAssert|ASSERT( pDocTemplate->IsKindOf(RUNTIME_CLASS(CEAFDocTemplate)) );
+2|eaf\eafreportview.cpp|RawAssert|ASSERT(m_pReportBrowser);
+1|eaf\eafreportview.cpp|RawAssert|ASSERT(pCreateData != nullptr);
+2|eaf\eafsplashscreen.cpp|RawAssert|ASSERT( hRgn!=nullptr );
+1|eaf\eafsplashscreen.cpp|RawAssert|ASSERT(c_pSplashWnd == this);
+1|eaf\eafsplashscreen.cpp|RawAssert|ASSERT(m_pWndParent!=nullptr);
+1|eaf\eafsplashscreen.cpp|RawAssert|ASSERT(pWndParent!=nullptr);
+1|eaf\eafstatusbar.cpp|RawAssert|ASSERT((nIndex >= 0 && nIndex < m_nCount) || m_nCount == 0);
+1|eaf\eafstatusbar.cpp|RawAssert|ASSERT(::IsWindow(m_hWnd));
+1|eaf\eafstatusbar.cpp|RawAssert|ASSERT(lpIDArray == nullptr ||
+1|eaf\eafstatusbar.cpp|RawAssert|ASSERT(nIDCount == m_nCount);
+1|eaf\eafstatusbar.cpp|RawAssert|ASSERT(nIDCount >= 1); // must be at least one of them
+1|eaf\eafstatusbar.cpp|RawAssert|ASSERT(pSBP->cxText >= 0);
+1|eaf\eafutilities.cpp|RawAssert|ASSERT(0);
+1|eaf\macrotxn.cpp|RawAssert|ASSERT(txn->IsUndoable()); // there isn't going to be a full rollback
+1|eaf\menu.cpp|RawAssert|ASSERT( found != m_Popups.end() );
+2|eaf\menu.cpp|RawAssert|ASSERT(FALSE); // did you forget to call AFX_MANAGE_STATE(AfxGetStaticModuleState());
+1|eaf\menu.cpp|RawAssert|ASSERT(nPosition <= m_Popups.size());
+2|eaf\menu.cpp|RawAssert|ASSERT(pSubMenu->GetSafeHmenu() != nullptr);
+1|eaf\mfctoolbar.cpp|RawAssert|ASSERT(::IsWindow(m_hWnd));
+1|eaf\mfctoolbar.cpp|RawAssert|ASSERT(_afxDropDownWidth != -1);
+1|eaf\mfctoolbar.cpp|RawAssert|ASSERT(_AfxGetDropDownWidth() != -1);
+1|eaf\mfctoolbar.cpp|RawAssert|ASSERT(dwMode & LM_HORZ);
+1|eaf\mfctoolbar.cpp|RawAssert|ASSERT(hDC != nullptr);
+2|eaf\mfctoolbar.cpp|RawAssert|ASSERT(pData != nullptr && nCount > 0);
+1|eaf\progressdlg.cpp|RawAssert|ASSERT(m_Cancel.IsWindowVisible());
+1|eaf\statuscenter.cpp|RawAssert|ASSERT( found != m_Callbacks.end() );
+1|eaf\statuscenter.cpp|RawAssert|ASSERT(pCallback != nullptr);
+1|eaf\statuscenter.cpp|RawAssert|ASSERT(pItem != nullptr);
+1|eaf\webbrowser.cpp|RawAssert|ASSERT(pParentWnd != nullptr);
+1|engtools\biaxialbeamstrain.cpp|CatchAll|catch (...)
+1|engtools\biaxialbeamstrain.cpp|CatchAll|catch(...)
+1|fea2d\persistence.cpp|CatchAll|catch (...)
+1|genericbridge\basiccrossbeam.cpp|RawAssert|ATLASSERT(0 <= offset); // there is no xbeam below the bottom
+2|genericbridge\basiccrossbeam.cpp|RawAssert|ATLASSERT(false); // should never get here
+1|genericbridge\basiccrossbeam.cpp|RawAssert|ATLASSERT(nPoints == 0);
+1|genericbridge\bearinglayout.cpp|RawAssert|ATLASSERT(GetNumBearings(brgLineIdx) == nRemainingBearings);
+1|genericbridge\boxbeamsection.cpp|RawAssert|ATLASSERT(::IsLE(H1 + F1, H4 + H5));
+1|genericbridge\boxbeamsection.cpp|RawAssert|ATLASSERT(::IsLE(H1 + F1, H4));
+1|genericbridge\boxbeamsection.cpp|RawAssert|ATLASSERT(::IsLE(H3 + F2, H6 + H7));
+1|genericbridge\boxbeamsection.cpp|RawAssert|ATLASSERT(::IsLE(H3 + F2, H7));
+1|genericbridge\boxbeamsection.cpp|RawAssert|ATLASSERT(::IsLE(H4 + H5, H1)); // H4+H5 <= H1... we don't want this case because bw is fill width of box
+1|genericbridge\boxbeamsection.cpp|RawAssert|ATLASSERT(::IsLE(H4, H1)); // H4 <= H1... we don't want this case because bw is fill width of box
+1|genericbridge\boxbeamsection.cpp|RawAssert|ATLASSERT(::IsLE(H6 + H7, H3)); // H6+H7 <= H3... we don't want this case because bw is fill width of box
+1|genericbridge\boxbeamsection.cpp|RawAssert|ATLASSERT(::IsLE(H7, H3)); // H7 <= H3... we don't want this case because bw is fill width of box
+1|genericbridge\boxbeamsection.cpp|RawAssert|ATLASSERT(false);
+6|genericbridge\boxbeamsection.cpp|RawAssert|ATLASSERT(false); // can't add a shape
+1|genericbridge\boxbeamsection.cpp|RawAssert|ATLASSERT(sacDepth < H1);
+1|genericbridge\boxbeamsection.cpp|RawAssert|ATLASSERT(sacDepth < H4);
+1|genericbridge\boxbeamsection.cpp|RawAssert|ATLASSERT(SUCCEEDED(hr));
+2|genericbridge\bridgedeckrebarpattern.cpp|RawAssert|ATLASSERT(false);
+1|genericbridge\bridgepier.cpp|RawAssert|ATLASSERT(0 <= *pXb);
+1|genericbridge\castingregion.cpp|RawAssert|ATLASSERT(::IsLE(XbStart, XbEnd)); // start pier must be before end pier
+1|genericbridge\castingregion.cpp|RawAssert|ATLASSERT(deck);
+1|genericbridge\castingregions.cpp|RawAssert|ATLASSERT(!IsZero(PxT)); // boundary can't be parallel to the alignment
+1|genericbridge\castingregions.cpp|RawAssert|ATLASSERT(pier);
+1|genericbridge\castingregions.cpp|RawAssert|ATLASSERT(vbNextContainsPoint == VARIANT_TRUE);
+1|genericbridge\columnlayout.cpp|RawAssert|ATLASSERT(GetNumColumns() == nRemainingColumns);
+2|genericbridge\compositehaunchdepthfunction.cpp|RawAssert|ASSERT(0); // should never be called be for Initialize
+1|genericbridge\compositehaunchdepthfunction.cpp|RawAssert|ASSERT(0); // This should never happen
+1|genericbridge\compositehaunchdepthfunction.cpp|RawAssert|ASSERT(siz>2);
+1|genericbridge\crossbeamrebarpattern.cpp|RawAssert|ATLASSERT(false); // must implement the IMaterial interface
+2|genericbridge\crossbeamrebarpattern.cpp|RawAssert|ATLASSERT(pnt1->SameLocation(pnt2) == S_FALSE);
+1|genericbridge\deckedslabbeamsection.cpp|RawAssert|ATLASSERT(false);
+6|genericbridge\deckedslabbeamsection.cpp|RawAssert|ATLASSERT(false); // can't add a shape
+1|genericbridge\deckedslabbeamsection.cpp|RawAssert|ATLASSERT(sacDepth < Tt);
+1|genericbridge\deckedslabbeamsection.cpp|RawAssert|ATLASSERT(SUCCEEDED(hr));
+1|genericbridge\endblocksegmentimpl.h|RawAssert|ATLASSERT(*ppSection != nullptr);
+1|genericbridge\endblocksegmentimpl.h|RawAssert|ATLASSERT(beam); // if this is nullptr... how did it get in the system????
+1|genericbridge\endblocksegmentimpl.h|RawAssert|ATLASSERT(false); // first shape must implement the T_IBeamSection interfvace
+2|genericbridge\flangedgirderendblocksegment.cpp|RawAssert|ATLASSERT((endType == etStart && sectionBias == sbRight) || (endType == etEnd && sectionBias == sbLeft));
+1|genericbridge\flangedgirderendblocksegment.cpp|RawAssert|ATLASSERT(*ppSection != nullptr);
+1|genericbridge\flangedgirderendblocksegment.cpp|RawAssert|ATLASSERT(false); // first shape to be added must support the IFlangedEndBlockSection interface
+1|genericbridge\flangedgirderendblocksegment.cpp|RawAssert|ATLASSERT(false); // should never get here
+2|genericbridge\flangedgirderendblocksegment.cpp|RawAssert|ATLASSERT(flanged_end_block_section); // if this is nullptr... how did it get in the system????
+1|genericbridge\flangedgirderendblocksegment.cpp|RawAssert|ATLASSERT(SUCCEEDED(hr));
+1|genericbridge\flangedgirderendblocksegment.cpp|RawAssert|ATLASSERT(zone == START_TRANSITION_ZONE || zone == END_TRANSITION_ZONE);
+2|genericbridge\flangedsplicedgirdersegment.cpp|RawAssert|ATLASSERT(beam); // if this is nullptr... how did it get in the system????
+1|genericbridge\genericbridgehelpers.cpp|RawAssert|ATLASSERT(0.0 < Length);
+1|genericbridge\genericbridgehelpers.cpp|RawAssert|ATLASSERT(false); //can't get here
+1|genericbridge\genericbridgeimpl.cpp|RawAssert|ATLASSERT( 0 <= *length );
+1|genericbridge\genericbridgeimpl.cpp|RawAssert|ATLASSERT(idx == pierIdx);
+1|genericbridge\genericbridgeimpl.cpp|RawAssert|ATLASSERT(SUCCEEDED(hr));
+1|genericbridge\genericbridgetest\genericbridgetest.cpp|CatchAll|catch (...)
+1|genericbridge\genericbridgetest\testgenericbridge.cpp|RawAssert|ATLASSERT(nSegments == 1);
+1|genericbridge\genericbridgetest\testgenericbridge.cpp|RawAssert|ATLASSERT(shape);
+1|genericbridge\genericbridgetest\testpersistance.cpp|CatchAll|catch(...)
+1|genericbridge\genericbridgetest\testpersistance.cpp|RawAssert|ATLASSERT(false);
+3|genericbridge\girdersections.h|RawAssert|ATLASSERT(false); // should never get here... the top flange is not a riding surface
+1|genericbridge\girdersections.h|RawAssert|ATLASSERT(sacDepth < D1);
+1|genericbridge\helpers.cpp|RawAssert|ATLASSERT(0 <= d3);
+1|genericbridge\helpers.cpp|RawAssert|ATLASSERT(false); // should never get here
+1|genericbridge\helpers.cpp|RawAssert|ATLASSERT(false); // should never get nere
+1|genericbridge\helpers.cpp|RawAssert|ATLASSERT(IsEqual(2 * (w1 + w2 + w3) + t1, 2 * (W1 + W2 + W3) + T1) || IsEqual(2 * (w1 + w2 + w3) + t1, Wt));
+1|genericbridge\helpers.cpp|RawAssert|ATLASSERT(IsEqual(2 * (w1 + w2) + t1, 2 * (W1 + W2) + T1) || IsEqual(2 * (w1 + w2) + t1, Wt));
+1|genericbridge\helpers.cpp|RawAssert|ATLASSERT(IsEqual(2 * (w3 + w4) + t2, 2 * (W3 + W4) + T2) || IsEqual(2 * (w3 + w4) + t2, Wb));
+1|genericbridge\helpers.cpp|RawAssert|ATLASSERT(IsEqual(2 * (w4 + w5) + t2, 2 * (W4 + W5) + T2) || IsEqual(2 * (w4 + w5) + t2, Wb));
+1|genericbridge\helpers.cpp|RawAssert|ATLASSERT(IsEqual(d1 + d2 + d3 + d4 + d5 + d6 + d7, D1 + D2 + D3 + D4 + D5 + D6 + D7));
+1|genericbridge\helpers.cpp|RawAssert|ATLASSERT(segment != nullptr);
+1|genericbridge\helpers.cpp|RawAssert|ATLASSERT(SUCCEEDED(hr));
+1|genericbridge\helpers.cpp|RawAssert|ATLASSERT(zone == GetZone(Xs, X));
+1|genericbridge\lineartendonsegment.cpp|RawAssert|ATLASSERT(!IsZero(dz));
+1|genericbridge\lineartendonsegment.cpp|RawAssert|ATLASSERT(::IsLE(z1,z) && ::IsLE(z,z2));
+2|genericbridge\lineartendonsegment.cpp|RawAssert|ATLASSERT(false); // not implemented
+2|genericbridge\lineartendonsegment.cpp|RawAssert|ATLASSERT(IsEqual(x2,X2));
+2|genericbridge\lineartendonsegment.cpp|RawAssert|ATLASSERT(IsEqual(y2,Y2));
+2|genericbridge\lineartendonsegment.cpp|RawAssert|ATLASSERT(IsEqual(z2,Z2));
+1|genericbridge\material.cpp|RawAssert|ATLASSERT(false);
+2|genericbridge\material.cpp|RawAssert|ATLASSERT(false); // not found
+1|genericbridge\multiwebsection.cpp|RawAssert|ATLASSERT(beamShape != nullptr); // must implement IShape interface
+1|genericbridge\multiwebsection.cpp|RawAssert|ATLASSERT(false);
+1|genericbridge\multiwebsection.cpp|RawAssert|ATLASSERT(sacDepth < D1);
+1|genericbridge\multiwebsection.cpp|RawAssert|ATLASSERT(SUCCEEDED(hr));
+2|genericbridge\multiwebsection2.cpp|RawAssert|ATLASSERT(2 < nWebs);
+1|genericbridge\multiwebsection2.cpp|RawAssert|ATLASSERT(beamShape != nullptr); // must implement IShape interface
+1|genericbridge\multiwebsection2.cpp|RawAssert|ATLASSERT(false);
+1|genericbridge\multiwebsection2.cpp|RawAssert|ATLASSERT(sacDepth < H3);
+1|genericbridge\multiwebsection2.cpp|RawAssert|ATLASSERT(SUCCEEDED(hr));
+1|genericbridge\negativemomentbridgedeckrebarlayoutitem.cpp|RawAssert|ATLASSERT(m_pBridge != nullptr); // call putref_Bridge before setting the pier
+1|genericbridge\negativemomentbridgedeckrebarlayoutitem.cpp|RawAssert|ATLASSERT(SUCCEEDED(hr));
+2|genericbridge\nusplicedgirdersegment.cpp|RawAssert|ATLASSERT(beam); // if this is nullptr... how did it get in the system????
+1|genericbridge\offsettendon.cpp|RawAssert|ATLASSERT(false);
+4|genericbridge\offsettendon.cpp|RawAssert|ATLASSERT(false); // offset tendon doesn't use segments
+1|genericbridge\offsettendon.cpp|RawAssert|ATLASSERT(false); // psMaterial must implement IMaterial
+1|genericbridge\offsettendon.cpp|RawAssert|ATLASSERT(false); // this method isn't done yet
+1|genericbridge\offsettendon.cpp|RawAssert|ATLASSERT(m_pSSMbr == nullptr); // can't be attached to both a SSMbr and a SSMbrSegment
+1|genericbridge\offsettendon.cpp|RawAssert|ATLASSERT(m_pSSMbrSegment == nullptr); // can't be attached to both a SSMbr and a SSMbrSegment
+1|genericbridge\parabolictendonsegment.cpp|RawAssert|ATLASSERT(coefficients.size() == 3);
+2|genericbridge\parabolictendonsegment.cpp|RawAssert|ATLASSERT(false); // not implemented
+1|genericbridge\parabolictendonsegment.cpp|RawAssert|ATLASSERT(IsZero(slope)); // current implementation assumes
+1|genericbridge\pier.cpp|RawAssert|ATLASSERT(0 <= *pWcc);
+1|genericbridge\piercollection.cpp|RawAssert|ATLASSERT( iter != end() ); // Pier wasn't found
+1|genericbridge\pointdefinedcrossbeam.cpp|RawAssert|ATLASSERT(0 <= offset); // there is no xbeam below the bottom
+2|genericbridge\pointdefinedcrossbeam.cpp|RawAssert|ATLASSERT(false); // should never get here
+1|genericbridge\pointdefinedcrossbeam.cpp|RawAssert|ATLASSERT(nPoints == 0);
+2|genericbridge\prestressingstrand.cpp|RawAssert|ATLASSERT(false); // this method shouldn't be called
+2|genericbridge\prestressingstrand.cpp|RawAssert|ATLASSERT(m_InstallationStageIdx <= m_RemovalStageIdx); // installation must be before removal (equal case is when they are bot INVALID_INDEX)
+1|genericbridge\prismaticsuperstructuremembersegment.cpp|RawAssert|ATLASSERT(*ppSection);
+2|genericbridge\prismaticsuperstructuremembersegment.cpp|RawAssert|ATLASSERT(false); // not implemented
+2|genericbridge\rebar.cpp|RawAssert|ATLASSERT(false); // don't call this method
+1|genericbridge\rebarfactory.cpp|RawAssert|ATLASSERT( spec != msA1035); // there is no A1035 Grade 40
+1|genericbridge\rebarfactory.cpp|RawAssert|ATLASSERT( spec != msA1035); // there is no A1035 Grade 75
+1|genericbridge\rebarfactory.cpp|RawAssert|ATLASSERT(false);
+1|genericbridge\rebarfactory.cpp|RawAssert|ATLASSERT(false); // there is no A1035 Grade 60
+1|genericbridge\rebarfactory.cpp|RawAssert|ATLASSERT(false); // there is no A1035 Grade 80
+1|genericbridge\rebarrowfacepattern.cpp|RawAssert|ATLASSERT(false);
+1|genericbridge\rebarrowfacepattern.cpp|RawAssert|ATLASSERT(false); // must implement the IMaterial interface
+1|genericbridge\rebarrowpattern.cpp|RawAssert|ATLASSERT(false);
+1|genericbridge\rebarrowpattern.cpp|RawAssert|ATLASSERT(false); // must implement the IMaterial interface
+1|genericbridge\scallopedcrossbeam.cpp|RawAssert|ATLASSERT(0 <= offset); // there is no xbeam below the bottom
+1|genericbridge\scallopedcrossbeam.cpp|RawAssert|ATLASSERT(chord <= 2.0 * R);
+2|genericbridge\scallopedcrossbeam.cpp|RawAssert|ATLASSERT(false); // should never get here
+1|genericbridge\scallopedcrossbeam.cpp|RawAssert|ATLASSERT(nPoints == 0);
+1|genericbridge\segment.cpp|RawAssert|ATLASSERT(*ppSection);
+1|genericbridge\segment.cpp|RawAssert|ATLASSERT(false);
+2|genericbridge\segment.cpp|RawAssert|ATLASSERT(false); // not implemented
+1|genericbridge\segments.cpp|CatchAll|catch(...)
+1|genericbridge\segments.cpp|RawAssert|ATLASSERT( bFractional == false ? segLength >= 0 : segLength <= 0 );
+1|genericbridge\segments.cpp|RawAssert|ATLASSERT( bFractional == true ? segLength >= 0 : segLength <= 0 );
+2|genericbridge\segments.cpp|RawAssert|ATLASSERT(false);
+1|genericbridge\segments.cpp|RawAssert|ATLASSERT(false); // should never happen
+1|genericbridge\segments.cpp|RawAssert|ATLASSERT(false); // should never happen since we are eating our own dog food here
+1|genericbridge\sidewalkbarrier.cpp|RawAssert|ATLASSERT(false);
+2|genericbridge\sidewalkbarrier.cpp|RawAssert|ATLASSERT(false); // not implemented
+2|genericbridge\sidewalkbarrier.cpp|RawAssert|ATLASSERT(false); // this is bad
+1|genericbridge\superstructuremember.cpp|RawAssert|ATLASSERT( segIdx < m_Segments.size() );
+1|genericbridge\taperedgirdersegment.cpp|RawAssert|ATLASSERT(beam[etEnd]); // if this is nullptr... how did it get in the system????
+1|genericbridge\taperedgirdersegment.cpp|RawAssert|ATLASSERT(beam[etStart]); // if this is nullptr... how did it get in the system????
+2|genericbridge\taperedgirdersegment.cpp|RawAssert|ATLASSERT(false); // first shape must be a flanged girder section
+7|genericbridge\taperedgirdersegment.cpp|RawAssert|ATLASSERT(m_Shapes[etStart].size() == m_Shapes[etEnd].size());
+1|genericbridge\taperedgirdersegment.cpp|RawAssert|ATLASSERT(ppSection != nullptr);
+1|genericbridge\taperedgirdersegment.cpp|RawAssert|ATLASSERT(SUCCEEDED(hr));
+1|genericbridge\tendon.cpp|RawAssert|ATLASSERT( pntStart->SameLocation(pntEnd) == S_OK );
+1|genericbridge\tendon.cpp|RawAssert|ATLASSERT(false); // psMaterial must implement IMaterial
+2|genericbridge\tendon.cpp|RawAssert|ATLASSERT(m_coll.size() != 0);
+1|genericbridge\tendon.cpp|RawAssert|ATLASSERT(m_pSSMbr == nullptr); // can't be attached to both a SSMbr and a SSMbrSegment
+1|genericbridge\tendon.cpp|RawAssert|ATLASSERT(m_pSSMbrSegment == nullptr); // can't be attached to both a SSMbr and a SSMbrSegment
+1|genericbridge\thickenedflangebulbteesegment.cpp|RawAssert|ATLASSERT(*ppSection != nullptr);
+1|genericbridge\thickenedflangebulbteesegment.cpp|RawAssert|ATLASSERT(false);
+1|genericbridge\thickenedflangebulbteesegment.cpp|RawAssert|ATLASSERT(false); // first shape must be a flanged deck section
+1|genericbridge\thickenedflangebulbteesegment.cpp|RawAssert|ATLASSERT(IsZero(x));
+1|genericbridge\thickenedflangebulbteesegment.cpp|RawAssert|ATLASSERT(jointedSection);
+3|genericbridge\thickenedflangebulbteesegment.cpp|RawAssert|ATLASSERT(section);
+1|genericbridge\thickenedflangebulbteesegment.cpp|RawAssert|ATLASSERT(section); // if this is nullptr... how did it get in the system????
+1|genericbridge\thickenedflangebulbteesegment.cpp|RawAssert|ATLASSERT(SUCCEEDED(hr));
+1|genericbridge\ugirdersection.cpp|RawAssert|ATLASSERT(beamShape != nullptr); // must implement IShape interface
+1|genericbridge\ugirdersection.cpp|RawAssert|ATLASSERT(false);
+1|genericbridge\ugirdersection.cpp|RawAssert|ATLASSERT(sacDepth < D4);
+1|genericbridge\ugirdersection.cpp|RawAssert|ATLASSERT(SUCCEEDED(hr));
+1|genericbridge\ugirdersection2.cpp|RawAssert|ATLASSERT(beamShape != nullptr); // must implement IShape interface
+1|genericbridge\ugirdersection2.cpp|RawAssert|ATLASSERT(false);
+1|genericbridge\ugirdersection2.cpp|RawAssert|ATLASSERT(sacDepth < D1);
+1|genericbridge\ugirdersection2.cpp|RawAssert|ATLASSERT(sacDepth < D5);
+1|genericbridge\ugirdersection2.cpp|RawAssert|ATLASSERT(SUCCEEDED(hr));
+1|genericbridge\usplicedgirdersegment.cpp|RawAssert|ATLASSERT(IsEqual(d1, section_height));
+1|genericbridge\usplicedgirdersegment.cpp|RawAssert|ATLASSERT(IsEqual(d2, bottom_flange_height));
+1|genericbridge\usplicedgirdersegment.cpp|RawAssert|ATLASSERT(IsZero(Wt) && IsZero(Wb));
+1|genericbridge\usplicedgirdersegment.cpp|RawAssert|ATLASSERT(UGirderSection); // if this is nullptr... how did it get in the system????
+1|genericbridge\voidedslabsection.cpp|RawAssert|ATLASSERT(SUCCEEDED(hr));
+1|genericbridge\voidedslabsection2.cpp|RawAssert|ATLASSERT(SUCCEEDED(hr));
+1|genericbridgetools\alternativetensilestresscalculator.cpp|RawAssert|ASSERT(::IsLT(0.0, fBotLeft) || ::IsLT(0.0, fBotRight));
+1|genericbridgetools\alternativetensilestresscalculator.cpp|RawAssert|ATLASSERT(!IsZero(allowable_bar_stress));
+1|genericbridgetools\alternativetensilestresscalculator.cpp|RawAssert|ATLASSERT(0 <= AsReqd);
+1|genericbridgetools\alternativetensilestresscalculator.cpp|RawAssert|ATLASSERT(IsEqual(At, AreaTens));
+1|genericbridgetools\alternativetensilestresscalculator.cpp|RawAssert|ATLASSERT(IsEqual(fy, pRequirements->fy));
+1|genericbridgetools\alternativetensilestresscalculator.cpp|RawAssert|ATLASSERT(IsEqual(pRequirements->NAslope, IsZero(vx) ? Float64_Max : vy / vx));
+1|genericbridgetools\alternativetensilestresscalculator.cpp|RawAssert|ATLASSERT(IsZero(pRequirements->NAslope));
+1|genericbridgetools\bridgegeometrytool.cpp|RawAssert|ATLASSERT(*ppPoint != nullptr);
+1|genericbridgetools\bridgegeometrytool.cpp|RawAssert|ATLASSERT(false);
+1|genericbridgetools\bridgegeometrytool.cpp|RawAssert|ATLASSERT(false); // point not found, and it should have been???
+1|genericbridgetools\bridgegeometrytool.cpp|RawAssert|ATLASSERT(geom_util != nullptr);
+1|genericbridgetools\bridgegeometrytool.cpp|RawAssert|ATLASSERT(hr==S_OK);
+2|genericbridgetools\bridgegeometrytool.cpp|RawAssert|ATLASSERT(len>0.0);
+1|genericbridgetools\bridgegeometrytool.cpp|RawAssert|ATLASSERT(m_pObject->AddRef() == 2);
+1|genericbridgetools\bridgegeometrytool.cpp|RawAssert|ATLASSERT(m_pObject->Release() == 1);
+1|genericbridgetools\bridgegeometrytool.cpp|RawAssert|ATLASSERT(pntSegment != nullptr);
+5|genericbridgetools\bridgegeometrytool.cpp|RawAssert|ATLASSERT(segment);
+1|genericbridgetools\bridgegeometrytool.cpp|RawAssert|ATLASSERT(ssmbr); // why? bad ssMbrID?
+2|genericbridgetools\bridgegeometrytool.cpp|RawAssert|ATLASSERT(SUCCEEDED(hr));
+1|genericbridgetools\effectiveflangewidthtool.cpp|RawAssert|ATLASSERT( 0 <= *twLeft );
+1|genericbridgetools\effectiveflangewidthtool.cpp|RawAssert|ATLASSERT( 0 <= *twRight );
+1|genericbridgetools\effectiveflangewidthtool.cpp|RawAssert|ATLASSERT(flange_loc < 0); // web_loc should be neg (left of CL)
+1|genericbridgetools\effectiveflangewidthtool.cpp|RawAssert|ATLASSERT(item_data); // segments must have item data
+1|genericbridgetools\effectiveflangewidthtool.cpp|RawAssert|ATLASSERT(segment);
+1|genericbridgetools\generalsectiondetailstable.cpp|RawAssert|ATLASSERT(IsEqual(ybot, _yb));
+1|genericbridgetools\generalsectiondetailstable.cpp|RawAssert|ATLASSERT(IsEqual(ytop, _yt));
+1|genericbridgetools\genericbridgetoolstest\genericbridgetoolstest.cpp|RawAssert|ATLASSERT( gdrIdx < Int16_Max && segIdx < Int16_Max );
+1|genericbridgetools\genericbridgetoolstest\genericbridgetoolstest.cpp|RawAssert|ATLASSERT( spanIdx < Int16_Max && gdrIdx < Int16_Max );
+1|genericbridgetools\genericbridgetoolstest\genericbridgetoolstest.cpp|RawAssert|ATLASSERT(false); // new segment ?
+1|genericbridgetools\helpers.cpp|RawAssert|ATLASSERT(segment);
+1|genericbridgetools\sectioncuttool.cpp|RawAssert|ATLASSERT(bHasMSProfile);
+1|genericbridgetools\sectioncuttool.cpp|RawAssert|ATLASSERT(cip != nullptr || sip != nullptr || overlay != nullptr);
+1|genericbridgetools\sectioncuttool.cpp|RawAssert|ATLASSERT(cmpsection);
+1|genericbridgetools\sectioncuttool.cpp|RawAssert|ATLASSERT(compositeSection);
+1|genericbridgetools\sectioncuttool.cpp|RawAssert|ATLASSERT(compositeShape); // primary_shape must be a composite so we can put holes in it
+2|genericbridgetools\sectioncuttool.cpp|RawAssert|ATLASSERT(false); // if this asserts, then the casting region model may be wrong
+1|genericbridgetools\sectioncuttool.cpp|RawAssert|ATLASSERT(girder != nullptr);
+3|genericbridgetools\sectioncuttool.cpp|RawAssert|ATLASSERT(girder_section);
+1|genericbridgetools\sectioncuttool.cpp|RawAssert|ATLASSERT(haunchMethod == hdmDetailedDescription);
+1|genericbridgetools\sectioncuttool.cpp|RawAssert|ATLASSERT(id == surfaceID); // expected to find the one and only surface we created
+1|genericbridgetools\sectioncuttool.cpp|RawAssert|ATLASSERT(InRange(Xss, Xs, Xes));
+1|genericbridgetools\sectioncuttool.cpp|RawAssert|ATLASSERT(IsEqual(X, z));
+1|genericbridgetools\sectioncuttool.cpp|RawAssert|ATLASSERT(IsEqual(Xes, segment_length));
+1|genericbridgetools\sectioncuttool.cpp|RawAssert|ATLASSERT(IsEqual(Xg,z));
+1|genericbridgetools\sectioncuttool.cpp|RawAssert|ATLASSERT(IsZero(Xss));
+1|genericbridgetools\sectioncuttool.cpp|RawAssert|ATLASSERT(item_data);
+1|genericbridgetools\sectioncuttool.cpp|RawAssert|ATLASSERT(item_data); // segments must have item data
+4|genericbridgetools\sectioncuttool.cpp|RawAssert|ATLASSERT(material);
+2|genericbridgetools\sectioncuttool.cpp|RawAssert|ATLASSERT(overlaySlab);
+1|genericbridgetools\sectioncuttool.cpp|RawAssert|ATLASSERT(pntCG != nullptr);
+1|genericbridgetools\sectioncuttool.cpp|RawAssert|ATLASSERT(prevGirder != nullptr);
+2|genericbridgetools\sectioncuttool.cpp|RawAssert|ATLASSERT(punk != nullptr);
+1|genericbridgetools\sectioncuttool.cpp|RawAssert|ATLASSERT(slab_shape != nullptr);
+1|genericbridgetools\sectioncuttool.cpp|RawAssert|ATLASSERT(SUCCEEDED(hr));
+1|genericbridgetools\sectioncuttool.cpp|RawAssert|ATLASSERT(SUCCEEDED(hr)); // if this asserts, then the casting region model may be wrong
+1|genericbridgetools\sectioncuttool.cpp|RawAssert|ATLASSERT(surface != nullptr); // there must be a surface
+1|genericbridgetools\sectioncuttool.cpp|RawAssert|ATLASSERT(y <= 0); // below top of girder
+1|genericbridgetools\sectioncuttool.cpp|RawAssert|ATLASSERT(y <= 0); // tendon must be below top of girder
+1|genericbridgetools\strandfilltool.cpp|RawAssert|ATLASSERT(false);
+1|genericbridgetools\strandgrid.cpp|RawAssert|ATLASSERT(0 < nStrandsAtGridPoint); // if nStrandsAtGridPoint == 0, StrandPositionIndex is undefined
+7|genericbridgetools\strandgrid.cpp|RawAssert|ATLASSERT(0 <= nStrandsAtGridPoint && nStrandsAtGridPoint <= 2);
+1|genericbridgetools\strandgrid.cpp|RawAssert|ATLASSERT(0);
+2|genericbridgetools\strandgrid.cpp|RawAssert|ATLASSERT(debond_length < gl2); // should be blocked in UI
+6|genericbridgetools\strandgrid.cpp|RawAssert|ATLASSERT(false);
+1|genericbridgetools\strandgrid.cpp|RawAssert|ATLASSERT(FALSE); // invalid fill number -> there is something wrong with the grid definition
+1|genericbridgetools\strandgrid.cpp|RawAssert|ATLASSERT(gridPointAtSection.bIsDebonded);
+1|genericbridgetools\strandgrid.cpp|RawAssert|ATLASSERT(iter != m_LeftSections.end() && idx == sectionIdx );
+3|genericbridgetools\strandgrid.cpp|RawAssert|ATLASSERT(result.second == true);
+1|genericbridgetools\strandgrid.cpp|RawAssert|ATLASSERT(riter != m_RightSections.rend() && idx == sectionIdx );
+1|genericbridgetools\strandgridmodel.cpp|RawAssert|ASSERT(first_row == 1); // only one strand at the bottom... but we need it to be 2 for odd fill at top
+2|genericbridgetools\strandgridmodel.cpp|RawAssert|ATLASSERT(*maxUpwardAdjustment>=0.0);
+1|genericbridgetools\strandgridmodel.cpp|RawAssert|ATLASSERT(*maxUpwardAdjustment>-1.0e-06);
+1|genericbridgetools\strandgridmodel.cpp|RawAssert|ATLASSERT(*minDownwardAdjustment <= 0.0);
+2|genericbridgetools\strandgridmodel.cpp|RawAssert|ATLASSERT(*minDownwardAdjustment<=0.0);
+1|genericbridgetools\strandgridmodel.cpp|RawAssert|ATLASSERT(*minDownwardAdjustment<1.0e-06);
+1|genericbridgetools\strandgridmodel.cpp|RawAssert|ATLASSERT(0 <= vPoints.front());
+1|genericbridgetools\strandgridmodel.cpp|RawAssert|ATLASSERT(0.0 <= *maxUpwardAdjustment);
+1|genericbridgetools\strandgridmodel.cpp|RawAssert|ATLASSERT(0.0 <= Xs && Xs <= gdrLength);
+1|genericbridgetools\strandgridmodel.cpp|RawAssert|ATLASSERT(cnt == nStrands);
+2|genericbridgetools\strandgridmodel.cpp|RawAssert|ATLASSERT(et == endType);
+40|genericbridgetools\strandgridmodel.cpp|RawAssert|ATLASSERT(false);
+1|genericbridgetools\strandgridmodel.cpp|RawAssert|ATLASSERT(false); // cannot adjust if increment<0.0
+4|genericbridgetools\strandgridmodel.cpp|RawAssert|ATLASSERT(false); // is there a new type?
+2|genericbridgetools\strandgridmodel.cpp|RawAssert|ATLASSERT(gt == sgType);
+2|genericbridgetools\strandgridmodel.cpp|RawAssert|ATLASSERT(IsEqual(leftBond1,leftBond2));
+1|genericbridgetools\strandgridmodel.cpp|RawAssert|ATLASSERT(IsEqual(px, X));
+1|genericbridgetools\strandgridmodel.cpp|RawAssert|ATLASSERT(IsEqual(py, Y));
+2|genericbridgetools\strandgridmodel.cpp|RawAssert|ATLASSERT(IsEqual(rightBond1,rightBond2));
+1|genericbridgetools\strandgridmodel.cpp|RawAssert|ATLASSERT(IsLE(0.0,Xs) && IsLE(Xs,gdrLength));
+1|genericbridgetools\strandgridmodel.cpp|RawAssert|ATLASSERT(leftEndHP <= Xs);
+1|genericbridgetools\strandgridmodel.cpp|RawAssert|ATLASSERT(np == nPoints);
+2|genericbridgetools\strandgridmodel.cpp|RawAssert|ATLASSERT(nsend == *nStrands);
+1|genericbridgetools\strandgridmodel.cpp|RawAssert|ATLASSERT(nStrandStart == nStrandEnd && nStrandStart == nStrands);
+1|genericbridgetools\strandgridmodel.cpp|RawAssert|ATLASSERT(result.second == true);
+1|genericbridgetools\strandgridmodel.cpp|RawAssert|ATLASSERT(rightHP < Xs && Xs < rightEndHP);
+1|genericbridgetools\strandgridmodel.cpp|RawAssert|ATLASSERT(running_cnt==nStrands);
+6|genericbridgetools\strandgridmodel.cpp|RawAssert|ATLASSERT(SUCCEEDED(hr));
+1|genericbridgetools\strandgridmodel.cpp|RawAssert|ATLASSERT(vPoints.back() <= Ls);
+1|genericbridgetools\strandgridmodel.cpp|RawAssert|ATLASSERT(Xs < leftEndHP || (leftHP < Xs && Xs < rightHP) || rightEndHP < Xs);
+1|genericbridgetools\strandgridmodel.cpp|RawAssert|ATLASSERT(Xs <= rightEndHP);
+2|genericbridgetools\strandmodelbase.cpp|RawAssert|ATLASSERT(false);
+1|genericbridgetools\strandpattern.cpp|RawAssert|ATLASSERT( found != m_LeftSections.end() );
+1|genericbridgetools\strandpattern.cpp|RawAssert|ATLASSERT( found != m_RightSections.end() );
+1|genericbridgetools\strandpattern.cpp|RawAssert|ATLASSERT( ns == nStrands - inc );
+1|genericbridgetools\strandpattern.cpp|RawAssert|ATLASSERT( valid == 0 );
+1|genericbridgetools\strandpattern.cpp|RawAssert|ATLASSERT(iter != m_LeftSections.end() && idx == sectionIdx );
+3|genericbridgetools\strandpattern.cpp|RawAssert|ATLASSERT(result.second == true);
+1|genericbridgetools\strandpointmodel.cpp|RawAssert|ATLASSERT(*pZone == GetZone(Xs,strandType));
+1|genericbridgetools\strandpointmodel.cpp|RawAssert|ATLASSERT(0.0 <= Xs && Xs <= gdrLength);
+1|genericbridgetools\strandpointmodel.cpp|RawAssert|ATLASSERT(0.0 <= Xs && Xs <= Lg);
+2|genericbridgetools\strandpointmodel.cpp|RawAssert|ATLASSERT(false);
+1|genericbridgetools\strandpointmodel.cpp|RawAssert|ATLASSERT(pLeft != nullptr && pRight != nullptr);
+2|genericbridgetools\strandpointmodel.cpp|RawAssert|ATLASSERT(result.second == true);
+3|genericbridgetools\tensionstressplanemodel.cpp|RawAssert|ATLASSERT(false); // this shouldn't get called in the context that it is being used
+3|geometry\beamshapefactory.cpp|RawAssert|ATLASSERT(0 <= i);
+1|geometry\bulbtee.cpp|RawAssert|ATLASSERT(IsEqual(Hmin, Hcl));
+1|geometry\bulbtee.cpp|RawAssert|ATLASSERT(IsEqual(Hmin, Hmax));
+2|geometry\circle.cpp|CatchAll|catch (...)
+1|geometry\circularsegment.cpp|CatchAll|catch(...) { return Error(IDS_E_MIDORDINATE, IID_ICircularSegment, GEOMETRY_E_MIDORDINATE); }
+2|geometry\coordinatexform3d.cpp|CatchAll|catch (...)
+1|geometry\deckedslabbeam.cpp|CatchAll|catch (...)
+1|geometry\fasterpolyshape.h|RawAssert|ATLASSERT(SUCCEEDED(hr));
+1|geometry\geomhelper.cpp|RawAssert|ATLASSERT( D >= 0 );
+1|geometry\geomhelper.cpp|RawAssert|ATLASSERT( radius > 0 );
+3|geometry\geomutil.cpp|CatchAll|catch (...)
+1|geometry\helper.cpp|RawAssert|ATLASSERT( InRange(0.0,angle,TWO_PI) );
+1|geometry\helper.cpp|RawAssert|ATLASSERT( p1 != nullptr && p2 != nullptr );
+1|geometry\helper.cpp|RawAssert|ATLASSERT( pLine != nullptr );
+1|geometry\helper.cpp|RawAssert|ATLASSERT( ppCompositeShape != nullptr && (*ppCompositeShape) == nullptr );
+1|geometry\helper.cpp|RawAssert|ATLASSERT( ppLine != nullptr && (*ppLine) == nullptr );
+1|geometry\helper.cpp|RawAssert|ATLASSERT( pPoint != nullptr && ppPoint != nullptr && (*ppPoint == nullptr) );
+1|geometry\helper.cpp|RawAssert|ATLASSERT( pPoint != nullptr && ppPoint != nullptr && (*ppPoint) == nullptr );
+1|geometry\helper.cpp|RawAssert|ATLASSERT( ppPoint != nullptr && (*ppPoint == nullptr) );
+1|geometry\helper.cpp|RawAssert|ATLASSERT( ppPoint != nullptr && (*ppPoint) == nullptr );
+2|geometry\helper.cpp|RawAssert|ATLASSERT( ppPoints != nullptr && (*ppPoints) == nullptr );
+1|geometry\helper.cpp|RawAssert|ATLASSERT( ppProps != nullptr && (*ppProps) == nullptr );
+1|geometry\helper.cpp|RawAssert|ATLASSERT( ppRect != nullptr && (*ppRect) == nullptr );
+1|geometry\helper.cpp|RawAssert|ATLASSERT( ppSeg != nullptr && (*ppSeg) == nullptr );
+2|geometry\helper.cpp|RawAssert|ATLASSERT( ppSize != nullptr && (*ppSize) == nullptr );
+1|geometry\helper.cpp|RawAssert|ATLASSERT( ppUtil != nullptr && (*ppUtil) == nullptr);
+3|geometry\helper.cpp|RawAssert|ATLASSERT( ppVector != nullptr && (*ppVector) == nullptr);
+2|geometry\helper.cpp|RawAssert|ATLASSERT( pResult != nullptr && pA != nullptr && pB != nullptr );
+1|geometry\helper.cpp|RawAssert|ATLASSERT( pSeg != nullptr && ppLine != nullptr && (*ppLine) == nullptr );
+1|geometry\helper.cpp|RawAssert|ATLASSERT( pSize != nullptr && pdx != nullptr && pdy != nullptr );
+3|geometry\helper.cpp|RawAssert|ATLASSERT( pSource != nullptr && ppTarget != nullptr && (*ppTarget) == nullptr);
+1|geometry\helper.cpp|RawAssert|ATLASSERT( pSource != nullptr && px != nullptr && py != nullptr );
+1|geometry\helper.cpp|RawAssert|ATLASSERT( pStart != nullptr && pEnd != nullptr && ppLine != nullptr && (*ppLine) == nullptr );
+2|geometry\helper.cpp|RawAssert|ATLASSERT( pTo != nullptr && pFrom != nullptr );
+1|geometry\helper.cpp|RawAssert|ATLASSERT( pVector != nullptr && px != nullptr && py != nullptr && pz != nullptr );
+1|geometry\helper.cpp|RawAssert|ATLASSERT( rect != nullptr && left != nullptr && top != nullptr && right != nullptr && bottom != nullptr);
+1|geometry\helper.cpp|RawAssert|ATLASSERT( v1 != nullptr && v2 != nullptr );
+2|geometry\helper.cpp|RawAssert|ATLASSERT(p);
+1|geometry\helper.cpp|RawAssert|ATLASSERT(pdx>0.0 || pdy>0.0);
+1|geometry\helper.cpp|RawAssert|ATLASSERT(ppCircle != nullptr && (*ppCircle) == nullptr);
+1|geometry\helper.cpp|RawAssert|ATLASSERT(ppCircularSegment != nullptr && (*ppCircularSegment) == nullptr);
+1|geometry\helper.cpp|RawAssert|ATLASSERT(ppGenericShape != nullptr && (*ppGenericShape) == nullptr);
+1|geometry\helper.cpp|RawAssert|ATLASSERT(ppLine != nullptr && (*ppLine) == nullptr);
+1|geometry\helper.cpp|RawAssert|ATLASSERT(pPoint != nullptr && px != nullptr && py != nullptr && pz != nullptr);
+1|geometry\helper.cpp|RawAssert|ATLASSERT(pPoint != nullptr && px != nullptr && py != nullptr);
+2|geometry\helper.cpp|RawAssert|ATLASSERT(pPoint != nullptr );
+1|geometry\helper.cpp|RawAssert|ATLASSERT(ppPoints != nullptr && (*ppPoints) == nullptr);
+1|geometry\helper.cpp|RawAssert|ATLASSERT(ppPolyShape != nullptr && (*ppPolyShape) == nullptr);
+1|geometry\helper.cpp|RawAssert|ATLASSERT(ppProps != nullptr && (*ppProps) == nullptr);
+1|geometry\helper.cpp|RawAssert|ATLASSERT(ppSeg != nullptr && (*ppSeg) == nullptr);
+1|geometry\helper.cpp|RawAssert|ATLASSERT(pTo != nullptr && pFrom != nullptr);
+3|geometry\line2d.cpp|CatchAll|catch (...)
+1|geometry\linesegment2d.cpp|CatchAll|catch (...)
+1|geometry\multiweb.cpp|CatchAll|catch (...)
+3|geometry\multiweb2.cpp|CatchAll|catch (...)
+6|geometry\plane3d.cpp|CatchAll|catch (...)
+1|geometry\plane3d.cpp|CatchAll|catch(...)
+4|geometry\polyshape.cpp|CatchAll|catch (...)
+1|geometry\rect2d.cpp|RawAssert|ATLASSERT(Bottom<=Top);
+1|geometry\rect2d.cpp|RawAssert|ATLASSERT(Left<=Right);
+2|geometry\ubeam.cpp|CatchAll|catch (...)
+2|geometry\ubeam2.cpp|CatchAll|catch (...)
+3|geometry\vector2d.cpp|CatchAll|catch (...)
+3|geometry\vector3d.cpp|CatchAll|catch (...)
+1|geommodel\geommodelunittests\testcoordinatexform3d.cpp|CatchAll|catch (...)
+1|geommodel\geommodelunittests\testgeomop2d.cpp|CatchAll|catch (...)
+7|geommodel\geommodelunittests\testprimitives.cpp|CatchAll|catch (...)
+2|graphing\axisxy.cpp|TypedPrecondition|PRECONDITION(m_pValueFormat != nullptr); // did you forget to call SetValueFormat?
+3|graphing\axisxy.cpp|TypedPrecondition|PRECONDITION(pFormat != nullptr);
+1|graphing\graphmanager.cpp|TypedPrecondition|PRECONDITION(pGraphBuilder != nullptr);
+1|include\agenttools.h|RawAssert|ASSERT(m_bUsed);
+2|include\atlddx.h|RawAssert|ATLASSERT( hWndCtrl != NULL);
+1|include\atlddx.h|RawAssert|ATLASSERT( hWndEditCtrl != NULL);
+1|include\atlddx.h|RawAssert|ATLASSERT( hWndTagCtrl != NULL);
+1|include\atlmapcopy.h|RawAssert|ATLASSERT(pi!=0);
+1|include\comexception.h|CatchAll|catch (...)
+5|include\comexception.h|RawAssert|ATLASSERT( cOut < 256 );
+1|include\comexception.h|RawAssert|ATLASSERT(false);
+1|include\comexception.h|RawAssert|ATLASSERT(st!=0);
+1|include\eaf\broker.h|RawAssert|ASSERT(*(least_used_item.usage_count) <= *(m_MostFrequentlyUsed.front().usage_count));
+1|include\eaf\broker.h|RawAssert|ASSERT(iid == item.iid);
+1|include\eaf\broker.h|RawAssert|ASSERT(item.agent != nullptr);
+1|include\genericbridge\girdersectionimpl.h|RawAssert|ATLASSERT(beamShape != nullptr); // must implement IShape interface
+1|include\genericbridge\girdersectionimpl.h|RawAssert|ATLASSERT(false);
+1|include\genericbridge\girdersectionimpl.h|RawAssert|ATLASSERT(SUCCEEDED(hr));
+1|include\genericbridge\splicedgirdersegmentimpl.h|RawAssert|ATLASSERT(*ppSection != nullptr);
+2|include\genericbridge\splicedgirdersegmentimpl.h|RawAssert|ATLASSERT(false);
+1|include\genericbridge\splicedgirdersegmentimpl.h|RawAssert|ATLASSERT(false); // first shape must implement the IFlangedSplicedGirderSegment interfvace
+1|include\genericbridge\splicedgirdersegmentimpl.h|RawAssert|ATLASSERT(false); // should not get here
+1|include\genericbridge\splicedgirdersegmentimpl.h|RawAssert|ATLASSERT(SUCCEEDED(hr));
+1|include\mathex.h|RawAssert|assert(0.0 < accuracy);
+4|include\mathex.h|RawAssert|assert(0.0 < multiple);
+1|include\mathex.h|RawAssert|assert(0.0 <= tolerance);
+1|include\mathex.h|RawAssert|assert(false);
+2|include\mfctools\customddx.h|RawAssert|ASSERT(0 == count || !::IsWindowEnabled(hWnd) ); // nothing was selected (doesn't assert if count == 0 or window is disabled)
+1|include\mfctools\customddx.h|RawAssert|ATLASSERT(tokenIdx < tokenizer.size());
+1|include\progressmonitorutils.h|RawAssert|ATLASSERT(pt!=NULL);
+1|include\progressmonitorutils.h|RawAssert|ATLASSERT(SUCCEEDED(hr));
+1|include\system\deferreddeleter.h|CatchAll|catch (...)
+7|include\userinterfacecontrols\unitcontrolt.h|TypedPrecondition|PRECONDITION(m_pDlg);
+1|include\userinterfacecontrols\unitcontrolt.h|TypedPrecondition|PRECONDITION(pMapper);
+1|include\userinterfacecontrols\unitcontrolt.h|TypedPrecondition|PRECONDITION(pParentDialog);
+1|include\wbflatlext.h|RawAssert|ATLASSERT(false);
+1|include\wbflcomcollections.h|RawAssert|ATLASSERT(!m_coll.empty());
+2|include\wbflcomcollections.h|RawAssert|ATLASSERT(*pVal!=0);
+3|include\wbflcomcollections.h|RawAssert|ATLASSERT(0); // insert failed - better check why
+1|include\wbflcomcollections.h|RawAssert|ATLASSERT(0); // may want to remove this if vetoing on purpose
+6|include\wbflcomcollections.h|RawAssert|ATLASSERT(pi!=0);
+2|lbam\axles.h|CatchAll|catch(...)
+2|lbam\axles.h|RawAssert|ATLASSERT(false);
+3|lbam\circularchild.h|RawAssert|ATLASSERT( m_pParent != 0 ); // Init not called?
+1|lbam\circularchild.h|RawAssert|ATLASSERT( m_pParent == 0 ); // Init got called twice?
+2|lbam\circularchild.h|RawAssert|ATLASSERT( m_pParentStrong != 0 );
+1|lbam\circularchild.h|RawAssert|ATLASSERT( m_pParentStrong == 0 );
+1|lbam\circularchild.h|RawAssert|ATLASSERT( pParent != 0 );
+1|lbam\crosssection.cpp|CatchAll|catch(...)
+1|lbam\crosssection.cpp|RawAssert|ATLASSERT(!!m_StressPoints);
+1|lbam\crosssection.cpp|RawAssert|ATLASSERT(SUCCEEDED(hr));
+1|lbam\distributedload.cpp|CatchAll|catch(...)
+1|lbam\distributionfactor.cpp|CatchAll|catch(...)
+3|lbam\distributionfactors.cpp|CatchAll|catch(...)
+2|lbam\distributionfactors.h|CatchAll|catch(...)
+2|lbam\distributionfactors.h|RawAssert|ATLASSERT(false);
+1|lbam\distributionfactorsegment.cpp|CatchAll|catch(...)
+1|lbam\distributionfactorsegment.cpp|RawAssert|ATLASSERT(SUCCEEDED(hr));
+1|lbam\lbamanalysis\amutils.cpp|RawAssert|ATLASSERT( !(left_fem_poi_id == INVALID_ID && right_fem_poi_id == INVALID_ID) );
+1|lbam\lbamanalysis\amutils.cpp|RawAssert|ATLASSERT( !(leftPoiID == INVALID_ID && rightPoiID == INVALID_ID) );
+2|lbam\lbamanalysis\amutils.cpp|RawAssert|ATLASSERT(false);
+1|lbam\lbamanalysis\amutils.cpp|RawAssert|ATLASSERT(false); // not built to deal with substructure
+3|lbam\lbamanalysis\amutils.cpp|RawAssert|ATLASSERT(false); // should not ask for this from search-only poi
+1|lbam\lbamanalysis\amutils.cpp|RawAssert|ATLASSERT(false); // unknown ?
+1|lbam\lbamanalysis\amutils.cpp|RawAssert|ATLASSERT(left_fem_poi_id != INVALID_ID || right_fem_poi_id != INVALID_ID); // one of these must be valid
+1|lbam\lbamanalysis\amutils.cpp|RawAssert|ATLASSERT(m_CondenseType == notCondensed); // later logic will run into trouble if multiple short elements condensed together
+1|lbam\lbamanalysis\amutils.cpp|RawAssert|ATLASSERT(m_FemPoiID!=-1);
+1|lbam\lbamanalysis\amutils.cpp|RawAssert|ATLASSERT(m_MemberLocationType!=mltNotFound);
+2|lbam\lbamanalysis\amutils.cpp|RawAssert|ATLASSERT(m_pSegmentCrossSection==nullptr);
+1|lbam\lbamanalysis\amutils.cpp|RawAssert|ATLASSERT(m_Reason&nrSpanEnd || m_Reason&nrTemporarySupport);
+2|lbam\lbamanalysis\amutils.cpp|RawAssert|ATLASSERT(section!=nullptr);
+7|lbam\lbamanalysis\analysismodel.cpp|CatchAll|catch (...)
+4|lbam\lbamanalysis\analysismodel.cpp|CatchAll|catch(...)
+1|lbam\lbamanalysis\analysismodel.cpp|RawAssert|ATLASSERT( cf_size<1 ); // should never get here if we have results already
+1|lbam\lbamanalysis\analysismodel.cpp|RawAssert|ATLASSERT( cOut < 256 );
+1|lbam\lbamanalysis\analysismodel.cpp|RawAssert|ATLASSERT( forceEffect == fetFy || forceEffect == fetMz );
+1|lbam\lbamanalysis\analysismodel.cpp|RawAssert|ATLASSERT( IsEqual(loc, m_TotalLength-m_LeftOverhang) );
+1|lbam\lbamanalysis\analysismodel.cpp|RawAssert|ATLASSERT( IsEqual(mbrLength,locations.back()) );
+1|lbam\lbamanalysis\analysismodel.cpp|RawAssert|ATLASSERT( IsEqual(mbrLength,locations.back(),m_LayoutTolerance) ); // condensed ssm's can throw lengths off slightly
+1|lbam\lbamanalysis\analysismodel.cpp|RawAssert|ATLASSERT( IsEqual(segment_lengths, mbr_length) );
+1|lbam\lbamanalysis\analysismodel.cpp|RawAssert|ATLASSERT( IsEqual(segment_lengths, supportLength) );
+1|lbam\lbamanalysis\analysismodel.cpp|RawAssert|ATLASSERT( mbrType == mtSpan || mbrType == mtSuperstructureMember );
+1|lbam\lbamanalysis\analysismodel.cpp|RawAssert|ATLASSERT(!(pMemberList->empty()));
+2|lbam\lbamanalysis\analysismodel.cpp|RawAssert|ATLASSERT(!member_list.empty());
+1|lbam\lbamanalysis\analysismodel.cpp|RawAssert|ATLASSERT(!pSnls->empty());
+1|lbam\lbamanalysis\analysismodel.cpp|RawAssert|ATLASSERT(*pFemMbrList==0);
+1|lbam\lbamanalysis\analysismodel.cpp|RawAssert|ATLASSERT(::InRange(left_end,span_loc,right_end));
+1|lbam\lbamanalysis\analysismodel.cpp|RawAssert|ATLASSERT(0);
+1|lbam\lbamanalysis\analysismodel.cpp|RawAssert|ATLASSERT(bRemoved);
+1|lbam\lbamanalysis\analysismodel.cpp|RawAssert|ATLASSERT(cf_size%2 == 0);
+1|lbam\lbamanalysis\analysismodel.cpp|RawAssert|ATLASSERT(cf_size%2==0); // need two sides to define each zone
+1|lbam\lbamanalysis\analysismodel.cpp|RawAssert|ATLASSERT(cfp_size%2==0);
+1|lbam\lbamanalysis\analysismodel.cpp|RawAssert|ATLASSERT(coveringID != INVALID_ID);
+1|lbam\lbamanalysis\analysismodel.cpp|RawAssert|ATLASSERT(curr_span == nSpans);
+1|lbam\lbamanalysis\analysismodel.cpp|RawAssert|ATLASSERT(curr_ssm == nSuperstructureMembers);
+27|lbam\lbamanalysis\analysismodel.cpp|RawAssert|ATLASSERT(false);
+1|lbam\lbamanalysis\analysismodel.cpp|RawAssert|ATLASSERT(false); // location off of left end
+1|lbam\lbamanalysis\analysismodel.cpp|RawAssert|ATLASSERT(false); // off of right end
+1|lbam\lbamanalysis\analysismodel.cpp|RawAssert|ATLASSERT(false); // should be a lot more pois than this
+1|lbam\lbamanalysis\analysismodel.cpp|RawAssert|ATLASSERT(false); // should have found a solution above!
+1|lbam\lbamanalysis\analysismodel.cpp|RawAssert|ATLASSERT(false);// try to catch bugs where they happen.
+2|lbam\lbamanalysis\analysismodel.cpp|RawAssert|ATLASSERT(fem_loc==-1.0); // we should always be mapped to end of right member
+1|lbam\lbamanalysis\analysismodel.cpp|RawAssert|ATLASSERT(fem2dLoadCaseID != INVALID_ID);
+1|lbam\lbamanalysis\analysismodel.cpp|RawAssert|ATLASSERT(fnd->IsReason(sbnrSupportEnd));
+1|lbam\lbamanalysis\analysismodel.cpp|RawAssert|ATLASSERT(found != m_PoiMap.end());
+1|lbam\lbamanalysis\analysismodel.cpp|RawAssert|ATLASSERT(found);
+1|lbam\lbamanalysis\analysismodel.cpp|RawAssert|ATLASSERT(found); // not found in loop - should be impossible
+1|lbam\lbamanalysis\analysismodel.cpp|RawAssert|ATLASSERT(hrr==LBAM_E_POI_NO_STAGE); // if another error occurred, there is a problem
+1|lbam\lbamanalysis\analysismodel.cpp|RawAssert|ATLASSERT(InRange(left_end, ssm_loc, right_end));
+1|lbam\lbamanalysis\analysismodel.cpp|RawAssert|ATLASSERT(IsEqual(m_SpanEnds.back()+m_LeftOverhang+m_RightOverhang, m_TotalLength));
+1|lbam\lbamanalysis\analysismodel.cpp|RawAssert|ATLASSERT(it != m_TemporarySupportElements.end());
+1|lbam\lbamanalysis\analysismodel.cpp|RawAssert|ATLASSERT(lefty->GetCondenseType() == notCondensed); // looping left to right should avoid this situation
+1|lbam\lbamanalysis\analysismodel.cpp|RawAssert|ATLASSERT(locType!=mltNotFound && locType!=mltStraddle);
+2|lbam\lbamanalysis\analysismodel.cpp|RawAssert|ATLASSERT(m_MinSpanPoiIncrement>0);
+12|lbam\lbamanalysis\analysismodel.cpp|RawAssert|ATLASSERT(m_pFem2d!=nullptr);
+1|lbam\lbamanalysis\analysismodel.cpp|RawAssert|ATLASSERT(m_pFem2d==nullptr);
+5|lbam\lbamanalysis\analysismodel.cpp|RawAssert|ATLASSERT(m_pLBAMModel!=nullptr);
+1|lbam\lbamanalysis\analysismodel.cpp|RawAssert|ATLASSERT(mbl_type != mltNotFound);
+1|lbam\lbamanalysis\analysismodel.cpp|RawAssert|ATLASSERT(nextSupportID == nSupports);
+4|lbam\lbamanalysis\analysismodel.cpp|RawAssert|ATLASSERT(pfem_mbr_list !=0 );
+1|lbam\lbamanalysis\analysismodel.cpp|RawAssert|ATLASSERT(pLoadGroupOrder!=nullptr);
+1|lbam\lbamanalysis\analysismodel.cpp|RawAssert|ATLASSERT(pModel!=nullptr);
+1|lbam\lbamanalysis\analysismodel.cpp|RawAssert|ATLASSERT(poiID == info.GetLBAMPoiID());
+1|lbam\lbamanalysis\analysismodel.cpp|RawAssert|ATLASSERT(pSave!=nullptr);
+1|lbam\lbamanalysis\analysismodel.cpp|RawAssert|ATLASSERT(psnl!=0);
+1|lbam\lbamanalysis\analysismodel.cpp|RawAssert|ATLASSERT(pStageOrder!=nullptr);
+1|lbam\lbamanalysis\analysismodel.cpp|RawAssert|ATLASSERT(rightSegmentCrossSection != nullptr);
+1|lbam\lbamanalysis\analysismodel.cpp|RawAssert|ATLASSERT(righty!= pNodeLocs->end());
+1|lbam\lbamanalysis\analysismodel.cpp|RawAssert|ATLASSERT(righty->GetCondenseType() == notCondensed);
+1|lbam\lbamanalysis\analysismodel.cpp|RawAssert|ATLASSERT(SegmentCrossSection != nullptr);
+2|lbam\lbamanalysis\analysismodel.cpp|RawAssert|ATLASSERT(substructureNodeLocations != nullptr);
+1|lbam\lbamanalysis\analysismodel.cpp|RawAssert|ATLASSERT(SUCCEEDED(hr));
+1|lbam\lbamanalysis\analysismodel.cpp|RawAssert|ATLASSERT(supportType==mtSupport || supportType==mtTemporarySupport);
+1|lbam\lbamanalysis\analysismodel.cpp|RawAssert|ATLASSERT(total_length>0.0);
+1|lbam\lbamanalysis\analysismodel.cpp|RawAssert|ATLASSERT(x<=xEnd);
+1|lbam\lbamanalysis\analysismodel.cpp|RawAssert|ATLASSERT(x>=xStart);
+1|lbam\lbamanalysis\analysismodel.cpp|RawAssert|ATLASSERT(xEnd>xStart);
+1|lbam\lbamanalysis\analysismodel.cpp|RawAssert|ATLASSERT(yloc==0.0); // this should be blocked by IInfluenceLocations - no supports allowed
+7|lbam\lbamanalysis\analysismodel.cpp|RethrowCopy|throw re;
+13|lbam\lbamanalysis\influenceline.cpp|CatchAll|catch(...)
+1|lbam\lbamanalysis\influenceline.cpp|RawAssert|ATLASSERT( IsEqual(lft.m_Location,location) );
+1|lbam\lbamanalysis\influenceline.cpp|RawAssert|ATLASSERT( IsLE(pnt1.m_Location, pnt2.m_Location) );
+1|lbam\lbamanalysis\influenceline.cpp|RawAssert|ATLASSERT( val <= location);
+1|lbam\lbamanalysis\influenceline.cpp|RawAssert|ATLASSERT(!m_IsComputed[ilsBoth]); // this should be called just after creation and before any accessors are called
+1|lbam\lbamanalysis\influenceline.cpp|RawAssert|ATLASSERT(cursor!=end);
+6|lbam\lbamanalysis\influenceline.cpp|RawAssert|ATLASSERT(false);
+3|lbam\lbamanalysis\influenceline.cpp|RawAssert|ATLASSERT(false); // about to throw
+1|lbam\lbamanalysis\influenceline.cpp|RawAssert|ATLASSERT(false); // probably shouldn't see any empty influence lines here
+1|lbam\lbamanalysis\influenceline.cpp|RawAssert|ATLASSERT(i!=0);
+1|lbam\lbamanalysis\influenceline.cpp|RawAssert|ATLASSERT(i!=num_pts-1);
+1|lbam\lbamanalysis\influenceline.cpp|RawAssert|ATLASSERT(IsEqual(lft.m_Location,location,ms_LocationTolerance));
+1|lbam\lbamanalysis\influenceline.cpp|RawAssert|ATLASSERT(IsEqual(rgt.m_Location,location));
+1|lbam\lbamanalysis\influenceline.cpp|RawAssert|ATLASSERT(IsEqual(rgt.m_Location,location,ms_LocationTolerance));
+2|lbam\lbamanalysis\influenceline.cpp|RawAssert|ATLASSERT(lft.m_LocationType==iflDualLeft);
+1|lbam\lbamanalysis\influenceline.cpp|RawAssert|ATLASSERT(loc_cur <= startLoc);
+1|lbam\lbamanalysis\influenceline.cpp|RawAssert|ATLASSERT(loc_nxt > startLoc); // FindInflPnt should insure this
+1|lbam\lbamanalysis\influenceline.cpp|RawAssert|ATLASSERT(m_IsComputed[ilsBoth]==true); // primary results must be computed prior to calling this
+1|lbam\lbamanalysis\influenceline.cpp|RawAssert|ATLASSERT(size%2 == 0);
+1|lbam\lbamanalysis\influenceline.cpp|RawAssert|ATLASSERT(source_size>mis_size);
+1|lbam\lbamanalysis\influenceline.h|RawAssert|ATLASSERT(false); // container should prevent duplicate iflSingle values
+2|lbam\lbamanalysis\influenceline.h|RawAssert|ATLASSERT(false); // container should prevent this
+1|lbam\lbamanalysis\influenceline.h|RawAssert|ATLASSERT(side>=0 && side<3);
+1|lbam\lbamanalysis\interpolate.h|RawAssert|ATLASSERT( (yStart>=0 && yEnd<=0) || (yStart<=0 && yEnd>=0)); // y values must have different signs
+2|lbam\lbamanalysis\interpolate.h|RawAssert|ATLASSERT(IsLE(xStart,xEnd));
+1|lbam\lbamanalysis\interpolate.h|RawAssert|ATLASSERT(loc>=xStart && loc <=xEnd);
+1|lbam\lbamanalysis\interpolate.h|RawAssert|ATLASSERT(x<=xEnd);
+1|lbam\lbamanalysis\interpolate.h|RawAssert|ATLASSERT(x>=xStart);
+1|lbam\lbamanalysis\interpolate.h|RawAssert|ATLASSERT(xEnd>xStart);
+27|lbam\lbamanalysis\loadgroupresponse.cpp|CatchAll|catch(...)
+1|lbam\lbamanalysis\loadgroupresponse.cpp|RawAssert|ATLASSERT(!!m_DistributedLoads);
+1|lbam\lbamanalysis\loadgroupresponse.cpp|RawAssert|ATLASSERT(!!m_LoadGroups);
+1|lbam\lbamanalysis\loadgroupresponse.cpp|RawAssert|ATLASSERT(!!m_PointLoads);
+1|lbam\lbamanalysis\loadgroupresponse.cpp|RawAssert|ATLASSERT(!!m_POIs);
+1|lbam\lbamanalysis\loadgroupresponse.cpp|RawAssert|ATLASSERT(!!m_SettlementLoads);
+1|lbam\lbamanalysis\loadgroupresponse.cpp|RawAssert|ATLASSERT(!!m_Spans);
+1|lbam\lbamanalysis\loadgroupresponse.cpp|RawAssert|ATLASSERT(!!m_Stages);
+1|lbam\lbamanalysis\loadgroupresponse.cpp|RawAssert|ATLASSERT(!!m_StrainLoads);
+1|lbam\lbamanalysis\loadgroupresponse.cpp|RawAssert|ATLASSERT(!!m_SuperstructureMembers);
+1|lbam\lbamanalysis\loadgroupresponse.cpp|RawAssert|ATLASSERT(!!m_Supports);
+1|lbam\lbamanalysis\loadgroupresponse.cpp|RawAssert|ATLASSERT(!!m_TemperatureLoads);
+1|lbam\lbamanalysis\loadgroupresponse.cpp|RawAssert|ATLASSERT(!HavePOIsChanged()); // these must have been fixed before this can be called
+4|lbam\lbamanalysis\loadgroupresponse.cpp|RawAssert|ATLASSERT(!m_ModelHosed); // shouldn't be asking if this is the case
+3|lbam\lbamanalysis\loadgroupresponse.cpp|RawAssert|ATLASSERT(false);
+1|lbam\lbamanalysis\loadgroupresponse.cpp|RawAssert|ATLASSERT(false); // invalid index
+1|lbam\lbamanalysis\loadgroupresponse.cpp|RawAssert|ATLASSERT(false); // invalid index;
+1|lbam\lbamanalysis\loadgroupresponse.cpp|RawAssert|ATLASSERT(false); // type of change not handled properly
+1|lbam\lbamanalysis\loadgroupresponse.cpp|RawAssert|ATLASSERT(forceEffectType == fetFy || forceEffectType == fetMz);
+1|lbam\lbamanalysis\loadgroupresponse.cpp|RawAssert|ATLASSERT(index< StageCount());
+1|lbam\lbamanalysis\loadgroupresponse.cpp|RawAssert|ATLASSERT(it != m_CachedDeflectionInfluenceLines.end());
+1|lbam\lbamanalysis\loadgroupresponse.cpp|RawAssert|ATLASSERT(it != m_CachedForceInfluenceLines.end());
+12|lbam\lbamanalysis\loadgroupresponse.cpp|RawAssert|ATLASSERT(SUCCEEDED(hr));
+1|lbam\lbamanalysis\loadgroupresponse.cpp|RawAssert|ATLASSERT(support);
+1|lbam\lbamanalysis\loadgroupresponse.h|RawAssert|ATLASSERT(cncl==VARIANT_FALSE);
+1|lbam\lbamanalysis\loadgroupresponse.h|RawAssert|ATLASSERT(SUCCEEDED(hr));
+1|lbam\lbamanalysis\sectionstressresult.cpp|CatchAll|catch(...)
+4|lbam\lbamanalysis\sectionstressresult.cpp|CatchAll|catch(...) // most likely out_of_range
+1|lbam\lbamanalysis\sectionstressresult.cpp|RawAssert|ATLASSERT(numLeft>=0);
+1|lbam\lbamanalysis\sectionstressresult.cpp|RawAssert|ATLASSERT(numRight>=0);
+1|lbam\lbamanalysis\stressresult.cpp|CatchAll|catch(...)
+2|lbam\lbamanalysis\stressresult.cpp|CatchAll|catch(...) // most likely out_of_range
+1|lbam\lbamanalysis\stressresult.cpp|RawAssert|ATLASSERT(Num>=0);
+1|lbam\lbamanalysis\test\testfourstage.cpp|RawAssert|ATLASSERT(false); // we can only handle superstructure
+1|lbam\lbamanalysis\test\testfourstage.cpp|RawAssert|ATLASSERT(mbr_id < MemberIDType(span_ends.size()) );
+1|lbam\lbamanalysis\test\testfourstage.cpp|RawAssert|ATLASSERT(mbr_id < MemberIDType(ssm_ends.size()) );
+19|lbam\lbamanalysis\test\testfourstage.cpp|RawAssert|ATLASSERT(SUCCEEDED(hr));
+2|lbam\lbamanalysis\test\testinfluenceline.cpp|CatchAll|catch(...)
+2|lbam\lbamanalysis\test\testinfluenceline.cpp|RawAssert|ATLASSERT(false); // big problems
+1|lbam\lbamanalysis\test\testoverhang.cpp|RawAssert|ATLASSERT(false); // we can only handle superstructure
+1|lbam\lbamanalysis\test\testoverhang.cpp|RawAssert|ATLASSERT(mbr_id < MemberIDType(span_ends.size()) );
+1|lbam\lbamanalysis\test\testoverhang.cpp|RawAssert|ATLASSERT(mbr_id < MemberIDType(ssm_ends.size()) );
+1|lbam\lbamanalysis\test\testoverhang.cpp|RawAssert|ATLASSERT(pinfl!=nullptr);
+23|lbam\lbamanalysis\test\testoverhang.cpp|RawAssert|ATLASSERT(SUCCEEDED(hr));
+1|lbam\lbamanalysis\test\testspliced.cpp|RawAssert|ATLASSERT( mbr_id < MemberIDType(ssm_ends.size()) );
+1|lbam\lbamanalysis\test\testspliced.cpp|RawAssert|ATLASSERT(false); // we can only handle superstructure
+1|lbam\lbamanalysis\test\testspliced.cpp|RawAssert|ATLASSERT(mbr_id < MemberIDType(span_ends.size()) );
+17|lbam\lbamanalysis\test\testspliced.cpp|RawAssert|ATLASSERT(SUCCEEDED(hr));
+1|lbam\lbamanalysis\test\testtwospan.cpp|RawAssert|ATLASSERT(false); // we can only handle superstructure
+1|lbam\lbamanalysis\test\testtwospan.cpp|RawAssert|ATLASSERT(mbr_id < MemberIDType(span_ends.size()) );
+1|lbam\lbamanalysis\test\testtwospan.cpp|RawAssert|ATLASSERT(mbr_id < MemberIDType(ssm_ends.size()) );
+1|lbam\lbamanalysis\test\testtwospan.cpp|RawAssert|ATLASSERT(pinfl!=nullptr);
+22|lbam\lbamanalysis\test\testtwospan.cpp|RawAssert|ATLASSERT(SUCCEEDED(hr));
+5|lbam\lbamanalysisutility\envelopedvehicularloadresponseagg.cpp|CatchAll|catch(...)
+15|lbam\lbamanalysisutility\lbamanalysisengine.cpp|CatchAll|catch(...)
+6|lbam\lbamanalysisutility\lbamanalysisengine.cpp|RawAssert|ATLASSERT(FALSE);
+1|lbam\lbamanalysisutility\lbamanalysisengine.cpp|RawAssert|ATLASSERT(m_pAnalysisPOIs!=nullptr);
+1|lbam\lbamanalysisutility\lbamanalysisengine.cpp|RawAssert|ATLASSERT(m_pBvResponse!=nullptr);
+1|lbam\lbamanalysisutility\lbamanalysisengine.cpp|RawAssert|ATLASSERT(m_pConcurrentLoadCombinationResponse!=nullptr);
+1|lbam\lbamanalysisutility\lbamanalysisengine.cpp|RawAssert|ATLASSERT(m_pContraflexureResponse!=nullptr);
+1|lbam\lbamanalysisutility\lbamanalysisengine.cpp|RawAssert|ATLASSERT(m_pEnvResponse!=nullptr);
+1|lbam\lbamanalysisutility\lbamanalysisengine.cpp|RawAssert|ATLASSERT(m_pInfluenceLineResponse!=nullptr);
+1|lbam\lbamanalysisutility\lbamanalysisengine.cpp|RawAssert|ATLASSERT(m_pLiveLoadModelResponse!=nullptr);
+1|lbam\lbamanalysisutility\lbamanalysisengine.cpp|RawAssert|ATLASSERT(m_pLiveLoadNegativeMomentRegion!=nullptr);
+1|lbam\lbamanalysisutility\lbamanalysisengine.cpp|RawAssert|ATLASSERT(m_pLoadCaseResponse!=nullptr);
+1|lbam\lbamanalysisutility\lbamanalysisengine.cpp|RawAssert|ATLASSERT(m_pLoadCombinationResponse!=nullptr);
+1|lbam\lbamanalysisutility\lbamanalysisengine.cpp|RawAssert|ATLASSERT(m_pLoadGroupResponse!=nullptr);
+1|lbam\lbamanalysisutility\lbamanalysisengine.cpp|RawAssert|ATLASSERT(m_pUnitLoadResponse!=nullptr);
+1|lbam\lbamanalysisutility\lbammodelenveloper.cpp|CatchAll|catch(...)
+12|lbam\lbamanalysisutility\lbammodelenveloper.cpp|RawAssert|ATLASSERT(false);
+1|lbam\lbamanalysisutility\lbammodelenveloper.h|RawAssert|ATLASSERT(SUCCEEDED(hr));
+5|lbam\lbamanalysisutility\liveloadresponseagg.cpp|CatchAll|catch(...)
+5|lbam\lbamanalysisutility\loadcaseresponseagg.cpp|CatchAll|catch(...)
+10|lbam\lbamanalysisutility\loadcombinationresponseagg.cpp|CatchAll|catch(...)
+8|lbam\lbamanalysisutility\loadcombinationresponseagg.cpp|RawAssert|ATLASSERT(c == 1);
+5|lbam\lbamanalysisutility\loadgroupresponseagg.cpp|CatchAll|catch(...)
+7|lbam\lbamliveloader\basicvehicularresponse.cpp|CatchAll|catch(...)
+10|lbam\lbamliveloader\basicvehicularresponse.cpp|RawAssert|ATLASSERT(false);
+1|lbam\lbamliveloader\basicvehicularresponse.cpp|RawAssert|ATLASSERT(lft_sps!=0);
+1|lbam\lbamliveloader\basicvehicularresponse.cpp|RawAssert|ATLASSERT(m_InflStrategy!=nullptr);
+1|lbam\lbamliveloader\basicvehicularresponse.h|RawAssert|ATLASSERT(SUCCEEDED(hr));
+7|lbam\lbamliveloader\bruteforcevehicularresponse.cpp|CatchAll|catch(...)
+1|lbam\lbamliveloader\bruteforcevehicularresponse.cpp|RawAssert|ATLASSERT( IsEqual(max_axle_spacing,m_AxleSpacings.back()) );
+1|lbam\lbamliveloader\bruteforcevehicularresponse.cpp|RawAssert|ATLASSERT( IsEqual(min_axle_spacing,m_AxleSpacings.front()) );
+1|lbam\lbamliveloader\bruteforcevehicularresponse.cpp|RawAssert|ATLASSERT( IsGE(min_axle_spacing,spacing) && IsLE(spacing,max_axle_spacing) );
+1|lbam\lbamliveloader\bruteforcevehicularresponse.cpp|RawAssert|ATLASSERT(0 < m_MinVariableAxleIncrement);
+1|lbam\lbamliveloader\bruteforcevehicularresponse.cpp|RawAssert|ATLASSERT(applicabilityloc == appNone);
+7|lbam\lbamliveloader\bruteforcevehicularresponse.cpp|RawAssert|ATLASSERT(false);
+1|lbam\lbamliveloader\bruteforcevehicularresponse.cpp|RawAssert|ATLASSERT(false); // should never get here
+1|lbam\lbamliveloader\bruteforcevehicularresponse.cpp|RawAssert|ATLASSERT(lane_factor>=0.0);
+1|lbam\lbamliveloader\bruteforcevehicularresponse.cpp|RawAssert|ATLASSERT(lane_im>0.0);
+1|lbam\lbamliveloader\bruteforcevehicularresponse.cpp|RawAssert|ATLASSERT(m_InflStrategy != nullptr);
+1|lbam\lbamliveloader\bruteforcevehicularresponse.cpp|RawAssert|ATLASSERT(m_MinVariableAxleIncrement>0);
+1|lbam\lbamliveloader\bruteforcevehicularresponse.cpp|RawAssert|ATLASSERT(min_length>0.0);
+1|lbam\lbamliveloader\bruteforcevehicularresponse.cpp|RawAssert|ATLASSERT(nPOI==tsiz);
+1|lbam\lbamliveloader\bruteforcevehicularresponse.cpp|RawAssert|ATLASSERT(SUCCEEDED(hr));
+3|lbam\lbamliveloader\bruteforcevehicularresponse.h|RawAssert|ATLASSERT(!m_FirstCompare);
+1|lbam\lbamliveloader\bruteforcevehicularresponse.h|RawAssert|ATLASSERT(SUCCEEDED(hr));
+7|lbam\lbamliveloader\bruteforcevehicularresponse2.cpp|CatchAll|catch(...)
+2|lbam\lbamliveloader\bruteforcevehicularresponse2.cpp|RawAssert|ATLASSERT( m_Truck.IsVariableAxle() );
+1|lbam\lbamliveloader\bruteforcevehicularresponse2.cpp|RawAssert|ATLASSERT( result.second == true );
+1|lbam\lbamliveloader\bruteforcevehicularresponse2.cpp|RawAssert|ATLASSERT(1 < m_VariableAxleSpacings);
+1|lbam\lbamliveloader\bruteforcevehicularresponse2.cpp|RawAssert|ATLASSERT(applicabilityloc==appNone);
+1|lbam\lbamliveloader\bruteforcevehicularresponse2.cpp|RawAssert|ATLASSERT(bAxleSpacingAdjusted ? true : IsEqual(nextMinLocation+m_Truck.GetAxleLocation(rearAxleIndex),prevMinLocation));
+7|lbam\lbamliveloader\bruteforcevehicularresponse2.cpp|RawAssert|ATLASSERT(false);
+1|lbam\lbamliveloader\bruteforcevehicularresponse2.cpp|RawAssert|ATLASSERT(frontAxleIndex != INVALID_INDEX && frontAxleIndex < nAxles);
+1|lbam\lbamliveloader\bruteforcevehicularresponse2.cpp|RawAssert|ATLASSERT(inflLines.size() == 1);
+1|lbam\lbamliveloader\bruteforcevehicularresponse2.cpp|RawAssert|ATLASSERT(IsEqual(spac-delta, max_spc));
+1|lbam\lbamliveloader\bruteforcevehicularresponse2.cpp|RawAssert|ATLASSERT(IsZero(Yg));
+1|lbam\lbamliveloader\bruteforcevehicularresponse2.cpp|RawAssert|ATLASSERT(lane_factor>=0.0);
+1|lbam\lbamliveloader\bruteforcevehicularresponse2.cpp|RawAssert|ATLASSERT(m_pInflStrategy != nullptr);
+1|lbam\lbamliveloader\bruteforcevehicularresponse2.cpp|RawAssert|ATLASSERT(m_VariableAxleSpacings>0);
+1|lbam\lbamliveloader\bruteforcevehicularresponse2.cpp|RawAssert|ATLASSERT(max_length > 0.0);
+1|lbam\lbamliveloader\bruteforcevehicularresponse2.cpp|RawAssert|ATLASSERT(min_length>0.0);
+1|lbam\lbamliveloader\bruteforcevehicularresponse2.cpp|RawAssert|ATLASSERT(nPois==tsiz); // number of items must match
+1|lbam\lbamliveloader\bruteforcevehicularresponse2.cpp|RawAssert|ATLASSERT(rearAxleIndex != INVALID_INDEX && rearAxleIndex < nAxles);
+2|lbam\lbamliveloader\bruteforcevehicularresponse2.cpp|RawAssert|ATLASSERT(stageIdx != INVALID_INDEX);
+2|lbam\lbamliveloader\bruteforcevehicularresponse2.cpp|RawAssert|ATLASSERT(SUCCEEDED(hr));
+1|lbam\lbamliveloader\bruteforcevehicularresponse2.cpp|RawAssert|ATLASSERT(tempSupport != nullptr);
+1|lbam\lbamliveloader\bruteforcevehicularresponse2.cpp|RawAssert|ATLASSERT(variableAxleIndex != INVALID_INDEX && variableAxleIndex < nAxles);
+3|lbam\lbamliveloader\bruteforcevehicularresponse2.h|RawAssert|ATLASSERT(!m_FirstCompare);
+1|lbam\lbamliveloader\bruteforcevehicularresponse2.h|RawAssert|ATLASSERT(SUCCEEDED(hr));
+4|lbam\lbamliveloader\computeinfluencelinestrategy.h|RawAssert|ATLASSERT(response!=nullptr);
+17|lbam\lbamliveloader\distributionfactorstrategy.cpp|RawAssert|ATLASSERT(false);
+1|lbam\lbamliveloader\liveloadconfiguration.cpp|RawAssert|ATLASSERT(SUCCEEDED(hr));
+1|lbam\lbamliveloader\liveloaderutils.h|RawAssert|ATLASSERT(false);
+6|lbam\lbamliveloader\liveloadmodelresponse.cpp|CatchAll|catch(...)
+8|lbam\lbamliveloader\liveloadmodelresponse.cpp|RawAssert|ATLASSERT(false);
+1|lbam\lbamliveloader\liveloadmodelresponse.h|RawAssert|ATLASSERT(SUCCEEDED(hr));
+4|lbam\lbamliveloader\liveloadtest\liveloadtestutils.h|RawAssert|_ASSERT(0);
+4|lbam\lbamliveloader\liveloadtest\liveloadtestutils.h|RawAssert|ATLASSERT(SUCCEEDED(hr));
+1|lbam\lbamliveloader\liveloadtest\testbasicvehicularresponse.cpp|RawAssert|ATLASSERT(depcontxt!=nullptr);
+1|lbam\lbamliveloader\liveloadtest\testbasicvehicularresponse.cpp|RawAssert|ATLASSERT(piss!=nullptr);
+4|lbam\lbamliveloader\liveloadtest\testdistributionfactorstrategy.cpp|CatchAll|catch(...)
+4|lbam\lbamliveloader\liveloadtest\testdistributionfactorstrategy.cpp|RawAssert|_ASSERT(0);
+1|lbam\lbamliveloader\liveloadtest\testdistributionfactorstrategy.cpp|RawAssert|_ASSERT(POI==0);
+1|lbam\lbamliveloader\liveloadtest\testdistributionfactorstrategy.cpp|RawAssert|_ASSERT(supportID==0);
+1|lbam\lbamliveloader\liveloadtest\testdistributionfactorstrategy.cpp|RawAssert|long __stdcall GetIDsOfNames(const struct _GUID &,unsigned short ** ,unsigned int,unsigned long,long *) {_ASSERT(0); return 0;}
+1|lbam\lbamliveloader\liveloadtest\testdistributionfactorstrategy.cpp|RawAssert|long __stdcall GetTypeInfo(unsigned int,unsigned long,struct ITypeInfo ** ) {_ASSERT(0); return 0;}
+1|lbam\lbamliveloader\liveloadtest\testdistributionfactorstrategy.cpp|RawAssert|long __stdcall GetTypeInfoCount(unsigned int *) {_ASSERT(0); return 0;}
+1|lbam\lbamliveloader\liveloadtest\testdistributionfactorstrategy.cpp|RawAssert|long __stdcall Invoke(long,const struct _GUID &,unsigned long,unsigned short,struct tagDISPPARAMS *,struct tagVARIANT *,struct tagEXCEPINFO *,unsigned int *) {_ASSERT(0); return 0;}
+1|lbam\lbamliveloader\liveloadtest\testdistributionfactorstrategy.cpp|RawAssert|STDMETHOD(QueryInterface)(const struct _GUID &,void ** ) {_ASSERT(0); return E_FAIL;}
+1|lbam\lbamliveloader\liveloadtest\testdistributionfactorstrategy.cpp|RawAssert|unsigned long __stdcall AddRef(void) {_ASSERT(0); return 0;}
+1|lbam\lbamliveloader\liveloadtest\testdistributionfactorstrategy.cpp|RawAssert|unsigned long __stdcall Release(void) {_ASSERT(0); return 0;}
+1|lbam\lbamliveloader\liveloadtest\testliveloadconfiguration.cpp|CatchAll|catch(...)
+1|lbam\lbamliveloader\liveloadtest\testliveloadconfiguration.cpp|RawAssert|ATLASSERT(false); // big problems
+1|lbam\lbamliveloader\liveloadtest\testliveloadmodelresponse.cpp|RawAssert|_ASSERT(0);
+1|lbam\lbamliveloader\truck.cpp|RawAssert|ATLASSERT(0.0 <= truck_factor);
+1|lbam\lbamliveloader\truck.cpp|RawAssert|ATLASSERT(appliedAxles!=nullptr ? appliedAxles->size() == m_Axles.size() : true );
+1|lbam\lbamliveloader\truck.cpp|RawAssert|ATLASSERT(false); // is there a new applicability type?
+4|lbam\lbamliveloader\truck.cpp|RawAssert|ATLASSERT(false); // shouldn't be asking if not variable axle
+1|lbam\lbamliveloader\truck.cpp|RawAssert|ATLASSERT(idx>=0 && idx<GetNumAxles());
+1|lbam\lbamliveloader\truck.cpp|RawAssert|ATLASSERT(IsVariableAxle()); // shouldn't be asking if not variable axle
+1|lbam\lbamliveloader\truck.h|RawAssert|ATLASSERT( !m_Axles.empty());
+1|lbam\lbamliveloader\truck.h|RawAssert|ATLASSERT( !m_Axles.empty()); // forget to initialize?
+5|lbam\lbamliveloader\vehicularanalysiscontext.cpp|CatchAll|catch(...)
+2|lbam\lbamliveloader\vehicularanalysiscontext.cpp|RawAssert|ATLASSERT(SUCCEEDED(hr));
+5|lbam\lbamloadcombiner\concurrentloadcombinationresponseagg.cpp|CatchAll|catch(...)
+5|lbam\lbamloadcombiner\loadcaseresponseagg.cpp|CatchAll|catch(...)
+10|lbam\lbamloadcombiner\loadcasesagg.cpp|RawAssert|ATLASSERT(m_LoadCases!=nullptr);
+4|lbam\lbamloadcombiner\loadcombinationanalysiscontext.cpp|CatchAll|catch(...)
+1|lbam\lbamloadcombiner\loadcombinationanalysiscontext.cpp|RawAssert|ATLASSERT(algs!=nullptr);
+6|lbam\lbamloadcombiner\loadcombinationanalysiscontext.cpp|RawAssert|ATLASSERT(false);
+3|lbam\lbamloadcombiner\loadcombinationanalysiscontext.cpp|RawAssert|ATLASSERT(SUCCEEDED(hr));
+5|lbam\lbamloadcombiner\loadcombinationresponseagg.cpp|CatchAll|catch(...)
+3|lbam\lbamloadcombiner\loadcombinationresponseagg.cpp|RawAssert|ATLASSERT(ll_size==num_pois);
+1|lbam\lbamloadcombiner\loadcombinationresponseagg.cpp|RawAssert|ATLASSERT(ll_size==poisiz);
+1|lbam\lbamloadcombiner\loadcombinationresultconfiguration.cpp|RawAssert|ATLASSERT(false);
+3|lbam\lbamloadcombiner\loadcombinationresults.cpp|RawAssert|ATLASSERT(0 <= index && index < (IndexType)m_ComboResults.size());
+4|lbam\lbamloadcombiner\loadcombinationresults.cpp|RawAssert|ATLASSERT(false);
+1|lbam\lbamloadcombiner\loadcombinationresults.cpp|RawAssert|ATLASSERT(m_ComboResults.empty()); // should only be allocating once
+2|lbam\lbamloadcombiner\loadcombinationresults.cpp|RawAssert|ATLASSERT(rres.m_Config!=nullptr);
+10|lbam\lbamloadcombiner\loadcombinationsagg.cpp|RawAssert|ATLASSERT(m_LoadCombinations!=nullptr);
+3|lbam\lbamloadcombiner\loadcombinationsectionresults.cpp|RawAssert|ATLASSERT(0 <= index && index < (IndexType)m_ComboResults.size());
+7|lbam\lbamloadcombiner\loadcombinationsectionresults.cpp|RawAssert|ATLASSERT(false);
+1|lbam\lbamloadcombiner\loadcombinationsectionresults.cpp|RawAssert|ATLASSERT(m_ComboResults.empty()); // should only be allocating once
+2|lbam\lbamloadcombiner\loadcombinationsectionresults.cpp|RawAssert|ATLASSERT(rres.m_LeftConfig!=nullptr);
+2|lbam\lbamloadcombiner\loadcombinationsectionresults.cpp|RawAssert|ATLASSERT(rres.m_RightConfig!=nullptr);
+2|lbam\lbamloadcombiner\loadcombiner.cpp|CatchAll|catch(...)
+17|lbam\lbamloadcombiner\loadcombiner.cpp|RawAssert|ATLASSERT(false);
+1|lbam\lbamloadcombiner\loadcombiner.cpp|RawAssert|ATLASSERT(left_sps!=0);
+1|lbam\lbamloadcombiner\loadcombiner.cpp|RawAssert|ATLASSERT(SUCCEEDED(hr));
+1|lbam\lbamloadcombiner\loadcombiner.h|RawAssert|ATLASSERT(SUCCEEDED(hr));
+1|lbam\lbamloadcombiner\loadcombinertest\boguscombinationcontext\boguscombocontext.cpp|CatchAll|catch(...)
+6|lbam\lbamloadcombiner\loadcombinertest\boguscombinationcontext\boguscombocontext.cpp|RawAssert|ATLASSERT(false);
+1|lbam\lbamloadcombiner\loadcombinertest\boguscombinationcontext\boguscombocontext.cpp|RawAssert|ATLASSERT(false); // test shouldn't replace stress points?
+2|lbam\lbamloadcombiner\loadcombinertest\boguscombinationcontext\boguscombocontext.h|RawAssert|ATLASSERT(false);
+4|lbam\lbamloadcombiner\loadcombinertest\solleks.cpp|RawAssert|ATLASSERT(SUCCEEDED(hr));
+1|lbam\lbamloadcombiner\loadcombinertest\testpoiplacement.cpp|RawAssert|ATLASSERT(false); // we can only handle superstructure
+1|lbam\lbamloadcombiner\loadcombinertest\testpoiplacement.cpp|RawAssert|ATLASSERT(mbr_id < MemberIDType(span_ends.size()) );
+1|lbam\lbamloadcombiner\loadcombinertest\testpoiplacement.cpp|RawAssert|ATLASSERT(mbr_id < MemberIDType(ssm_ends.size()) );
+2|lbam\lbamloadcombiner\loadcombinertest\testpoiplacement.cpp|RawAssert|ATLASSERT(SUCCEEDED(hr));
+1|lbam\lbamloadcombiner\loadcombinertest\testusingboguscontext.cpp|RawAssert|ATLASSERT(compare);
+10|lbam\lbamloadcombiner\poisagg.cpp|RawAssert|ATLASSERT(m_POIs!=NULL);
+13|lbam\lbamloadcombiner\stagesagg.cpp|RawAssert|ATLASSERT(m_Stages!=nullptr);
+3|lbam\lbamtestframe\filetestlogger.cpp|CatchAll|catch(...)
+1|lbam\lbamtestframe\influenceresultrequest.cpp|RawAssert|ATLASSERT(0);
+1|lbam\lbamtestframe\influenceresultrequests.h|RawAssert|ATLASSERT(0);
+6|lbam\lbamtestframe\lbamtester.cpp|CatchAll|catch(...)
+11|lbam\lbamtestframe\lbamtester.cpp|RawAssert|ATLASSERT(0);
+1|lbam\lbamtestframe\lbamtester.cpp|RawAssert|ATLASSERT(percentDiff>=0.0);
+1|lbam\lbamtestframe\lbamtester.cpp|RawAssert|ATLASSERT(pir);
+2|lbam\lbamtestframe\lbamtester.cpp|RawAssert|ATLASSERT(SUCCEEDED(hr));
+1|lbam\lbamtestframe\lbamtester.cpp|RawAssert|ATLASSERT(tolerance>=0.0);
+3|lbam\lbamtestframe\lbamtester.cpp|RawAssert|ATLASSERT(var.vt==VT_BOOL);
+3|lbam\lbamtestframe\sectionresultrequest.cpp|RawAssert|ATLASSERT(0);
+1|lbam\lbamtestframe\sectionresultrequests.h|RawAssert|ATLASSERT(0);
+1|lbam\lbamutility\lbamfactory.cpp|CatchAll|catch (...)
+14|lbam\lbamutility\lbamfactory.cpp|CatchAll|catch(...)
+1|lbam\lbamutility\lbamfactory.cpp|RawAssert|ATLASSERT(false); // is there a new live load type???
+1|lbam\lbamutility\lbamfactory.cpp|RawAssert|ATLASSERT(false); // length of overhangs exceeds length of ss?
+1|lbam\lbamutility\lbamfactory.cpp|RawAssert|ATLASSERT(false); // location off of left end
+1|lbam\lbamutility\lbamfactory.cpp|RawAssert|ATLASSERT(false); // off of right end
+4|lbam\lbamutility\lbamfactory.cpp|RawAssert|ATLASSERT(false); // SHOULD NEVER GET HERE
+1|lbam\lbamutils.h|CatchAll|catch (...)
+1|lbam\lbamutils.h|CatchAll|catch(...)
+4|lbam\lbamutils.h|RawAssert|ATLASSERT( cOut < 48 );
+6|lbam\lbamutils.h|RawAssert|ATLASSERT(false);
+1|lbam\lbamutils.h|RawAssert|ATLASSERT(false); //can't get here
+1|lbam\lbamutils.h|RawAssert|ATLASSERT(Length>0.0);
+1|lbam\lbamutils.h|RawAssert|ATLASSERT(location<=support_length);
+1|lbam\lbamutils.h|RawAssert|ATLASSERT(location>=0.0);
+1|lbam\lbamutils.h|RawAssert|ATLASSERT(m_Arr!=nullptr);
+1|lbam\lbamutils.h|RawAssert|ATLASSERT(support_length>0.0);
+1|lbam\lbamutils.h|RethrowCopy|throw re;
+1|lbam\lineardistributionfactorsegment.cpp|CatchAll|catch(...)
+1|lbam\lineardistributionfactorsegment.cpp|RawAssert|ATLASSERT(false);
+2|lbam\lineardistributionfactorsegment.cpp|RawAssert|ATLASSERT(SUCCEEDED(hr));
+1|lbam\liveload.cpp|CatchAll|catch(...)
+1|lbam\liveload.cpp|RawAssert|ATLASSERT(false); // should always have valid pointers
+1|lbam\liveload.cpp|RawAssert|ATLASSERT(found); // we should only be listening to our parts
+1|lbam\liveload.cpp|RawAssert|ATLASSERT(mt>=0 && mt<NUM_LLM);
+1|lbam\liveload.cpp|RawAssert|ATLASSERT(SUCCEEDED(hr));
+1|lbam\liveloadmodel.cpp|CatchAll|catch(...)
+1|lbam\liveloadmodel.cpp|RawAssert|ATLASSERT(!!m_VehicularLoads);
+1|lbam\liveloadmodel.cpp|RawAssert|ATLASSERT(false);
+1|lbam\liveloadmodel.cpp|RawAssert|ATLASSERT(SUCCEEDED(hr));
+4|lbam\loadcase.cpp|CatchAll|catch(...)
+2|lbam\loadcases.cpp|CatchAll|catch(...)
+2|lbam\loadcases.cpp|RawAssert|ATLASSERT(false);
+1|lbam\loadcollection.h|CatchAll|catch(...)
+1|lbam\loadcollection.h|RawAssert|ATLASSERT(false);
+2|lbam\loadcollection.h|RawAssert|ATLASSERT(false); // insert failed - better check why
+6|lbam\loadcollection.h|RawAssert|ATLASSERT(false); // this should never happen since we are eating our own dog food here
+1|lbam\loadcollection.h|RawAssert|ATLASSERT(SUCCEEDED(hRes));
+4|lbam\loadcombination.cpp|CatchAll|catch(...)
+1|lbam\loadcombination.cpp|RawAssert|ATLASSERT(false);
+2|lbam\loadcombinations.cpp|CatchAll|catch(...)
+2|lbam\loadcombinations.cpp|RawAssert|ATLASSERT(false);
+1|lbam\loadgroup.cpp|CatchAll|catch(...)
+1|lbam\loadgroup.cpp|RawAssert|ATLASSERT(false);
+2|lbam\loadgroups.cpp|CatchAll|catch(...)
+2|lbam\loadgroups.cpp|RawAssert|ATLASSERT(false);
+5|lbam\model.cpp|CatchAll|catch(...)
+1|lbam\model.cpp|RawAssert|ATLASSERT(!!m_DistributedLoads);
+1|lbam\model.cpp|RawAssert|ATLASSERT(!!m_DistributionFactors);
+1|lbam\model.cpp|RawAssert|ATLASSERT(!!m_LiveLoad);
+1|lbam\model.cpp|RawAssert|ATLASSERT(!!m_LoadCases);
+1|lbam\model.cpp|RawAssert|ATLASSERT(!!m_LoadCombinations);
+1|lbam\model.cpp|RawAssert|ATLASSERT(!!m_LoadGroups);
+1|lbam\model.cpp|RawAssert|ATLASSERT(!!m_PointLoads);
+1|lbam\model.cpp|RawAssert|ATLASSERT(!!m_POIs);
+1|lbam\model.cpp|RawAssert|ATLASSERT(!!m_SettlementLoads);
+1|lbam\model.cpp|RawAssert|ATLASSERT(!!m_Spans);
+1|lbam\model.cpp|RawAssert|ATLASSERT(!!m_Stages);
+1|lbam\model.cpp|RawAssert|ATLASSERT(!!m_StrainLoads);
+1|lbam\model.cpp|RawAssert|ATLASSERT(!!m_SuperstructureMembers);
+1|lbam\model.cpp|RawAssert|ATLASSERT(!!m_Supports);
+1|lbam\model.cpp|RawAssert|ATLASSERT(!!m_TemperatureLoads);
+11|lbam\model.cpp|RawAssert|ATLASSERT(false);
+1|lbam\model.cpp|RawAssert|ATLASSERT(pModel);
+1|lbam\model.cpp|RawAssert|ATLASSERT(ssmbrStartIter != m_SsmEnds.end()); // if this fires spanStart is out of bounds
+15|lbam\model.cpp|RawAssert|ATLASSERT(SUCCEEDED(hr));
+1|lbam\poi.cpp|CatchAll|catch(...)
+1|lbam\poi.cpp|RawAssert|ATLASSERT(false);
+1|lbam\pointload.cpp|CatchAll|catch(...)
+2|lbam\pois.cpp|CatchAll|catch(...)
+2|lbam\pois.cpp|RawAssert|ATLASSERT(false);
+6|lbam\poistresspoints.cpp|CatchAll|catch(...)
+3|lbam\poistresspoints.cpp|RawAssert|ATLASSERT(false);
+1|lbam\segment.cpp|CatchAll|catch(...)
+1|lbam\segment.cpp|RawAssert|ATLASSERT(SUCCEEDED(hr));
+1|lbam\segmentitem.cpp|RawAssert|ATLASSERT(SUCCEEDED(hr));
+1|lbam\segments.cpp|CatchAll|catch(...)
+1|lbam\segments.cpp|RawAssert|ATLASSERT(false);
+1|lbam\segments.cpp|RawAssert|ATLASSERT(false); // insert failed - this should never happen
+1|lbam\segments.cpp|RawAssert|ATLASSERT(false); // should never happen
+1|lbam\segments.cpp|RawAssert|ATLASSERT(false); // should never happen since we are eating our own dog food here
+1|lbam\settlementload.cpp|CatchAll|catch(...)
+1|lbam\span.cpp|CatchAll|catch(...)
+1|lbam\span.cpp|RawAssert|ATLASSERT(!!m_TemporarySupports);
+1|lbam\span.cpp|RawAssert|ATLASSERT(SUCCEEDED(hr));
+2|lbam\spans.h|CatchAll|catch(...)
+2|lbam\spans.h|RawAssert|ATLASSERT(false);
+3|lbam\stages.cpp|RawAssert|ATLASSERT(false);
+2|lbam\stages.h|CatchAll|catch(...)
+2|lbam\stages.h|RawAssert|ATLASSERT(false);
+1|lbam\strainload.cpp|CatchAll|catch(...)
+1|lbam\stresspoints.cpp|RawAssert|ATLASSERT(false); // all stress points that we watch should be in our container?
+2|lbam\stresspoints.h|CatchAll|catch(...)
+2|lbam\stresspoints.h|RawAssert|ATLASSERT(false);
+15|lbam\superstructuremember.cpp|CatchAll|catch(...)
+1|lbam\superstructuremembers.cpp|CatchAll|catch(...)
+2|lbam\superstructuremembers.h|CatchAll|catch(...)
+2|lbam\superstructuremembers.h|RawAssert|ATLASSERT(false);
+15|lbam\support.cpp|CatchAll|catch(...)
+1|lbam\support.cpp|RawAssert|ATLASSERT(!!m_DistributionFactor);
+1|lbam\support.cpp|RawAssert|ATLASSERT(false);
+1|lbam\support.cpp|RawAssert|ATLASSERT(SUCCEEDED(hr));
+1|lbam\supports.cpp|CatchAll|catch(...)
+2|lbam\supports.h|CatchAll|catch(...)
+2|lbam\supports.h|RawAssert|ATLASSERT(false);
+15|lbam\temporarysupport.cpp|CatchAll|catch(...)
+1|lbam\temporarysupport.cpp|RawAssert|ATLASSERT(!!m_DistributionFactor);
+1|lbam\temporarysupport.cpp|RawAssert|ATLASSERT(false);
+1|lbam\temporarysupport.cpp|RawAssert|ATLASSERT(SUCCEEDED(hr));
+2|lbam\temporarysupports.h|CatchAll|catch(...)
+1|lbam\temporarysupports.h|RawAssert|ATLASSERT(!IsEqual(loc, location));
+2|lbam\temporarysupports.h|RawAssert|ATLASSERT(false);
+1|lbam\test\testaxle.cpp|CatchAll|catch(...)
+1|lbam\test\testaxle.cpp|RawAssert|ATLASSERT(false); // big problems
+1|lbam\test\testcrosssection.cpp|CatchAll|catch(...)
+1|lbam\test\testcrosssection.cpp|RawAssert|ATLASSERT(false);
+1|lbam\test\testcrosssection.cpp|RawAssert|ATLASSERT(false); // big problems
+2|lbam\test\testdistributedload.cpp|CatchAll|catch(...)
+2|lbam\test\testdistributedload.cpp|RawAssert|ATLASSERT(false); // big problems
+1|lbam\test\testliveloadmodel.cpp|CatchAll|catch(...)
+1|lbam\test\testliveloadmodel.cpp|RawAssert|ATLASSERT(false); // big problems
+2|lbam\test\testloadcase.cpp|CatchAll|catch(...)
+1|lbam\test\testloadcase.cpp|RawAssert|ATLASSERT( cOut < 45 );
+2|lbam\test\testloadcase.cpp|RawAssert|ATLASSERT(false);
+2|lbam\test\testloadcase.cpp|RawAssert|ATLASSERT(false); // big problems
+2|lbam\test\testloadcombination.cpp|CatchAll|catch(...)
+1|lbam\test\testloadcombination.cpp|RawAssert|ATLASSERT( cOut < 45 );
+2|lbam\test\testloadcombination.cpp|RawAssert|ATLASSERT(false);
+2|lbam\test\testloadcombination.cpp|RawAssert|ATLASSERT(false); // big problems
+2|lbam\test\testloadcontainer.h|CatchAll|catch(...)
+2|lbam\test\testloadcontainer.h|RawAssert|ATLASSERT(false); // big problems
+1|lbam\test\testloadgroup.cpp|CatchAll|catch(...)
+1|lbam\test\testloadgroup.cpp|RawAssert|ATLASSERT( cOut < 45 );
+2|lbam\test\testloadgroup.cpp|RawAssert|ATLASSERT(false);
+1|lbam\test\testloadgroup.cpp|RawAssert|ATLASSERT(false); // big problems
+1|lbam\test\testmodel.cpp|CatchAll|catch(...)
+1|lbam\test\testmodel.cpp|RawAssert|ATLASSERT(false);
+1|lbam\test\testmodel.cpp|RawAssert|ATLASSERT(false); // big problems
+1|lbam\test\testpoi.cpp|CatchAll|catch(...)
+2|lbam\test\testpoi.cpp|RawAssert|ATLASSERT(false);
+1|lbam\test\testpoi.cpp|RawAssert|ATLASSERT(false); // big problems
+2|lbam\test\testpointload.cpp|CatchAll|catch(...)
+2|lbam\test\testpointload.cpp|RawAssert|ATLASSERT(false); // big problems
+2|lbam\test\testsettlementload.cpp|CatchAll|catch(...)
+2|lbam\test\testsettlementload.cpp|RawAssert|ATLASSERT(false); // big problems
+1|lbam\test\testspan.cpp|CatchAll|catch(...)
+2|lbam\test\testspan.cpp|RawAssert|ATLASSERT(false);
+1|lbam\test\testspan.cpp|RawAssert|ATLASSERT(false); // big problems
+1|lbam\test\teststage.cpp|CatchAll|catch(...)
+1|lbam\test\teststage.cpp|RawAssert|ATLASSERT( cOut < 45 );
+2|lbam\test\teststage.cpp|RawAssert|ATLASSERT(false);
+1|lbam\test\teststage.cpp|RawAssert|ATLASSERT(false); // big problems
+2|lbam\test\teststrainload.cpp|CatchAll|catch(...)
+2|lbam\test\teststrainload.cpp|RawAssert|ATLASSERT(false); // big problems
+1|lbam\test\testsuperstructuremember.cpp|CatchAll|catch(...)
+2|lbam\test\testsuperstructuremember.cpp|RawAssert|ATLASSERT(false);
+1|lbam\test\testsuperstructuremember.cpp|RawAssert|ATLASSERT(false); // big problems
+1|lbam\test\testsupport.cpp|CatchAll|catch(...)
+2|lbam\test\testsupport.cpp|RawAssert|ATLASSERT(false);
+1|lbam\test\testsupport.cpp|RawAssert|ATLASSERT(false); // big problems
+2|lbam\test\testtemperatureload.cpp|CatchAll|catch(...)
+2|lbam\test\testtemperatureload.cpp|RawAssert|ATLASSERT(false); // big problems
+1|lbam\test\testtemporarysupport.cpp|CatchAll|catch(...)
+1|lbam\test\testtemporarysupport.cpp|RawAssert|ATLASSERT(false);
+1|lbam\test\testtemporarysupport.cpp|RawAssert|ATLASSERT(false); // big problems
+1|lbam\test\testvehicularload.cpp|CatchAll|catch(...)
+1|lbam\test\testvehicularload.cpp|RawAssert|ATLASSERT( cOut < 45 );
+1|lbam\test\testvehicularload.cpp|RawAssert|ATLASSERT(false); // big problems
+1|lbam\vehicularload.cpp|CatchAll|catch(...)
+1|lbam\vehicularload.cpp|RawAssert|ATLASSERT(!!m_Axles);
+1|lbam\vehicularload.cpp|RawAssert|ATLASSERT(false);
+1|lbam\vehicularload.cpp|RawAssert|ATLASSERT(SUCCEEDED(hr));
+2|lbam\vehicularloads.cpp|CatchAll|catch(...)
+2|lbam\vehicularloads.cpp|RawAssert|ATLASSERT(false);
+2|libraryfw\librarymanager.cpp|StdThrow|throw std::invalid_argument("Invalid library index");
+1|libraryfw\librarymanager.cpp|TypedPrecondition|PRECONDITION(pLibrary);
+2|loading\axles.h|CatchAll|catch(...)
+2|loading\axles.h|RawAssert|ATLASSERT(false);
+1|loading\distributedload.cpp|CatchAll|catch(...)
+4|loading\loadcase.cpp|CatchAll|catch(...)
+2|loading\loadcases.cpp|CatchAll|catch(...)
+2|loading\loadcases.cpp|RawAssert|ATLASSERT(false);
+1|loading\loadcollection.h|CatchAll|catch(...)
+1|loading\loadcollection.h|RawAssert|ATLASSERT(false);
+3|loading\loadcollection.h|RawAssert|ATLASSERT(false); // insert failed - better check why
+6|loading\loadcollection.h|RawAssert|ATLASSERT(false); // this should never happen since we are eating our own dog food here
+1|loading\loadcollection.h|RawAssert|ATLASSERT(iter != m_Container.end()); // should be past at end because of check on index above
+1|loading\loadcollection.h|RawAssert|ATLASSERT(nRemoved == 1);
+1|loading\loadcollection.h|RawAssert|ATLASSERT(pThis->m_Container.size() == 0); // should be empty
+1|loading\loadcollection.h|RawAssert|ATLASSERT(SUCCEEDED(hRes));
+4|loading\loadcombination.cpp|CatchAll|catch(...)
+2|loading\loadcombination.cpp|RawAssert|ATLASSERT(false);
+2|loading\loadcombinations.cpp|CatchAll|catch(...)
+2|loading\loadcombinations.cpp|RawAssert|ATLASSERT(false);
+1|loading\loadgroup.cpp|CatchAll|catch(...)
+1|loading\loadgroup.cpp|RawAssert|ATLASSERT(false);
+2|loading\loadgroups.cpp|CatchAll|catch(...)
+2|loading\loadgroups.cpp|RawAssert|ATLASSERT(false);
+1|loading\loadingtest\testaxle.cpp|CatchAll|catch(...)
+1|loading\loadingtest\testaxle.cpp|RawAssert|ATLASSERT(false); // big problems
+2|loading\loadingtest\testdistributedload.cpp|CatchAll|catch(...)
+2|loading\loadingtest\testdistributedload.cpp|RawAssert|ATLASSERT(false); // big problems
+2|loading\loadingtest\testloadcase.cpp|CatchAll|catch(...)
+1|loading\loadingtest\testloadcase.cpp|RawAssert|ATLASSERT( cOut < 45 );
+2|loading\loadingtest\testloadcase.cpp|RawAssert|ATLASSERT(false);
+2|loading\loadingtest\testloadcase.cpp|RawAssert|ATLASSERT(false); // big problems
+2|loading\loadingtest\testloadcombination.cpp|CatchAll|catch(...)
+1|loading\loadingtest\testloadcombination.cpp|RawAssert|ATLASSERT( cOut < 45 );
+2|loading\loadingtest\testloadcombination.cpp|RawAssert|ATLASSERT(false);
+2|loading\loadingtest\testloadcombination.cpp|RawAssert|ATLASSERT(false); // big problems
+2|loading\loadingtest\testloadcontainer.h|CatchAll|catch(...)
+2|loading\loadingtest\testloadcontainer.h|RawAssert|ATLASSERT(false); // big problems
+1|loading\loadingtest\testloadgroup.cpp|CatchAll|catch(...)
+1|loading\loadingtest\testloadgroup.cpp|RawAssert|ATLASSERT( cOut < 45 );
+2|loading\loadingtest\testloadgroup.cpp|RawAssert|ATLASSERT(false);
+1|loading\loadingtest\testloadgroup.cpp|RawAssert|ATLASSERT(false); // big problems
+2|loading\loadingtest\testpointload.cpp|CatchAll|catch(...)
+2|loading\loadingtest\testpointload.cpp|RawAssert|ATLASSERT(false); // big problems
+2|loading\loadingtest\testsettlementload.cpp|CatchAll|catch(...)
+2|loading\loadingtest\testsettlementload.cpp|RawAssert|ATLASSERT(false); // big problems
+2|loading\loadingtest\teststrainload.cpp|CatchAll|catch(...)
+2|loading\loadingtest\teststrainload.cpp|RawAssert|ATLASSERT(false); // big problems
+2|loading\loadingtest\testtemperatureload.cpp|CatchAll|catch(...)
+2|loading\loadingtest\testtemperatureload.cpp|RawAssert|ATLASSERT(false); // big problems
+1|loading\loadingtest\testvehicularload.cpp|CatchAll|catch(...)
+1|loading\loadingtest\testvehicularload.cpp|RawAssert|ATLASSERT( cOut < 45 );
+1|loading\loadingtest\testvehicularload.cpp|RawAssert|ATLASSERT(false); // big problems
+1|loading\loadingutils.h|CatchAll|catch (...)
+1|loading\loadingutils.h|CatchAll|catch(...)
+4|loading\loadingutils.h|RawAssert|ATLASSERT(false);
+1|loading\loadingutils.h|RethrowCopy|throw re;
+1|loading\pointload.cpp|CatchAll|catch(...)
+1|loading\settlementload.cpp|CatchAll|catch(...)
+1|loading\strainload.cpp|CatchAll|catch(...)
+1|loading\vehicularload.cpp|CatchAll|catch(...)
+1|loading\vehicularload.cpp|RawAssert|ATLASSERT(!!m_Axles);
+1|loading\vehicularload.cpp|RawAssert|ATLASSERT(SUCCEEDED(hr));
+2|loading\vehicularloads.cpp|CatchAll|catch(...)
+2|loading\vehicularloads.cpp|RawAssert|ATLASSERT(false);
+2|lrfd\approximatelosses2005.cpp|RawAssert|_ASSERTE(0 <= fpi);
+1|lrfd\bdsmanager.cpp|StdThrow|throw std::invalid_argument("Invalid listener or listener not registered");
+1|lrfd\bdsmanager.cpp|StdThrow|throw std::invalid_argument("Invalid specification identifier");
+1|lrfd\bdsmanager.cpp|TypedPrecondition|PRECONDITION(pListener != nullptr);
+1|lrfd\liveloaddistributionfactorbase.cpp|RawAssert|assert(0);
+1|lrfd\liveloaddistributionfactorbase.cpp|RawAssert|assert(out_shy>=m_shyDist);
+1|lrfd\lldftypebc.cpp|RawAssert|assert(g.ControllingMethod & SPEC_EQN);
+1|lrfd\lldftypebc.cpp|RawAssert|assert(g.ControllingMethod & SPEC_EQN); // always should use equation
+1|lrfd\losses.cpp|CatchAll|catch(...)
+1|lrfd\mbemanager.cpp|StdThrow|throw std::invalid_argument("Invalid listener or listener not registered");
+1|lrfd\mbemanager.cpp|StdThrow|throw std::invalid_argument("Invalid specification identifier");
+1|lrfd\mbemanager.cpp|TypedPrecondition|PRECONDITION(pListener != nullptr);
+1|lrfd\rebar.cpp|StdThrow|throw std::invalid_argument("Invalid combination of usage and hook type.");
+2|lrfd\shear.cpp|RawAssert|assert(0 <= col && col < get_ex_count());
+2|lrfd\shear.cpp|RawAssert|assert(0 <= col && col < get_ex_count_mtr());
+1|lrfd\uhpcshear.cpp|CatchAll|catch (...)
+1|math\cubicsolver.cpp|RawAssert|assert(0 < h);
+1|math\piecewisefunction.cpp|CatchAll|catch(...)
+1|math\piecewisefunction.cpp|TypedPrecondition|PRECONDITION(idx < m_Points.size());
+1|math\piecewisefunction.cpp|TypedPrecondition|PRECONDITION(segment != nullptr);
+1|math\piecewisefunction.cpp|TypedPrecondition|PRECONDITION(segment!=nullptr);
+2|mfctools\cogoddx.cpp|CatchAll|catch (...)
+2|mfctools\cogoddx.cpp|RawAssert|ASSERT( ::IsWindow( hWndCtrl ) );
+1|mfctools\cogoddx.cpp|RawAssert|ASSERT(::IsWindow(hWndCtrl));
+1|mfctools\customddx.cpp|RawAssert|ASSERT( val >= 0 );
+1|mfctools\customddx.cpp|RawAssert|ASSERT(0 == count || !::IsWindowEnabled(hWnd) ); // nothing was selected (doesn't assert if count == 0 or window is disabled)
+1|mfctools\customddx.cpp|RawAssert|ASSERT(val >= 0 && val <= 2);
+5|mfctools\ddxfile.cpp|RawAssert|ASSERT(FALSE);
+1|mfctools\ddxfile.cpp|RawAssert|ASSERT(FALSE); // possibly trying to subclass twice ?
+1|mfctools\ddxfile.cpp|RawAssert|ASSERT(pOkButton);
+1|mfctools\ddxfile.cpp|RawAssert|ASSERT(this);
+3|mfctools\ddxfolder.cpp|RawAssert|ASSERT(FALSE);
+1|mfctools\ddxfolder.cpp|RawAssert|ASSERT(FALSE); // possibly trying to subclass twice ?
+1|mfctools\ddxfolder.cpp|RawAssert|ASSERT(this);
+1|mfctools\doctemplatedialog.cpp|RawAssert|ASSERT(0);
+1|mfctools\doctemplatedialog.cpp|RawAssert|ASSERT(file.size());
+4|mfctools\doctemplatedialog.cpp|RawAssert|ASSERT(hentry);
+1|mfctools\doctemplatedialog.cpp|RawAssert|ASSERT(it!=m_pTabList->end());
+2|mfctools\doctemplatedialog.cpp|RawAssert|ASSERT(m_pSelectedTabHelper);
+1|mfctools\doctemplatedialog.cpp|RawAssert|ASSERT(papp);
+3|mfctools\doctemplatedialog.cpp|RawAssert|ASSERT(pbut);
+2|mfctools\doctemplatedialog.cpp|RawAssert|ASSERT(pstr);
+1|mfctools\doctemplatedialog.cpp|RawAssert|ASSERT(ptab_list);
+4|mfctools\doctemplatedialog.cpp|RawAssert|ASSERT(st!=-1);
+1|mfctools\doctemplatedialog.cpp|TypedPrecondition|PRECONDITION(m_pTabList);
+1|mfctools\doctemplatefinder.cpp|RawAssert|ASSERT(0);
+1|mfctools\doctemplatefinder.cpp|RawAssert|ASSERT(it!=tab_list.end());
+1|mfctools\doctemplatefinder.cpp|RawAssert|ASSERT(itt!=tab_list.end());
+1|mfctools\doctemplatefinder.cpp|RawAssert|ASSERT(siz); // null name in directory - no no
+1|mfctools\doctemplatefinder.cpp|RawAssert|ASSERT(std::_tstring::npos==defaultName.find('.'));
+1|mfctools\hyperlink.cpp|RawAssert|ASSERT(!m_strURL.IsEmpty()); // window text and URL both nullptr!
+2|mfctools\hyperlink.cpp|RawAssert|ASSERT(::IsWindow(GetSafeHwnd()));
+1|mfctools\hyperlink.cpp|RawAssert|ASSERT(hCursor != nullptr);
+1|mfctools\hyperlink.cpp|RawAssert|ASSERT(lpszText != nullptr);
+1|mfctools\hyperlink.cpp|RawAssert|ASSERT(nCtlColor == CTLCOLOR_STATIC);
+1|mfctools\hyperlink.cpp|RawAssert|ASSERT(pFont != nullptr);
+4|mfctools\loadmodifierpage.cpp|RawAssert|ASSERT( pButton );
+1|mfctools\loadmodifierpage.cpp|RawAssert|ASSERT( pEdit );
+2|mfctools\loadmodifierpage.cpp|RawAssert|ASSERT( pLabel );
+1|mfctools\metafilestatic.cpp|RawAssert|ASSERT(hmeta!=nullptr);
+1|mfctools\printerjob.cpp|RawAssert|ASSERT(pInfo != nullptr);
+2|mfctools\printerjob.cpp|RawAssert|ASSERT(pInfo->m_pPD != nullptr);
+1|mfctools\printerjob.cpp|RawAssert|ASSERT(pInfo->m_pPD->m_pd.hDC != nullptr);
+1|mfctools\printerjob.cpp|RawAssert|ASSERT(printInfo.m_bContinuePrinting);
+1|mfctools\printerjob.cpp|RawAssert|ASSERT(printInfo.m_pPD != nullptr); // must be set
+1|mfctools\printerjob.cpp|RawAssert|ASSERT(printInfo.m_pPD->m_pd.hDC != nullptr);
+1|mfctools\staticsplitter.cpp|RawAssert|ASSERT(frac<=1.0);
+1|mfctools\staticsplitter.cpp|RawAssert|ASSERT(frac>=0.0);
+1|mfctools\templatetabhelper.cpp|RawAssert|ASSERT(siz); // null name in directory - no no
+1|mfctools\unittests\filenewdlg\filenewdlgview.cpp|RawAssert|ASSERT(0);
+1|mfctools\unittests\filenewdlg\filenewdlgview.cpp|RawAssert|ASSERT(hentry);
+1|mfctools\unittests\filenewdlg\filenewdlgview.cpp|RawAssert|ASSERT(m_pDocument->IsKindOf(RUNTIME_CLASS(CFileNewDlgDoc)));
+1|mfctools\unittests\filenewdlg\filenewpage.cpp|RawAssert|ASSERT(!directoryName.IsEmpty());
+1|mfctools\unittests\filenewdlg\filenewpage.cpp|RawAssert|ASSERT(!suffix.IsEmpty());
+1|mfctools\versioninfo.cpp|RawAssert|ASSERT(m_pTranslations);
+1|mfctools\versioninfo.cpp|RawAssert|ASSERT(m_VerData != nullptr);
+9|mfctools\versioninfo.cpp|RawAssert|ASSERT(m_VerData != nullptr); //Must have been loaded successfully
+1|mfctools\versioninfo.cpp|RawAssert|ASSERT(m_VerData == nullptr);
+1|mfctools\versioninfo.cpp|RawAssert|ASSERT(nIndex >= 0 && nIndex < m_nTranslations);
+1|mfctools\watermark\watermarkview.cpp|RawAssert|ASSERT(m_pDocument->IsKindOf(RUNTIME_CLASS(CWatermarkDoc)));
+1|rccapacity\crackedsectionsolver.cpp|RawAssert|ATLASSERT( 0 < m_nSlices );
+1|rccapacity\generalsection.cpp|RawAssert|ATLASSERT(1.0 <= Le); // Le should be 1 for unit or greater...
+1|rccapacity\generalsection.cpp|RawAssert|ATLASSERT(bEnd == VARIANT_TRUE);
+1|rccapacity\generalsection.cpp|RawAssert|ATLASSERT(m_PrimaryShapeIdx != INVALID_INDEX); // did you forget to designate one shape as the primary???
+1|rccapacity\generalsectionslice.cpp|RawAssert|ATLASSERT(::IsEqual(initialStrain + incrementalStrain, totalStrain));
+1|rccapacity\generalsectionsolver.cpp|RawAssert|ATLASSERT( 0 < m_nSlices );
+1|rccapacity\generalsectionsolver.cpp|RawAssert|ATLASSERT(SUCCEEDED(hr));
+1|rccapacity\lrfdsolution.cpp|RawAssert|ATLASSERT(false); // don't use this method... call InitLRFDSolution instead
+1|rccapacity\lrfdsolutionex.cpp|RawAssert|ATLASSERT(false); // don't call this method, use InitLRFDSolution
+1|rccapacity\mandermodel.cpp|RawAssert|ATLASSERT(p);
+1|rccapacity\momentcapacitysolver.cpp|RawAssert|ATLASSERT( IsZero(C+T-Fz,m_AxialTolerance) );
+1|rccapacity\momentcapacitysolver.cpp|RawAssert|ATLASSERT(0 <= ec); // tension is positive
+1|rccapacity\momentcapacitysolver.cpp|RawAssert|ATLASSERT(0 <= tensStrain);
+1|rccapacity\momentcapacitysolver.cpp|RawAssert|ATLASSERT(compStrain <= 0);
+1|rccapacity\momentcapacitysolver.cpp|RawAssert|ATLASSERT(ec <= 0); // compression is negative
+1|rccapacity\momentcapacitysolver.cpp|RawAssert|ATLASSERT(eo_lower < eo_upper);
+1|rccapacity\momentcapacitysolver.cpp|RawAssert|ATLASSERT(false);
+1|rccapacity\momentcapacitysolver.cpp|RawAssert|ATLASSERT(false); // shouldn't get here
+1|rccapacity\momentcapacitysolver.cpp|RawAssert|ATLASSERT(IsEqual(k_or_ec, k));
+1|rccapacity\momentcapacitysolver.cpp|RawAssert|ATLASSERT(m_bAnalysisPointUpdated == true);
+1|rccapacity\momentcapacitysolver.cpp|RawAssert|ATLASSERT(solutionMethod == smFixedCompressionStrain || solutionMethod == smFixedTensionStrain || solutionMethod == smFixedStrain);
+1|rccapacity\momentcurvaturesolver.cpp|RawAssert|ATLASSERT(IsEqual(Fz,Pz,tolerance));
+1|rccapacity\nlsolver.cpp|RawAssert|ATLASSERT(false);
+1|rccapacity\rcbeam.cpp|RawAssert|ATLASSERT(bEnd == VARIANT_TRUE);
+1|rccapacity\rcbeam.cpp|RawAssert|ATLASSERT(SUCCEEDED(hr));
+1|rccapacity\rcbeam2.cpp|RawAssert|ATLASSERT(bEnd == VARIANT_TRUE);
+1|rccapacity\rcbeam2ex.cpp|RawAssert|ATLASSERT(SUCCEEDED(hr));
+6|rccapacity\rebarmodel.cpp|RawAssert|ATLASSERT(bIsStrainHardening == false);
+1|rccapacity\sectionbuilder.cpp|RawAssert|ATLASSERT(nPoints == Nb);
+10|rccapacity\strainhardenedrebarmodel.cpp|RawAssert|ATLASSERT(bIsStrainHardening == true);
+1|rcsection\crackedsectionsolution.cpp|TypedPrecondition|PRECONDITION(sliceIdx < m_vSlices.size());
+1|rcsection\generalsection.cpp|TypedPrecondition|PRECONDITION(idx < m_vItems.size());
+13|rcsection\generalsection.cpp|TypedPrecondition|PRECONDITION(shapeIdx < m_vItems.size());
+1|rcsection\generalsectionsolution.cpp|TypedPrecondition|PRECONDITION(sliceIdx < m_vSlices.size());
+5|rcsection\generalsectionsolverimpl.cpp|CatchAll|catch (...)
+3|rcsection\interactioncurvesolution.cpp|TypedPrecondition|PRECONDITION(index < m_vCapacity.size());
+4|rcsection\momentcurvaturesolution.cpp|TypedPrecondition|PRECONDITION(idx < m_CurvaturePoints.size());
+1|reportmanager\reportdescription.cpp|RawAssert|ASSERT( chInfo.Key == strChKey);
+1|reportmanager\reportdescription.cpp|RawAssert|ASSERT( found != vChInfo.end() ); // if this fires, the supplied chapter list isn't consistent with the report description
+1|reportmanager\webbrowser.cpp|RawAssert|ASSERT(pParentWnd != nullptr);
+3|simerr\simulate.cpp|CatchAll|catch(...)
+2|system\deferreddeleter.cpp|CatchAll|catch (...)
+1|system\exception.cpp|CatchAll|catch (...) { return std::_tstring(); }
+1|system\exception.cpp|CatchAll|catch (...) { return std::_tstring(_T("standard exception (the message could not be built)")); }
+1|system\exception.cpp|CatchAll|catch (...) { return std::_tstring(_T("WBFL exception (the message could not be built)")); }
+2|system\logger.cpp|CatchAll|catch (...)
+1|system\logger.cpp|StdThrow|if (!level.has_value()) throw std::invalid_argument("A logging setting names an unknown severity: " + ToUtf8(item));
+1|system\logger.cpp|StdThrow|if (entry.Category.empty()) throw std::invalid_argument("A logging setting has no category before '='");
+1|system\logger.cpp|TypedPrecondition|PRECONDITION(sink != nullptr);
+1|system\logsinks.cpp|StdThrow|throw std::runtime_error("The log file couldn't be opened: " + ToUtf8(path.native()));
+1|system\structuredloadxml.cpp|CatchAll|catch (...)
+3|system\structuredloadxml.cpp|CatchAll|catch(...)
+2|system\structuredloadxml.cpp|RethrowCopy|throw e;
+1|system\structuredloadxml.cpp|TypedPrecondition|PRECONDITION( m_pIStream );
+1|system\structuredloadxml.cpp|TypedPrecondition|PRECONDITION( pis != nullptr );
+1|system\structuredloadxml.cpp|TypedPrecondition|PRECONDITION(m_pImp.get() != nullptr);
+15|system\structuredsavexmlprs.cpp|CatchAll|catch(...)
+1|system\structuredsavexmlprs.cpp|TypedPrecondition|PRECONDITION( pis != nullptr );
+1|system\structuredsavexmlprs.cpp|TypedPrecondition|PRECONDITION(m_pImp.get() != nullptr);
+1|system\systemunittests\testchecks.cpp|TernaryPrecondition|ExpectPrecondition([&] { PRECONDITION(0 <= end ? start <= end : true); });
+1|system\systemunittests\testchecks.cpp|TernaryPrecondition|PRECONDITION(0 <= end ? start <= end : true);
+1|system\systemunittests\testchecks.cpp|TypedPrecondition|PRECONDITION(idx < items.size());
+1|system\systemunittests\testchecks.cpp|TypedPrecondition|PRECONDITION(p != NULL);
+1|system\systemunittests\testchecks.cpp|TypedPrecondition|PRECONDITION(p != nullptr);
+1|system\systemunittests\testchecks.cpp|TypedPrecondition|PRECONDITION(sp != nullptr);
+1|system\systemunittests\testdeferreddeleter.cpp|StdThrow|~ThrowsOnDelete() noexcept(false) { throw std::runtime_error("destructor failed"); }
+1|system\systemunittests\testlogger.cpp|StdThrow|try { throw std::runtime_error("second"); }
+1|system\systemunittests\testlogger.cpp|StdThrow|try { throw std::runtime_error("third"); }
+1|system\systemunittests\testlogger.cpp|StdThrow|void Write(const LogRecord&) override { throw std::runtime_error("disk full"); }
+1|unitserver\annotateddisplayunitformatter.cpp|RawAssert|_ASSERT(nChar<BUFF_SIZE);
+1|unitserver\annotateddisplayunitformatter.cpp|RawAssert|_ASSERT(sizeBuffer2<BUFF_SIZE);
+1|unitserver\displayunit.h|RawAssert|ATLASSERT(pUnitServer != 0 && pUnit != 0 && pFormatter != 0);
+2|unitserver\displayunitgroup.cpp|RawAssert|_ASSERT( var.vt == VT_UNKNOWN );
+1|unitserver\displayunitgroup.cpp|RawAssert|_ASSERTE( cOut < 256 );
+1|unitserver\displayunitgroup.cpp|RawAssert|ATLASSERT( found != m_DisplayUnitCookies.end() );
+1|unitserver\displayunitgroup.cpp|RawAssert|ATLASSERT(pDisplayUnit != 0);
+1|unitserver\displayunitmgr.cpp|RawAssert|_ASSERT( var.vt == VT_UNKNOWN );
+2|unitserver\displayunitmgr.cpp|RawAssert|_ASSERTE( cOut < 256 );
+1|unitserver\displayunitmgr.cpp|RawAssert|ATLASSERT( found != m_GroupCookies.end() );
+1|unitserver\displayunitmgr.cpp|RawAssert|ATLASSERT( SUCCEEDED(hr) && pFormatter != 0 );
+3|unitserver\displayunitmgr.cpp|RawAssert|ATLASSERT( SUCCEEDED(hr) && pUnit != 0 );
+1|unitserver\displayunitmgr.cpp|RawAssert|ATLASSERT(pGroup != 0);
+1|unitserver\displayunitmgr.h|RawAssert|ATLASSERT( pUMC != 0 );
+1|unitserver\displayunitmgr.h|RawAssert|ATLASSERT( pUnitServer != 0);
+1|unitserver\displayunitmgr2.cpp|RawAssert|_ASSERT( var.vt == VT_DISPATCH );
+2|unitserver\displayunitmgr2.cpp|RawAssert|_ASSERTE( cOut < 256 );
+1|unitserver\displayunitmgr2.cpp|RawAssert|ATLASSERT( found != m_GroupCookies.end() );
+1|unitserver\displayunitmgr2.cpp|RawAssert|ATLASSERT( pUnitServer != 0 );
+1|unitserver\displayunitmgr2.cpp|RawAssert|ATLASSERT(pGroup != 0);
+1|unitserver\docunitsystem.cpp|RawAssert|_ASSERTE( cOut < 256 );
+1|unitserver\docunitsystem.cpp|RawAssert|ATLASSERT( SUCCEEDED(hr) && pFormatter != 0 );
+3|unitserver\docunitsystem.cpp|RawAssert|ATLASSERT( SUCCEEDED(hr) && pUnit != 0 );
+1|unitserver\helper.h|RawAssert|_ASSERT( var.vt == VT_UNKNOWN );
+1|unitserver\test\testdisplayunitmgr.cpp|RawAssert|ATLASSERT(pDisplayUnitMgr != 0);
+1|unitserver\test\testdisplayunitmgr2.cpp|RawAssert|ATLASSERT(pDisplayUnitMgr != 0);
+1|unitserver\unit.cpp|RawAssert|_ASSERTE( unitSystem == unitsSI || unitSystem == unitsUS || unitSystem == (unitsSI+unitsUS) );
+1|unitserver\unit.cpp|RawAssert|ATLASSERT( pUnitServer != 0 );
+1|unitserver\unit.cpp|RawAssert|ATLASSERT( pUnitType != 0 );
+2|unitserver\unit.h|RawAssert|ATLASSERT( m_pUnitServerStrong != 0 );
+1|unitserver\unit.h|RawAssert|ATLASSERT( m_pUnitServerStrong == 0 );
+2|unitserver\unit.h|RawAssert|ATLASSERT( m_pUnitTypeStrong != 0 );
+1|unitserver\unit.h|RawAssert|ATLASSERT( m_pUnitTypeStrong == 0 );
+1|unitserver\units.cpp|RawAssert|_ASSERT( var.vt == VT_UNKNOWN );
+1|unitserver\units.cpp|RawAssert|ATLASSERT(var.vt = VT_UNKNOWN);
+2|unitserver\units.h|RawAssert|ATLASSERT( m_pUnitServerStrong != 0 );
+1|unitserver\units.h|RawAssert|ATLASSERT( m_pUnitServerStrong == 0 );
+2|unitserver\units.h|RawAssert|ATLASSERT( m_pUnitTypeStrong != 0 );
+1|unitserver\units.h|RawAssert|ATLASSERT( m_pUnitTypeStrong == 0 );
+1|unitserver\units.h|RawAssert|ATLASSERT( pUnitServer != 0 && pUnitType != 0 );
+1|unitserver\unitserverimp.cpp|RawAssert|_ASSERTE( !IsZero(cf1,1e-20) );
+1|unitserver\unitserverimp.cpp|RawAssert|_ASSERTE( !IsZero(cf2,1e-20) );
+1|unitserver\unitserverimp.cpp|RawAssert|_ASSERTE( cOut < 256 );
+2|unitserver\unitserverimp.cpp|RawAssert|ATLASSERT( SUCCEEDED(hr) );
+7|unitserver\unitsystemhelpers.cpp|RawAssert|ATLASSERT(SUCCEEDED(hr));
+1|unitserver\unittype.cpp|RawAssert|ATLASSERT( bstrLabel != 0 );
+1|unitserver\unittype.cpp|RawAssert|ATLASSERT( pUnitServer != 0 );
+2|unitserver\unittype.h|RawAssert|ATLASSERT( m_pUnitServerStrong != 0 );
+1|unitserver\unittype.h|RawAssert|ATLASSERT( m_pUnitServerStrong == 0 );
+1|unitserver\unittypes.cpp|RawAssert|_ASSERT( var.vt == VT_UNKNOWN );
+1|unitserver\unittypes.cpp|RawAssert|ATLASSERT( found != m_Cookies.end() );
+1|unitserver\unittypes.cpp|RawAssert|ATLASSERT(pUnitType != 0);
+1|unitserver\unittypes.cpp|RawAssert|ATLASSERT(SUCCEEDED(hr));
+2|unitserver\unittypes.cpp|RawAssert|ATLASSERT(var.vt == VT_UNKNOWN);
+2|unitserver\unittypes.h|RawAssert|ATLASSERT( m_pUnitServerStrong != 0 );
+1|unitserver\unittypes.h|RawAssert|ATLASSERT( m_pUnitServerStrong == 0 );
+7|wbfltools\bstrarray.cpp|CatchAll|catch(...)
+1|wbfltools\bstrarray.cpp|RawAssert|ATLASSERT(SUCCEEDED(hr));
+7|wbfltools\dblarray.cpp|CatchAll|catch(...)
+1|wbfltools\errorlog.cpp|CatchAll|catch ( ... )
+1|wbfltools\errorlog.cpp|CatchAll|catch (...)
+2|wbfltools\errorlog.cpp|CatchAll|catch(...)
+7|wbfltools\idarray.cpp|CatchAll|catch(...)
+8|wbfltools\indexarray.cpp|CatchAll|catch(...)
+1|wbfltools\indexarray.cpp|RawAssert|ATLASSERT( sizeof(IndexType) == sizeof(long) );
+7|wbfltools\lngarray.cpp|CatchAll|catch(...)
+4|wbfltools\logfile.cpp|CatchAll|catch (...)
+1|wbfltools\progressmonitordlg.cpp|RawAssert|ATLASSERT(val<101);
+1|wbfltools\progressmonitordlg.cpp|RawAssert|ATLASSERT(val>=0);
+2|wbfltools\progressmonitorwindow.cpp|CatchAll|catch(...)
+2|wbfltools\progressmonitorwindow.cpp|RawAssert|ATLASSERT(false);
+1|wbfltools\progressmonitorwindow.cpp|RawAssert|ATLASSERT(false); // trying to close a file that was never opened?
+1|wbfltools\strload.cpp|RawAssert|_ASSERTE(false);
+1|wbfltools\strload.cpp|RawAssert|ATLASSERT(false); // are there new reasions
+1|wbfltools\strload.cpp|RawAssert|ATLASSERT(false); // are there new reasons for this exception?
+1|wbfltools\strload.cpp|RawAssert|ATLASSERT(pStrLoad != nullptr && !m_bOpen);
+1|wbfltools\strsave.cpp|RawAssert|_ASSERTE(false);
+1|wbfltools\strsave.cpp|RawAssert|ATLASSERT(pStrSave != nullptr && !m_bOpen);
+5|wbfltools\structuredload2.cpp|CatchAll|catch (...)
+1|wbfltools\structuredload2.cpp|CatchAll|catch( ...)
+14|wbfltools\structuredload2.cpp|CatchAll|catch(...)
+1|wbfltools\structuredload2.cpp|RawAssert|ATLASSERT( m_pIStream!=nullptr );
+1|wbfltools\structuredload2.cpp|RawAssert|ATLASSERT( pis != nullptr );
+1|wbfltools\structuredload2.cpp|RawAssert|ATLASSERT(!(bool)m_spDoc); // previously used and not cleaned up?
+1|wbfltools\structuredload2.cpp|RawAssert|ATLASSERT(!(bool)m_spObjectTable);
+2|wbfltools\structuredload2.cpp|RawAssert|ATLASSERT(!m_NodeStack.empty());
+1|wbfltools\structuredload2.cpp|RawAssert|ATLASSERT((bool)objnode->firstChild);
+9|wbfltools\structuredload2.cpp|RawAssert|ATLASSERT(false);
+1|wbfltools\structuredload2.cpp|RawAssert|ATLASSERT(false); // CLSID must be next property in an object reference
+1|wbfltools\structuredload2.cpp|RawAssert|ATLASSERT(false); // object doesn't support IStructuredStorage2 - makes you wonder how it saved
+1|wbfltools\structuredload2.cpp|RawAssert|ATLASSERT(false); // object table node doesn't exist in xml file
+1|wbfltools\structuredload2.cpp|RawAssert|ATLASSERT(false); // object with id doesn't exist in table
+1|wbfltools\structuredload2.cpp|RawAssert|ATLASSERT(false); // should not be trying to read next if previous was null
+1|wbfltools\structuredload2.cpp|RawAssert|ATLASSERT(false); // something's fishy with the file format here.
+1|wbfltools\structuredload2.cpp|RawAssert|ATLASSERT(m_NodeStack.size()==1); // Warning: BeginUnit-EndUnit mismatch
+1|wbfltools\structuredload2.cpp|RawAssert|ATLASSERT(m_pIStream!=nullptr); // " "
+1|wbfltools\structuredload2.cpp|RawAssert|ATLASSERT(piu!=nullptr);
+1|wbfltools\structuredsave2.cpp|CatchAll|catch (...)
+7|wbfltools\structuredsave2.cpp|CatchAll|catch( ... )
+3|wbfltools\structuredsave2.cpp|CatchAll|catch(...)
+1|wbfltools\structuredsave2.cpp|RawAssert|ATLASSERT( m_NodeStack.size()==0); // previously used and not cleaned up?
+1|wbfltools\structuredsave2.cpp|RawAssert|ATLASSERT( pis != nullptr );
+1|wbfltools\structuredsave2.cpp|RawAssert|ATLASSERT(!(bool)m_spDoc);
+1|wbfltools\structuredsave2.cpp|RawAssert|ATLASSERT(!m_WroteTopUnit);
+1|wbfltools\structuredsave2.cpp|RawAssert|ATLASSERT((bool)m_spObjectTable);
+26|wbfltools\structuredsave2.cpp|RawAssert|ATLASSERT(false);
+1|wbfltools\structuredsave2.cpp|RawAssert|ATLASSERT(false); // eating our own dog food here. this should be impossible.
+2|wbfltools\structuredsave2.cpp|RawAssert|ATLASSERT(false); // parser threw
+1|wbfltools\structuredsave2.cpp|RawAssert|ATLASSERT(false); // should never happen
+1|wbfltools\structuredsave2.cpp|RawAssert|ATLASSERT(false);// Popped too far - no parent for child node
+1|wbfltools\structuredsave2.cpp|RawAssert|ATLASSERT(m_bOpen);
+1|wbfltools\structuredsave2.cpp|RawAssert|ATLASSERT(m_NodeStack.size()>1);
+1|wbfltools\structuredsave2.cpp|RawAssert|ATLASSERT(m_ObjectSet.size()==0); // better not have any objects stored yet
+1|wbfltools\structuredsave2.cpp|RawAssert|ATLASSERT(rtmp.Name == _bstr_t("ObjectTable"));
+1|wbfltools\test\storagetest\pcompositeshape.h|RawAssert|ATLASSERT(var.punkVal!=nullptr);
+1|wbfltools\test\teststructuredstorage2.cpp|CatchAll|catch(...)
+1|wbfltools\test\teststructuredstorage2.cpp|RawAssert|ATLASSERT(false); // big problems
+1|wbfltools\testprogress\bogusprogresstester.cpp|RawAssert|ATLASSERT(m_Pm != NULL);
+1|wbfltools\testprogress\testprogressdlg.cpp|RawAssert|ASSERT((IDM_ABOUTBOX & 0xFFF0) == IDM_ABOUTBOX);
+1|wbfltools\testprogress\testprogressdlg.cpp|RawAssert|ASSERT(IDM_ABOUTBOX < 0xF000);
+2|wbfltools\toolsutils.h|RawAssert|ATLASSERT( cOut < 256 );
+7|wbfltools\unkarray.cpp|CatchAll|catch(...)
+1|wbfltools\unkarray.cpp|RawAssert|ATLASSERT(SUCCEEDED(hr));

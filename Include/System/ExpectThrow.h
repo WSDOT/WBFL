@@ -51,7 +51,7 @@ namespace WBFL
             return e;
          }
          Microsoft::VisualStudio::CppUnitTestFramework::Assert::Fail(L"The expected exception wasn't thrown");
-         throw std::logic_error("unreachable"); // Assert::Fail throws
+         throw std::logic_error("unreachable"); // Assert::Fail throws; conformance: test helper, never runs
       }
    };
 };

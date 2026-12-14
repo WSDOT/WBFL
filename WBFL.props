@@ -22,4 +22,18 @@
     </Midl>
   </ItemDefinitionGroup>
   <ItemGroup />
+  <!-- The conformance checker (devdocs "Error Handling.md", "Checking the code"): fails the build on a new
+       violation of the error-handling standard in this project's sources and headers. It runs only when they
+       change. Build with /p:WBFLConformance=false to skip it. -->
+  <PropertyGroup>
+    <WBFLConformanceScript>$(MSBuildThisFileDirectory)Conformance\Check-Conformance.ps1</WBFLConformanceScript>
+    <WBFLConformanceBaseline>$(MSBuildThisFileDirectory)Conformance\Baseline.txt</WBFLConformanceBaseline>
+  </PropertyGroup>
+  <Target Name="WBFLConformance" BeforeTargets="ClCompile" Condition="'$(WBFLConformance)' != 'false'"
+          Inputs="@(ClCompile);@(ClInclude);$(WBFLConformanceScript);$(WBFLConformanceBaseline)"
+          Outputs="$(IntDir)Conformance.stamp">
+    <WriteLinesToFile File="$(IntDir)Conformance.files" Lines="@(ClCompile->'%(FullPath)');@(ClInclude->'%(FullPath)')" Overwrite="true" />
+    <Exec Command="powershell -NoProfile -ExecutionPolicy Bypass -File &quot;$(WBFLConformanceScript)&quot; -Root &quot;$(MSBuildThisFileDirectory.TrimEnd('\'))&quot; -Baseline &quot;$(WBFLConformanceBaseline)&quot; -FileList &quot;$(IntDir)Conformance.files&quot;" />
+    <Touch Files="$(IntDir)Conformance.stamp" AlwaysCreate="true" />
+  </Target>
 </Project>
