@@ -96,6 +96,13 @@ std::shared_ptr<const Surface> ProfileImpl::FindSurface(IDType id) const
    return (found == m_Surfaces.end() ? nullptr : found->second);
 }
 
+std::shared_ptr<const Surface> ProfileImpl::GetSurface(IDType id) const
+{
+   auto surface = FindSurface(id);
+   if (surface == nullptr) THROW_COGO(WBFL_COGO_E_INVALIDARG);
+   return surface;
+}
+
 const std::map<IDType, std::shared_ptr<const Surface>>& ProfileImpl::GetSurfaces() const
 {
    return m_Surfaces;
@@ -166,7 +173,8 @@ Float64 ProfileImpl::Elevation(const Station& station) const
 
 Float64 ProfileImpl::Elevation(IDType surfaceID, const Station& station, Float64 offset) const
 {
-   return Elevation(FindSurface(surfaceID), station, offset);
+   // INVALID_ID means the profile grade line
+   return Elevation(surfaceID == INVALID_ID ? nullptr : GetSurface(surfaceID), station, offset);
 }
 
 Float64 ProfileImpl::Elevation(std::shared_ptr<const Surface> surface, const Station& station, Float64 offset) const
@@ -183,7 +191,7 @@ Float64 ProfileImpl::Grade(const Station& station) const
 
 Float64 ProfileImpl::SurfaceTemplateSegmentSlope(IDType surfaceID, const Station& station, IndexType segmentIdx) const
 {
-   return SurfaceTemplateSegmentSlope(FindSurface(surfaceID), station, segmentIdx);
+   return SurfaceTemplateSegmentSlope(GetSurface(surfaceID), station, segmentIdx);
 }
 
 Float64 ProfileImpl::SurfaceTemplateSegmentSlope(std::shared_ptr<const Surface> surface, const Station& station, IndexType segmentIdx) const
@@ -194,7 +202,8 @@ Float64 ProfileImpl::SurfaceTemplateSegmentSlope(std::shared_ptr<const Surface> 
 
 Float64 ProfileImpl::CrossSlope(IDType surfaceID, const Station& station, Float64 offset) const
 {
-   return CrossSlope(FindSurface(surfaceID), station, offset);
+   // INVALID_ID means the profile grade line
+   return CrossSlope(surfaceID == INVALID_ID ? nullptr : GetSurface(surfaceID), station, offset);
 }
 
 Float64 ProfileImpl::CrossSlope(std::shared_ptr<const Surface> surface, const Station& station, Float64 offset) const

@@ -1,9 +1,11 @@
 #include "pch.h"
 #include "CppUnitTest.h"
+#include <System/ExpectThrow.h>
 
 
 using namespace Microsoft::VisualStudio::CppUnitTestFramework;
 using namespace WBFL::COGO;
+using WBFL::System::ExpectThrow;
 
 namespace CoordGeomUnitTests
 {
@@ -915,6 +917,68 @@ namespace CoordGeomUnitTests
          Assert::IsTrue(IsEqual(profile->CrossSlope(surface, 150.0, 10), -0.04));
       }
 
+      // A profile with surface 0, for the unknown-surface-ID tests
+      static std::shared_ptr<Profile> CreateProfileWithSurface0(std::shared_ptr<Alignment>& alignment)
+      {
+         alignment = Alignment::Create();
+         auto profile = Profile::Create();
+         alignment->AddProfile(0, profile);
+         profile->AddProfileElement(ProfileSegment::Create(ProfilePoint(100, 100), ProfilePoint(200, 100)));
+
+         auto surface = Surface::Create();
+         profile->AddSurface(0, surface);
+         surface->SetAlignmentPoint(1);
+         surface->SetProfileGradePoint(1);
+         surface->SetSurfaceTemplateSegmentCount(2);
+         auto template0 = surface->CreateSurfaceTemplate(0.0);
+         template0->UpdateSegmentParameters(0, 20.0, 0.02, SurfaceTemplateSegment::SlopeType::Horizontal);
+         template0->UpdateSegmentParameters(1, 20.0, -0.02, SurfaceTemplateSegment::SlopeType::Horizontal);
+         auto template200 = surface->CreateSurfaceTemplate(200.0);
+         template200->UpdateSegmentParameters(0, 20.0, 0.02, SurfaceTemplateSegment::SlopeType::Horizontal);
+         template200->UpdateSegmentParameters(1, 20.0, -0.02, SurfaceTemplateSegment::SlopeType::Horizontal);
+         return profile;
+      }
+
+      TEST_METHOD(Elevation_UnknownSurfaceID_Throws)
+      {
+         std::shared_ptr<Alignment> alignment;
+         auto profile = CreateProfileWithSurface0(alignment);
+         profile->Elevation(0, 100.0, -10.0); // surface 0 exists
+         Assert::IsTrue(IsEqual(profile->Elevation(INVALID_ID, 100.0, -10.0), profile->Elevation(100.0))); // INVALID_ID is the profile grade line
+
+         auto e = ExpectThrow<XCoordGeom>([&] { profile->Elevation(99, 100.0, -10.0); });
+         Assert::IsTrue(e.GetReason() == WBFL_COGO_E_INVALIDARG);
+      }
+
+      TEST_METHOD(CrossSlope_UnknownSurfaceID_Throws)
+      {
+         std::shared_ptr<Alignment> alignment;
+         auto profile = CreateProfileWithSurface0(alignment);
+         Assert::IsTrue(IsEqual(profile->CrossSlope(0, 100.0, -10.0), 0.02));
+         profile->CrossSlope(INVALID_ID, 100.0, -10.0); // INVALID_ID is the profile grade line
+
+         auto e = ExpectThrow<XCoordGeom>([&] { profile->CrossSlope(99, 100.0, -10.0); });
+         Assert::IsTrue(e.GetReason() == WBFL_COGO_E_INVALIDARG);
+      }
+
+      TEST_METHOD(SurfaceTemplateSegmentSlope_UnknownSurfaceID_Throws)
+      {
+         std::shared_ptr<Alignment> alignment;
+         auto profile = CreateProfileWithSurface0(alignment);
+
+         auto e = ExpectThrow<XCoordGeom>([&] { profile->SurfaceTemplateSegmentSlope(99, 100.0, 0); });
+         Assert::IsTrue(e.GetReason() == WBFL_COGO_E_INVALIDARG);
+      }
+
+      TEST_METHOD(CreateSurfaceTemplateSectionCut_UnknownSurfaceID_Throws)
+      {
+         std::shared_ptr<Alignment> alignment;
+         auto profile = CreateProfileWithSurface0(alignment);
+
+         auto e = ExpectThrow<XCoordGeom>([&] { profile->CreateSurfaceTemplateSectionCut(99, 100.0, true); });
+         Assert::IsTrue(e.GetReason() == WBFL_COGO_E_INVALIDARG);
+      }
+
       TEST_METHOD(Test9)
       {
          // Test a profile with one vertical curve element
@@ -1400,8 +1464,8 @@ namespace CoordGeomUnitTests
 
          // Also test case where L3 < 0 (L1+L2 is too big for transition)
          superelevation->SetBeginTransitionParameters(150.0, 150.0);
-         try { profile->Elevation(525, 0, 0.0); }
-         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReason() == WBFL_COGO_E_SUPERTRANSITIONERROR); }
+         auto e = ExpectThrow<XCoordGeom>([&] { profile->Elevation(0, 525, 0.0); }); // surface 0, station 525
+         Assert::IsTrue(e.GetReason() == WBFL_COGO_E_SUPERTRANSITIONERROR);
       }
 
       TEST_METHOD(Test16)

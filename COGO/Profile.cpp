@@ -279,7 +279,14 @@ STDMETHODIMP CProfile::Elevation(IDType surfaceID, VARIANT varStation, Float64 o
    auto [hr, station] = cogoUtil::StationFromVariant(varStation);
    if (FAILED(hr)) return hr;
 
-   *elev = m_Profile->Elevation(surfaceID, station, offset);
+   try
+   {
+      *elev = m_Profile->Elevation(surfaceID, station, offset);
+   }
+   catch (...)
+   {
+      return E_INVALIDARG; // no surface with this ID
+   }
    return S_OK;
 }
 
@@ -303,7 +310,14 @@ STDMETHODIMP CProfile::CrossSlope(IDType surfaceID, VARIANT varStation, Float64 
    auto [hr, station] = cogoUtil::StationFromVariant(varStation);
    if (FAILED(hr)) return hr;
 
-   *slope = m_Profile->CrossSlope(surfaceID, station, offset);
+   try
+   {
+      *slope = m_Profile->CrossSlope(surfaceID, station, offset);
+   }
+   catch (...)
+   {
+      return E_INVALIDARG; // no surface with this ID
+   }
    return S_OK;
 }
 
@@ -315,7 +329,14 @@ STDMETHODIMP CProfile::SurfaceTemplateSegmentSlope(IDType surfaceID,VARIANT varS
    auto [hr, station] = cogoUtil::StationFromVariant(varStation);
    if (FAILED(hr)) return hr;
 
-   *pSlope = m_Profile->SurfaceTemplateSegmentSlope(surfaceID, station, templateSegmentIdx);
+   try
+   {
+      *pSlope = m_Profile->SurfaceTemplateSegmentSlope(surfaceID, station, templateSegmentIdx);
+   }
+   catch (...)
+   {
+      return E_INVALIDARG; // no surface with this ID
+   }
    return S_OK;
 }
 

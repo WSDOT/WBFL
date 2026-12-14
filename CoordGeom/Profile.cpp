@@ -109,7 +109,7 @@ std::pair<IDType, std::shared_ptr<const Surface>> Profile::GetSurfaceContainingS
 
 std::shared_ptr<SurfaceTemplate> Profile::CreateSurfaceTemplateSectionCut(IDType surfaceID, const Station& station, bool bApplySuperelevations) const
 {
-   return CreateSurfaceTemplateSectionCut(FindSurface(surfaceID), station, bApplySuperelevations);
+   return CreateSurfaceTemplateSectionCut(m_pImpl->GetSurface(surfaceID), station, bApplySuperelevations);
 }
 
 std::shared_ptr<SurfaceTemplate> Profile::CreateSurfaceTemplateSectionCut(std::shared_ptr<const Surface> surface, const Station& station, bool bApplySuperelevations) const
