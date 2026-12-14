@@ -372,14 +372,6 @@ inline T LinInterpLine(const T& x1, const T& y1, const T& x2, const T& y2, const
    }
 }
 
-#if (_MSVC_LANG < 202002L)
-namespace std
-{
-   /// std::midpoint for builds older than C++20: the value halfway between a and b.
-   inline Float64 midpoint(Float64 a, Float64 b) { return a + (b - a) / 2; }
-};
-#endif
-
 /// Forces v into the range [l, h].
 /// @param l the lower limit; must not be greater than h
 /// @param v the value
