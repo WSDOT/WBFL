@@ -85,7 +85,9 @@ if (-not $NoBuild)
    # or else a copy (exFAT, for example), refreshed on each run
    $packages = Join-Path $worktree 'packages'
    $repoPackages = Join-Path $repo 'packages'
-   if (-not (Test-Path $packages)) { cmd /c mklink /J "$packages" "$repoPackages" 2>&1 | Out-Null }
+   # cmd does the redirection: in Windows PowerShell, 2>&1 on a native command turns its message into a
+   # terminating error under ErrorActionPreference Stop
+   if (-not (Test-Path $packages)) { cmd /c "mklink /J `"$packages`" `"$repoPackages`" >nul 2>nul" }
    $isLink = (Test-Path $packages) -and ((Get-Item $packages).Attributes -band [System.IO.FileAttributes]::ReparsePoint)
    if (-not $isLink)
    {
