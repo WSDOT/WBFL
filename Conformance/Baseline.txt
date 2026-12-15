@@ -565,7 +565,7 @@
 1|include\mathex.h|RawAssert|assert(0.0 < accuracy);
 4|include\mathex.h|RawAssert|assert(0.0 < multiple);
 1|include\mathex.h|RawAssert|assert(0.0 <= tolerance);
-1|include\mathex.h|RawAssert|assert(false);
+1|include\mathex.h|RawAssert|assert(x1 != x2);
 2|include\mfctools\customddx.h|RawAssert|ASSERT(0 == count || !::IsWindowEnabled(hWnd) ); // nothing was selected (doesn't assert if count == 0 or window is disabled)
 1|include\mfctools\customddx.h|RawAssert|ATLASSERT(tokenIdx < tokenizer.size());
 1|include\progressmonitorutils.h|RawAssert|ATLASSERT(pt!=NULL);
