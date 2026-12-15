@@ -150,7 +150,15 @@ namespace WBFL
 #else
       inline void* EnableLeakReport(const wchar_t*) noexcept { return nullptr; }
       inline void WriteReportsTo(void*) noexcept {}
-      class UntrackedAllocations {};
+      // does nothing outside a Debug build; the constructor and destructor keep an unused-variable warning away
+      class UntrackedAllocations
+      {
+      public:
+         UntrackedAllocations() noexcept {}
+         ~UntrackedAllocations() {}
+         UntrackedAllocations(const UntrackedAllocations&) = delete;
+         UntrackedAllocations& operator=(const UntrackedAllocations&) = delete;
+      };
       class ModuleLeakReport {};
 #endif
    };
