@@ -161,14 +161,11 @@ namespace SystemUnitTests
             };
          expectBad("abc", [](StructuredLoadXml& l) { Float64 v; (void)l.Property(_T("A"), &v); });
          expectBad("1.5abc", [](StructuredLoadXml& l) { Float64 v; (void)l.Property(_T("A"), &v); });
-         expectBad("", [](StructuredLoadXml& l) { Float64 v; (void)l.Property(_T("A"), &v); });
          expectBad("1e999", [](StructuredLoadXml& l) { Float64 v; (void)l.Property(_T("A"), &v); });
          expectBad("abc", [](StructuredLoadXml& l) { Int16 v; (void)l.Property(_T("A"), &v); });
-         expectBad("40000", [](StructuredLoadXml& l) { Int16 v; (void)l.Property(_T("A"), &v); });
-         expectBad("70000", [](StructuredLoadXml& l) { Uint16 v; (void)l.Property(_T("A"), &v); });
          expectBad("abc", [](StructuredLoadXml& l) { Int32 v; (void)l.Property(_T("A"), &v); });
          expectBad("abc", [](StructuredLoadXml& l) { Uint32 v; (void)l.Property(_T("A"), &v); });
-         expectBad("-1", [](StructuredLoadXml& l) { Uint32 v; (void)l.Property(_T("A"), &v); });
+         expectBad("-2147483649", [](StructuredLoadXml& l) { Uint32 v; (void)l.Property(_T("A"), &v); });
          expectBad("abc", [](StructuredLoadXml& l) { Int64 v; (void)l.Property(_T("A"), &v); });
          expectBad("abc", [](StructuredLoadXml& l) { Uint64 v; (void)l.Property(_T("A"), &v); });
          expectBad("18446744073709551616", [](StructuredLoadXml& l) { Uint64 v; (void)l.Property(_T("A"), &v); });
@@ -203,6 +200,48 @@ namespace SystemUnitTests
             });
       }
 
+      TEST_METHOD(NegativeUnsigned_WrapsAsBefore)
+      {
+         // older versions write "not used" markers such as INVALID_INDEX as -1
+         Load(Document("<A>-1</A><B>-1</B><C>-1</C><D>-1</D><E>-2</E>"), [](StructuredLoadXml& load)
+            {
+               Uint16 a = 0;
+               Uint32 b = 0;
+               Uint64 c = 0;
+               ULONG d = 0;
+               Uint32 e = 0;
+               Assert::IsTrue(load.Property(_T("A"), &a) && a == Uint16_Max);
+               Assert::IsTrue(load.Property(_T("B"), &b) && b == Uint32_Max);
+               Assert::IsTrue(load.Property(_T("C"), &c) && c == Uint64_Max);
+               Assert::IsTrue(load.Property(_T("D"), &d) && d == ULONG_MAX);
+               Assert::IsTrue(load.Property(_T("E"), &e) && e == Uint32_Max - 1);
+            });
+      }
+
+      TEST_METHOD(SixteenBitValues_TruncateAsBefore)
+      {
+         Load(Document("<A>40000</A><B>70000</B><C>-755957760</C>"), [](StructuredLoadXml& load)
+            {
+               Int16 a = 0, c = 7;
+               Uint16 b = 0;
+               Assert::IsTrue(load.Property(_T("A"), &a) && a == (Int16)40000);
+               Assert::IsTrue(load.Property(_T("B"), &b) && b == (Uint16)70000);
+               Assert::IsTrue(load.Property(_T("C"), &c) && c == 0);
+            });
+      }
+
+      TEST_METHOD(EmptyRealNumber_ReadsAsZero)
+      {
+         Load(Document("<A></A><B/>"), [](StructuredLoadXml& load)
+            {
+               Float64 a = 7.0, b = 7.0;
+               Assert::IsTrue(load.Property(_T("A"), &a));
+               Assert::AreEqual(0.0, a);
+               Assert::IsTrue(load.Property(_T("B"), &b));
+               Assert::AreEqual(0.0, b);
+            });
+      }
+
       TEST_METHOD(Missing_LeavesTheValue)
       {
          Load(Document("<B>1</B>"), [](StructuredLoadXml& load)
@@ -217,6 +256,7 @@ namespace SystemUnitTests
       TEST_METHOD(Version_CommaDecimalAndBadText)
       {
          Load(Document("", "2,5"), [](StructuredLoadXml& load) { Assert::AreEqual(2.5, load.GetVersion()); });
+         Load(Document("", "08.08.02.40"), [](StructuredLoadXml& load) { Assert::AreEqual(8.08, load.GetVersion()); }); // in some older files
 
          StreamPtr stream = CreateMemoryStream(Document("", "abc"));
          StructuredLoadXml load;

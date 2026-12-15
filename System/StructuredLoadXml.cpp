@@ -27,6 +27,8 @@
 #include <list>
 #include <algorithm>
 #include <charconv>
+#include <limits>
+#include <type_traits>
 #include <atlconv.h>
 
 #include "FindReplaceAll.h"
@@ -107,7 +109,9 @@ namespace
       return false;
    }
 
-   /// Parses an unsigned decimal integer (digits only, with XML white space at either end)
+   /// Parses a decimal integer into an unsigned type, with XML white space at either end.
+   /// A negative value wraps, as the reader has always read it: older versions write "not used" markers
+   /// such as INVALID_INDEX as -1, which reads back as the type's largest value.
    template <class T>
    bool ParseUnsigned(const std::_tstring& text, T* pValue)
    {
@@ -117,12 +121,54 @@ namespace
 
       const char* first = ascii.data();
       const char* last = first + ascii.size();
+      bool bNegative = false;
+      if (*first == '+')
+      {
+         first++;
+      }
+      else if (*first == '-')
+      {
+         bNegative = true;
+         first++;
+      }
+
+      T magnitude;
+      auto [ptr, ec] = std::from_chars(first, last, magnitude, 10);
+      if (ec != std::errc() || ptr != last)
+         return false;
+
+      if (bNegative)
+      {
+         // only negatives that fit the signed type of the same size, e.g. -1 to -2147483648 for 32 bits
+         if (static_cast<T>((std::numeric_limits<std::make_signed_t<T>>::max)()) + 1 < magnitude)
+            return false;
+         *pValue = static_cast<T>(T(0) - magnitude);
+      }
+      else
+      {
+         *pValue = magnitude;
+      }
+      return true;
+   }
+
+   /// Reads a unit's version: the number it starts with, as the reader has always read it (some older files
+   /// have versions such as "08.08.02.40", read as 8.08). Older versions wrote it in the user's locale, so a
+   /// decimal comma is read as a point. False if the text doesn't start with a number.
+   bool ParseVersion(const std::_tstring& text, Float64* pValue)
+   {
+      std::string ascii;
+      if (!TrimmedAscii(text, &ascii) || ascii.empty())
+         return false;
+
+      std::replace(ascii.begin(), ascii.end(), ',', '.');
+      const char* first = ascii.data();
+      const char* last = first + ascii.size();
       if (*first == '+')
          first++;
 
-      T value;
-      auto [ptr, ec] = std::from_chars(first, last, value, 10);
-      if (ec != std::errc() || ptr != last)
+      Float64 value;
+      auto [ptr, ec] = std::from_chars(first, last, value, std::chars_format::general);
+      if (ec != std::errc())
          return false;
 
       *pValue = value;
@@ -489,10 +535,7 @@ bool StructuredLoadXml_Impl::BeginUnit(LPCTSTR name)
          if ((bool)versionNode)
          {
             std::_tstring text(static_cast<LPCTSTR>(versionNode->text));
-            // Older versions wrote the version in the user's locale, so "2,1" is read as 2.1
-            std::_tstring dotted(text);
-            std::replace(dotted.begin(), dotted.end(), _T(','), _T('.'));
-            if (!ParseFloat(dotted, &vers))
+            if (!ParseVersion(text, &vers))
                ThrowBadValue(this, (strName + _T(" version")).c_str(), text, _T("a version number"), _T(__FILE__), __LINE__);
          }
 
@@ -616,6 +659,11 @@ bool StructuredLoadXml_Impl::Property(LPCTSTR name, Float64* pvalue)
    {
       *pvalue = value;
    }
+   else if (std::all_of(text.begin(), text.end(), IsXmlSpace))
+   {
+      // An empty value reads as 0, as it always has (some files have one, e.g. <SweepGrowthHauling />)
+      *pvalue = 0.0;
+   }
    else if (IsLegacySpecialFloat(text))
    {
       // Read as the reader has always read them (the number before the '#'), so old files load with the same values
@@ -635,9 +683,11 @@ bool StructuredLoadXml_Impl::Property(LPCTSTR name, Int16* pvalue)
    if (!GetProperty(name, &val))
       return false;
 
+   // read as 32 bits and truncated, as it always has been, so every file reads as before
+   // (some files have values out of range here, e.g. a -755957760 that has always read as 0)
    Int32 value;
-   if (!ConvertInteger(val, &value) || value < Int16_Min || Int16_Max < value)
-      ThrowBadValue(this, name, TextOf(val), _T("an integer from -32768 to 32767"), _T(__FILE__), __LINE__);
+   if (!ConvertInteger(val, &value))
+      ThrowBadValue(this, name, TextOf(val), _T("a 16-bit integer"), _T(__FILE__), __LINE__);
 
    *pvalue = (Int16)value;
    return true;
@@ -649,9 +699,11 @@ bool StructuredLoadXml_Impl::Property(LPCTSTR name, Uint16* pvalue)
    if (!GetProperty(name, &val))
       return false;
 
+   // read as 32 bits and truncated, as it always has been, so every file reads as before
+   // (-1, a "not used" marker, reads as 65535)
    Uint32 value;
-   if (!ConvertInteger(val, &value) || Uint16_Max < value)
-      ThrowBadValue(this, name, TextOf(val), _T("an integer from 0 to 65535"), _T(__FILE__), __LINE__);
+   if (!ConvertInteger(val, &value))
+      ThrowBadValue(this, name, TextOf(val), _T("a 16-bit unsigned integer"), _T(__FILE__), __LINE__);
 
    *pvalue = (Uint16)value;
    return true;
