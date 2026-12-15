@@ -18,7 +18,7 @@ Debug (the default; the only configuration with leak reports) or Release.
 A vstest filter, e.g. "FullyQualifiedName~TestLogger".
 
 .EXAMPLE
-powershell -NoProfile -ExecutionPolicy Bypass -File %ARPDIR%\WBFL\Testing\Run-UnitTests.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File "$env:ARPDIR\WBFL\Testing\Run-UnitTests.ps1"
 #>
 param(
    [ValidateSet('Debug', 'Release')][string]$Configuration = 'Debug',

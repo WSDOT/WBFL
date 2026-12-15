@@ -116,11 +116,16 @@ Test Explorer is the everyday way to run the tests. Two scripts in `Testing` run
 | `Run-UnitTests.ps1` | WBFL Unit Tests and Leak Check | Runs the unit tests of the last Debug build (build WBFL.sln first), each test DLL in its own process, and lists the tests that failed and the test DLLs that leaked (leak reports, below). `-Configuration Release` runs the Release tests, without a leak check; `-TestCaseFilter` narrows the run. |
 | `Run-ASanUnitTests.ps1` | WBFL Unit Tests under ASan | Builds the committed code with AddressSanitizer in a separate folder and runs the unit tests (below). The first run takes as long as a full build. |
 
-Each lists what went wrong as `file(line): error: ...` lines, which the Output window opens on a double-click, and exits with 1 if anything failed.
+Each lists what went wrong as `file(line): error: ...` lines, which the Output window opens on a double-click, and exits with 1 if anything failed. The command lines on this page are for PowerShell; in a Command Prompt, write `%ARPDIR%` in place of `$env:ARPDIR`.
 
 #### Adding them to the Tools menu
 
-Once per computer, in **Tools > External Tools...**, **Add** each of these. Use the same values except the title and script name:
+Once per computer. Importing a `.vssettings` file replaces Visual Studio's whole External Tools list, so `Testing\New-ToolsMenuSettings.ps1` writes one from the list the computer already has, with the two WBFL tools added:
+
+1. Run `powershell -NoProfile -ExecutionPolicy Bypass -File "$env:ARPDIR\WBFL\Testing\New-ToolsMenuSettings.ps1"`. It writes `WBFL Test Tools.vssettings` on the Desktop (`-Path` chooses another file; `-Version` another Visual Studio) and lists the tools in it. If both tools are already there, it says there is nothing to import.
+2. In Visual Studio, **Tools > Import and Export Settings...**, **Import selected environment settings**, **No, just import new settings**, **Browse...** to the file, leave only **All Settings > General Settings > External Tools** ticked, and **Finish**. The two tools are then on the Tools menu.
+
+The script reads `CurrentSettings.vssettings`, which Visual Studio writes when it closes, so a tool added since then is missing from the file: close Visual Studio before running the script, or add the two tools by hand instead. By hand, in **Tools > External Tools...**, **Add** each of these, with the same values except the title and script name:
 
 | Field | Value |
 |---|---|
@@ -130,14 +135,14 @@ Once per computer, in **Tools > External Tools...**, **Add** each of these. Use 
 | Initial directory | (empty) |
 | Use Output window | checked |
 
-The entries stay in Visual Studio's settings; they don't need to be added again after an update. (Importing a `.vssettings` file would replace the whole External Tools list, so they are added by hand.)
+The entries stay in Visual Studio's settings; they don't need to be added again after an update.
 
 ### Running the unit tests under AddressSanitizer
 
 `Testing\Run-ASanUnitTests.ps1` builds WBFL with AddressSanitizer and runs every unit test DLL:
 
 ~~~
-powershell -NoProfile -ExecutionPolicy Bypass -File %ARPDIR%\WBFL\Testing\Run-ASanUnitTests.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File "$env:ARPDIR\WBFL\Testing\Run-ASanUnitTests.ps1"
 ~~~
 
 - The ASan build goes in a separate git worktree, `ASAN\WBFL` next to `%ARPDIR%` by default (`-Root` chooses another folder), so it never replaces the normal Debug build that the applications use. It builds a commit (`-Commit`, default `HEAD`): commit a change before testing it this way. The first run creates the worktree and builds everything; later runs rebuild what changed.

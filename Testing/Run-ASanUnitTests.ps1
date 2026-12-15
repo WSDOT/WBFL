@@ -39,7 +39,7 @@ The most projects to build at once (MSBuild /m). Default: one per processor. Low
 An extra vstest filter, e.g. "FullyQualifiedName~TestLogger".
 
 .EXAMPLE
-powershell -NoProfile -ExecutionPolicy Bypass -File %ARPDIR%\WBFL\Testing\Run-ASanUnitTests.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File "$env:ARPDIR\WBFL\Testing\Run-ASanUnitTests.ps1"
 #>
 param(
    [string]$Root = '',
