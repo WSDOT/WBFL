@@ -25,7 +25,7 @@ Rules:
 The files to check (the build passes the project's sources and headers).
 
 .PARAMETER Root
-The repository root. Paths in the baseline are relative to it.
+The repository root. Paths in the baseline are relative to it. Default %ARPDIR%\WBFL.
 
 .PARAMETER Baseline
 The baseline file. Defaults to Conformance\Baseline.txt under Root.
@@ -37,18 +37,19 @@ Checks every .cpp and .h file in the repository (git ls-files) and rewrites the 
 Checks every .cpp and .h file in the repository and lists every violation, baseline or not, without failing.
 
 .EXAMPLE
-powershell -NoProfile -ExecutionPolicy Bypass -File Conformance\Check-Conformance.ps1 -Root F:\ARP\WBFL -UpdateBaseline
+powershell -NoProfile -ExecutionPolicy Bypass -File %ARPDIR%\WBFL\Conformance\Check-Conformance.ps1 -UpdateBaseline
 #>
 param(
    [string[]]$Files = @(),
    [string]$FileList = '',
-   [Parameter(Mandatory = $true)][string]$Root,
+   [string]$Root = '',
    [string]$Baseline = '',
    [switch]$UpdateBaseline,
    [switch]$Report
 )
 
 $ErrorActionPreference = 'Stop'
+if ($Root -eq '') { if (-not $env:ARPDIR) { throw 'ARPDIR is not set; pass -Root' }; $Root = Join-Path $env:ARPDIR 'WBFL' }
 $Root = [System.IO.Path]::GetFullPath($Root).TrimEnd('\')
 if ($Baseline -eq '') { $Baseline = Join-Path $Root 'Conformance\Baseline.txt' }
 

@@ -353,7 +353,7 @@ The notification service *(planned)*, an MFC-free interface next to the broker, 
   The checker matches text, line by line, so it can miss a violation split over several lines and can flag one that isn't (mark those with `conformance:`). To skip it in a build, pass `/p:WBFLConformance=false`. When code is fixed, or to start over, rewrite the baseline:
 
   ~~~
-  powershell -NoProfile -ExecutionPolicy Bypass -File Conformance\Check-Conformance.ps1 -Root . -UpdateBaseline
+  powershell -NoProfile -ExecutionPolicy Bypass -File %ARPDIR%\WBFL\Conformance\Check-Conformance.ps1 -UpdateBaseline
   ~~~
 
   `-Report` lists every violation, in the baseline or not.
