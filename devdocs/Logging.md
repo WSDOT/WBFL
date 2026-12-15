@@ -99,7 +99,7 @@ The host chooses which sinks are on (`Logger::AddSink`). A sink takes a record w
 | JSON Lines file | `JsonLinesFileLogSink` | one JSON object per record, for tools, support scripts and MCP. Off by default in the UI; on for headless hosts, MCP servers and with `/v`; can be switched on alone (`/log:json`) |
 | Capture | `CaptureLogSink` | for unit tests: tests check what was logged (\ref WBFL_Testing) |
 | Stream | `StreamLogSink` | any `std::ostream`; `Logger::SetOutput` uses one in the earlier one-line format |
-| `.err` file | `TextFileLogSink` | command-line runs *(planned in EAF)* |
+| `.err` file | not a sink: `WBFL::EAF::CommandLine` writes it (Error Handling, "The command-line host's boundary") | command-line runs: the failures, and the log's path for the details |
 | Host callback | `CallbackLogSink` | Python's `logging` module, an MCP server |
 | Per-category file | `TextFileLogSink` with a category filter | a category with its own reader, e.g. the designer trace |
 
@@ -151,7 +151,7 @@ EAF's logging-verbosity command keeps working.
 | `LOG_EXECUTION_TIME` | `WBFL_LOG_TIMED` |
 | The designer log (`DLOG`, ...) | the `PGS.Designer` category with its own file sink |
 | `TxnManager::WriteTransactionLog` | each committed transaction logged as it happens (`EAF.Edits`, `PGS.Edits`) |
-| The command line's `.err` file | a sink |
+| The command line's `.err` file | `WBFL::EAF::CommandLine` (the failures only; the details are in the log) |
 
 ## Checklist
 

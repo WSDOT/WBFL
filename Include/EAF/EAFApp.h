@@ -88,6 +88,7 @@ public:
 	virtual LRESULT ProcessWndProcException(CException* e, const MSG* pMsg) override;
 	virtual BOOL PumpMessage() override;
 	virtual BOOL OnIdle(LONG lCount) override;
+   virtual int DoMessageBox(LPCTSTR lpszPrompt, UINT nType, UINT nIDPrompt) override;
 	virtual BOOL OnCmdMsg(UINT nID, int nCode, void* pExtra, AFX_CMDHANDLERINFO* pHandlerInfo) override;
    virtual CDocument* OpenDocumentFile(LPCTSTR lpszFileName) override;
    virtual void ReplaceDocumentFile(LPCTSTR lpszFileName);
@@ -310,6 +311,8 @@ private:
    CString m_LastError;
 
    void PresentPendingFailures();
+   void RunCommandLine(CEAFCommandLineInfo& cmdInfo); // a command-line run, inside the command-line boundary (EAFCommandLineBoundary.h)
+   void OpenFileFromCommandLine(CEAFCommandLineInfo& cmdInfo); // a file named on the command line (double-click), inside the UI boundary
    bool IsBatchRun() const; // a command-line run (the parsed options; IsCommandLineMode() is also TRUE when a file is opened by double-click)
    bool m_bPresentingFailure;
    int m_ErrorExitCode; // set when an error closes the program

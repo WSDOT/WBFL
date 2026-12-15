@@ -318,7 +318,7 @@ void CBridgeAgentImp::InvalidateSectionProperties(pgsTypes::SectionPropertyType 
 | Host | Examples | Boundary | Notifications | SHUTDOWN |
 |---|---|---|---|---|
 | UI | BridgeLink with PGSuper, PGSplice, TOGA | the message loop, EAF's window procedures and the terminate handler (see "The UI host's boundary") | message boxes | save prompt, quit |
-| Command line and tests | `/TestR`, `/Tx...`, the regression runner | the command's entry point | the `.err` file and the log | write the `.err` file, exit with an error code |
+| Command line and tests | `/TestR`, `/Tx...`, `/Configuration`, the regression runner | the whole command line and each command's handler (see "The command-line host's boundary") | the `.err` file and the log; never a message box | write the `.err` file, exit with an error code |
 | Embedded script | Python inside BridgeLink | the pybind11 exception translators | Python exceptions and the console | the document is discarded; the script gets `FatalError` |
 | Headless (no MFC) | the standalone broker, an MCP server, Python outside BridgeLink, agent unit tests | the API call | returned to the caller and logged | the document is discarded; the call fails with `FatalError` |
 
@@ -350,6 +350,21 @@ The shared core:
 4. **The terminate handler**, the last resort for a failure nothing catches, such as one in an application's own dialog or control (their guards come later): it logs the failure at Critical, tells the user the program must close (a command-line run only logs), and ends it with exit code 3. It can't offer to save. The C++ run time keeps a terminate handler for each thread, so every thread EAF starts installs it.
 
 Each place logs the failure once (`UI::ReportException`, category `EAF.UI`) and queues it; the main thread presents it after the callback has returned (`CEAFApp::OnFailure`): a request that failed (`XUnwind`) shows its message and the program carries on; `XShutDown` goes to `OnFatalError` and anything unexpected to `OnUnexpectedError`, which both show the message with the log's path, offer to save (where the failure allows it) and close the program (exit code 1 or 2). A command-line run shows nothing: it logs and closes. MFC's `CException*` (`CXUnwind`, `CXShutDown`) passes through the guards to `ProcessWndProcException`, which takes the same paths. Each command runs in an operation scope named "Command <id>".
+
+### The command-line host's boundary
+
+`EAF/EAFCommandLineBoundary.h` and `CEAFApp`. A command-line run is the whole GUI program started with options (`BridgeLink /TestR file.pgs out.test`), with its window hidden (`/NoUI`, `/NoUIS`) or not: BridgeLink has no true headless mode yet, and the command-line boundary makes this workaround dependable rather than replacing it. The command line runs in `InitInstance`, before the message loop, so the UI host's `PumpMessage` boundary doesn't cover it:
+
+1. **The whole command line** runs inside `CommandLine::Run` (`CEAFApp::RunCommandLine`): anything that escapes, from opening the file to the last command, is logged once (category `EAF.CommandLine`) and written to the `.err` file, and the program closes.
+2. **Each command's handler** names its own `.err` file and first line with `CommandLine::Run(errorFile, header, operation, f)` (PGSuper's test report, the 1250 tests and TOGA's report keep the names and headers they always had). Until a handler has named one, failures go to `<input file>.err` next to the input file (in the log's folder when there's no input file), headed "Error running the command line: ...".
+3. **No message box is shown.** `CEAFApp::DoMessageBox`, which `AfxMessageBox` calls, writes the message to the `.err` file and the log, marks the run failed, and returns the cautious answer (`CommandLine::GetCautiousAnswer`: No, Cancel or Abort when there's a choice, otherwise OK). A message box that doesn't go through it (`AfxMessageBox` in a regular MFC DLL, whose `AfxGetApp()` is the DLL's own `CWinApp`, and `::MessageBox`) is closed the same way by a hook on the main thread (`CommandLine::InstallMessageBoxHook`), which recognizes a message box by its dialog procedure (in `user32.dll`) and leaves other dialogs alone. The `/?` usage message is still shown. With `/NoUI` each failure is also written to the console.
+4. **The failures the UI boundaries catch** in a command-line run (`CEAFApp::OnFailure`) and **the terminate handler** write to the `.err` file too.
+
+The `.err` file is text: the header line, "Details are in the log: <full path>", then one line (or more) per failure. Failures are appended, so lines a handler writes to the same file itself (PGSuper's test report writes "Design Failed for span ...") are kept; a file left by an earlier run is replaced. The regression runner deletes empty `.err` files and treats any other as a failed test.
+
+**Exit codes:** 0 the command succeeded; 1 a fatal error (`XShutDown`); 2 an unexpected error; 3 the terminate handler ended the program; 4 the command failed (`CommandLine::CommandFailedExitCode`): its reason is in the `.err` file. The regression runner records the exit code in its timing file (`exit_code`).
+
+A file named on the command line without other options (a double-click) is the UI host: a failure opening it is presented once the message loop runs.
 
 ### Programming errors by host
 

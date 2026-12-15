@@ -37,6 +37,7 @@
 #include <EAF\EAFUtilities.h>
 #include <EAF\EAFDataRecoveryHandler.h>
 #include <EAF\EAFUIBoundary.h>
+#include <EAF\EAFCommandLineBoundary.h>
 #include <AgentTools.h>
 
 #include <MFCTools\Exceptions.h>
@@ -63,7 +64,8 @@ void log_error(CDocument* pDoc,void* pStuff);
 
 namespace
 {
-   // Exit codes of a program closed by an error (the terminate handler's is WBFL::EAF::UI::TerminateExitCode)
+   // Exit codes of a program closed by an error (the terminate handler's is WBFL::EAF::UI::TerminateExitCode,
+   // a failed command-line command's WBFL::EAF::CommandLine::CommandFailedExitCode)
    constexpr int FatalErrorExitCode = 1;
    constexpr int UnexpectedErrorExitCode = 2;
 }
@@ -136,7 +138,30 @@ int CEAFApp::Run()
 
    // When an error closed the program from inside a modal loop, the loop ended with AfxPostQuitMessage(0),
    // so the error's exit code is kept here
-   return m_ErrorExitCode != 0 ? m_ErrorExitCode : retval;
+   if (m_ErrorExitCode != 0)
+   {
+      return m_ErrorExitCode;
+   }
+
+   // A command-line run whose command failed (its reason is in the .err file)
+   if (WBFL::EAF::CommandLine::IsActive() && WBFL::EAF::CommandLine::HasFailed())
+   {
+      return WBFL::EAF::CommandLine::CommandFailedExitCode;
+   }
+
+   return retval;
+}
+
+int CEAFApp::DoMessageBox(LPCTSTR lpszPrompt, UINT nType, UINT nIDPrompt)
+{
+   if (WBFL::EAF::CommandLine::IsActive())
+   {
+      // A command-line run: nobody can answer. The message goes to the .err file and the log, and the run fails.
+      WBFL::EAF::CommandLine::ReportError(lpszPrompt ? lpszPrompt : _T(""));
+      return WBFL::EAF::CommandLine::GetCautiousAnswer(nType);
+   }
+
+   return CWinApp::DoMessageBox(lpszPrompt, nType, nIDPrompt);
 }
 
 BOOL CEAFApp::PumpMessage()
@@ -216,6 +241,12 @@ bool CEAFApp::IsBatchRun() const
 
 void CEAFApp::OnFailure(const WBFL::EAF::Failure& failure)
 {
+   if (WBFL::EAF::CommandLine::IsActive())
+   {
+      // a command-line run: the failure goes to the .err file too, and the run fails
+      WBFL::EAF::CommandLine::ReportFailure(failure);
+   }
+
    switch (failure.Kind)
    {
    case WBFL::EAF::FailureKind::RequestFailed:
@@ -491,7 +522,7 @@ BOOL CEAFApp::InitInstance()
    if ( 0 < cmdInfo.m_nParams && cmdInfo.m_bCommandLineMode)
    {
       // running in command line mode, without UI
-      ProcessCommandLineOptions(cmdInfo);
+      RunCommandLine(cmdInfo);
    }
    else
    {
@@ -499,7 +530,7 @@ BOOL CEAFApp::InitInstance()
       {
          // there are command parameters, and it's a file name.
          // process the file name so it opens the file
-         ProcessCommandLineOptions(cmdInfo);
+         OpenFileFromCommandLine(cmdInfo);
       }
       
       LoadDocumentationMap();
@@ -533,6 +564,7 @@ BOOL CEAFApp::InitInstance()
 int CEAFApp::ExitInstance()
 {
    WBFL::EAF::UI::SetPresenter(nullptr, ::GetCurrentThreadId()); // the main window is gone
+   WBFL::EAF::CommandLine::RemoveMessageBoxHook();
 
    // if the help window thread exists, tell it to quit
    if ( m_pHelpWindowThread )
@@ -1487,6 +1519,66 @@ BOOL CEAFApp::PreTranslateMessage(MSG* pMsg)
    }
 
    return CWinApp::PreTranslateMessage(pMsg);
+}
+
+void CEAFApp::RunCommandLine(CEAFCommandLineInfo& cmdInfo)
+{
+   // This runs in InitInstance, before the message loop, so the UI boundary (PumpMessage) doesn't cover it.
+   // Failures go to the .err file named by the command's handler, or until then to one next to the input file
+   // (in the log's folder when there's no input file); no message box is shown.
+   std::filesystem::path errorFile;
+   if (cmdInfo.m_strFileName.IsEmpty())
+   {
+      errorFile = std::filesystem::path((LPCTSTR)GetLogFilePath()) / (std::_tstring(m_pszAppName) + _T(".err"));
+   }
+   else
+   {
+      errorFile = (LPCTSTR)cmdInfo.m_strFileName;
+      errorFile.replace_extension(_T(".err"));
+   }
+
+   CString strHeader;
+   strHeader.Format(_T("Error running the command line: %s"), ::GetCommandLine());
+
+   WBFL::EAF::CommandLine::BeginRun(errorFile.native(), (LPCTSTR)strHeader, (LPCTSTR)GetLogFileName(), m_CommandLineDisplayMode == CEAFCommandLineInfo::cldEchoProgress);
+   WBFL::EAF::CommandLine::InstallMessageBoxHook(); // removed in ExitInstance
+
+   bool bSucceeded = WBFL::EAF::CommandLine::Run(std::_tstring(), std::_tstring(), _T("Command line"), [&] { ProcessCommandLineOptions(cmdInfo); });
+   if (!bSucceeded)
+   {
+      // ProcessCommandLineOptions didn't get to close the program, so close it here
+      WBFL::EAF::CommandLine::Run(std::_tstring(), std::_tstring(), _T("Closing after the command line failed"), [&]
+         {
+            CloseAllDocuments(TRUE);
+            if (m_pMainWnd)
+            {
+               m_pMainWnd->DestroyWindow();
+            }
+         });
+      AfxPostQuitMessage(WBFL::EAF::CommandLine::CommandFailedExitCode);
+   }
+}
+
+void CEAFApp::OpenFileFromCommandLine(CEAFCommandLineInfo& cmdInfo)
+{
+   // A file named on the command line (a double-click) opens before the message loop starts: a failure is
+   // caught here and presented once the loop runs (EAFUIBoundary.h)
+   try
+   {
+      ProcessCommandLineOptions(cmdInfo);
+   }
+   catch (CException* pException)
+   {
+      TCHAR szCause[512] = _T("");
+      pException->GetErrorMessage(szCause, _countof(szCause));
+      pException->Delete();
+      WBFL_LOG(WBFL::EAF::UI::LogCategory, Error, _T("Opening {}: {}"), (LPCTSTR)cmdInfo.m_strFileName, szCause);
+      AfxMessageBox(szCause, MB_OK | MB_ICONEXCLAMATION);
+   }
+   catch (...) // conformance: the UI host's boundary
+   {
+      WBFL::EAF::UI::ReportException(std::current_exception(), _T("Opening the file named on the command line"));
+   }
 }
 
 void CEAFApp::ProcessCommandLineOptions(CEAFCommandLineInfo& cmdInfo)

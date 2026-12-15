@@ -25,6 +25,7 @@
 
 #include "stdafx.h"
 #include <EAF\EAFUIBoundary.h>
+#include <EAF\EAFCommandLineBoundary.h>
 #include <atomic>
 #include <format>
 #include <mutex>
@@ -103,6 +104,9 @@ namespace
          {
             // nothing more can be done
          }
+
+         // a command-line run says so in its .err file
+         WBFL::EAF::CommandLine::OnTerminate();
 
          if (g_bShowTerminateMessage)
          {

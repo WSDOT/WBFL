@@ -212,6 +212,7 @@
     <ClCompile Include="Broker.cpp" />
     <ClCompile Include="Boundary.cpp" />
     <ClCompile Include="EAFUIBoundary.cpp" />
+    <ClCompile Include="EAFCommandLineBoundary.cpp" />
     <ClCompile Include="EAFExceptions.cpp" />
     <ClCompile Include="EditScope.cpp" />
     <ClCompile Include="EventSinkManager.cpp" />
@@ -327,6 +328,7 @@
     <ClInclude Include="..\Include\EAF\Broker.h" />
     <ClInclude Include="..\Include\EAF\Boundary.h" />
     <ClInclude Include="..\Include\EAF\EAFUIBoundary.h" />
+    <ClInclude Include="..\Include\EAF\EAFCommandLineBoundary.h" />
     <ClInclude Include="..\Include\EAF\EAFExceptions.h" />
     <ClInclude Include="..\Include\EAF\EditScope.h" />
     <ClInclude Include="..\Include\EAF\NotificationService.h" />

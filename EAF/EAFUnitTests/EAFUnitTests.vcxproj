@@ -104,6 +104,7 @@
     <ClCompile Include="TestBroker.cpp" />
     <ClCompile Include="TestBoundary.cpp" />
     <ClCompile Include="TestUIBoundary.cpp" />
+    <ClCompile Include="TestCommandLineBoundary.cpp" />
     <ClCompile Include="TestEAFExceptions.cpp" />
     <ClCompile Include="TestEditScope.cpp" />
     <ClCompile Include="TestEventSinkManager.cpp" />

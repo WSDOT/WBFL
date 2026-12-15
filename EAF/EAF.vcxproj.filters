@@ -250,6 +250,9 @@
     <ClCompile Include="EAFUIBoundary.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="EAFCommandLineBoundary.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="EAFExceptions.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -622,6 +625,9 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\Include\EAF\EAFUIBoundary.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Include\EAF\EAFCommandLineBoundary.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\Include\EAF\EAFExceptions.h">
