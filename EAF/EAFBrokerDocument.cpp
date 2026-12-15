@@ -862,7 +862,12 @@ BOOL CEAFBrokerDocument::IsGraphCommand(UINT nID)
 BOOL CEAFBrokerDocument::GetStatusBarMessageString(UINT nID,CString& rMessage) const
 {
    BOOL bHandled = FALSE;
-   if ( m_bUseReportManager )
+   // MFC asks for these strings whenever a message loop runs, including the message boxes shown
+   // while a document is being initialized (e.g. a plug-in that failed to load), before the broker
+   // exists or its agents are initialized. The report and graph managers are agents, so only ask them
+   // once the broker is ready (as OnCmdMsg does).
+   const bool bBrokerReady = (m_pBroker && m_pBroker->IsInitialized());
+   if ( bBrokerReady && m_bUseReportManager )
    {
       GET_IFACE(IEAFReportManager, reportManager);
       IndexType nReports = reportManager->GetReportBuilderCount();
@@ -874,7 +879,7 @@ BOOL CEAFBrokerDocument::GetStatusBarMessageString(UINT nID,CString& rMessage) c
       }
    }
 
-   if ( m_bUseGraphManager )
+   if ( bBrokerReady && m_bUseGraphManager )
    {
       GET_IFACE(IEAFGraphManager, graphManager);
       IndexType nGraphs = graphManager->GetGraphBuilderCount();
@@ -896,7 +901,12 @@ BOOL CEAFBrokerDocument::GetStatusBarMessageString(UINT nID,CString& rMessage) c
 BOOL CEAFBrokerDocument::GetToolTipMessageString(UINT nID, CString& rMessage) const
 {
    BOOL bHandled = FALSE;
-   if ( m_bUseReportManager)
+   // MFC asks for these strings whenever a message loop runs, including the message boxes shown
+   // while a document is being initialized (e.g. a plug-in that failed to load), before the broker
+   // exists or its agents are initialized. The report and graph managers are agents, so only ask them
+   // once the broker is ready (as OnCmdMsg does).
+   const bool bBrokerReady = (m_pBroker && m_pBroker->IsInitialized());
+   if ( bBrokerReady && m_bUseReportManager)
    {
       GET_IFACE(IEAFReportManager, reportManager);
       IndexType nReports = reportManager->GetReportBuilderCount();
@@ -908,7 +918,7 @@ BOOL CEAFBrokerDocument::GetToolTipMessageString(UINT nID, CString& rMessage) co
       }
    }
 
-   if ( m_bUseGraphManager )
+   if ( bBrokerReady && m_bUseGraphManager )
    {
       GET_IFACE(IEAFGraphManager, graphManager);
       IndexType nGraphs = graphManager->GetGraphBuilderCount();
