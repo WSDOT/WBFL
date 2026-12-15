@@ -26,6 +26,17 @@
 #include <System\SysExp.h>
 #include <vector>
 
+/// WBFL_CHECKED_READ marks the IStructuredLoad::Property overloads [[nodiscard]] in a project that defines
+/// WBFL_CHECKED_READS (set WBFLCheckedReads to true in the project; WBFL.props adds the definition).
+/// The compiler then warns about every read whose result is ignored. A project turns it on once its
+/// loaders use the checked reads (System/CheckedRead.h). The attribute changes no code, so projects with
+/// and without it can share the interface.
+#if defined WBFL_CHECKED_READS
+#define WBFL_CHECKED_READ [[nodiscard]]
+#else
+#define WBFL_CHECKED_READ
+#endif
+
 namespace WBFL
 {
    namespace System
@@ -37,8 +48,13 @@ namespace WBFL
       /// Property read routines. All of these calls try to read a property at the
       /// current file pointer location. If the function returns true, the property
       /// was read and the file pointer advances. If the function returns false,
-      /// the property was not at the current locaton and the file pointer does not
-      /// advance.
+      /// the property was not at the current location, the file pointer does not
+      /// advance and the value is unchanged. If the property is there but its text
+      /// isn't a value of the requested type (or is out of its range), the read throws
+      /// XStructuredLoad with reason BadValue.
+      ///
+      /// A file is input from outside: loaders use the checked reads in System/CheckedRead.h
+      /// (Read, ReadOptional, ReadEnum, ReadCount, ReadIndex) rather than ignoring the result.
       class SYSCLASS IStructuredLoad
       {
       public:
@@ -67,37 +83,37 @@ namespace WBFL
          virtual Float64 GetTopVersion() = 0;
 
          /// Read a string property
-         virtual bool Property(LPCTSTR name, std::_tstring* pvalue) = 0;
+         WBFL_CHECKED_READ virtual bool Property(LPCTSTR name, std::_tstring* pvalue) = 0;
 
          /// Read a real number property
-         virtual bool Property(LPCTSTR name, Float64* pvalue) = 0;
+         WBFL_CHECKED_READ virtual bool Property(LPCTSTR name, Float64* pvalue) = 0;
 
          /// Read an Integer property
-         virtual bool Property(LPCTSTR name, Int16* pvalue) = 0;
+         WBFL_CHECKED_READ virtual bool Property(LPCTSTR name, Int16* pvalue) = 0;
 
          /// Read an unsigned Integer property
-         virtual bool Property(LPCTSTR name, Uint16* pvalue) = 0;
+         WBFL_CHECKED_READ virtual bool Property(LPCTSTR name, Uint16* pvalue) = 0;
 
          /// Read an Integer property
-         virtual bool Property(LPCTSTR name, Int32* pvalue) = 0;
+         WBFL_CHECKED_READ virtual bool Property(LPCTSTR name, Int32* pvalue) = 0;
 
          /// Read an unsigned Integer property
-         virtual bool Property(LPCTSTR name, Uint32* pvalue) = 0;
+         WBFL_CHECKED_READ virtual bool Property(LPCTSTR name, Uint32* pvalue) = 0;
 
          /// Read an Integer property
-         virtual bool Property(LPCTSTR name, Int64* pvalue) = 0;
+         WBFL_CHECKED_READ virtual bool Property(LPCTSTR name, Int64* pvalue) = 0;
 
          /// Read an unsigned Integer property
-         virtual bool Property(LPCTSTR name, Uint64* pvalue) = 0;
+         WBFL_CHECKED_READ virtual bool Property(LPCTSTR name, Uint64* pvalue) = 0;
 
          /// Read an Integer property
-         virtual bool Property(LPCTSTR name, LONG* pvalue) = 0;
+         WBFL_CHECKED_READ virtual bool Property(LPCTSTR name, LONG* pvalue) = 0;
 
          /// Read an unsigned Integer property
-         virtual bool Property(LPCTSTR name, ULONG* pvalue) = 0;
+         WBFL_CHECKED_READ virtual bool Property(LPCTSTR name, ULONG* pvalue) = 0;
 
          /// Read a bool property
-         virtual bool Property(LPCTSTR name, bool* pvalue) = 0;
+         WBFL_CHECKED_READ virtual bool Property(LPCTSTR name, bool* pvalue) = 0;
 
          /// Am I at the end of the "File"?
          virtual bool Eof()const  = 0;

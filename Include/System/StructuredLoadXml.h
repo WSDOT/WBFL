@@ -40,11 +40,10 @@ namespace WBFL
       /// This class implements the IStructuredLoad interface for xml files.
       /// This class will write the entire xml file, including header and footer information.
       /// 
-      /// Property methods try to read a property at the
-      /// current file pointer location. If the function returns true, the property
-      /// was read and the file pointer advances. If the function returns false,
-      /// the property was not at the current location and the file pointer does not
-      /// advance.
+      /// Property methods behave as IStructuredLoad describes: true if the property was read,
+      /// false (value unchanged) if it isn't at the current location, and XStructuredLoad (BadValue)
+      /// if its text isn't a value of the requested type. Numbers are read in the "C" locale,
+      /// whatever the program's locale, as StructuredSaveXml writes them.
       class SYSCLASS StructuredLoadXml : public IStructuredLoad
       {
       public:
@@ -85,37 +84,37 @@ namespace WBFL
          virtual Float64 GetTopVersion() override;
 
          /// Read a string property
-         virtual bool Property(LPCTSTR name, std::_tstring* pvalue) override;
+         WBFL_CHECKED_READ virtual bool Property(LPCTSTR name, std::_tstring* pvalue) override;
 
          /// Read a real number property
-         virtual bool Property(LPCTSTR name, Float64* pvalue) override;
+         WBFL_CHECKED_READ virtual bool Property(LPCTSTR name, Float64* pvalue) override;
 
          /// Read an integral property
-         virtual bool Property(LPCTSTR name, Int16* pvalue) override;
+         WBFL_CHECKED_READ virtual bool Property(LPCTSTR name, Int16* pvalue) override;
 
          /// Read an unsigned integral property
-         virtual bool Property(LPCTSTR name, Uint16* pvalue) override;
+         WBFL_CHECKED_READ virtual bool Property(LPCTSTR name, Uint16* pvalue) override;
 
          /// Read an integral property
-         virtual bool Property(LPCTSTR name, Int32* pvalue) override;
+         WBFL_CHECKED_READ virtual bool Property(LPCTSTR name, Int32* pvalue) override;
 
          /// Read an unsigned integral property
-         virtual bool Property(LPCTSTR name, Uint32* pvalue) override;
+         WBFL_CHECKED_READ virtual bool Property(LPCTSTR name, Uint32* pvalue) override;
 
          /// Read an integral property
-         virtual bool Property(LPCTSTR name, Int64* pvalue) override;
+         WBFL_CHECKED_READ virtual bool Property(LPCTSTR name, Int64* pvalue) override;
 
          /// Read an unsigned integral property
-         virtual bool Property(LPCTSTR name, Uint64* pvalue) override;
+         WBFL_CHECKED_READ virtual bool Property(LPCTSTR name, Uint64* pvalue) override;
 
          /// Read an integral property
-         virtual bool Property(LPCTSTR name, LONG* pvalue) override;
+         WBFL_CHECKED_READ virtual bool Property(LPCTSTR name, LONG* pvalue) override;
 
          /// Read an unsigned integral property
-         virtual bool Property(LPCTSTR name, ULONG* pvalue) override;
+         WBFL_CHECKED_READ virtual bool Property(LPCTSTR name, ULONG* pvalue) override;
 
          /// Read a bool property
-         virtual bool Property(LPCTSTR name, bool* pvalue) override;
+         WBFL_CHECKED_READ virtual bool Property(LPCTSTR name, bool* pvalue) override;
 
          /// Am I at the end of the "File"?
          virtual bool Eof() const override;

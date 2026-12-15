@@ -15,6 +15,7 @@
     <ProjectGuid>{2D18C0C9-358D-455D-B56A-D4A247FCE7B9}</ProjectGuid>
     <RootNamespace>System</RootNamespace>
     <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
+    <WBFLCheckedReads>true</WBFLCheckedReads>
   </PropertyGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'" Label="Configuration">
@@ -205,6 +206,8 @@
     <ClCompile Include="LogSinks.cpp" />
     <ClCompile Include="DeferredDeleter.cpp" />
     <ClCompile Include="ValidationReport.cpp" />
+    <ClCompile Include="CheckedRead.cpp" />
+    <ClCompile Include="XmlMutator.cpp" />
     <ClCompile Include="UnitTestLog.cpp" />
     <ClCompile Include="main.cpp">
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Create</PrecompiledHeader>
@@ -250,6 +253,8 @@
     <ClInclude Include="..\Include\System\LogSinks.h" />
     <ClInclude Include="..\Include\System\DeferredDeleter.h" />
     <ClInclude Include="..\Include\System\ValidationReport.h" />
+    <ClInclude Include="..\Include\System\CheckedRead.h" />
+    <ClInclude Include="..\Include\System\XmlMutator.h" />
     <ClInclude Include="..\Include\System\UnitTestLog.h" />
     <ClInclude Include="..\Include\System\NumericFormatTool.h" />
     <ClInclude Include="..\Include\System\SectionValue.h" />

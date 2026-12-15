@@ -25,6 +25,8 @@
 #include <System\StructuredLoadXml.h>
 #include <istream>
 #include <list>
+#include <algorithm>
+#include <charconv>
 #include <atlconv.h>
 
 #include "FindReplaceAll.h"
@@ -32,11 +34,133 @@
 
 using namespace WBFL::System;
 
-// Utility function to parse a BSTR to double
-inline Float64 ConvertBSTRtoFloat(const BSTR bstr)
+namespace
 {
-   USES_CONVERSION;
-   return _tstof(OLE2T(bstr));
+   // The most text of a bad value that goes into the exception
+   constexpr std::size_t MaxTextInException = 80;
+
+   std::_tstring TextOf(const _variant_t& val)
+   {
+      if (val.vt == VT_BSTR && val.bstrVal != nullptr)
+         return std::_tstring(static_cast<LPCTSTR>(_bstr_t(val.bstrVal)));
+      return std::_tstring();
+   }
+
+   /// Throws XStructuredLoad (BadValue) for a property whose text isn't a value of the expected type
+   [[noreturn]] void ThrowBadValue(const IStructuredLoad* pLoad, LPCTSTR name, const std::_tstring& text, LPCTSTR expected, LPCTSTR file, Uint32 line)
+   {
+      XStructuredLoad e(XStructuredLoad::Reason::BadValue, file, line, XStructuredLoad::GetLocation(pLoad));
+      e.AddContext(_T("property"), std::_tstring(name));
+      e.AddContext(_T("text"), text.size() <= MaxTextInException ? text : text.substr(0, MaxTextInException) + _T("..."));
+      e.AddContext(_T("expected"), std::_tstring(expected));
+      throw e;
+   }
+
+   bool IsXmlSpace(TCHAR c) { return c == _T(' ') || c == _T('\t') || c == _T('\r') || c == _T('\n'); }
+
+   /// The text without XML white space at either end, as plain ASCII; false if it holds anything else
+   bool TrimmedAscii(const std::_tstring& text, std::string* pAscii)
+   {
+      auto first = std::find_if_not(text.begin(), text.end(), IsXmlSpace);
+      auto last = std::find_if_not(text.rbegin(), std::make_reverse_iterator(first), IsXmlSpace).base();
+      pAscii->clear();
+      for (auto it = first; it != last; ++it)
+      {
+         if (*it < 0 || 127 < *it)
+            return false;
+         pAscii->push_back(static_cast<char>(*it));
+      }
+      return true;
+   }
+
+   /// Parses a real number written by StructuredSaveXml (the "C" locale, as std::ostream writes it,
+   /// including inf and nan). False if the text is anything else.
+   bool ParseFloat(const std::_tstring& text, Float64* pValue)
+   {
+      std::string ascii;
+      if (!TrimmedAscii(text, &ascii) || ascii.empty())
+         return false;
+
+      const char* first = ascii.data();
+      const char* last = first + ascii.size();
+      if (*first == '+')
+         first++;
+
+      Float64 value;
+      auto [ptr, ec] = std::from_chars(first, last, value, std::chars_format::general);
+      if (ec != std::errc() || ptr != last)
+         return false;
+
+      *pValue = value;
+      return true;
+   }
+
+   /// True for the infinities and NaNs written by programs built with Visual C++ before 2015
+   /// ("1.#INF", "-1.#IND", "1.#QNAN" and so on)
+   bool IsLegacySpecialFloat(const std::_tstring& text)
+   {
+      for (LPCTSTR special : {_T("#INF"), _T("#IND"), _T("#QNAN"), _T("#SNAN")})
+      {
+         if (text.find(special) != std::_tstring::npos)
+            return true;
+      }
+      return false;
+   }
+
+   /// Parses an unsigned decimal integer (digits only, with XML white space at either end)
+   template <class T>
+   bool ParseUnsigned(const std::_tstring& text, T* pValue)
+   {
+      std::string ascii;
+      if (!TrimmedAscii(text, &ascii) || ascii.empty())
+         return false;
+
+      const char* first = ascii.data();
+      const char* last = first + ascii.size();
+      if (*first == '+')
+         first++;
+
+      T value;
+      auto [ptr, ec] = std::from_chars(first, last, value, 10);
+      if (ec != std::errc() || ptr != last)
+         return false;
+
+      *pValue = value;
+      return true;
+   }
+
+   /// Converts the text with the variant conversion the reader has always used (so every file that
+   /// loaded before loads with the same values), then tries a plain unsigned parse for the large
+   /// unsigned values older variant conversions refused. Returns false if neither can read it.
+   template <class T>
+   bool ConvertInteger(const _variant_t& val, T* pValue)
+   {
+      try
+      {
+         if constexpr (std::is_same_v<T, Int32>)
+            *pValue = (Int32)val;
+         else if constexpr (std::is_same_v<T, Uint32>)
+            *pValue = (Uint32)val;
+         else if constexpr (std::is_same_v<T, Int64>)
+            *pValue = (Int64)val;
+         else if constexpr (std::is_same_v<T, Uint64>)
+            *pValue = (Uint64)val;
+         else if constexpr (std::is_same_v<T, LONG>)
+            *pValue = (LONG)val;
+         else if constexpr (std::is_same_v<T, ULONG>)
+            *pValue = (ULONG)val;
+         else
+            static_assert(sizeof(T) == 0, "unsupported integer type");
+         return true;
+      }
+      catch (const _com_error&)
+      {
+         if constexpr (std::is_unsigned_v<T>)
+            return ParseUnsigned(TextOf(val), pValue);
+         else
+            return false;
+      }
+   }
 }
 
 // This class is implemented with the famous PIMPL idiom.
@@ -319,15 +443,7 @@ void StructuredLoadXml_Impl::BeginLoad(IStream* pis)
          THROW_LOAD(InvalidFileFormat,this);
       }
    }
-   catch(XStructuredLoad &e) 
-   {
-      throw e;
-   }
-   catch(_com_error&)
-   {
-      THROW_LOAD(InvalidFileFormat,this);
-   }
-   catch(...)
+   catch(const _com_error&)
    {
       THROW_LOAD(InvalidFileFormat,this);
    }
@@ -366,27 +482,19 @@ bool StructuredLoadXml_Impl::BeginUnit(LPCTSTR name)
       MSXML::IXMLDOMNodePtr ptest = GetCurrentNode(name);
       if ((bool)ptest)
       {
-         // get the version of the unit
+         // get the version of the unit. A unit without a version attribute has version 0.
+         // The version is read in the "C" locale, as StructuredSaveXml writes it.
          Float64 vers=0.0;
-         _bstr_t bsvers;
-         try
+         MSXML::IXMLDOMNodePtr versionNode = ptest->attributes->getNamedItem("version");
+         if ((bool)versionNode)
          {
-            // this will throw if no version attribute - not a big deal.
-            bsvers = ptest->attributes->getNamedItem("version")->text;
-            vers = ConvertBSTRtoFloat(bsvers);
-            //_variant_t vvers(bsvers);
-            //vers = atof(bsvers);
-
-// RAB: 11/29/07
-// ChangeType is an easy function to use, but it doesn't work for us if foreign locals are used
-// for example, if the '.' is the 1000th separator then a version string of "1.5" because the floating
-// point value of 15.0. For this reason I've switched to using the slightly less robust atof function
-
-//            vvers.ChangeType(VT_R8);
-//            vers = (Float64)vvers;
+            std::_tstring text(static_cast<LPCTSTR>(versionNode->text));
+            // Older versions wrote the version in the user's locale, so "2,1" is read as 2.1
+            std::_tstring dotted(text);
+            std::replace(dotted.begin(), dotted.end(), _T(','), _T('.'));
+            if (!ParseFloat(dotted, &vers))
+               ThrowBadValue(this, (strName + _T(" version")).c_str(), text, _T("a version number"), _T(__FILE__), __LINE__);
          }
-         catch (...)
-         {;} // again, no big deal.
 
          // push new unit onto the stack
          m_Level++;
@@ -404,11 +512,7 @@ bool StructuredLoadXml_Impl::BeginUnit(LPCTSTR name)
          retval = true; // got our work done
       }
    }
-   catch(_com_error&)
-   {
-      THROW_LOAD(InvalidFileFormat,this);
-   }
-   catch(...)
+   catch(const _com_error&)
    {
       THROW_LOAD(InvalidFileFormat,this);
    }
@@ -437,20 +541,10 @@ bool StructuredLoadXml_Impl::EndUnit()
       ASSERTVALID;
       return true;
    }
-   catch(XStructuredLoad &e) 
-   {
-      throw e;
-   }
-   catch(_com_error&)
+   catch(const _com_error&)
    {
       THROW_LOAD(InvalidFileFormat,this);
    }
-   catch(...)
-   {
-      THROW_LOAD(InvalidFileFormat,this);
-   }
-
-   return false;
 }
 
 Float64 StructuredLoadXml_Impl::GetVersion()
@@ -497,7 +591,7 @@ bool StructuredLoadXml_Impl::Property(LPCTSTR name, std::_tstring* pvalue)
    if (GetProperty(name, &val))
    {
       // need to take out special characters &,',",<,>
-      std::_tstring tmp((LPTSTR)(_bstr_t)val);
+      std::_tstring tmp = TextOf(val);
       find_replace_all(&tmp, _T("&amp;"),_T("&"));
       find_replace_all(&tmp, _T("&lt;"),_T("<"));
       find_replace_all(&tmp, _T("&gt;"),_T(">"));
@@ -512,177 +606,145 @@ bool StructuredLoadXml_Impl::Property(LPCTSTR name, std::_tstring* pvalue)
 
 bool StructuredLoadXml_Impl::Property(LPCTSTR name, Float64* pvalue)
 {
-   bool retval = false;
    _variant_t val;
-   if (GetProperty(name, &val))
+   if (!GetProperty(name, &val))
+      return false;
+
+   std::_tstring text = TextOf(val);
+   Float64 value;
+   if (ParseFloat(text, &value))
    {
-      *pvalue = ConvertBSTRtoFloat(val.bstrVal);
-      //*pvalue = atof((_bstr_t)val);
-      retval = true;
+      *pvalue = value;
+   }
+   else if (IsLegacySpecialFloat(text))
+   {
+      // Read as the reader has always read them (the number before the '#'), so old files load with the same values
+      *pvalue = _tcstod(text.c_str(), nullptr);
+   }
+   else
+   {
+      ThrowBadValue(this, name, text, _T("a real number"), _T(__FILE__), __LINE__);
    }
 
-   return retval;
+   return true;
 }
 
 bool StructuredLoadXml_Impl::Property(LPCTSTR name, Int16* pvalue)
 {
-   Int32 val;
-   if (Property(name, &val))
-   {
-      *pvalue = (Int16)val;
-      CHECK(Uint16_Max>=val); // check for overflows
-      return true;
-   }
-   else
+   _variant_t val;
+   if (!GetProperty(name, &val))
       return false;
+
+   Int32 value;
+   if (!ConvertInteger(val, &value) || value < Int16_Min || Int16_Max < value)
+      ThrowBadValue(this, name, TextOf(val), _T("an integer from -32768 to 32767"), _T(__FILE__), __LINE__);
+
+   *pvalue = (Int16)value;
+   return true;
 }
 
 bool StructuredLoadXml_Impl::Property(LPCTSTR name, Uint16* pvalue)
 {
-   Uint32 val;
-   if (Property(name, &val))
-   {
-      *pvalue = (Uint16)val;
-      CHECK(Uint16_Max>=val); // check for overflows
-      return true;
-   }
-   else
+   _variant_t val;
+   if (!GetProperty(name, &val))
       return false;
+
+   Uint32 value;
+   if (!ConvertInteger(val, &value) || Uint16_Max < value)
+      ThrowBadValue(this, name, TextOf(val), _T("an integer from 0 to 65535"), _T(__FILE__), __LINE__);
+
+   *pvalue = (Uint16)value;
+   return true;
 }
 
 bool StructuredLoadXml_Impl::Property(LPCTSTR name, Int32* pvalue)
 {
-   bool retval = false;
    _variant_t val;
-   if (GetProperty(name, &val))
-   {
-      *pvalue = (Int32)val;
-      retval = true;
-   }
+   if (!GetProperty(name, &val))
+      return false;
 
-   return retval;
+   if (!ConvertInteger(val, pvalue))
+      ThrowBadValue(this, name, TextOf(val), _T("a 32-bit integer"), _T(__FILE__), __LINE__);
+
+   return true;
 }
 
 bool StructuredLoadXml_Impl::Property(LPCTSTR name, Uint32* pvalue)
 {
-   bool retval = false;
    _variant_t val;
-   if (GetProperty(name, &val))
-   {
-      // variant does not handle large unsigned values well
-      try
-      {
-         *pvalue = (Uint32)val;
-      }
-      catch(...) 
-      {
-         // variant couldn't parse, so try brute force
-         _bstr_t bval(val);
-         LPTSTR sv = (LPTSTR)bval;
-         LPTSTR* ev = &sv + bval.length();
-         Uint32 uval = _tcstoul(sv,ev,10);
-         if (uval==0 && *sv != '0')
-            THROW_LOAD(InvalidFileFormat,this);
+   if (!GetProperty(name, &val))
+      return false;
 
-         *pvalue = uval;
-      }
-      retval = true; // got our work done
-   }
-   return retval;
+   if (!ConvertInteger(val, pvalue))
+      ThrowBadValue(this, name, TextOf(val), _T("a 32-bit unsigned integer"), _T(__FILE__), __LINE__);
+
+   return true;
 }
 
 bool StructuredLoadXml_Impl::Property(LPCTSTR name, Int64* pvalue)
 {
-   bool retval = false;
    _variant_t val;
-   if (GetProperty(name, &val))
-   {
-      *pvalue = (Int64)val;
-      retval = true;
-   }
+   if (!GetProperty(name, &val))
+      return false;
 
-   return retval;
+   if (!ConvertInteger(val, pvalue))
+      ThrowBadValue(this, name, TextOf(val), _T("a 64-bit integer"), _T(__FILE__), __LINE__);
+
+   return true;
 }
 
 bool StructuredLoadXml_Impl::Property(LPCTSTR name, Uint64* pvalue)
 {
-   bool retval = false;
    _variant_t val;
-   if (GetProperty(name, &val))
-   {
-      // variant does not handle large unsigned values well
-      try
-      {
-         *pvalue = (Uint64)val;
-      }
-      catch(...) 
-      {
-         // variant couldn't parse, so try brute force
-         _bstr_t bval(val);
-         TCHAR* sv = (TCHAR*)bval;
-         Uint64 uval = _tcstoui64(sv,nullptr,10);
-         if ( uval == 0 && *sv != _T('0'))
-            THROW_LOAD(InvalidFileFormat,this);
+   if (!GetProperty(name, &val))
+      return false;
 
-         *pvalue = uval;
-      }
-      retval = true; // got our work done
-   }
-   return retval;
+   if (!ConvertInteger(val, pvalue))
+      ThrowBadValue(this, name, TextOf(val), _T("a 64-bit unsigned integer"), _T(__FILE__), __LINE__);
+
+   return true;
 }
 
 bool StructuredLoadXml_Impl::Property(LPCTSTR name, LONG* pvalue)
 {
-   bool retval = false;
    _variant_t val;
-   if (GetProperty(name, &val))
-   {
-      *pvalue = (LONG)val;
-      retval = true;
-   }
+   if (!GetProperty(name, &val))
+      return false;
 
-   return retval;
+   if (!ConvertInteger(val, pvalue))
+      ThrowBadValue(this, name, TextOf(val), _T("a 32-bit integer"), _T(__FILE__), __LINE__);
+
+   return true;
 }
 
 bool StructuredLoadXml_Impl::Property(LPCTSTR name, ULONG* pvalue)
 {
-   bool retval = false;
    _variant_t val;
-   if (GetProperty(name, &val))
-   {
-      // variant does not handle large unsigned values well
-      try
-      {
-         *pvalue = (ULONG)val;
-      }
-      catch(...) 
-      {
-         // variant couldn't parse, so try brute force
-         _bstr_t bval(val);
-         LPTSTR sv = (LPTSTR)bval;
-         LPTSTR* ev = &sv + bval.length();
-         ULONG uval = _tcstoul(sv,ev,10);
-         if (uval==0 && *sv != '0')
-            THROW_LOAD(InvalidFileFormat,this);
+   if (!GetProperty(name, &val))
+      return false;
 
-         *pvalue = uval;
-      }
-      retval = true; // got our work done
-   }
-   return retval;
+   if (!ConvertInteger(val, pvalue))
+      ThrowBadValue(this, name, TextOf(val), _T("a 32-bit unsigned integer"), _T(__FILE__), __LINE__);
+
+   return true;
 }
 
 bool StructuredLoadXml_Impl::Property(LPCTSTR name, bool* pvalue)
 {
-   bool retval = false;
    _variant_t val;
-   if (GetProperty(name, &val))
+   if (!GetProperty(name, &val))
+      return false;
+
+   try
    {
       *pvalue = (bool)val;
-      retval = true;
+   }
+   catch (const _com_error&)
+   {
+      ThrowBadValue(this, name, TextOf(val), _T("true or false"), _T(__FILE__), __LINE__);
    }
 
-   return retval;
+   return true;
 }
 
 bool StructuredLoadXml_Impl::Eof() const
@@ -781,11 +843,7 @@ HRESULT CheckLoad(MSXML::IXMLDOMDocument* pDoc)
            //WATCH(_T("XML document loaded successfully"));
        }
    }
-   catch (XStructuredLoad& e)
-   {
-      throw e;
-   }
-   catch(...)
+   catch(const _com_error&)
    {
       hr = errorCode;
    }
@@ -830,8 +888,9 @@ void ThrowParseError(MSXML::IXMLDOMParseErrorPtr pXMLError, LPCTSTR file, int li
          os<<_T("Error in xml file - location unknown");
       }
    }
-   catch(...)
+   catch(const _com_error&)
    {
+      // the details are best effort; the parse error is thrown without them
    }
 
   if (os.str().size()>0)
@@ -877,11 +936,7 @@ bool StructuredLoadXml_Impl::GetProperty(LPCTSTR name, _variant_t* pval)
          }
       }
    }
-   catch(_com_error&)
-   {
-      THROW_LOAD(InvalidFileFormat,this);
-   }
-   catch(...)
+   catch(const _com_error&)
    {
       THROW_LOAD(InvalidFileFormat,this);
    }

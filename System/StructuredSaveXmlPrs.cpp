@@ -245,11 +245,7 @@ void StructuredSaveXml_Impl::BeginSave(IStream* pis)
       m_spDoc = pDoc;
       m_spCurrentUnit = pDoc;
    }
-   catch(_com_error&)
-   {
-      WBFL_THROW(XStructuredSave, CantInitializeTheParser);
-   }
-   catch(...)
+   catch(const _com_error&)
    {
       WBFL_THROW(XStructuredSave, CantInitializeTheParser);
    }
@@ -277,11 +273,7 @@ void StructuredSaveXml_Impl::EndSave()
       m_spDoc.Release();
       m_spDoc = 0;
    }
-   catch(_com_error&)
-   {
-      WBFL_THROW(XStructuredSave, BadWrite);
-   }
-   catch(...)
+   catch(const _com_error&)
    {
       WBFL_THROW(XStructuredSave, BadWrite);
    }
@@ -302,7 +294,7 @@ void StructuredSaveXml_Impl::BeginUnit(LPCTSTR name, Float64 version)
      m_Level++;
      m_UnitList.emplace_back(name,version);
    }
-   catch(...)
+   catch(const _com_error&)
    {
       WBFL_THROW(XStructuredSave, BadWrite);
    }
@@ -326,7 +318,7 @@ void StructuredSaveXml_Impl::EndUnit()
       m_Level--;
 
    }
-   catch(...)
+   catch(const _com_error&)
    {
       WBFL_THROW(XStructuredSave, BadWrite);
    }
@@ -386,7 +378,7 @@ void StructuredSaveXml_Impl::Property(LPCTSTR name, LPCTSTR value)
       _variant_t val(tmp.c_str());
       pchild->text = (_bstr_t)val;
    }
-   catch(...)
+   catch(const _com_error&)
    {
       WBFL_THROW(XStructuredSave, BadWrite);
    }
@@ -403,6 +395,7 @@ void StructuredSaveXml_Impl::Property(LPCTSTR name, Float64 value)
 
       // made node, now do data conversion
       std::_tostringstream os;
+      os.imbue(std::locale::classic());
       os << std::setprecision(17) << value;
       pchild->text = _bstr_t(os.str().c_str());
       // RAB: 11/29/2007
@@ -413,7 +406,7 @@ void StructuredSaveXml_Impl::Property(LPCTSTR name, Float64 value)
 //      _variant_t val(value);
 //      pchild->text = (_bstr_t)val;
    }
-   catch(...)
+   catch(const _com_error&)
    {
       WBFL_THROW(XStructuredSave, BadWrite);
    }
@@ -432,7 +425,7 @@ void StructuredSaveXml_Impl::Property(LPCTSTR name, Int16 value)
       _variant_t val(value);
       pchild->text = (_bstr_t)val;
    }
-   catch(...)
+   catch(const _com_error&)
    {
       WBFL_THROW(XStructuredSave, BadWrite);
    }
@@ -456,7 +449,7 @@ void StructuredSaveXml_Impl::Property(LPCTSTR name, Int32 value)
       _variant_t val(value);
       pchild->text = (_bstr_t)val;
    }
-   catch(...)
+   catch(const _com_error&)
    {
       WBFL_THROW(XStructuredSave, BadWrite);
    }
@@ -477,7 +470,7 @@ void StructuredSaveXml_Impl::Property(LPCTSTR name, Uint32 value)
       _variant_t val(os.str().c_str());
       pchild->text = (_bstr_t)val;
    }
-   catch(...)
+   catch(const _com_error&)
    {
       WBFL_THROW(XStructuredSave, BadWrite);
    }
@@ -496,7 +489,7 @@ void StructuredSaveXml_Impl::Property(LPCTSTR name, Int64 value)
       _variant_t val(value);
       pchild->text = (_bstr_t)val;
    }
-   catch(...)
+   catch(const _com_error&)
    {
       WBFL_THROW(XStructuredSave, BadWrite);
    }
@@ -517,7 +510,7 @@ void StructuredSaveXml_Impl::Property(LPCTSTR name, Uint64 value)
       _variant_t val(os.str().c_str());
       pchild->text = (_bstr_t)val;
    }
-   catch(...)
+   catch(const _com_error&)
    {
       WBFL_THROW(XStructuredSave, BadWrite);
    }
@@ -536,7 +529,7 @@ void StructuredSaveXml_Impl::Property(LPCTSTR name, LONG value)
       _variant_t val(value);
       pchild->text = (_bstr_t)val;
    }
-   catch(...)
+   catch(const _com_error&)
    {
       WBFL_THROW(XStructuredSave, BadWrite);
    }
@@ -557,7 +550,7 @@ void StructuredSaveXml_Impl::Property(LPCTSTR name, ULONG value)
       _variant_t val(os.str().c_str());
       pchild->text = (_bstr_t)val;
    }
-   catch(...)
+   catch(const _com_error&)
    {
       WBFL_THROW(XStructuredSave, BadWrite);
    }
@@ -576,7 +569,7 @@ void StructuredSaveXml_Impl::Property(LPCTSTR name, bool value)
       _variant_t val(value);
       pchild->text = (_bstr_t)val;
    }
-   catch(...)
+   catch(const _com_error&)
    {
       WBFL_THROW(XStructuredSave, BadWrite);
    }
@@ -620,8 +613,11 @@ MSXML::IXMLDOMNodePtr StructuredSaveXml_Impl::MakeChildNode(LPCTSTR name, Float6
         HRESULT hr = pchild->QueryInterface(__uuidof(MSXML::IXMLDOMElement), (void**)&pel);
         if (SUCCEEDED(hr) && pel!=0)
         {
-           _variant_t var((Float64)vers);
-           pel->setAttribute("version",var);
+           // written in the "C" locale, as Property(Float64) writes numbers, so the file reads the same everywhere
+           std::_tostringstream os;
+           os.imbue(std::locale::classic());
+           os << vers;
+           pel->setAttribute("version",_variant_t(os.str().c_str()));
         }
         else
         {
@@ -629,11 +625,7 @@ MSXML::IXMLDOMNodePtr StructuredSaveXml_Impl::MakeChildNode(LPCTSTR name, Float6
         }
      }
    }
-   catch(_com_error&)
-   {
-      WBFL_THROW(XStructuredSave, BadWrite);
-   }
-   catch(...)
+   catch(const _com_error&)
    {
       WBFL_THROW(XStructuredSave, BadWrite);
    }

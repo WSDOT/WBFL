@@ -48,6 +48,9 @@
     <ClCompile Include="TestValidationReport.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="TestCheckedRead.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="TestDeferredDeleter.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>

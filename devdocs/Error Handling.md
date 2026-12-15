@@ -211,8 +211,21 @@ Every file a BridgeLink application, plug-in or extension reads (project files, 
 - **Data read from a file never reaches a `PRECONDITION`.** Values read from a file are checked before they index, size or select anything: a count against a sane maximum before allocating, an index against what it indexes, an enum value against the enum's values, a name with a `Find...()`. A failed check is a **load error**, thrown as `XStructuredLoad` with a reason (`InvalidFileFormat`, `MissingProperty`, `BadValue`, `BadVersion`, ...), never `XProgrammingError`.
 - **Load errors say where.** `XStructuredLoad` carries the location as context fields: the open units with their indices (`units`, e.g. "Bridge > Span[2] > Girder", from `IStructuredLoad::GetUnitPath()`, which `THROW_LOAD` records when it is given a `WBFL::System::IStructuredLoad`), the unit's `version`, the property and the text found (`property`, `text`, with the checked reads), and the `line` and `column` when the parser knows them (XML syntax errors). The application writes the message ("The file can't be opened: line 1234, Bridge > Span 3 > Girder B: 'NumStrands' is 'abc', a number was expected"); the log records it at Warning with the file's path, the file's version and the program's version.
 - **Readable but inconsistent data is reported, not rejected:** after loading, the same validators that check edits run on the loaded model, and their findings go to the Status Center (see "Validation").
-- **Checked reads** *(planned)*: `IStructuredLoad::Property` is `[[nodiscard]]`, and `Read` (required), `ReadOptional`, `ReadEnum`, `ReadCount` and `ReadIndex` make the checks short.
-- Robustness tests damage valid files (see \ref WBFL_Testing): every damaged file either loads with findings or is rejected with a location.
+- **Checked reads** (`System/CheckedRead.h`) make the checks short. Each throws `XStructuredLoad` with the loader's file and line and the location in the file:
+
+  | Function | Reads | Throws |
+  |---|---|---|
+  | `Read(pLoad, name, &value)`, `Read<T>(pLoad, name)` | a required property | `MissingProperty` if it isn't the next item |
+  | `ReadOptional<T>(pLoad, name)` | a property that may be absent (one added in a later version); `std::nullopt` if it isn't there | |
+  | `ReadEnum(pLoad, name, {a, b, ...})`, `ReadEnum(pLoad, name, first, last)` | an enumerator saved as its integer value | `BadValue` if it isn't one of the values |
+  | `ReadCount(pLoad, name, max)` | a count, before anything is sized by it | `BadValue` unless 0 <= count <= max |
+  | `ReadIndex(pLoad, name, count)` | an index | `BadValue` unless 0 <= index < count |
+  | `BeginRequiredUnit(pLoad, name)` | a required unit; returns its version | `MissingProperty` if it isn't the next item |
+
+  All of them, and `IStructuredLoad::Property` itself, throw `BadValue` when a property is there but its text isn't a value of the type read (text where a number belongs, a number out of the type's range, a negative for an unsigned type); `Property` returns false, leaving the value unchanged, only when the property isn't the next item. Numbers and unit versions are read in the "C" locale, as `StructuredSaveXml` writes them (a version written with a decimal comma by older versions is still read).
+- **Ignoring a read is a warning** in a project whose loaders are converted: setting `WBFLCheckedReads` to `true` in the project (`WBFL.props` then defines `WBFL_CHECKED_READS`) makes `IStructuredLoad::Property` `[[nodiscard]]` there. Projects turn it on one at a time, as their loaders are converted. System is the first.
+- **Loaders use the native interfaces.** A loader or saver that is converted reads and writes through `WBFL::System::IStructuredLoad` and `IStructuredSave`, not the COM `get_Property`/`put_Property`, which go away with the COM libraries.
+- Robustness tests damage valid files (see \ref WBFL_Testing): every damaged file either loads with findings or is rejected with a location. `System/XmlMutator.h` has the seeded generator (`XmlMutator`) and `CheckLoadRobustness`, which runs a loader on a number of damaged copies of a valid file and lists every one that ended any other way, with the seed and index that reproduce it. Run them in the AddressSanitizer configuration too.
 
 ## Validation
 

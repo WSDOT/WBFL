@@ -1,5 +1,6 @@
 #include "pch.h"
 #include "CppUnitTest.h"
+#include <System/ExpectThrow.h>
 
 using namespace Microsoft::VisualStudio::CppUnitTestFramework;
 
@@ -27,7 +28,8 @@ namespace SystemUnitTests
             StructuredSaveXml save;
             save.BeginSave(&os);
 
-            Assert::ExpectException<WBFL::System::XStructuredSave>([&]() {save.BeginUnit(_T("Invalid name"), 1.0); });
+            // a name with a space is a programming error, not a write error
+            ExpectThrow<XProgrammingError>([&]() {save.BeginUnit(_T("Invalid name"), 1.0); });
 
             save.BeginUnit(_T("LIBRARY_MANAGER"), 1.0);
             save.BeginUnit(_T("LIBRARY"), 2.1);
@@ -43,7 +45,7 @@ namespace SystemUnitTests
             save.Property(_T("Int16_Max"), (Int16)Int16_Max);
             save.Property(_T("Int16_Min"), (Int16)Int16_Min);
             save.Property(_T("Uint16_Max"), (Uint16)Uint16_Max);
-            Assert::ExpectException< XStructuredSave>([&]() {save.Property(_T("Invalid name"), 10.0); });
+            ExpectThrow<XProgrammingError>([&]() {save.Property(_T("Invalid name"), 10.0); });
             save.EndUnit();
             save.EndUnit();
             save.EndUnit();

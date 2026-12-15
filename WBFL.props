@@ -22,6 +22,14 @@
     </Midl>
   </ItemDefinitionGroup>
   <ItemGroup />
+  <!-- Checked reads (devdocs "Error Handling.md", "Loading files"): a project whose file loaders use the checked reads
+       sets WBFLCheckedReads to true, which marks IStructuredLoad's Property overloads [[nodiscard]] in that project,
+       so ignoring the result of a read is a warning. -->
+  <ItemDefinitionGroup Condition="'$(WBFLCheckedReads)' == 'true'">
+    <ClCompile>
+      <PreprocessorDefinitions>WBFL_CHECKED_READS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+  </ItemDefinitionGroup>
   <!-- The conformance checker (devdocs "Error Handling.md", "Checking the code"): fails the build on a new
        violation of the error-handling standard in this project's sources and headers. It runs only when they
        change. Build with /p:WBFLConformance=false to skip it. -->

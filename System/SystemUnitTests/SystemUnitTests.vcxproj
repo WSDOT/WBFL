@@ -17,6 +17,7 @@
     <RootNamespace>SystemUnitTest</RootNamespace>
     <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
     <ProjectSubType>NativeUnitTestProject</ProjectSubType>
+    <WBFLCheckedReads>true</WBFLCheckedReads>
   </PropertyGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'" Label="Configuration">
@@ -116,6 +117,7 @@
     <ClCompile Include="TestLogger.cpp" />
     <ClCompile Include="TestDeferredDeleter.cpp" />
     <ClCompile Include="TestValidationReport.cpp" />
+    <ClCompile Include="TestCheckedRead.cpp" />
     <ClCompile Include="TestLogContext.cpp" />
     <ClCompile Include="TestNumericFormatTool.cpp" />
     <ClCompile Include="TestSectionValue.cpp" />

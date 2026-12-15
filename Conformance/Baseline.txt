@@ -1283,13 +1283,9 @@
 1|system\logger.cpp|StdThrow|if (entry.Category.empty()) throw std::invalid_argument("A logging setting has no category before '='");
 1|system\logger.cpp|TypedPrecondition|PRECONDITION(sink != nullptr);
 1|system\logsinks.cpp|StdThrow|throw std::runtime_error("The log file couldn't be opened: " + ToUtf8(path.native()));
-1|system\structuredloadxml.cpp|CatchAll|catch (...)
-3|system\structuredloadxml.cpp|CatchAll|catch(...)
-2|system\structuredloadxml.cpp|RethrowCopy|throw e;
 1|system\structuredloadxml.cpp|TypedPrecondition|PRECONDITION( m_pIStream );
 1|system\structuredloadxml.cpp|TypedPrecondition|PRECONDITION( pis != nullptr );
 1|system\structuredloadxml.cpp|TypedPrecondition|PRECONDITION(m_pImp.get() != nullptr);
-15|system\structuredsavexmlprs.cpp|CatchAll|catch(...)
 1|system\structuredsavexmlprs.cpp|TypedPrecondition|PRECONDITION( pis != nullptr );
 1|system\structuredsavexmlprs.cpp|TypedPrecondition|PRECONDITION(m_pImp.get() != nullptr);
 1|system\systemunittests\testchecks.cpp|TernaryPrecondition|ExpectPrecondition([&] { PRECONDITION(0 <= end ? start <= end : true); });

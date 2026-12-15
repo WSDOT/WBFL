@@ -19,7 +19,7 @@ This page is the unit-test standard for WBFL, EAF and the applications built on 
    - each `Reason` of the library's exception
    - each precondition, with its kind and captured values
    - for every edit, the all-or-nothing guarantee: state unchanged, no event fired, the expected record logged (checked with the capture sink)
-   - for every loader, **damaged files**: a seeded generator deletes, duplicates and moves units and properties, puts text where a number belongs, uses negative, zero and huge counts, out-of-range enum values and unknown names, and truncates files. Each damaged file must load with findings or be rejected with its location, never crash, in the AddressSanitizer configuration. A file that ever crashed the program becomes a test file before the fix (see \ref WBFL_Error_Handling, "Loading files")
+   - for every loader, **damaged files**: a seeded generator (`XmlMutator` and `CheckLoadRobustness` in `System/XmlMutator.h`; System's `TestCheckedRead.cpp` shows a loader tested this way) deletes, duplicates and moves units and properties, puts text where a number belongs, uses negative, zero and huge counts, out-of-range enum values and unknown names, and truncates files. Each damaged file must load with findings or be rejected with its location, never crash, in the AddressSanitizer configuration. A file that ever crashed the program becomes a test file before the fix (see \ref WBFL_Error_Handling, "Loading files")
 
 ## B. How correctness is shown
 
