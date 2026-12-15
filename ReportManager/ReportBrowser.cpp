@@ -60,6 +60,13 @@ std::_tstring filename_to_URL(const std::_tstring& fname)
 
 ReportBrowser::ReportBrowser(Type type)
 {
+   // The views (IEReportView's CWebBrowser is an MFC window) are made, used and destroyed under the application's
+   // module state, as in Initialize. An MFC object keeps the module state it was constructed in and returns to it
+   // in callbacks, such as the IE control asking its site for its window. Made under the caller's state (a dialog in an
+   // application's DLL, such as PGSuper's design outcome dialog), it was in the other module's handle map and MFC's
+   // checks failed (wincore.cpp CWnd::AssertValid).
+   AFX_MANAGE_STATE(AfxGetAppModuleState());
+
    m_BrowserType = type;
 
    if (type == Type::IE)
@@ -72,6 +79,9 @@ ReportBrowser::ReportBrowser(Type type)
 
 ReportBrowser::~ReportBrowser()
 {
+   AFX_MANAGE_STATE(AfxGetAppModuleState());
+   m_pReportView.reset(); // here, under the application's module state, not after this body when the state is restored
+
    // We are done with our HTML file... Delete it
    if (!m_Filename.empty())
    {
