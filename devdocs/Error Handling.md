@@ -64,15 +64,19 @@ std::exception
 '- WBFL::System::XBase
    |- library exceptions: XFEA2D, XLRFD, XCoordGeom, ...          (input and calculation failures)
    |- WBFL::System::XProgrammingError                           (PRECONDITION)
-   |- WBFL::EAF::XUnwind (planned)   recoverable: the request failed, nothing changed
+   |- WBFL::EAF::XUnwind            recoverable: the request failed, nothing changed
    |    '- application classes, e.g. PGS::XInput, PGS::XUnwind
-   '- WBFL::EAF::XShutDown (planned) unrecoverable: the document can't be trusted
+   '- WBFL::EAF::XShutDown          unrecoverable: the document can't be trusted
         '- application classes, e.g. PGS::XShutDown
 ~~~
 
 - `XBase` derives from `std::exception`, so one `catch (const std::exception&)` at a boundary covers WBFL and standard-library exceptions alike.
 - `what()` returns the message as **UTF-8**. It is built the first time it's called, cached, never throws, and falls back to a fixed ASCII text if building fails. For wide text (a `CString` or `std::wstring`), use `GetErrorMessage()`. **Never convert `what()` with the ANSI code page** (`CString(e.what())`, `A2T(e.what())`): characters are lost and the result varies between machines. The UI never shows `what()` anyway (rule zero).
-- `XUnwind` and `XShutDown` are native, thrown by value, and live in MFC-free code next to the broker. They replace MfcTools' `CXUnwind`/`CXShutDown`, which the UI boundary accepts until nothing throws them.
+- `XUnwind` and `XShutDown` (`EAF/EAFExceptions.h`) are native, thrown by value, and live in MFC-free code next to the broker. They replace MfcTools' `CXUnwind`/`CXShutDown`, which the UI boundary accepts until nothing throws them.
+  - Both carry **the application's message for the user** (`GetUserMessage()`, virtual, and `SetUserMessage()`); an application's class usually overrides `GetUserMessage()` with its message table. An empty message means the host shows its generic one.
+  - `XUnwind::GetLogSeverity()` is Error; an application's rejection class (`PGS::XInput`) overrides it to return Warning.
+  - `XShutDown::AttemptSave()` says whether the host offers to save before closing (true unless `SetAttemptSave(false)`, for when the data itself may be damaged).
+  - Reasons: `XUnwind` General, ModelHasErrors; `XShutDown` General, ComponentCreationFailed, CorruptState. Applications add their own on their own classes.
 
 ### One exception class per library
 
@@ -245,14 +249,23 @@ Every file a BridgeLink application, plug-in or extension reads (project files, 
 
 ### Edit scopes
 
-`WBFL::EAF::EditScope` *(planned)* is an RAII object with a nesting count:
+`WBFL::EAF::EditScope` (`EAF/EditScope.h`) is an RAII object with a nesting count:
 
 - The outermost scope takes a **snapshot** and **holds events** when it opens.
 - `Commit()` on the outermost scope keeps the changes, **logs the edit** and **fires the held events once**.
 - Destroyed without `Commit()` (an exception, or a deliberate rollback), it **restores the snapshot and cancels the held events**.
 - Inner scopes only join the outermost one.
 
-The input owner supplies the snapshot and restore once. An abandoned scope is also a **dry run**: a dialog or a server can try an edit, read the validation report, and roll it back.
+The input owner supplies the snapshot and restore once, by deriving from `WBFL::EAF::EditTarget`:
+
+- `BeginEdit()`: take the snapshot and start holding events. If it throws, the scope doesn't open.
+- `CommitEdit()`: discard the snapshot and fire the held events once. The data is committed when it's called; if it throws, `Commit()` throws `XShutDown` (CorruptState, with the failure as its cause), because whoever should have been told of the change may not have been.
+- `RollbackEdit() noexcept`: restore the snapshot and cancel the held events. It must not fail: swap the snapshot back in rather than rebuilding the data.
+- `GetEditLogCategory()`: the category edits are logged in ("EAF.Edits" unless overridden; PGSuper uses "PGS.Edits"). A commit is logged at Info, a rollback at Warning (saying whether an exception caused it), and every record logged inside the edit carries the scope "Edit: <name>".
+
+If an inner scope ends without a commit (its failure was caught and ignored), the whole edit can't be kept: the outermost `Commit()` fails a precondition and the edit rolls back. Edits are made on one thread at a time.
+
+An abandoned scope is also a **dry run**: a dialog or a server can try an edit, read the validation report, and roll it back (`Rollback()`, or let the scope end).
 
 ~~~
 void CProjectAgentImp::SetSpanLength(SpanIndexType spanIdx, Float64 length)
@@ -277,7 +290,11 @@ A transaction's `Execute()` runs in an edit scope and **completes or throws**; i
 
 - Events tell other components that **committed input** changed. Only the input owner fires them, once, when the outermost edit scope commits.
 - **Event sinks are `noexcept` and only invalidate:** clear caches, discard stale results, mark views and validation stale. They never compute, show UI or edit. Work happens later, when someone asks for results.
-- `EventSinkManager::Fire(...)` *(planned)* calls every sink. If a sink throws anyway (a bug), it logs the failure at Error with the sink's name, tells that sink's agent to invalidate everything, and carries on with the other sinks.
+- `EventSinkManager::Fire(eventName, f, args...)` calls `f(sink, args...)` for every sink that still exists: `f` is a member function of the sink interface or a function taking the sink. The live sinks are copied first, so a sink may register or unregister sinks while it's called. If a sink throws anyway (a bug), the failure is logged once at Error with the event and the sink's type, the sink's `InvalidateAll()` is called if it implements `WBFL::EAF::IInvalidateAll`, and the other sinks still get the event. A sink that throws and **can't** discard its results leaves stale results nothing can clear, so after every sink has been called `Fire` throws `XShutDown` (CorruptState). Agents that receive events implement `IInvalidateAll`.
+  ~~~
+  Fire(_T("UnitsChanged"), &IEAFDisplayUnitsEventSink::OnUnitsChanged, newUnitsMode);
+  ~~~
+- Firing is logged at Debug in the manager's category ("EAF.Events" unless `SetEventLogCategory` sets another).
 
 ### Deleting stale caches in the background
 
@@ -307,7 +324,7 @@ void CBridgeAgentImp::InvalidateSectionProperties(pgsTypes::SectionPropertyType 
 
 Outside the UI, SHUTDOWN discards only the failed document; the process and any other documents keep running.
 
-**The boundary helper** *(planned)*, one per host on one shared core:
+**The boundary helper**, one per host on one shared core (`EAF/Boundary.h`; the hosts' own helpers are being built):
 
 1. opens an **operation scope** (an ID and a name such as "Edit Girder" or "script: design.py") that every log record inside it carries;
 2. runs the call;
@@ -315,13 +332,21 @@ Outside the UI, SHUTDOWN discards only the failed document; the process and any 
 4. turns it into the host's form (a message, an `.err` line, a Python exception, an MCP error result), using the application's message for its own exceptions and a generic one otherwise;
 5. UNWINDs or SHUTs DOWN.
 
+The shared core:
+
+- `WBFL::EAF::OperationScope` names the request and gives it an ID; every record logged while it's open carries "<name> #<id>", and the flight recorder's "context before the error" is that operation's detail.
+- `Boundary::Classify(ex)` sorts an exception into a `Failure`: `XUnwind` is RequestFailed (logged at its `GetLogSeverity()`), `XShutDown` is Fatal (Critical), `XProgrammingError` is ProgrammingError (Error), and anything else is Unknown (Critical), including a library exception nobody translated and running out of memory. The failure carries the application's user message, if any, `AttemptSave`, and the operation.
+- `Boundary::Handle(category, ex)` classifies and logs the exception once; `Boundary::Run(category, name, f)` opens the operation, calls `f` and returns the failure, if any. None of them throw.
+- `Failure::IsUnexpected()` is true for ProgrammingError and Unknown. What a host does after an unexpected failure is its policy: until the applications' edit scopes and cache guards can show the program's state is still valid, the UI closes after offering to save.
+- MFC's `CException*` never reaches the core: the UI host's boundary handles it first.
+
 ### Programming errors by host
 
 The same `XProgrammingError` (kind, values, function, file, line) reaches each kind of caller in its own form:
 
 | Host | What the caller gets |
 |---|---|
-| C++ (application code, C++ plug-ins, a program using the standalone broker) | in Debug with a debugger attached, a break at the failing line; otherwise the exception, which the boundary logs once before UNWINDing |
+| C++ (application code, C++ plug-ins, a program using the standalone broker) | in Debug with a debugger attached, a break at the failing line; otherwise the exception, which the boundary logs once; then the host's policy for unexpected failures (the UI closes after offering to save, for now) |
 | Python | by kind: `IndexError`, `ValueError`, `KeyError`, otherwise `ProgrammingError`, with the message. The Python wrappers stay thin and don't check arguments themselves |
 | MCP server | an error *result* (`isError: true`) with the message and the structured fields. **MCP tools check their own arguments**, so every `XProgrammingError` that reaches the MCP boundary is reported as `InternalError`, with the kind as detail: the calling agent can tell "my argument was wrong" from "the server has a bug" |
 | Command line and tests | the message in the `.err` file and the full record in the log; never a dialog |
@@ -329,7 +354,7 @@ The same `XProgrammingError` (kind, values, function, file, line) reaches each k
 
 ### Telling the user something outside a dialog
 
-The notification service *(planned)*, an MFC-free interface next to the broker, has `Notify(severity, message)` and `Ask(question, choices, default)`. The UI host shows message boxes; other hosts log the message and take the default, or return the question to the caller. Code that can run outside a dialog (an agent loading a file, a library's entry dialog, the Status Center) uses it instead of `AfxMessageBox`.
+The notification service, an MFC-free interface next to the broker (`WBFL::EAF::INotificationService`, `EAF/NotificationService.h`), has `Notify(severity, message)` and `Ask(question, choices, default)`. The UI host shows message boxes; other hosts log the message and take the default, or return the question to the caller. Code that can run outside a dialog (an agent loading a file, a library's entry dialog, the Status Center) uses it instead of `AfxMessageBox`. `LoggingNotificationService` is the implementation for hosts with no one to ask: it logs messages at the matching severity, and logs a question with the default answer and returns it. The UI host's implementation is being built.
 
 ## The toolkit
 

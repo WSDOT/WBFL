@@ -102,6 +102,11 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="TestBroker.cpp" />
+    <ClCompile Include="TestBoundary.cpp" />
+    <ClCompile Include="TestEAFExceptions.cpp" />
+    <ClCompile Include="TestEditScope.cpp" />
+    <ClCompile Include="TestEventSinkManager.cpp" />
+    <ClCompile Include="TestNotificationService.cpp" />
     <ClCompile Include="TestComponentManager.cpp" />
     <ClCompile Include="TestLegalNoticeWiz.cpp" />
     <ClCompile Include="TestMacroTxn.cpp" />

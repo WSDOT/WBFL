@@ -210,6 +210,11 @@
     <ClCompile Include="Agent.cpp" />
     <ClCompile Include="AutoSaveDlg.cpp" />
     <ClCompile Include="Broker.cpp" />
+    <ClCompile Include="Boundary.cpp" />
+    <ClCompile Include="EAFExceptions.cpp" />
+    <ClCompile Include="EditScope.cpp" />
+    <ClCompile Include="EventSinkManager.cpp" />
+    <ClCompile Include="NotificationService.cpp" />
     <ClCompile Include="ChangeUnitsTxn.cpp" />
     <ClCompile Include="ComponentManager.cpp" />
     <ClCompile Include="ComponentModule.cpp" />
@@ -319,6 +324,10 @@
     <ClInclude Include="..\Include\EAF\Agent.h" />
     <ClInclude Include="..\Include\EAF\AutoLib.h" />
     <ClInclude Include="..\Include\EAF\Broker.h" />
+    <ClInclude Include="..\Include\EAF\Boundary.h" />
+    <ClInclude Include="..\Include\EAF\EAFExceptions.h" />
+    <ClInclude Include="..\Include\EAF\EditScope.h" />
+    <ClInclude Include="..\Include\EAF\NotificationService.h" />
     <ClInclude Include="..\Include\EAF\ComponentManager.h" />
     <ClInclude Include="..\Include\EAF\ComponentModule.h" />
     <ClInclude Include="..\Include\EAF\EAFGraphManager.h" />
