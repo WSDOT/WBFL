@@ -24,6 +24,7 @@
 #include <System\SysLib.h>
 #include <System\DeferredDeleter.h>
 #include <System\Logger.h>
+#include <System\LeakReport.h>
 #include <condition_variable>
 #include <deque>
 #include <mutex>
@@ -65,13 +66,15 @@ namespace
    // every live deleter, for DrainAll
    std::mutex& RegistryMutex()
    {
-      static auto* mutex = new std::mutex; // never deleted: deleters may be drained during static destruction
+      // never deleted (deleters may be drained during static destruction), so not tracked as a leak
+      static auto* mutex = [] { WBFL::Debug::UntrackedAllocations untracked; return new std::mutex; }();
       return *mutex;
    }
 
    std::set<DeferredDeleter*>& Registry()
    {
-      static auto* registry = new std::set<DeferredDeleter*>;
+      // never deleted, like the mutex; its nodes are freed as deleters are destroyed
+      static auto* registry = [] { WBFL::Debug::UntrackedAllocations untracked; return new std::set<DeferredDeleter*>; }();
       return *registry;
    }
 }

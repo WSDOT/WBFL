@@ -23,6 +23,7 @@
 
 #include <System\SysLib.h>
 #include <System\Logger.h>
+#include <System\LeakReport.h>
 #include <System\LogSinks.h>
 #include <System\Exception.h>
 #include <System\Checks.h>
@@ -62,9 +63,18 @@ namespace
 
    LoggerState& GetState()
    {
-      static LoggerState* pState = new LoggerState; // never deleted (see above)
+      static LoggerState* pState = [] {
+         WBFL::Debug::UntrackedAllocations untracked; // deliberately never freed: not a leak
+         return new LoggerState;
+      }();
       return *pState;
    }
+
+   // When this DLL unloads, frees what the logger's state holds that it doesn't need any more (see Logger::ReleaseMemory)
+   struct LoggerStateTrimmer
+   {
+      ~LoggerStateTrimmer() { Logger::ReleaseMemory(); }
+   } g_LoggerStateTrimmer;
 
    thread_local bool tl_InLogger = false; // a sink or formatter that logs doesn't re-enter the logger
    thread_local std::shared_ptr<const LogScopeNode> tl_Scope;
@@ -654,6 +664,26 @@ std::vector<std::shared_ptr<const LogRecord>> Logger::GetFlightRecorderRecords()
    auto& state = GetState();
    std::lock_guard<std::recursive_mutex> lock(state.Mutex);
    return std::vector<std::shared_ptr<const LogRecord>>(state.Recorder.begin(), state.Recorder.end());
+}
+
+void Logger::ReleaseMemory() noexcept
+{
+   try
+   {
+      auto& state = GetState();
+      std::lock_guard<std::recursive_mutex> lock(state.Mutex);
+      state.Recorder.clear();
+      state.Recorder.shrink_to_fit();
+      state.CategoryLevels.clear();
+      state.RecordTraceCategories.clear();
+      if (state.Sinks.empty())
+      {
+         state.Sinks.shrink_to_fit(); // the list keeps its storage after the last sink is removed
+      }
+   }
+   catch (...) // conformance: shutdown cleanup; nothing to report to
+   {
+   }
 }
 
 void Logger::Reset()

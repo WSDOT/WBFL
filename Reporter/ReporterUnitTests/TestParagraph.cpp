@@ -70,7 +70,7 @@ namespace ReporterUnitTests
 			paragraph << rc2;
 			paragraph << rc3;
 
-			auto clonedParagraph = paragraph.CreateClone();
+			std::unique_ptr<rptParagraph> clonedParagraph(paragraph.CreateClone()); // the caller owns the clone
 
 			// Check if the cloned paragraph has the same name as the original one
 			Assert::AreEqual(paragraph.GetName(), clonedParagraph->GetName());

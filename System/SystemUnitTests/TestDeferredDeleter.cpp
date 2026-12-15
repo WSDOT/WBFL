@@ -1,6 +1,7 @@
 #include "pch.h"
 #include "CppUnitTest.h"
 #include <System/DeferredDeleter.h>
+#include <System/LeakReport.h>
 #include <System/Logger.h>
 #include <System/LogSinks.h>
 #include <atomic>
@@ -98,7 +99,12 @@ namespace SystemUnitTests
          std::atomic<int> count = 0;
          std::thread::id thread;
          DeferredDeleter deleter;
-         deleter.Dispose(std::make_unique<ThrowsOnDelete>());
+         {
+            // MSVC doesn't free an object whose destructor throws, nor the holder whose destructor passes the exception on,
+            // so they would be reported as leaks
+            WBFL::Debug::UntrackedAllocations untracked;
+            deleter.Dispose(std::make_unique<ThrowsOnDelete>());
+         }
          deleter.Dispose(std::make_unique<Tracked>(count, thread));
          deleter.Drain();
 

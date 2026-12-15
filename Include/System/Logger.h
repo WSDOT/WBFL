@@ -274,6 +274,11 @@ namespace WBFL
          /// flight recorder of 2,000 records. For tests and hosts that reconfigure.
          static void Reset();
 
+         /// Frees the flight recorder's records and the category settings, keeping the sinks (and the sink list's storage, if there are none).
+         /// For shutdown: the leak report calls it so that the recorder isn't reported as leaked.
+         /// Logging afterwards still works and starts the recorder again.
+         static void ReleaseMemory() noexcept;
+
          // --- The earlier interface ---
          // These log in the "General" category. New code uses WBFL_LOG with a category of its own.
 

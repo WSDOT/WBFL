@@ -46,15 +46,15 @@ namespace ReporterUnitTests
 		}
 		TEST_METHOD(CreateHeadingDefaultTest)
 		{
-			rptHeading* heading = rptStyleManager::CreateHeading();
+			std::unique_ptr<rptHeading> heading(rptStyleManager::CreateHeading()); // the caller owns what Create... returns
 			Assert::AreEqual((Uint8)1, heading->GetHeadingLevel());
 		}
 
 		TEST_METHOD(CreateHeadingTest)
 		{
 			Uint8 hLevel = 3;
-			rptHeading* heading = rptStyleManager::CreateHeading(hLevel);
-			Assert::IsNotNull(heading);
+			std::unique_ptr<rptHeading> heading(rptStyleManager::CreateHeading(hLevel));
+			Assert::IsNotNull(heading.get());
 			Assert::AreEqual(hLevel, heading->GetHeadingLevel());
 		}
 
@@ -62,8 +62,8 @@ namespace ReporterUnitTests
 		{
 			ColumnIndexType numColumns = 5;
 			std::_tstring label = _T("Test Table");
-			rptRcTable* table = rptStyleManager::CreateDefaultTable(numColumns, label);
-			Assert::IsNotNull(table);
+			std::unique_ptr<rptRcTable> table(rptStyleManager::CreateDefaultTable(numColumns, label));
+			Assert::IsNotNull(table.get());
 			Assert::AreEqual(numColumns, table->GetNumberOfColumns());
 		}
 
@@ -71,8 +71,8 @@ namespace ReporterUnitTests
 		{
 			ColumnIndexType numColumns = 4;
 			std::_tstring label = _T("No Heading Table");
-			rptRcTable* table = rptStyleManager::CreateTableNoHeading(numColumns, label);
-			Assert::IsNotNull(table);
+			std::unique_ptr<rptRcTable> table(rptStyleManager::CreateTableNoHeading(numColumns, label));
+			Assert::IsNotNull(table.get());
 			Assert::AreEqual(numColumns, table->GetNumberOfColumns());
 		}
 
@@ -80,8 +80,8 @@ namespace ReporterUnitTests
 		{
 			ColumnIndexType numColumns = 6;
 			std::_tstring label = _T("Layout Table");
-			rptRcTable* table = rptStyleManager::CreateLayoutTable(numColumns, label);
-			Assert::IsNotNull(table);
+			std::unique_ptr<rptRcTable> table(rptStyleManager::CreateLayoutTable(numColumns, label));
+			Assert::IsNotNull(table.get());
 			Assert::AreEqual(numColumns, table->GetNumberOfColumns());
 		}
 
@@ -131,8 +131,8 @@ namespace ReporterUnitTests
 
 		TEST_METHOD(ConfigureTableTest)
 		{
-			rptRcTable* pTable = new rptRcTable(3, 7.5);
-			rptStyleManager::ConfigureTable(pTable);
+			auto pTable = std::make_unique<rptRcTable>(3, 7.5);
+			rptStyleManager::ConfigureTable(pTable.get());
 			Assert::IsTrue(pTable->GetNumberOfColumns() == 3);
 		}
 
