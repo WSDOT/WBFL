@@ -12,7 +12,8 @@ Debug build that the applications use. The worktree is checked out at a commit o
 (default: the current HEAD); uncommitted changes aren't included. The worktree is created on the first run.
 
 Steps:
-  1. create or update the worktree, and link its packages folder to this repository's
+  1. create or update the worktree, and link its packages folder to this repository's (or copy it, on a drive
+     that can't hold a junction, such as exFAT)
   2. build WBFL.sln, Debug x64, with /p:EnableASAN=true (Directory.Build.targets turns off /RTC and /ZI)
   3. run every *UnitTests.dll with the ASan run time on the path, skipping the tests in ASanKnownFailures.txt
   4. report the failed tests and any ASan reports (in the worktree's ASanLogs folder)
@@ -80,9 +81,17 @@ if (-not $NoBuild)
       if ($dirty) { throw "The ASan worktree $worktree has changes; it is only for ASan builds" }
       Invoke-Git -C $worktree checkout -q --detach $sha
    }
-   # NuGet packages aren't in git: use this repository's
+   # NuGet packages aren't in git: use this repository's, through a junction where the drive allows one (NTFS),
+   # or else a copy (exFAT, for example), refreshed on each run
    $packages = Join-Path $worktree 'packages'
-   if (-not (Test-Path $packages)) { cmd /c mklink /J "$packages" "$(Join-Path $repo 'packages')" | Out-Null }
+   $repoPackages = Join-Path $repo 'packages'
+   if (-not (Test-Path $packages)) { cmd /c mklink /J "$packages" "$repoPackages" 2>&1 | Out-Null }
+   $isLink = (Test-Path $packages) -and ((Get-Item $packages).Attributes -band [System.IO.FileAttributes]::ReparsePoint)
+   if (-not $isLink)
+   {
+      & robocopy "$repoPackages" "$packages" /MIR /NFL /NDL /NJH /NJS /NP | Out-Null
+      if ($LASTEXITCODE -ge 8) { throw "Couldn't copy $repoPackages to $packages" }
+   }
 }
 if ($NoBuild) { $sha = (& git -c safe.directory=* -C $worktree rev-parse HEAD).Trim() } # the commit last built there
 Write-Output "ASan worktree $worktree at $($sha.Substring(0, 9))"
