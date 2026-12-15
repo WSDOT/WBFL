@@ -173,16 +173,18 @@ std::tuple<bool, Float64, IndexType> parse_station(const std::_tstring& station,
    auto pBuffer(std::make_unique<TCHAR[]>(nChar));
    _tcscpy_s(pBuffer.get(), station.length() + 1, station.c_str());
 
+   // search backwards for the comma that separates the zone index; idx is checked first so that
+   // the search never reads before the start of the buffer (an empty string, or no comma)
    LPTSTR pChar = pBuffer.get() + nChar - 2;
    int idx = (int)(nChar) - 2;
-   while (*pChar != _T(',') && 0 <= idx)
+   while (0 <= idx && *pChar != _T(','))
    {
       pChar--;
       idx--;
    }
 
    IndexType zoneIdx = INVALID_INDEX;
-   if (*pChar == _T(','))
+   if (0 <= idx)
    {
       // found a zone index
       LPTSTR pEnd = pBuffer.get() + nChar - 2;

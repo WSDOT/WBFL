@@ -36,6 +36,9 @@ namespace WBFL
       class STABILITYCLASS IAnalysisPoint
       {
       public:
+         /// Analysis points are owned and deleted through this interface (std::unique_ptr<IAnalysisPoint>)
+         virtual ~IAnalysisPoint() = default;
+
          /// Returns the location of the analysis point relative to the left end of the girder
          virtual Float64 GetLocation() const = 0;
 

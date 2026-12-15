@@ -9,6 +9,8 @@ using WBFL::System::XProgrammingError;
 
 namespace GraphingUnitTests
 {
+	namespace // each test file has its own TestGB; at namespace scope the two would break the one-definition rule
+	{
 	class TestGB : public GraphBuilder
 	{
 	public:
@@ -18,6 +20,7 @@ namespace GraphingUnitTests
 		virtual void DrawGraph(CWnd* pGraphWnd, CDC* pDC) override { };
 		virtual std::unique_ptr<GraphBuilder> Clone() const override { return std::make_unique<TestGB>(*this); }
 	};
+	}
 
 	TEST_CLASS(TestGraphManager)
 	{

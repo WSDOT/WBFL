@@ -6,6 +6,8 @@ using namespace WBFL::Graphing;
 
 namespace GraphingUnitTests
 {
+	namespace // each test file has its own TestGB; at namespace scope the two would break the one-definition rule
+	{
 	class TestGB : public GraphBuilder
 	{
 	public:
@@ -24,6 +26,7 @@ namespace GraphingUnitTests
 		bool m_bGraphDrawn = false;
 
 	};
+	}
 
 	TEST_CLASS(TestGraphBuilder)
 	{
