@@ -33,6 +33,8 @@
 #include <EAF\EAFApp.h>
 #include <EAF\PluginCommandManager.h>
 #include <EAF\EAFChildFrame.h>
+#include <EAF\EAFUIBoundary.h>
+#include <format>
 #include "ToolBarDlg.h"
 
 #include "MFCToolBar.h"
@@ -44,6 +46,24 @@
 // CMainFrame
 
 IMPLEMENT_DYNAMIC(CEAFMainFrame, CMDIFrameWnd)
+
+LRESULT CEAFMainFrame::WindowProc(UINT message, WPARAM wParam, LPARAM lParam)
+{
+   if (message == WBFL::EAF::UI::GetWindowProcExceptionMessage() && lParam != 0)
+   {
+      // a window outside EAF caught an exception (DManip's CDisplayView)
+      WBFL::EAF::UI::ReportWindowProcException(*reinterpret_cast<const std::exception_ptr*>(lParam), (UINT)wParam);
+      return TRUE;
+   }
+
+   return WBFL::EAF::UI::GuardWindowProc(m_hWnd, message, [&] { return CMDIFrameWnd::WindowProc(message, wParam, lParam); });
+}
+
+BOOL CEAFMainFrame::OnCommand(WPARAM wParam, LPARAM lParam)
+{
+   WBFL::EAF::OperationScope operation(std::format(_T("Command {}"), LOWORD(wParam)));
+   return CMDIFrameWnd::OnCommand(wParam, lParam);
+}
 
 BEGIN_MESSAGE_MAP(CEAFMainFrame, CMDIFrameWnd)
 	//{{AFX_MSG_MAP(CEAFMainFrame)

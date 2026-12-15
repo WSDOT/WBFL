@@ -27,6 +27,7 @@
 #include "stdafx.h"
 #include "resource.h"
 #include <EAF\EAFStatusBar.h>
+#include <EAF\EAFUIBoundary.h>
 #include <EAF\EAFDocument.h>
 #include <EAF\StatusCenter.h>
 
@@ -83,6 +84,11 @@ CEAFStatusBar::~CEAFStatusBar()
 {
 }
 
+
+LRESULT CEAFStatusBar::WindowProc(UINT message, WPARAM wParam, LPARAM lParam)
+{
+   return WBFL::EAF::UI::GuardWindowProc(m_hWnd, message, [&] { return CStatusBar::WindowProc(message, wParam, lParam); });
+}
 
 BEGIN_MESSAGE_MAP(CEAFStatusBar, CStatusBar)
    ON_WM_CREATE()

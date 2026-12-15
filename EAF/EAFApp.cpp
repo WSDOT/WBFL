@@ -36,6 +36,7 @@
 #include <EAF\EAFProjectLog.h>
 #include <EAF\EAFUtilities.h>
 #include <EAF\EAFDataRecoveryHandler.h>
+#include <EAF\EAFUIBoundary.h>
 #include <AgentTools.h>
 
 #include <MFCTools\Exceptions.h>
@@ -59,6 +60,13 @@
 void save_doc(CDocument* pDoc,void* pStuff);
 void notify_error(CDocument* pDoc,void* pStuff);
 void log_error(CDocument* pDoc,void* pStuff);
+
+namespace
+{
+   // Exit codes of a program closed by an error (the terminate handler's is WBFL::EAF::UI::TerminateExitCode)
+   constexpr int FatalErrorExitCode = 1;
+   constexpr int UnexpectedErrorExitCode = 2;
+}
 
 // Unit configuration helps
 WBFL::Units::IndirectMeasure init_si_units();
@@ -94,6 +102,9 @@ m_strWindowPlacementFormat("%u,%u,%d,%d,%d,%d,%d,%d,%d,%d")
    m_bCommandLineMode = FALSE;
    m_CommandLineDisplayMode = CEAFCommandLineInfo::cldDefault,
 
+   m_bPresentingFailure = false;
+   m_ErrorExitCode = 0;
+
    m_bUseHelpWindow = TRUE;
    m_pHelpWindowThread = nullptr;
 
@@ -120,20 +131,163 @@ CEAFApp::~CEAFApp()
 
 int CEAFApp::Run() 
 {
-	int retval = -2;
+   // Failures are caught in PumpMessage, OnIdle and the window procedures (EAFUIBoundary.h)
+   int retval = CWinApp::Run();
 
+   // When an error closed the program from inside a modal loop, the loop ended with AfxPostQuitMessage(0),
+   // so the error's exit code is kept here
+   return m_ErrorExitCode != 0 ? m_ErrorExitCode : retval;
+}
+
+BOOL CEAFApp::PumpMessage()
+{
+   BOOL bResult = TRUE;
    try
    {
-      retval = CWinApp::Run();
+      bResult = CWinApp::PumpMessage();
    }
-   catch(WBFL::System::XBase& e)
+   catch (CException*)
    {
-      std::_tstring msg = e.GetErrorMessage();
-      AfxMessageBox(msg.c_str(),MB_OK);
-      ExitInstance();
+      throw; // MFC's own exceptions keep their path
+   }
+   catch (...) // conformance: the UI host's boundary
+   {
+      WBFL::EAF::UI::ReportException(std::current_exception(), _T("Message loop"));
    }
 
-   return retval;
+   PresentPendingFailures();
+   return bResult;
+}
+
+BOOL CEAFApp::OnIdle(LONG lCount)
+{
+   try
+   {
+      return CWinApp::OnIdle(lCount);
+   }
+   catch (CException*)
+   {
+      throw; // MFC's own exceptions keep their path
+   }
+   catch (...) // conformance: the UI host's boundary
+   {
+      // reporting it wakes the message loop, which presents it
+      WBFL::EAF::UI::ReportException(std::current_exception(), _T("Idle processing"));
+      return FALSE;
+   }
+}
+
+void CEAFApp::PresentPendingFailures()
+{
+   if (m_bPresentingFailure)
+   {
+      return; // one is being presented (a message box is open); the others wait for it
+   }
+
+   struct Presenting
+   {
+      bool& m_bFlag;
+      explicit Presenting(bool& bFlag) : m_bFlag(bFlag) { m_bFlag = true; }
+      ~Presenting() { m_bFlag = false; }
+   };
+
+   // Failures that happen while one is presented (its message box runs its own message loop) are presented next
+   for (;;)
+   {
+      auto failures = WBFL::EAF::UI::TakePendingFailures();
+      if (failures.empty() || m_ErrorExitCode != 0)
+      {
+         return; // nothing more, or the program is already closing (they're in the log)
+      }
+
+      // Present the first failure the program can't go on after, if there is one, otherwise the first. The rest are in the log.
+      auto found = std::find_if(failures.begin(), failures.end(), [](const auto& failure) { return failure.Kind == WBFL::EAF::FailureKind::Fatal || failure.IsUnexpected(); });
+      const WBFL::EAF::Failure& failure = (found == failures.end() ? failures.front() : *found);
+
+      Presenting presenting(m_bPresentingFailure);
+      OnFailure(failure);
+   }
+}
+
+bool CEAFApp::IsBatchRun() const
+{
+   return m_pCommandLineInfo && m_pCommandLineInfo->m_bCommandLineMode;
+}
+
+void CEAFApp::OnFailure(const WBFL::EAF::Failure& failure)
+{
+   switch (failure.Kind)
+   {
+   case WBFL::EAF::FailureKind::RequestFailed:
+   {
+      CString msg;
+      if (failure.UserMessage.empty())
+      {
+         VERIFY(msg.LoadString(IDS_E_REQUESTFAILED));
+      }
+      else
+      {
+         msg = failure.UserMessage.c_str();
+      }
+
+      m_LastError = msg;
+      if (!IsBatchRun())
+      {
+         AfxMessageBox(msg, MB_OK | MB_ICONWARNING);
+      }
+      ForEachDoc(notify_error, (void*)&m_LastError);
+      break;
+   }
+
+   case WBFL::EAF::FailureKind::Fatal:
+      OnFatalError(failure);
+      break;
+
+   default:
+      OnUnexpectedError(failure);
+      break;
+   }
+}
+
+void CEAFApp::OnFatalError(const WBFL::EAF::Failure& failure)
+{
+   CString msg;
+   if (failure.UserMessage.empty())
+   {
+      VERIFY(msg.LoadString(IDS_E_UNEXPECTED));
+   }
+   else
+   {
+      msg = failure.UserMessage.c_str();
+   }
+   CloseAfterError(msg, failure.AttemptSave, FatalErrorExitCode);
+}
+
+void CEAFApp::OnUnexpectedError(const WBFL::EAF::Failure& /*failure*/)
+{
+   CString msg;
+   VERIFY(msg.LoadString(IDS_E_UNEXPECTED));
+   CloseAfterError(msg, true, UnexpectedErrorExitCode);
+}
+
+void CEAFApp::CloseAfterError(const CString& message, bool bOfferSave, int exitCode)
+{
+   m_ErrorExitCode = exitCode;
+
+   if (!IsBatchRun())
+   {
+      CString strSeeLog;
+      AfxFormatString1(strSeeLog, IDS_E_SEELOG, GetLogFileName());
+      CString msg;
+      AfxFormatString2(msg, bOfferSave ? IDS_FATAL_MSG_SAVE : IDS_FATAL_MSG_NOSAVE, message, strSeeLog);
+      if (AfxMessageBox(msg, (bOfferSave ? MB_YESNO : MB_OK) | MB_ICONEXCLAMATION) == IDYES)
+      {
+         ForEachDoc(save_doc, nullptr);
+      }
+   }
+
+   WBFL_LOG(WBFL::EAF::UI::LogCategory, Critical, _T("The program is closing because of an error (exit code {})"), exitCode);
+   AfxPostQuitMessage(exitCode);
 }
 
 CString CEAFApp::GetLogFilePath() const
@@ -175,6 +329,11 @@ BOOL CEAFApp::InitInstance()
       WBFL::System::Logger::SetOutput(&m_LogFile);
    }
 
+   // The last resort for a failure nothing catches (EAFUIBoundary.h). Until the main window exists, a failure
+   // caught at a boundary is announced to this thread.
+   WBFL::EAF::UI::InstallTerminateHandler();
+   WBFL::EAF::UI::SetPresenter(nullptr, ::GetCurrentThreadId());
+
    // Log product and version number
    CString strExe = m_pszAppName;
    strExe += _T(".exe");
@@ -210,6 +369,11 @@ BOOL CEAFApp::InitInstance()
 
    // Sets the logging verbosity based on command line options
    WBFL::System::Logger::Verbosity(cmdInfo.m_LoggingVerbosity);
+
+   // What the terminate handler tells the user. A command-line run only logs.
+   CString strTerminate;
+   AfxFormatString1(strTerminate, IDS_E_TERMINATE, GetLogFileName());
+   WBFL::EAF::UI::SetTerminateMessage(m_pszAppName, (LPCTSTR)strTerminate, !cmdInfo.m_bCommandLineMode);
 
    CString manifest;
    manifest.Format(_T("Manifest.%s"), GetManifestApplicationName().c_str());
@@ -268,6 +432,7 @@ BOOL CEAFApp::InitInstance()
    {
       return FALSE;
    }
+   WBFL::EAF::UI::SetPresenter(m_pMainWnd->GetSafeHwnd(), ::GetCurrentThreadId());
 
    // Show splash screen (does nothing if splash screen is disabled)
    CEAFSplashScreen::SetSplashScreenInfo(GetSplashScreenInfo());
@@ -367,6 +532,8 @@ BOOL CEAFApp::InitInstance()
 
 int CEAFApp::ExitInstance()
 {
+   WBFL::EAF::UI::SetPresenter(nullptr, ::GetCurrentThreadId()); // the main window is gone
+
    // if the help window thread exists, tell it to quit
    if ( m_pHelpWindowThread )
    {
@@ -1001,25 +1168,14 @@ LRESULT CEAFApp::ProcessWndProcException(CException* e, const MSG* pMsg)
          bAttemptSave = TRUE;
       }
 
-      CString msg1;
-      AfxFormatString1( msg1, IDS_E_PROBPERSISTS, _T("log") ); 
-      CString msg2;
-      AfxFormatString2( msg2, bAttemptSave ? IDS_FATAL_MSG_SAVE : IDS_FATAL_MSG_NOSAVE, error_msg.c_str(), msg1 );
-      int retval = AfxMessageBox( msg2, (bAttemptSave ? MB_YESNO : MB_OK) | MB_ICONEXCLAMATION );
-      
       if ( e->IsKindOf(RUNTIME_CLASS(CXShutDown)) )
       {
          CXShutDown* pXShutDown = (CXShutDown*)e;
          ForEachDoc(log_error,(void*)pXShutDown);
       }
 
-      if ( retval == IDYES )
-      {
-         ForEachDoc( save_doc, nullptr );
-      }
-
+      CloseAfterError(error_msg.c_str(), bAttemptSave ? true : false, FatalErrorExitCode);
       lResult = 1L;
-      AfxPostQuitMessage( 0 );
    }
    else if ( e->IsKindOf(RUNTIME_CLASS(CXUnwind) ) )
    {

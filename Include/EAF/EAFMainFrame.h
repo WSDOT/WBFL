@@ -119,6 +119,15 @@ public:
    BOOL PreTranslateMessage(MSG* pMsg);
 	//}}AFX_VIRTUAL
 
+protected:
+   // Guards the window procedure: a failure in any message is caught, then presented once Windows' callback returns (EAFUIBoundary.h)
+   virtual LRESULT WindowProc(UINT message, WPARAM wParam, LPARAM lParam) override;
+
+   // Names each command in the log (an OperationScope, "Command <id>")
+   virtual BOOL OnCommand(WPARAM wParam, LPARAM lParam) override;
+
+public:
+
    // called by the framework when the status center status changes
    virtual void OnStatusChanged();
 

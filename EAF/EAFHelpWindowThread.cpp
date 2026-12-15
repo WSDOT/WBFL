@@ -27,6 +27,7 @@
 #include "resource.h"
 
 #include <EAF\EAFApp.h>
+#include <EAF\EAFUIBoundary.h>
 
 
 // CProgressThread
@@ -46,6 +47,8 @@ CEAFHelpWindowThread::~CEAFHelpWindowThread()
 
 BOOL CEAFHelpWindowThread::InitInstance()
 {
+   WBFL::EAF::UI::InstallTerminateHandler(); // the C++ run time keeps one for each thread
+
    BOOL bResult = TRUE;
    m_pMainWnd = new CEAFHelpWindow;
    if ( !((CEAFHelpWindow*)m_pMainWnd)->LoadFrame(IDR_HELP,WS_OVERLAPPEDWINDOW) )
@@ -59,6 +62,23 @@ BOOL CEAFHelpWindowThread::InitInstance()
 
    TRACE0("EAFHelpWindowThread initialized");
    return bResult;
+}
+
+BOOL CEAFHelpWindowThread::PumpMessage()
+{
+   try
+   {
+      return CWinThread::PumpMessage();
+   }
+   catch (CException*)
+   {
+      throw; // MFC's own exceptions keep their path
+   }
+   catch (...) // conformance: this thread's boundary; the main thread presents the failure
+   {
+      WBFL::EAF::UI::ReportException(std::current_exception(), _T("Help window thread"));
+      return TRUE;
+   }
 }
 
 int CEAFHelpWindowThread::ExitInstance()

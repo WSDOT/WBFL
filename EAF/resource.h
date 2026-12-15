@@ -90,6 +90,10 @@
 #define IDC_DONTSHOWAGAIN               1226
 #define IDS_E_NOBROWSER                 1648
 #define IDS_E_UPDATE                    1649
+#define IDS_E_UNEXPECTED                1650
+#define IDS_E_SEELOG                    1651
+#define IDS_E_TERMINATE                 1652
+#define IDS_E_REQUESTFAILED             1653
 #define IDS_RESULTS_NOT_AVAILABLE       1697
 #define IDS_FATAL_MSG_SAVE              1713
 #define IDS_FATAL_MSG_NOSAVE            1715

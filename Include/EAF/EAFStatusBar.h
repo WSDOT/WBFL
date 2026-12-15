@@ -59,6 +59,9 @@ public:
 #endif
 
 protected:
+   // Guards the window procedure: a failure in any message is caught, then presented once Windows' callback returns (EAFUIBoundary.h)
+   virtual LRESULT WindowProc(UINT message, WPARAM wParam, LPARAM lParam) override;
+
    //{{AFX_MSG(CEAFStatusBar)
 	afx_msg void OnLButtonDblClk(UINT nFlags, CPoint point);
    //}}AFX_MSG

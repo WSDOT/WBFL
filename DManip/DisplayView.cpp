@@ -29,6 +29,7 @@
 #include <DManip/TaskFactory.h>
 #include <Colors.h>
 #include <math.h>
+#include <exception>
 
 #include <ShellScalingApi.h> // needed for Per Monitor DPI information
 
@@ -90,6 +91,36 @@ CDisplayView::~CDisplayView()
    m_pDispMgr.reset(); // must force display manager to release otherwise the records wont be empty
    CHECK(CircularRefDebugger::GetRecordCount((Uint64)this) == 0); // if this fires, there is a circular referenee problem and objects aren't destroyed 
 #endif
+}
+
+LRESULT CDisplayView::WindowProc(UINT message, WPARAM wParam, LPARAM lParam)
+{
+   try
+   {
+      return CScrollView::WindowProc(message, wParam, lParam);
+   }
+   catch (CException*)
+   {
+      throw; // MFC's AfxCallWndProc handles these
+   }
+   catch (...) // conformance: a window-procedure guard; the application presents the failure (DisplayView.h)
+   {
+      // The name is also in EAF's EAFUIBoundary.cpp (DManip doesn't link EAF)
+      static const UINT msgException = ::RegisterWindowMessage(_T("WBFL.WindowProcException"));
+
+      std::exception_ptr ex = std::current_exception();
+      HWND hTop = ::GetAncestor(m_hWnd, GA_ROOT);
+      if (msgException == 0 || hTop == nullptr || hTop == m_hWnd || ::SendMessage(hTop, msgException, (WPARAM)message, (LPARAM)&ex) == FALSE)
+      {
+         throw; // nothing took it
+      }
+
+      if (message == WM_PAINT)
+      {
+         ::ValidateRect(m_hWnd, nullptr); // so the failure isn't repeated again and again
+      }
+      return message == WM_CREATE ? -1 : 0;
+   }
 }
 
 BEGIN_MESSAGE_MAP(CDisplayView, CScrollView)

@@ -26,6 +26,7 @@
 #include "stdafx.h"
 #include "resource.h"
 #include <EAF\EAFView.h>
+#include <EAF\EAFUIBoundary.h>
 
 
 /////////////////////////////////////////////////////////////////////////////
@@ -40,6 +41,11 @@ CEAFView::CEAFView()
 
 CEAFView::~CEAFView()
 {
+}
+
+LRESULT CEAFView::WindowProc(UINT message, WPARAM wParam, LPARAM lParam)
+{
+   return WBFL::EAF::UI::GuardWindowProc(m_hWnd, message, [&] { return CView::WindowProc(message, wParam, lParam); });
 }
 
 BEGIN_MESSAGE_MAP(CEAFView, CView)

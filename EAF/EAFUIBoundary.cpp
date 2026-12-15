@@ -1,0 +1,204 @@
+///////////////////////////////////////////////////////////////////////
+// EAF - Extensible Application Framework
+// Copyright © 1999-2026  Washington State Department of Transportation
+//                        Bridge and Structures Office
+//
+// This library is a part of the Washington Bridge Foundation Libraries
+// and was developed as part of the Alternate Route Project
+//
+// This library is free software; you can redistribute it and/or modify it under
+// the terms of the Alternate Route Library Open Source License as published by
+// the Washington State Department of Transportation, Bridge and Structures Office.
+//
+// This program is distributed in the hope that it will be useful, but is distributed
+// AS IS, WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY
+// or FITNESS FOR A PARTICULAR PURPOSE. See the Alternate Route Library Open Source
+// License for more details.
+//
+// You should have received a copy of the Alternate Route Library Open Source License
+// along with this program; if not, write to the Washington State Department of
+// Transportation, Bridge and Structures Office, P.O. Box  47340,
+// Olympia, WA 98503, USA or e-mail Bridge_Support@wsdot.wa.gov
+///////////////////////////////////////////////////////////////////////
+
+// conformance-file: boundary
+
+#include "stdafx.h"
+#include <EAF\EAFUIBoundary.h>
+#include <atomic>
+#include <format>
+#include <mutex>
+
+using namespace WBFL::EAF;
+using WBFL::System::Logger;
+using WBFL::System::LogSeverity;
+
+namespace
+{
+   std::mutex g_Mutex;              // guards everything below
+   std::vector<Failure> g_Pending;
+   HWND g_hPresenter = nullptr;
+   DWORD g_PresenterThreadId = 0;
+
+   // Failures beyond this many, while none has been presented, are only logged; an unexpected or fatal
+   // failure still replaces the last queued one, so it's never lost.
+   constexpr std::size_t MaxPending = 16;
+
+   std::atomic<bool> g_bTerminating{ false };
+   std::_tstring g_TerminateTitle;
+   std::_tstring g_TerminateMessage;
+   bool g_bShowTerminateMessage = false;
+
+   bool IsSerious(const Failure& failure) noexcept
+   {
+      return failure.Kind == FailureKind::Fatal || failure.IsUnexpected();
+   }
+
+   void Queue(Failure&& failure)
+   {
+      HWND hPresenter;
+      DWORD threadId;
+      {
+         std::lock_guard<std::mutex> lock(g_Mutex);
+         if (g_Pending.size() < MaxPending)
+         {
+            g_Pending.push_back(std::move(failure));
+         }
+         else if (IsSerious(failure))
+         {
+            g_Pending.back() = std::move(failure);
+         }
+         hPresenter = g_hPresenter;
+         threadId = g_PresenterThreadId;
+      }
+
+      if (hPresenter && ::IsWindow(hPresenter))
+      {
+         ::PostMessage(hPresenter, WM_NULL, 0, 0);
+      }
+      else if (threadId != 0)
+      {
+         ::PostThreadMessage(threadId, WM_NULL, 0, 0);
+      }
+   }
+
+   [[noreturn]] void TerminateHandler() noexcept
+   {
+      if (!g_bTerminating.exchange(true))
+      {
+         try
+         {
+            if (auto ex = std::current_exception())
+            {
+               Logger::Exception(UI::LogCategory, ex, LogSeverity::Critical);
+            }
+            else
+            {
+               WBFL_LOG(UI::LogCategory, Critical, _T("std::terminate was called with no exception being handled (for example, a thread was destroyed while still running)"));
+            }
+            WBFL_LOG(UI::LogCategory, Critical, _T("The program is ending: a failure reached a place where it can't be handled"));
+            Logger::Flush();
+         }
+         catch (...)
+         {
+            // nothing more can be done
+         }
+
+         if (g_bShowTerminateMessage)
+         {
+            ::MessageBox(nullptr, g_TerminateMessage.c_str(), g_TerminateTitle.c_str(), MB_OK | MB_ICONSTOP | MB_TASKMODAL | MB_SETFOREGROUND);
+         }
+      }
+
+      // Not abort: in a Debug build it shows its own dialog, and it would run nothing useful here.
+      ::TerminateProcess(::GetCurrentProcess(), UI::TerminateExitCode);
+      for (;;) {} // TerminateProcess doesn't return for the current process
+   }
+}
+
+void UI::ReportException(const std::exception_ptr& ex, std::_tstring_view where) noexcept
+{
+   Failure failure;
+   try
+   {
+      WBFL::System::LogScope scope{ std::_tstring(where) };
+      failure = Boundary::Handle(LogCategory, ex);
+   }
+   catch (...) // the scope couldn't be made (out of memory): log without it
+   {
+      failure = Boundary::Handle(LogCategory, ex);
+   }
+
+   try
+   {
+      Queue(std::move(failure));
+   }
+   catch (...)
+   {
+      // The failure is logged but can't be queued, so nobody would tell the user. End the program instead.
+      std::terminate();
+   }
+}
+
+std::vector<Failure> UI::TakePendingFailures() noexcept
+{
+   std::lock_guard<std::mutex> lock(g_Mutex);
+   std::vector<Failure> failures;
+   failures.swap(g_Pending);
+   return failures;
+}
+
+void UI::SetPresenter(HWND hMainWnd, DWORD mainThreadId) noexcept
+{
+   std::lock_guard<std::mutex> lock(g_Mutex);
+   g_hPresenter = hMainWnd;
+   g_PresenterThreadId = mainThreadId;
+}
+
+LRESULT UI::OnWindowProcException(HWND hWnd, UINT message) noexcept
+{
+   ReportWindowProcException(std::current_exception(), message);
+
+   if (message == WM_PAINT && hWnd)
+   {
+      ::ValidateRect(hWnd, nullptr);
+   }
+
+   switch (message)
+   {
+   case WM_CREATE:   return -1;
+   case WM_NCCREATE: return FALSE;
+   default:          return 0;
+   }
+}
+
+void UI::ReportWindowProcException(const std::exception_ptr& ex, UINT message) noexcept
+{
+   try
+   {
+      ReportException(ex, std::format(_T("Window message 0x{:04X}"), message));
+   }
+   catch (...) // the description couldn't be formatted (out of memory)
+   {
+      ReportException(ex, _T("Window message"));
+   }
+}
+
+UINT UI::GetWindowProcExceptionMessage() noexcept
+{
+   // The name is also in DManip's DisplayView.cpp, which doesn't link EAF
+   static const UINT message = ::RegisterWindowMessage(_T("WBFL.WindowProcException"));
+   return message;
+}
+
+void UI::InstallTerminateHandler() noexcept
+{
+   std::set_terminate(&TerminateHandler);
+}
+
+void UI::SetTerminateMessage(std::_tstring title, std::_tstring message, bool bShow)
+{
+   g_TerminateTitle = std::move(title);
+   g_TerminateMessage = std::move(message);
+   g_bShowTerminateMessage = bShow;
+}

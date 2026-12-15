@@ -317,7 +317,7 @@ void CBridgeAgentImp::InvalidateSectionProperties(pgsTypes::SectionPropertyType 
 
 | Host | Examples | Boundary | Notifications | SHUTDOWN |
 |---|---|---|---|---|
-| UI | BridgeLink with PGSuper, PGSplice, TOGA | every command handler, view update and dialog `OnOK` | message boxes | save prompt, quit |
+| UI | BridgeLink with PGSuper, PGSplice, TOGA | the message loop, EAF's window procedures and the terminate handler (see "The UI host's boundary") | message boxes | save prompt, quit |
 | Command line and tests | `/TestR`, `/Tx...`, the regression runner | the command's entry point | the `.err` file and the log | write the `.err` file, exit with an error code |
 | Embedded script | Python inside BridgeLink | the pybind11 exception translators | Python exceptions and the console | the document is discarded; the script gets `FatalError` |
 | Headless (no MFC) | the standalone broker, an MCP server, Python outside BridgeLink, agent unit tests | the API call | returned to the caller and logged | the document is discarded; the call fails with `FatalError` |
@@ -339,6 +339,17 @@ The shared core:
 - `Boundary::Handle(category, ex)` classifies and logs the exception once; `Boundary::Run(category, name, f)` opens the operation, calls `f` and returns the failure, if any. None of them throw.
 - `Failure::IsUnexpected()` is true for ProgrammingError and Unknown. What a host does after an unexpected failure is its policy: until the applications' edit scopes and cache guards can show the program's state is still valid, the UI closes after offering to save.
 - MFC's `CException*` never reaches the core: the UI host's boundary handles it first.
+
+### The UI host's boundary
+
+`EAF/EAFUIBoundary.h` and `CEAFApp`. Windows calls some window procedures from inside the kernel (painting, sizing, creating a window, focus, keyboard accelerators, a menu opening), and an exception can't unwind through the kernel: it ends the program in `std::terminate`. So the UI host catches failures in four places:
+
+1. **The message loop**: `CEAFApp::PumpMessage`, which modal dialogs' loops call too, and `CEAFApp::OnIdle` (idle-time `ON_UPDATE_COMMAND_UI` handlers run there, outside `PumpMessage`).
+2. **EAF's window procedures**: `CEAFMainFrame`, `CEAFChildFrame` and the frames derived from it, `CEAFView` and the report and graph views, and `CEAFStatusBar` override `WindowProc` with `UI::GuardWindowProc`. DManip's `CDisplayView`, which doesn't link EAF, guards its own and hands the failure to its top-level window with the registered message `"WBFL.WindowProcException"`.
+3. **EAF's other threads** (the progress window and the help window): their `PumpMessage` reports failures to the main thread.
+4. **The terminate handler**, the last resort for a failure nothing catches, such as one in an application's own dialog or control (their guards come later): it logs the failure at Critical, tells the user the program must close (a command-line run only logs), and ends it with exit code 3. It can't offer to save. The C++ run time keeps a terminate handler for each thread, so every thread EAF starts installs it.
+
+Each place logs the failure once (`UI::ReportException`, category `EAF.UI`) and queues it; the main thread presents it after the callback has returned (`CEAFApp::OnFailure`): a request that failed (`XUnwind`) shows its message and the program carries on; `XShutDown` goes to `OnFatalError` and anything unexpected to `OnUnexpectedError`, which both show the message with the log's path, offer to save (where the failure allows it) and close the program (exit code 1 or 2). A command-line run shows nothing: it logs and closes. MFC's `CException*` (`CXUnwind`, `CXShutDown`) passes through the guards to `ProcessWndProcException`, which takes the same paths. Each command runs in an operation scope named "Command <id>".
 
 ### Programming errors by host
 

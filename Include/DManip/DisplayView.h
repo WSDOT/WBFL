@@ -65,6 +65,13 @@ protected:
 	virtual void OnBeginPrinting(CDC* pDC, CPrintInfo* pInfo) override;
 	//}}AFX_VIRTUAL
 
+   // Guards the window procedure. Windows calls some messages (painting, sizing, focus) from inside the kernel,
+   // where an exception can't unwind, so an exception other than MFC's CException* is caught here and handed to
+   // the top-level window with the registered message "WBFL.WindowProcException" (wParam: the message;
+   // lParam: a pointer to the std::exception_ptr). An EAF application presents it once the callback has
+   // returned (EAF\EAFUIBoundary.h). If the top-level window doesn't take it, it's rethrown.
+   virtual LRESULT WindowProc(UINT message, WPARAM wParam, LPARAM lParam) override;
+
    void OnBeginPrinting(CDC* pDC, CPrintInfo* pInfo,CRect rcDraw);
 
 

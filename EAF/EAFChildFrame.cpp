@@ -27,6 +27,7 @@
 #include "stdafx.h"
 #include <EAF\EAFChildFrame.h>
 #include <EAF\EAFApp.h>
+#include <EAF\EAFUIBoundary.h>
 
 
 /////////////////////////////////////////////////////////////////////////////
@@ -127,9 +128,13 @@ BOOL CEAFChildFrame::PreCreateWindow(CREATESTRUCT& cs)
 
 LRESULT CEAFChildFrame::WindowProc(UINT message, WPARAM wParam, LPARAM lParam) 
 {
-   CEAFApp* pApp = EAFGetApp();
-   pApp->GetMDIWndSnapper().OnMessage(this, message, wParam, lParam);	
-	return CMDIChildWnd::WindowProc(message, wParam, lParam);
+   // Guards the window procedure: a failure in any message is caught, then presented once Windows' callback returns (EAFUIBoundary.h)
+   return WBFL::EAF::UI::GuardWindowProc(m_hWnd, message, [&]
+      {
+         CEAFApp* pApp = EAFGetApp();
+         pApp->GetMDIWndSnapper().OnMessage(this, message, wParam, lParam);
+         return CMDIChildWnd::WindowProc(message, wParam, lParam);
+      });
 }
 
 void CEAFChildFrame::SnapToRect(LPCRECT lpRect)

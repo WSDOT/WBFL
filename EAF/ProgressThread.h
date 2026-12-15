@@ -39,6 +39,7 @@ protected:
 public:
 	virtual BOOL InitInstance() override;
 	virtual int ExitInstance() override;
+	virtual BOOL PumpMessage() override; // this thread's boundary (EAFUIBoundary.h)
 
    HRESULT CreateProgressWindow(CWnd* pParentWnd,DWORD dwMask,UINT nDelay);
 

@@ -35,6 +35,7 @@ protected:
 public:
 	virtual BOOL InitInstance();
    virtual int ExitInstance();
+   virtual BOOL PumpMessage() override; // this thread's boundary (EAFUIBoundary.h)
 
    void Navigate(LPCTSTR lpszURL);
    afx_msg void OnKillThread(WPARAM wParam,LPARAM lParam);

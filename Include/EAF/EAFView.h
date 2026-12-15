@@ -53,6 +53,9 @@ public:
 	// ClassWizard generated virtual function overrides
 	//{{AFX_VIRTUAL(CEAFView)
 	//}}AFX_VIRTUAL
+protected:
+   // Guards the window procedure: a failure in any message is caught, then presented once Windows' callback returns (EAFUIBoundary.h)
+   virtual LRESULT WindowProc(UINT message, WPARAM wParam, LPARAM lParam) override;
 
 // Implementation
 public:

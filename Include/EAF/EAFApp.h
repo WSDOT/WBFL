@@ -37,6 +37,7 @@
 #include <EAF\EAFCommandLineInfo.h>
 #include <EAF\EAFMDISnapper.h>
 #include <EAF\EAFLegalNoticeWiz.h>
+#include <EAF\Boundary.h>
 
 #include <Units\Units.h>
 
@@ -85,6 +86,8 @@ public:
 	virtual BOOL InitInstance() override;
 	virtual int ExitInstance() override;
 	virtual LRESULT ProcessWndProcException(CException* e, const MSG* pMsg) override;
+	virtual BOOL PumpMessage() override;
+	virtual BOOL OnIdle(LONG lCount) override;
 	virtual BOOL OnCmdMsg(UINT nID, int nCode, void* pExtra, AFX_CMDHANDLERINFO* pHandlerInfo) override;
    virtual CDocument* OpenDocumentFile(LPCTSTR lpszFileName) override;
    virtual void ReplaceDocumentFile(LPCTSTR lpszFileName);
@@ -249,6 +252,25 @@ public:
    CString GetLogFilePath() const;
    CString GetLogFileName() const;
 
+   /// Presents a failure that a UI boundary caught (EAFUIBoundary.h). The framework calls it on the main thread,
+   /// once the window procedure that failed has returned; the failure is already logged. A request that failed
+   /// (XUnwind) is reported and the program carries on. A fatal error (XShutDown) goes to OnFatalError and an
+   /// unexpected one to OnUnexpectedError.
+   virtual void OnFailure(const WBFL::EAF::Failure& failure);
+
+protected:
+   /// Called for a fatal error (XShutDown): tells the user, offers to save if the failure allows it, and closes the program.
+   virtual void OnFatalError(const WBFL::EAF::Failure& failure);
+
+   /// Called for a failure nobody planned for: a programming error, an exception nobody translated, out of memory.
+   /// The program can't show that it's still in a valid state, so this tells the user, offers to save, and
+   /// closes the program (devdocs "Error Handling": for now, every unexpected error in the UI closes it).
+   virtual void OnUnexpectedError(const WBFL::EAF::Failure& failure);
+
+   /// Tells the user about an error the program can't go on after, offers to save when bOfferSave is true, and
+   /// closes the program with exitCode. A command-line run only closes: there's no one to ask.
+   void CloseAfterError(const CString& message, bool bOfferSave, int exitCode);
+
 protected:
    // Called during InitInstance when command line parameters need to be handled
    virtual void ProcessCommandLineOptions(CEAFCommandLineInfo& cmdInfo);
@@ -286,6 +308,11 @@ private:
    std::map<UINT,CString> m_HelpTopics; // maps a help topic ID to the topic file name
 
    CString m_LastError;
+
+   void PresentPendingFailures();
+   bool IsBatchRun() const; // a command-line run (the parsed options; IsCommandLineMode() is also TRUE when a file is opened by double-click)
+   bool m_bPresentingFailure;
+   int m_ErrorExitCode; // set when an error closes the program
 
    std::vector<CString> m_TipFiles;
    bool m_bTipsEnabled;

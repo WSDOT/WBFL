@@ -27,6 +27,7 @@
 #include "stdafx.h"
 #include "ProgressThread.h"
 #include <EAF/EAFProgress.h>
+#include <EAF/EAFUIBoundary.h>
 
 
 const UINT g_ShowProgressWndTimerID = 1;
@@ -71,8 +72,25 @@ CProgressThread::~CProgressThread()
 
 BOOL CProgressThread::InitInstance()
 {
-	// TODO:  perform and per-thread initialization here
+   WBFL::EAF::UI::InstallTerminateHandler(); // the C++ run time keeps one for each thread
 	return TRUE;
+}
+
+BOOL CProgressThread::PumpMessage()
+{
+   try
+   {
+      return CWinThread::PumpMessage();
+   }
+   catch (CException*)
+   {
+      throw; // MFC's own exceptions keep their path
+   }
+   catch (...) // conformance: this thread's boundary; the main thread presents the failure
+   {
+      WBFL::EAF::UI::ReportException(std::current_exception(), _T("Progress window thread"));
+      return TRUE;
+   }
 }
 
 int CProgressThread::ExitInstance()

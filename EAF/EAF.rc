@@ -861,6 +861,10 @@ STRINGTABLE
 BEGIN
     IDS_E_NOBROWSER         "The report could not be displayed because the report viewer could not be started.\n\nThe Advanced report viewer needs the Microsoft Edge WebView2 Runtime.\nThe Standard report viewer needs the Internet Explorer browser control that comes with Windows.\n\nInstall the WebView2 Runtime, or change the Report Viewer setting, and then open the report again."
     IDS_E_UPDATE            "The following error occurred while updating the views.\n\n%1."
+    IDS_E_UNEXPECTED        "An internal error occurred, and the program can't be sure your project is still correct."
+    IDS_E_SEELOG            "The details were written to the log file:\n%1\n\nIf this problem persists, contact technical support. Please include your project file and the log file."
+    IDS_E_TERMINATE         "An internal error occurred that the program can't recover from, so it must close now. Changes made since your project was last saved are lost.\n\nThe details were written to the log file:\n%1\n\nIf this problem persists, contact technical support. Please include your project file and the log file."
+    IDS_E_REQUESTFAILED     "The request could not be completed."
 END
 
 STRINGTABLE

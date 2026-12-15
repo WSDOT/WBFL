@@ -36,6 +36,9 @@
     <ClCompile Include="TestBoundary.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="TestUIBoundary.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="TestEAFExceptions.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
