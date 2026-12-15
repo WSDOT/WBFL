@@ -26,10 +26,24 @@
 #include <EAF/Agent.h>
 
 #if defined _DEBUG
+#include <System\Checks.h>
+#include <exception>
+
 namespace WBFL
 {
    namespace EAF
    {
+      /// In Debug builds, what GET_IFACE returns: the interface pointer, and a check that it gets used. A lookup
+      /// that's never used costs a broker call for nothing, and usually means code was changed and the lookup was
+      /// left behind. If the pointer goes out of scope unused, the check names the lookup and where it is, in
+      /// the debugger's output window and the log (category WBFL.Checks), and breaks into an attached debugger:
+      ///
+      ///    F:\ARP\PGSuper\EngAgent\ShearCapacityEngineer.cpp(264): [Check] GET_IFACE(IStrandGeometry, pStrandGeometry) is used failed in pgsShearCapacityEngineer::ComputeFpc
+      ///
+      /// Double-click the line to go to the lookup. A lookup used on only some paths (an early return, a branch)
+      /// is reported when the path that doesn't use it runs: move the lookup to where it's used. When it can't move
+      /// (it's used in a condition that short-circuit evaluation may skip, as in `if (a && pBridge->HasTiltedGirders())`),
+      /// use GET_IFACE_NOCHECK or GET_IFACE2_NOCHECK. Nothing is reported while an exception is unwinding the function.
       template <class T>
       class IFacePtr
       {
@@ -37,17 +51,21 @@ namespace WBFL
          IFacePtr() = default;
          explicit IFacePtr(std::shared_ptr<T> p) : m_ptr(p) {}
          explicit IFacePtr(T* lp) : m_ptr(lp) {}
-         IFacePtr(const IFacePtr<T>& p) : m_ptr(p.m_ptr) {}
+         IFacePtr(std::shared_ptr<T> p, LPCTSTR lookup, LPCTSTR function, LPCTSTR file, Uint32 line) :
+            m_ptr(p), m_Lookup(lookup), m_Function(function), m_File(file), m_Line(line) {}
+         IFacePtr(const IFacePtr<T>& p) = default;
          ~IFacePtr()
          {
-            // if this assert fires, the interfaced is never used
-            ASSERT(m_bUsed);
+            if (!m_bUsed && std::uncaught_exceptions() <= m_UncaughtExceptions)
+            {
+               WBFL::Debug::Checks::CheckFailed(m_Lookup ? m_Lookup : _T("the interface pointer is used"), m_Function, m_File, m_Line);
+            }
          }
-         IFacePtr& operator=(const IFacePtr& p) { if (this != p) { m_ptr = p.m_ptr; m_bUsed = p.m_bUsed; } return *this; }
+         IFacePtr& operator=(const IFacePtr& p) = default;
          bool IsUsed() const { return m_bUsed; }
          IFacePtr& operator=(std::nullptr_t) { m_ptr.reset(); m_bUsed = true; return *this; }
          T* get() { m_bUsed = true; return m_ptr.get(); }
-         T& operator*() { m_bUsed = true; return m_ptr; }
+         T& operator*() { m_bUsed = true; return *m_ptr; }
          //operator T* () const noexcept { m_bUsed = true; return m_ptr.get(); } // prevent conversion to raw pointer
          T* operator->() const noexcept { m_bUsed = true; return m_ptr.get(); }
          operator std::shared_ptr<T>() { m_bUsed = true; return m_ptr; } // convert to a shared pointer
@@ -65,15 +83,22 @@ namespace WBFL
       private:
          std::shared_ptr<T> m_ptr;
          mutable bool m_bUsed = false;
+         LPCTSTR m_Lookup = nullptr;   // "GET_IFACE(IBridge, pBridge) is used"
+         LPCTSTR m_Function = nullptr;
+         LPCTSTR m_File = nullptr;
+         Uint32 m_Line = 0;
+         int m_UncaughtExceptions = std::uncaught_exceptions(); // so a lookup isn't reported while an exception unwinds past it
       };
    };
 };
 
-#define GET_IFACE(_i_,_ptr_) ASSERT(m_pBroker!=nullptr); auto _ptr_ = WBFL::EAF::IFacePtr<_i_>(m_pBroker->FindInterface<_i_>(IID_##_i_))
-#define GET_IFACE_(_ns_,_i_,_ptr_) ASSERT(m_pBroker!=nullptr); auto _ptr_ = WBFL::EAF::IFacePtr<_ns_::_i_>(m_pBroker->FindInterface<_ns_::_i_>(##_ns_::IID_##_i_))
+#define WBFL_IFACE_CHECK_ARGS(_i_,_ptr_) _T("GET_IFACE(") _T(#_i_) _T(", ") _T(#_ptr_) _T(") is used"), WBFL_FUNCTION, _T(__FILE__), __LINE__
+
+#define GET_IFACE(_i_,_ptr_) ASSERT(m_pBroker!=nullptr); auto _ptr_ = WBFL::EAF::IFacePtr<_i_>(m_pBroker->FindInterface<_i_>(IID_##_i_), WBFL_IFACE_CHECK_ARGS(_i_,_ptr_))
+#define GET_IFACE_(_ns_,_i_,_ptr_) ASSERT(m_pBroker!=nullptr); auto _ptr_ = WBFL::EAF::IFacePtr<_ns_::_i_>(m_pBroker->FindInterface<_ns_::_i_>(##_ns_::IID_##_i_), WBFL_IFACE_CHECK_ARGS(_i_,_ptr_))
 #define GET_IFACE_NOCHECK(_i_,_ptr_) ASSERT(m_pBroker!=nullptr); auto _ptr_ = m_pBroker->FindInterface<_i_>(IID_##_i_)
-#define GET_IFACE2(_b_,_i_,_ptr_) auto _ptr_ = WBFL::EAF::IFacePtr<_i_>(_b_->FindInterface<_i_>(IID_##_i_))
-#define GET_IFACE2_(_ns_,_b_,_i_,_ptr_) auto _ptr_ = WBFL::EAF::IFacePtr<_ns_::_i_>(_b_->FindInterface<_ns_::_i_>(##_ns_::IID_##_i_))
+#define GET_IFACE2(_b_,_i_,_ptr_) auto _ptr_ = WBFL::EAF::IFacePtr<_i_>(_b_->FindInterface<_i_>(IID_##_i_), WBFL_IFACE_CHECK_ARGS(_i_,_ptr_))
+#define GET_IFACE2_(_ns_,_b_,_i_,_ptr_) auto _ptr_ = WBFL::EAF::IFacePtr<_ns_::_i_>(_b_->FindInterface<_ns_::_i_>(##_ns_::IID_##_i_), WBFL_IFACE_CHECK_ARGS(_i_,_ptr_))
 #define GET_IFACE2_NOCHECK(_b_,_i_,_ptr_) auto _ptr_ = _b_->FindInterface<_i_>(IID_##_i_)
 #define ASSIGN_IFACE(_i_,_ptr_) ASSERT(m_pBroker!=nullptr); _ptr_ = m_pBroker->FindInterface<_i_>( IID_##_i_)
 #define ASSIGN_IFACE2(_b_,_i_,_ptr_) _ptr_ = _b_->FindInterface<_i_>( IID_##_i_)
