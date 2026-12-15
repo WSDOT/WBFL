@@ -1,0 +1,15 @@
+<Project>
+  <!-- AddressSanitizer builds (Testing\Run-ASanUnitTests.ps1 builds with /p:EnableASAN=true).
+       ASan can't be combined with the run-time checks (/RTC) or Edit and Continue (/ZI) that Debug projects use,
+       so they are turned off here. MSBuild imports this file after each project's own settings, so these win.
+       The standard library's container annotations (which let ASan catch access to a vector's or string's unused
+       capacity) are turned off too: every library linked together must agree on them, and the prebuilt Boost
+       libraries are built without them. Reads and writes outside allocated memory are still caught. -->
+  <ItemDefinitionGroup Condition="'$(EnableASAN)' == 'true'">
+    <ClCompile>
+      <BasicRuntimeChecks>Default</BasicRuntimeChecks>
+      <DebugInformationFormat>ProgramDatabase</DebugInformationFormat>
+      <PreprocessorDefinitions>_DISABLE_STL_ANNOTATION;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+  </ItemDefinitionGroup>
+</Project>

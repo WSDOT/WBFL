@@ -95,7 +95,7 @@ All of these come with Visual Studio Professional.
 |---|---|
 | Microsoft Native Unit Test Framework | the tests (\ref WBFL_Unit_Tests) |
 | `Microsoft.CodeCoverage.Console` | line and branch coverage of a test run; `CodeCoverage.h` for exclusions |
-| AddressSanitizer (`/fsanitize=address`) | a test configuration run for every step: out-of-bounds access, use after free |
+| AddressSanitizer (`/fsanitize=address`) | the unit tests run under it for every step: out-of-bounds access, use after free (below) |
 | MSVC Code Analysis, clang-tidy | periodic static analysis (\ref WBFL_Error_Handling, "Enforcement") |
 
 Measuring coverage of a test DLL from a Developer Command Prompt:
@@ -106,6 +106,62 @@ Microsoft.CodeCoverage.Console collect --output Math.cobertura.xml --output-form
 ~~~
 
 Not adopted: mutation testing (no Windows tool for C++) and property-based testing libraries (seeded loops written by hand do the job).
+
+### Running the unit tests from a script
+
+Test Explorer is the everyday way to run the tests. Two scripts in `Testing` run them all for the periodic checks, and Visual Studio's Tools menu runs them (below), so their options don't need remembering:
+
+| Script | Tools menu | What it does |
+|---|---|---|
+| `Run-UnitTests.ps1` | WBFL Unit Tests and Leak Check | Runs the unit tests of the last Debug build (build WBFL.sln first), each test DLL in its own process, and lists the tests that failed and the test DLLs that leaked (leak reports, below). `-Configuration Release` runs the Release tests, without a leak check; `-TestCaseFilter` narrows the run. |
+| `Run-ASanUnitTests.ps1` | WBFL Unit Tests under ASan | Builds the committed code with AddressSanitizer in a separate folder and runs the unit tests (below). The first run takes as long as a full build. |
+
+Each lists what went wrong as `file(line): error: ...` lines, which the Output window opens on a double-click, and exits with 1 if anything failed.
+
+#### Adding them to the Tools menu
+
+Once per computer, in **Tools > External Tools...**, **Add** each of these. Use the same values except the title and script name:
+
+| Field | Value |
+|---|---|
+| Title | `WBFL Unit Tests and Leak Check` (or `WBFL Unit Tests under ASan`) |
+| Command | `%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe` |
+| Arguments | `-NoProfile -ExecutionPolicy Bypass -Command "& (Join-Path $env:ARPDIR 'WBFL\Testing\Run-UnitTests.ps1')"` (or `Run-ASanUnitTests.ps1`) |
+| Initial directory | (empty) |
+| Use Output window | checked |
+
+The entries stay in Visual Studio's settings; they don't need to be added again after an update. (Importing a `.vssettings` file would replace the whole External Tools list, so they are added by hand.)
+
+### Running the unit tests under AddressSanitizer
+
+`Testing\Run-ASanUnitTests.ps1` builds WBFL with AddressSanitizer and runs every unit test DLL:
+
+~~~
+powershell -NoProfile -ExecutionPolicy Bypass -File %ARPDIR%\WBFL\Testing\Run-ASanUnitTests.ps1
+~~~
+
+- The ASan build goes in a separate git worktree, `ASAN\WBFL` next to `%ARPDIR%` by default (`-Root` chooses another folder), so it never replaces the normal Debug build that the applications use. It builds a commit (`-Commit`, default `HEAD`): commit a change before testing it this way. The first run creates the worktree and builds everything; later runs rebuild what changed.
+- It is a Debug x64 build with `/p:EnableASAN=true`. `Directory.Build.targets` turns off the run-time checks (`/RTC`) and Edit and Continue (`/ZI`) that ASan can't be combined with, and the standard library's container annotations (`_DISABLE_STL_ANNOTATION`), because the prebuilt Boost libraries don't have them and every library linked together must agree. ASan still catches reads and writes outside allocated memory, use after free and double frees; it doesn't catch access to a vector's or string's unused capacity.
+- An ASan error fails the test at the line that touched the wrong memory. The reports are in the worktree's `ASanLogs` folder, and the script lists them.
+- A test that fails because of a known memory bug that isn't fixed yet is listed in `Testing\ASanKnownFailures.txt`, with the bug, and skipped, so every run is pass or fail. Remove the line when the bug is fixed.
+- `-NoBuild` reruns the tests of the last build; `-TestCaseFilter` narrows them (e.g. `FullyQualifiedName~TestLogger`); `-MaxCpuCount` limits how many projects build at once on a computer short of memory.
+- ASan finds memory that is used wrongly, not memory that is never freed: on Windows it has no leak detector (LeakSanitizer is Linux only). Leaks are found by the leak report, below (it doesn't work in an ASan build, which replaces the debug heap; `Run-UnitTests.ps1` checks for leaks).
+
+### Leak reports
+
+Every unit test DLL turns on the C run time's leak report in its `pch.cpp` (`System/LeakReport.h`):
+
+~~~
+#include <System/LeakReport.h>
+WBFL_TEST_LEAK_REPORT();
+~~~
+
+- `Run-UnitTests.ps1` reads the reports and lists each test DLL that leaked; in Test Explorer, look at the files.
+- In a Debug build, when the test process exits, the C run time lists every block allocated with `malloc` or `new` that was never freed, in `<test DLL name>.leaks.txt` next to the DLL (`%ARPDIR%\WBFL\RegFreeCOM\x64\Debug`) and in the debugger's Output window. The file is rewritten by each run and gets only what is reported after the tests finish (messages written as the DLLs unload, then the leaks): **without a "Detected memory leaks!" line, nothing leaked.** Release builds do nothing.
+- Each leaked block shows its allocation number, `{1234}`. To find where it was allocated, call `_CrtSetBreakAlloc(1234)` at the start of the test module and rerun under the debugger.
+- An object that is deliberately never freed (state that must survive static destruction, like the logger's) is created inside a `WBFL::Debug::UntrackedAllocations` scope, so it isn't reported. The logger's flight recorder is freed when the test DLL unloads (`Logger::ReleaseMemory`), before any dump.
+- The report covers the whole test process: a leak can come from the library under test or from a library it uses. Run each test DLL in its own process, as `vstest.console` does, for a report of one library. If several test DLLs share a process (Visual Studio's Test Explorer may do that), the last of them to unload writes the report for all of them, and the others' files say so.
+- In a test DLL that uses MFC (EAF, Graphing, ReportManager), the report is MFC's: MFC dumps the leaks when it unloads and turns off the C run time's later dump. Other DLLs' static objects that are freed after MFC unloads appear in it, so treat a block reported by those DLLs as a lead to check, not proof of a leak.
 
 ## Regression tests
 

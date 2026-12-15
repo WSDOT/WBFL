@@ -1,0 +1,4 @@
+# Unit tests that fail under AddressSanitizer because of a known memory bug that isn't fixed yet.
+# Run-ASanUnitTests.ps1 skips them, so that every other ASan run is pass or fail.
+# One fully qualified test name per line, then a comment with the bug: where it is and what ASan reports.
+# Remove a line when its bug is fixed.
