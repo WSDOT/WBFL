@@ -34,9 +34,10 @@ const Float64 EPS = 3.0e-10; // from Ken P.
 Float64 BrentsRootFinder::FindRootInRange(const std::function<Float64(Float64)>& f, Float64 a, Float64 b, Float64 tol) const
 {
    // This form of findRoot finds a root subject to the requirement that the root is
-   // bracketed by a and b. The exception mathXRootFinderFailed is thrown if "a"
+   // bracketed by a and b. XRootFinder (BracketFailed) is thrown if "a"
    // and "b" do not bracket the root, i.e., do not cause the function to change sign.
 
+   std::exception_ptr cause;
    try
    {
       Float64 fa = f(a);
@@ -50,7 +51,7 @@ Float64 BrentsRootFinder::FindRootInRange(const std::function<Float64(Float64)>&
       // ensure that the root is bracketed
       if (0.0 < fa * fb)
       {
-         THROW_ROOTFINDER(XRootFinder::Reason::BracketFailed);
+         THROW_ROOTFINDER(BracketFailed, {{_T("a"), a}, {_T("b"), b}});
       }
 
       Float64 d = 0.0, e = 0.0, min1, min2;
@@ -78,7 +79,8 @@ Float64 BrentsRootFinder::FindRootInRange(const std::function<Float64(Float64)>&
          if (fabs(xm) <= tol1 || fb == 0.0)
             return b; // found a root, normal return
 
-         if (tol1 <= fabs(e) && fabs(fb) < fabs(fb)) {
+         // interpolate if the last step was big enough and fb is the better estimate (Numerical Recipes' zbrent)
+         if (tol1 <= fabs(e) && fabs(fb) < fabs(fa)) {
             s = fb / fa;
             if (a == c)
             {
@@ -127,16 +129,19 @@ Float64 BrentsRootFinder::FindRootInRange(const std::function<Float64(Float64)>&
          fb = f(b);
       }
    }
-   catch (XFunction e)
+   catch (const XFunction&)
    {
-      THROW_ROOTFINDER(XRootFinder::Reason::RootNotPresent);
+      cause = std::current_exception(); // the function isn't defined somewhere between a and b
+   }
+
+   if (cause)
+   {
+      THROW_ROOTFINDER(RootNotPresent, {{_T("a"), a}, {_T("b"), b}}, cause);
    }
 
    // too many iters
-   THROW_ROOTFINDER(XRootFinder::Reason::MaxIterExceeded);
-
-   return 0; // pacify the compiler
-}
+   THROW_ROOTFINDER(MaxIterExceeded, {{_T("a"), a}, {_T("b"), b}});
+} // coverage: Debug code destroys "cause" here, but every path throws first
 
 Float64 BrentsRootFinder::FindRootInRange(const Function& eval, Float64 a,Float64 b, Float64 tol) const
 {

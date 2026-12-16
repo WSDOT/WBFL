@@ -41,6 +41,10 @@
 
 using namespace WBFL::COGO;
 
+// Brent's method converges quickly, so ask for roots well beyond the precision that matters: the results then
+// don't depend on where a root finder happens to stop
+static const Float64 ROOT_TOLERANCE = 1.0e-10;
+
 // Determinate of
 // | a b |
 // | c d |
@@ -559,13 +563,13 @@ std::vector<WBFL::Geometry::Point2d> TransitionCurve::Intersect(const WBFL::Geom
             try
             {
                // get first intersection in first segment
-               Float64 dist1 = rootFinder.FindRootInRange(function, m_StartDist, limit, 0.0001);
+               Float64 dist1 = rootFinder.FindRootInRange(function, m_StartDist, limit, ROOT_TOLERANCE);
                auto pnt = PointOnCurve(dist1);
                CHECK(TestIntersection(line, pnt));
                vPoints.emplace_back(pnt);
 
                // get second intersection in second segment
-               Float64 dist2 = rootFinder.FindRootInRange(function, limit, m_Ls, 0.0001);
+               Float64 dist2 = rootFinder.FindRootInRange(function, limit, m_Ls, ROOT_TOLERANCE);
                pnt = PointOnCurve(dist2);
                CHECK(TestIntersection(line, pnt));
                vPoints.emplace_back(pnt);
@@ -584,7 +588,7 @@ std::vector<WBFL::Geometry::Point2d> TransitionCurve::Intersect(const WBFL::Geom
       // find the single intersection point
       try
       {
-         Float64 dist1 = rootFinder.FindRootInRange(function, m_StartDist, m_Ls, 0.0001);
+         Float64 dist1 = rootFinder.FindRootInRange(function, m_StartDist, m_Ls, ROOT_TOLERANCE);
          auto pntOnCurve = PointOnCurve(dist1);
          CHECK(TestIntersection(line, pntOnCurve));
          vPoints.emplace_back(pntOnCurve);
@@ -794,7 +798,7 @@ std::pair<Float64,WBFL::Geometry::Point2d> TransitionCurve::DoProjectPoint(const
 {
    CSpiralFunction function(this, point);
    WBFL::Math::BrentsRootFinder rootFinder;
-   Float64 dist = rootFinder.FindRootInRange(function, m_StartDist, m_Ls, 0.00001); // dist from end
+   Float64 dist = rootFinder.FindRootInRange(function, m_StartDist, m_Ls, ROOT_TOLERANCE); // dist from end
    return std::make_pair(dist, PointOnCurve(dist));
 }
 

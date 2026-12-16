@@ -28,25 +28,13 @@ using namespace WBFL::Math;
 
 Float64 CDRatio::Compute(Float64 capacity,Float64 demand)
 {
-   if ( IsZero(demand) )
-      return DBL_MAX;
-   else
-      return capacity/demand;
+   return IsZero(demand) ? DBL_MAX : capacity/demand;
 }
 
 bool CDRatio::IsCDRatioLess(CDRatio::Sense sense, Float64 capacity1, Float64 demand1, Float64 capacity2, Float64 demand2)
 {
-   // First do some input sanity checking
-#if defined _DEBUG
-   if (sense== CDRatio::Sense::Positive)
-   {
-      CHECK(capacity1>=0.0 && capacity2>=0.0); // Signs of capacities cannot be different
-   }
-   else
-   {
-      CHECK(capacity1<=0.0 && capacity2<=0.0); // ""
-   }
-#endif
+   // the capacities have the sign of the sense
+   CHECK(sense == CDRatio::Sense::Positive ? (0.0 <= capacity1 && 0.0 <= capacity2) : (capacity1 <= 0.0 && capacity2 <= 0.0));
 
    // We must deal with all of the edge cases
    bool icz1 = IsZero(capacity1);
@@ -54,84 +42,54 @@ bool CDRatio::IsCDRatioLess(CDRatio::Sense sense, Float64 capacity1, Float64 dem
    if (icz1 && icz2)
    {
       // Both capacities are zero. Largest demand wins
-      if (sense == Sense::Positive)
-      {
-         return demand1 <= demand2;
-      }
-      else
-      {
-         return demand2 < demand1;
-      }
+      return sense == Sense::Positive ? demand1 <= demand2 : demand2 < demand1;
    }
-   else if (icz1)
+
+   if (icz1)
    {
       // Capacity 1 is zero, and capacity 2 is not. Zero always wins
       return true;
    }
-   else if (icz2)
+
+   if (icz2)
    {
       // Capacity 2 is zero, and capacity 1 is not. Zero always wins
       return false;
    }
-   else
-   {
-      // We have two non-zero capacities.
-      // Make sure we don't divide by zero
-      bool idz1 = IsZero(demand1);
-      bool idz2 = IsZero(demand2);
-      if (idz1 && idz2)
-      {
-         // Both demands are zero. smallest capacity wins
-         if (sense == Sense::Positive)
-         {
-            return capacity1 <= capacity2;
-         }
-         else
-         {
-            return capacity2 < capacity1;
-         }
-      }
-      else if (idz1)
-      {
-         return false; // c/0 == inf
-      }
-      else if (idz2)
-      {
-         return true;
-      }
-      else
-      {
-         // We have numbers...
-         Float64 cd1 = capacity1/demand1;
-         Float64 cd2 = capacity2/demand2;
 
-         // But, have to deal with negative c/d's
-         if (cd2 < 0.0)
-         {
-            if(0.0 < cd1)
-            {
-               return true;
-            }
-            else
-            {
-               // both negative
-               return cd1 < cd2;
-            }
-         }
-         else
-         {
-            if (cd1 < 0.0)
-            {
-               return false;
-            }
-            else
-            {
-               // Finally can compare two positive c/d's
-               return cd1 < cd2;
-            }
-         }
-      }
+   // We have two non-zero capacities.
+   // Make sure we don't divide by zero
+   bool idz1 = IsZero(demand1);
+   bool idz2 = IsZero(demand2);
+   if (idz1 && idz2)
+   {
+      // Both demands are zero. smallest capacity wins
+      return sense == Sense::Positive ? capacity1 <= capacity2 : capacity2 < capacity1;
    }
+
+   if (idz1)
+   {
+      return false; // c/0 == inf
+   }
+
+   if (idz2)
+   {
+      return true;
+   }
+
+   // We have numbers...
+   Float64 cd1 = capacity1/demand1;
+   Float64 cd2 = capacity2/demand2;
+
+   // But, have to deal with negative c/d's
+   if (cd2 < 0.0)
+   {
+      // a positive c/d 1 is less; otherwise both are negative
+      return 0.0 < cd1 ? true : cd1 < cd2;
+   }
+
+   // c/d 2 is positive: a negative c/d 1 isn't less; otherwise compare two positive c/d's
+   return cd1 < 0.0 ? false : cd1 < cd2;
 }
 
 std::pair<Float64,int> CDRatio::MinCDRatio(CDRatio::Sense sense, Float64 capacity1, Float64 demand1, Float64 capacity2, Float64 demand2, Float64 capacity3, Float64 demand3, Float64 capacity4, Float64 demand4)

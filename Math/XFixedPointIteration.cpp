@@ -26,19 +26,17 @@
 
 using namespace WBFL::Math;
 
-XFixedPointIteration::XFixedPointIteration(XFixedPointIteration::Reason reason, Float64 last, const std::_tstring& file, Uint32 line) :
-   WBFL::System::XBase(file, line), m_Reason(reason), m_Last(last)
+XFixedPointIteration::XFixedPointIteration(Reason reason, Float64 last, const std::_tstring& file, Uint32 line) :
+   XBaseT(reason, file, line, { {_T("last"), last} }), m_Last(last)
 {
 }
 
-Int32 XFixedPointIteration::GetReason() const noexcept
+std::_tstring XFixedPointIteration::GetReasonText() const
 {
-   return std::underlying_type<XFixedPointIteration::Reason>::type(m_Reason);
-}
+   if (GetReasonCode() == Reason::MaxIterExceeded)
+      return _T("The iteration didn't converge in the maximum number of iterations");
 
-XFixedPointIteration::Reason XFixedPointIteration::GetReasonCode() const noexcept
-{
-   return m_Reason;
+   return XBaseT::GetReasonText();
 }
 
 Float64 XFixedPointIteration::GetLast() const noexcept

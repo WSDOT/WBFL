@@ -40,5 +40,19 @@ namespace MathUnitTests
 			Assert::AreEqual(-10.0, c[1]);
 			Assert::AreEqual(3.0, c[2]);
 		}
+
+      TEST_METHOD(SetCoefficientsCopyAndClone)
+      {
+         PolynomialFunction pf;
+         pf.SetCoefficients({1.0, 0.0, -4.0}); // x^2 - 4
+         Assert::AreEqual(0.0, pf.Evaluate(2.0));
+
+         PolynomialFunction copy(pf);
+         Assert::AreEqual(5.0, copy.Evaluate(3.0));
+         PolynomialFunction assigned;
+         assigned = pf;
+         Assert::AreEqual(-4.0, assigned.Evaluate(0.0));
+         Assert::AreEqual(5.0, pf.Clone()->Evaluate(3.0));
+      }
 	};
 }

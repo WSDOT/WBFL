@@ -1,6 +1,8 @@
 #include "pch.h"
 #include "CppUnitTest.h"
 #include <MathEx.h>
+#include <System\ExpectThrow.h>
+#include <System\XProgrammingError.h>
 
 using namespace Microsoft::VisualStudio::CppUnitTestFramework;
 using namespace WBFL::Math;
@@ -1122,6 +1124,75 @@ namespace MathUnitTests
       {
          Assert::AreEqual(6.28318530717958647692, TWO_PI, EXACT_TOL);
          Assert::AreEqual(1.57079632679489661923, PI_OVER_2, EXACT_TOL);
+      }
+
+      // Preconditions: a non-positive multiple or accuracy, a negative tolerance and a vertical line are caller errors
+
+      TEST_METHOD(IsNearby_ZeroTolerance_Allowed)
+      {
+         Assert::IsTrue(IsNearby(1.0, 1.0, 0.0));
+         Assert::IsFalse(IsNearby(1.0, 1.0 + 1.0e-15, 0.0));
+      }
+
+      TEST_METHOD(IsNearby_NegativeOrNaNTolerance_Precondition)
+      {
+         ExpectGeneralPrecondition([] { IsNearby(1.0, 1.0, -1.0e-9); });
+         ExpectGeneralPrecondition([] { IsNearby(1.0, 1.0, NaN); });
+      }
+
+      TEST_METHOD(RoundOff_NonPositiveAccuracy_Precondition)
+      {
+         ExpectGeneralPrecondition([] { RoundOff(1.0, 0.0); });
+         ExpectGeneralPrecondition([] { RoundOff(1.0, -0.5); });
+         ExpectGeneralPrecondition([] { RoundOff(1.0, NaN); });
+      }
+
+      TEST_METHOD(FloorOff_NonPositiveMultiple_Precondition)
+      {
+         ExpectGeneralPrecondition([] { FloorOff(1.0, 0.0); });
+         ExpectGeneralPrecondition([] { FloorOff(1.0, -0.5); });
+      }
+
+      TEST_METHOD(FloorOffTol_NonPositiveMultiple_Precondition)
+      {
+         ExpectGeneralPrecondition([] { FloorOffTol(1.0, 0.0); });
+         ExpectGeneralPrecondition([] { FloorOffTol(1.0, -0.5); });
+      }
+
+      TEST_METHOD(CeilOff_NonPositiveMultiple_Precondition)
+      {
+         ExpectGeneralPrecondition([] { CeilOff(1.0, 0.0); });
+         ExpectGeneralPrecondition([] { CeilOff(1.0, -0.5); });
+      }
+
+      TEST_METHOD(CeilOffTol_NonPositiveMultiple_Precondition)
+      {
+         ExpectGeneralPrecondition([] { CeilOffTol(1.0, 0.0); });
+         ExpectGeneralPrecondition([] { CeilOffTol(1.0, -0.5); });
+      }
+
+      TEST_METHOD(RoundFloorCeil_SmallestPositiveMultiple_Allowed)
+      {
+         // just above the boundary: any positive multiple is accepted
+         const Float64 tiny = std::numeric_limits<Float64>::denorm_min();
+         Assert::AreEqual(0.0, RoundOff(0.0, tiny));
+         Assert::AreEqual(0.0, FloorOff(0.0, tiny));
+         Assert::AreEqual(0.0, CeilOff(0.0, tiny));
+      }
+
+      TEST_METHOD(LinInterpLine_VerticalLine_Precondition)
+      {
+         auto e = ExpectGeneralPrecondition([] { LinInterpLine(1.0, 0.0, 1.0, 2.0, 1.0); });
+         Assert::IsTrue(e.GetErrorMessage().find(_T("x1 != x2")) != std::_tstring::npos);
+      }
+
+   private:
+      template <class F>
+      static WBFL::System::XProgrammingError ExpectGeneralPrecondition(F&& f)
+      {
+         auto e = WBFL::System::ExpectThrow<WBFL::System::XProgrammingError>(std::forward<F>(f));
+         Assert::IsTrue(WBFL::System::XProgrammingError::Reason::General == e.GetReasonCode());
+         return e;
       }
    };
 }

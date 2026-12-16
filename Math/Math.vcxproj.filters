@@ -58,9 +58,6 @@
     <ClCompile Include="XFixedPointIteration.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="XNumericIntegration.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
     <ClCompile Include="MathUtils.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -142,9 +139,6 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\Include\Math\XFixedPointIteration.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Include\Math\XNumericIntegration.h">
       <Filter>Header Files</Filter>
     </ClInclude>
   </ItemGroup>

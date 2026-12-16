@@ -32,11 +32,6 @@ Range::BoundType intersect_bounds(const Range::BoundType& b1, const Range::Bound
    return (b1!=b2)? Range::BoundType::Limit : b1;
 }
 
-Range::BoundType union_bounds(const Range::BoundType& b1, const Range::BoundType& b2)
-{
-   return (b1!=b2)? Range::BoundType::Bound : b1;
-}
-
 Range::Range(Float64 leftLocation, BoundType leftBound, Float64 rightLocation, BoundType rightBound):
 m_LeftLocation(leftLocation),
 m_LeftBound(leftBound),
@@ -193,55 +188,9 @@ Range Range::Intersection(const Range& rOther) const
    return range;
 }
 
-Range Range::Union(const Range& rOther) const
-{
-   CHECK(AssertValid());
-   Range range;
-   // left bound
-   if (m_LeftLocation < rOther.m_LeftLocation)
-   {
-      range.m_LeftLocation = m_LeftLocation;
-      range.m_LeftBound = m_LeftBound;
-   }
-   else if (rOther.m_LeftLocation < m_LeftLocation)
-   {
-      range.m_LeftLocation = rOther.m_LeftLocation;
-      range.m_LeftBound = rOther.m_LeftBound;
-   }
-   else
-   {
-      // edges match - Limit wins in a contention
-      range.m_LeftLocation = rOther.m_LeftLocation;
-      range.m_LeftBound = union_bounds(m_LeftBound, rOther.m_LeftBound);
-   }
-
-   // right bound
-   if (rOther.m_RightLocation < m_RightLocation)
-   {
-      range.m_RightLocation = m_RightLocation;
-      range.m_RightBound = m_RightBound;
-   }
-   else if (m_RightLocation < rOther.m_RightLocation)
-   {
-      range.m_RightLocation = rOther.m_RightLocation;
-      range.m_RightBound = rOther.m_RightBound;
-   }
-   else
-   {
-      // edges match - Limit wins in a contention
-      range.m_RightLocation = rOther.m_RightLocation;
-      range.m_RightBound = union_bounds(m_RightBound, rOther.m_RightBound);
-   }
-
-   return range;
-}
-
 #if defined _DEBUG
 bool Range::AssertValid() const
 {
-   if (m_RightLocation < m_LeftLocation)
-      return false;
-
-   return true;
+   return m_LeftLocation <= m_RightLocation;
 }
 #endif // _DEBUG

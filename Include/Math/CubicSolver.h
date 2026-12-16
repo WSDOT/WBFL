@@ -38,12 +38,6 @@ namespace WBFL
 
          CubicSolver(Float64 a,Float64 b,Float64 c,Float64 d);
 
-         CubicSolver(const CubicSolver&) = default;
-
-         ~CubicSolver() = default;
-
-         CubicSolver& operator=(const CubicSolver&) = default;
-
          /// @{
          /// @brief coefficients of a quadratic equation in the form ax^3 + bx^2 + cx + d = 0
          void SetCoefficients(Float64 a, Float64 b, Float64 c,Float64 d);

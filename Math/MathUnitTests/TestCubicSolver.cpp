@@ -101,5 +101,38 @@ namespace MathUnitTests
          Assert::IsTrue(IsEqual(roots[0], -7.0));
          Assert::IsTrue(IsEqual(roots[1], 4.0));
       }
+
+      TEST_METHOD(Coefficients_SetAndGet)
+      {
+         CubicSolver solver(1.0, 2.0, 3.0, 4.0);
+         solver.SetCoefficients(5.0, 6.0, 7.0, 8.0);
+         Assert::AreEqual(5.0, solver.GetA());
+         Assert::AreEqual(6.0, solver.GetB());
+         Assert::AreEqual(7.0, solver.GetC());
+         Assert::AreEqual(8.0, solver.GetD());
+         Float64 a, b, c, d;
+         solver.GetCoefficients(&a, &b, &c, &d);
+         Assert::AreEqual(5.0, a); Assert::AreEqual(6.0, b); Assert::AreEqual(7.0, c); Assert::AreEqual(8.0, d);
+
+         CubicSolver copy(0.0, 0.0, 0.0, 0.0);
+         copy = solver;
+         Assert::AreEqual(8.0, copy.GetD());
+      }
+
+      TEST_METHOD(Solve_DoubleRoot_TwoRoots)
+      {
+         // the roots are returned in ascending order
+         // (x - 1)^2 (x - 2): k = 0
+         auto roots = CubicSolver(1.0, -4.0, 5.0, -2.0).Solve();
+         Assert::AreEqual((size_t)2, roots.size());
+         Assert::IsTrue(IsEqual(roots[0], 1.0));
+         Assert::IsTrue(IsEqual(roots[1], 2.0));
+
+         // (x - 1) (x - 2)^2: k = pi
+         roots = CubicSolver(1.0, -5.0, 8.0, -4.0).Solve();
+         Assert::AreEqual((size_t)2, roots.size());
+         Assert::IsTrue(IsEqual(roots[0], 1.0));
+         Assert::IsTrue(IsEqual(roots[1], 2.0));
+      }
 	};
 }

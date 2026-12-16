@@ -105,11 +105,6 @@ namespace WBFL
          /// @brief Returns a value from vector B
          Float64 operator[](IndexType i) const;
 
-         /// @brief Writes the matrix to a stream
-         /// @param os The output string
-         /// @param bFull If true, dumps the full matrix, otherwise dumps it in it's row reduced form
-         void Dump(std::ostream& os, bool bFull) const;
-
       private:
          IndexType N{0};
          IndexType BW{0};
@@ -120,9 +115,6 @@ namespace WBFL
 
          void Full2Condensed(IndexType i, IndexType j, IndexType half_band_width, IndexType& m, IndexType& n) const;
          void ReduceRow(Float64 c, IndexType i, IndexType j, IndexType kStart, IndexType kEnd);
-
-         void DumpBanded(std::ostream& os) const;
-         void DumpFull(std::ostream& os) const;
       };
    };
 };

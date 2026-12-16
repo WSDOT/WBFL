@@ -207,7 +207,6 @@
     <ClCompile Include="UnsymmetricBandedMatrix..cpp" />
     <ClCompile Include="XFixedPointIteration.cpp" />
     <ClCompile Include="XFunction.cpp" />
-    <ClCompile Include="XNumericIntegration.cpp" />
     <ClCompile Include="XRootFinder.cpp" />
   </ItemGroup>
   <ItemGroup>
@@ -236,7 +235,6 @@
     <ClInclude Include="..\Include\Math\UnsymmetricBandedMatrix.h" />
     <ClInclude Include="..\Include\Math\XFixedPointIteration.h" />
     <ClInclude Include="..\Include\Math\XFunction.h" />
-    <ClInclude Include="..\Include\Math\XNumericIntegration.h" />
     <ClInclude Include="..\Include\Math\XRootFinder.h" />
   </ItemGroup>
   <ItemGroup>

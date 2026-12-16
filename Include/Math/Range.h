@@ -43,12 +43,6 @@ namespace WBFL
 
          Range(Float64 leftLocation, BoundType leftBound, Float64 rightLocation, BoundType rightBound);
 
-         Range(const Range&) = default;
-
-         ~Range() = default;
-
-         Range& operator=(const Range&) = default;
-
          bool operator==(const Range& rhs) const;
 
          /// Set all parameters at once
@@ -92,9 +86,6 @@ namespace WBFL
 
          /// Returns the intersection (overlapping part) of the two ranges.
          Range Intersection(const Range& rOther) const;
-
-         /// Returns the union (enclosing boundary) of two ranges. The two ranges do not have to overlap.
-         Range Union(const Range& rOther) const;
 
       private:
          Float64 m_LeftLocation{0.0};

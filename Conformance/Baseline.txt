@@ -562,10 +562,6 @@
 1|include\genericbridge\splicedgirdersegmentimpl.h|RawAssert|ATLASSERT(false); // first shape must implement the IFlangedSplicedGirderSegment interfvace
 1|include\genericbridge\splicedgirdersegmentimpl.h|RawAssert|ATLASSERT(false); // should not get here
 1|include\genericbridge\splicedgirdersegmentimpl.h|RawAssert|ATLASSERT(SUCCEEDED(hr));
-1|include\mathex.h|RawAssert|assert(0.0 < accuracy);
-4|include\mathex.h|RawAssert|assert(0.0 < multiple);
-1|include\mathex.h|RawAssert|assert(0.0 <= tolerance);
-1|include\mathex.h|RawAssert|assert(x1 != x2);
 2|include\mfctools\customddx.h|RawAssert|ASSERT(0 == count || !::IsWindowEnabled(hWnd) ); // nothing was selected (doesn't assert if count == 0 or window is disabled)
 1|include\mfctools\customddx.h|RawAssert|ATLASSERT(tokenIdx < tokenizer.size());
 1|include\progressmonitorutils.h|RawAssert|ATLASSERT(pt!=NULL);
@@ -1157,23 +1153,12 @@
 1|lrfd\bdsmanager.cpp|StdThrow|throw std::invalid_argument("Invalid listener or listener not registered");
 1|lrfd\bdsmanager.cpp|StdThrow|throw std::invalid_argument("Invalid specification identifier");
 1|lrfd\bdsmanager.cpp|TypedPrecondition|PRECONDITION(pListener != nullptr);
-1|lrfd\liveloaddistributionfactorbase.cpp|RawAssert|assert(0);
-1|lrfd\liveloaddistributionfactorbase.cpp|RawAssert|assert(out_shy>=m_shyDist);
-1|lrfd\lldftypebc.cpp|RawAssert|assert(g.ControllingMethod & SPEC_EQN);
-1|lrfd\lldftypebc.cpp|RawAssert|assert(g.ControllingMethod & SPEC_EQN); // always should use equation
 1|lrfd\losses.cpp|CatchAll|catch(...)
 1|lrfd\mbemanager.cpp|StdThrow|throw std::invalid_argument("Invalid listener or listener not registered");
 1|lrfd\mbemanager.cpp|StdThrow|throw std::invalid_argument("Invalid specification identifier");
 1|lrfd\mbemanager.cpp|TypedPrecondition|PRECONDITION(pListener != nullptr);
 1|lrfd\rebar.cpp|StdThrow|throw std::invalid_argument("Invalid combination of usage and hook type.");
-2|lrfd\shear.cpp|RawAssert|assert(0 <= col && col < get_ex_count());
-2|lrfd\shear.cpp|RawAssert|assert(0 <= col && col < get_ex_count_mtr());
 1|lrfd\uhpcshear.cpp|CatchAll|catch (...)
-1|math\cubicsolver.cpp|RawAssert|assert(0 < h);
-1|math\piecewisefunction.cpp|CatchAll|catch(...)
-1|math\piecewisefunction.cpp|TypedPrecondition|PRECONDITION(idx < m_Points.size());
-1|math\piecewisefunction.cpp|TypedPrecondition|PRECONDITION(segment != nullptr);
-1|math\piecewisefunction.cpp|TypedPrecondition|PRECONDITION(segment!=nullptr);
 2|mfctools\cogoddx.cpp|CatchAll|catch (...)
 2|mfctools\cogoddx.cpp|RawAssert|ASSERT( ::IsWindow( hWndCtrl ) );
 1|mfctools\cogoddx.cpp|RawAssert|ASSERT(::IsWindow(hWndCtrl));

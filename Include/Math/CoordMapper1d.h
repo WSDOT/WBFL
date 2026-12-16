@@ -69,13 +69,6 @@ namespace WBFL
          /// 
          CoordMapper1d(Float64 a1, Float64 b1, Float64 a2, Float64 b2);
 
-
-         CoordMapper1d(const CoordMapper1d&) = default;
-
-         ~CoordMapper1d() = default;
-
-         CoordMapper1d& operator=(const CoordMapper1d&) = default;
-
          /// Set up the point mapping between two arbitrary 1d systems.
          ///
          ///                   a1     a2
@@ -84,7 +77,7 @@ namespace WBFL
          /// <<----------------|------|----------------- B
          ///                   b1     b2
          /// 
-         /// This function will throw an mathXMath exception if a1==a2 || b1==b2
+         /// a1 must differ from a2 (checked in Debug builds). If b1 equals b2, the map is the identity scale (A = B + a1 - b1).
          ///
          void SetCoordinateMap(Float64 a1, Float64 b1, Float64 a2, Float64 b2);
 

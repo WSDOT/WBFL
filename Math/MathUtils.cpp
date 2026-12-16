@@ -87,7 +87,7 @@ WBFL::Math::LinearFunction WBFL::Math::GenerateLineFunc2dFromPoints(Float64 X1, 
 {
    if (IsEqual(X1, X2))
    {
-      THROW_FUNCTION(WBFL::Math::XFunction::Reason::Undefined);
+      THROW_FUNCTION(Undefined, {{_T("X1"), X1}, {_T("X2"), X2}}); // a vertical line isn't a function
    }
 
    Float64 slope = (Y2 - Y1) / (X2 - X1);

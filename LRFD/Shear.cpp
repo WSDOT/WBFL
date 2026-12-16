@@ -919,7 +919,7 @@ void compute_theta_and_beta3_tbl1(ShearData* pData, bool bWSDOT)
       col = 0; 
    }
 
-   assert(0 <= col && col < get_ex_count());
+   CHECK(0 <= col && col < get_ex_count());
 
    BT bt = get_beta_theta(row,col);
 
@@ -1108,7 +1108,7 @@ void compute_theta_and_beta3_tbl2(ShearData* pData, bool bWSDOT)
       col = 0; 
    }
 
-   assert(0 <= col && col < get_ex_count_mtr());
+   CHECK(0 <= col && col < get_ex_count_mtr());
 
    BT bt = get_beta_theta_mtr(row,col);
 
@@ -1279,7 +1279,7 @@ void compute_theta_and_beta4(ShearData* pData)
          }
       }
 
-      assert(0 <= col && col < get_ex_count());
+      CHECK(0 <= col && col < get_ex_count());
 
       // Get Beta/Theta;
       const BT& bt = get_beta_theta(row,col);
@@ -1344,7 +1344,7 @@ void compute_theta_and_beta4(ShearData* pData)
          col = 0; 
       }
 
-      assert(0 <= col && col < get_ex_count_mtr());
+      CHECK(0 <= col && col < get_ex_count_mtr());
 
       BT bt = get_beta_theta_mtr(row,col);
 

@@ -26,17 +26,12 @@
 
 using namespace WBFL::Math;
 
-XRootFinder::XRootFinder(XRootFinder::Reason reason, const std::_tstring& file, Uint32 line) :
-   WBFL::System::XBase(file, line), m_Reason(reason)
+std::_tstring XRootFinder::GetReasonText() const
 {
-}
+   const auto reason = GetReasonCode();
+   if (reason == Reason::RootNotPresent)  return _T("The function can't be evaluated in the range, so there is no root there");
+   if (reason == Reason::BracketFailed)   return _T("The range doesn't bracket a root");
+   if (reason == Reason::MaxIterExceeded) return _T("No root was found in the maximum number of iterations");
 
-Int32 XRootFinder::GetReason() const noexcept
-{
-   return std::underlying_type<XRootFinder::Reason>::type(m_Reason);
-}
-
-XRootFinder::Reason XRootFinder::GetReasonCode() const noexcept
-{
-   return m_Reason;
+   return XBaseT::GetReasonText();
 }

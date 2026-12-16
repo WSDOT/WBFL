@@ -26,37 +26,34 @@
 #include <Math\MathExp.h>
 #include <System\Exception.h>
 
-#define THROW_FIXEDPOINTITERATION(reason,last) throw WBFL::Math::XFixedPointIteration(reason,last,_T(__FILE__),__LINE__)
-
 namespace WBFL
 {
    namespace Math
    {
-      /// Fixed Point Iteration exception
-      class MATHCLASS XFixedPointIteration : public WBFL::System::XBase
+      /// Reasons for XFixedPointIteration.
+      enum class XFixedPointIterationReason
+      {
+         MaxIterExceeded ///< The iteration didn't converge in the maximum number of iterations; context: last
+      };
+
+      /// A fixed point iteration failed. It carries the last value the iteration reached (also a context field, "last").
+      class MATHCLASS XFixedPointIteration : public WBFL::System::XBaseT<XFixedPointIteration, XFixedPointIterationReason>
       {
       public:
-         enum class Reason {
-            Unknown,     ///< Evaluation failed for an unknown reason
-            MaxIterExceeded ///< The maximum number of iterations were exceeded
-         };
+         using Reason = XFixedPointIterationReason;
 
          XFixedPointIteration(Reason reason, Float64 last, const std::_tstring& file, Uint32 line);
-         XFixedPointIteration(const XFixedPointIteration&) = default;
-         virtual ~XFixedPointIteration() = default;
 
-         XFixedPointIteration& operator=(const XFixedPointIteration&) = default;
+         std::_tstring GetReasonText() const override;
 
-         virtual Int32 GetReason() const noexcept override;
-
-         Reason GetReasonCode() const noexcept;
-
+         /// Returns the last value the iteration reached.
          Float64 GetLast() const noexcept;
 
-
       private:
-         Reason  m_Reason{ Reason::Unknown };
          Float64 m_Last{ 0.0 };
       };
    };
 };
+
+/// Throws XFixedPointIteration with the last value the iteration reached
+#define THROW_FIXEDPOINTITERATION(reason, last) throw WBFL::Math::XFixedPointIteration(WBFL::Math::XFixedPointIteration::Reason::reason, last, _T(__FILE__), __LINE__)

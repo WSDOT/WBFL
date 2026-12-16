@@ -26,38 +26,27 @@
 #include <Math\MathExp.h>
 #include <System\Exception.h>
 
-#define THROW_FUNCTION(reason) throw WBFL::Math::XFunction(reason,_T(__FILE__),__LINE__)
-
 namespace WBFL
 {
    namespace Math
    {
+      /// Reasons for XFunction.
+      enum class XFunctionReason
+      {
+         Undefined ///< The function isn't defined at the evaluation point; context: x
+      };
 
-      /// Math function evaluation error exception.  Thrown from Function::Evaluate() if an error occurs.
-      class MATHCLASS XFunction : public WBFL::System::XBase
+      /// A function can't be evaluated. Thrown by Function::Evaluate() and the functions that build functions.
+      class MATHCLASS XFunction : public WBFL::System::XBaseT<XFunction, XFunctionReason>
       {
       public:
-         enum class Reason {
-            Unknown,     ///< Evaluation failed for an unknown reason
-            Undefined,   ///< Function is not defined at the evalation point
-            MultiValued, ///< Function is multivalued at the evaluation point
-            PosInfinity, ///< Function evaluation is positive infinity
-            NegInfinity  ///< Function evaluation is negative infinity
-         };
+         using Reason = XFunctionReason;
+         using XBaseT::XBaseT;
 
-         XFunction(Reason reason, const std::_tstring& file, Uint32 line);
-         XFunction(const XFunction&) = default;
-         virtual ~XFunction() = default;
-
-         XFunction& operator=(const XFunction&) = default;
-
-         virtual Int32 GetReason() const noexcept override;
-
-         Reason GetReasonCode() const noexcept;
-
-
-      private:
-         Reason  m_Reason{ Reason::Unknown };
+         std::_tstring GetReasonText() const override;
       };
    };
 };
+
+/// Throws XFunction, e.g. THROW_FUNCTION(Undefined, {{_T("x"), x}});
+#define THROW_FUNCTION(reason, ...) WBFL_THROW(WBFL::Math::XFunction, reason, __VA_ARGS__)

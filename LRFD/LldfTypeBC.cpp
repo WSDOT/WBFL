@@ -322,7 +322,7 @@ ILiveLoadDistributionFactor::DFResult LldfTypeBC::GetMomentDF_Ext_2_Strength() c
    if(!do_lever && (m_RangeOfApplicabilityAction == RangeOfApplicabilityAction::Ignore || ExteriorMomentEquationRule(bSISpec, false)) )
    {
       g = GetMomentDF_Int_2_Strength();
-      assert(g.ControllingMethod & SPEC_EQN);
+      CHECK(g.ControllingMethod & SPEC_EQN);
 
       Float64 de_raw = m_Side == DfSide::LeftSide ? m_LeftDe : m_RightDe;
       if ( bSISpec )
@@ -878,7 +878,7 @@ ILiveLoadDistributionFactor::DFResult TxDotLldfTypeBC::GetMomentDF_Ext_2_Strengt
       {
          g = LldfTypeBC::GetMomentDF_Ext_2_Strength();
 
-         assert(g.ControllingMethod & SPEC_EQN); // always should use equation
+         CHECK(g.ControllingMethod & SPEC_EQN); // always should use equation
       }
       else
       {

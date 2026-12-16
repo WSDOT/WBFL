@@ -26,17 +26,10 @@
 
 using namespace WBFL::Math;
 
-XFunction::XFunction(XFunction::Reason reason, const std::_tstring& file, Uint32 line) :
-   WBFL::System::XBase(file, line), m_Reason(reason)
+std::_tstring XFunction::GetReasonText() const
 {
-}
+   if (GetReasonCode() == Reason::Undefined)
+      return _T("The function isn't defined at the evaluation point");
 
-Int32 XFunction::GetReason() const noexcept
-{
-   return std::underlying_type<XFunction::Reason>::type(m_Reason);
-}
-
-XFunction::Reason XFunction::GetReasonCode() const noexcept
-{
-   return m_Reason;
+   return XBaseT::GetReasonText();
 }

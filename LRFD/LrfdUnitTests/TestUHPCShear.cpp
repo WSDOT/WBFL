@@ -39,7 +39,7 @@ namespace LrfdUnitTests
          Assert::AreEqual(60.0, data.fv);
 
          Float64 theta = WBFL::Units::ConvertFromSysUnits(data.Theta, WBFL::Units::Measure::Degree); // convert to degrees
-         Assert::AreEqual(30.34975, theta, 0.00001); // FHWA Example 30.35
+         Assert::AreEqual(30.352111, theta, 0.00001); // FHWA Example 30.35
 
          Assert::AreEqual(-0.0004223, data.es, 0.00001);
          Assert::AreEqual(-0.0016554, data.e2, 0.00001);
@@ -53,7 +53,7 @@ namespace LrfdUnitTests
          Assert::AreEqual(0.0,data.fv);
 
          theta = WBFL::Units::ConvertFromSysUnits(data.Theta, WBFL::Units::Measure::Degree); // convert to degrees
-         Assert::AreEqual(27.13625, theta, 0.00001); // FHWA Example 30.35
+         Assert::AreEqual(27.138661, theta, 0.00001); // FHWA Example 30.35
 
          Assert::AreEqual(-0.0004223, data.es, 0.00001);
          Assert::AreEqual(-0.0013178, data.e2, 0.00001);
@@ -90,10 +90,10 @@ namespace LrfdUnitTests
 
          // Note FHWA example has some rounding that we don't do here
 
-         Assert::AreEqual(52.386743, data.fv, 0.00001); // FHWA Example 54.2
+         Assert::AreEqual(52.385648, data.fv, 0.00001); // FHWA Example 54.2
 
          Float64 theta = WBFL::Units::ConvertFromSysUnits(data.Theta, WBFL::Units::Measure::Degree); // convert to degrees
-         Assert::AreEqual(32.437149, theta, 0.00001); // FHWA Example 31.72
+         Assert::AreEqual(32.436509, theta, 0.00001); // FHWA Example 31.72
 
          Assert::AreEqual(0.0000893, data.es, 0.00001);
          Assert::AreEqual(-0.00115, data.e2, 0.00001);
@@ -107,7 +107,7 @@ namespace LrfdUnitTests
          Assert::AreEqual(0.0, data.fv, 0.00001);
 
          theta = WBFL::Units::ConvertFromSysUnits(data.Theta, WBFL::Units::Measure::Degree); // convert to degrees
-         Assert::AreEqual(30.60244, theta, 0.00001); // FHWA Example 30.35
+         Assert::AreEqual(30.604793, theta, 0.00001); // FHWA Example 30.35
 
          Assert::AreEqual(0.0000893, data.es, 0.00001);
          Assert::AreEqual(-0.0009896, data.e2, 0.00001);

@@ -32,9 +32,10 @@ using namespace WBFL::Math;
 Float64 BisectionRootFinder::FindRootInRange(const std::function<Float64(Float64)>& f, Float64 a, Float64 b, Float64 tol) const
 {
    // This form of findRoot finds a root subject to the requirement that the root is
-   // bracketted by a and b. The exception mathXRootFinderFailed is thrown if "a"
+   // bracketted by a and b. XRootFinder (BracketFailed) is thrown if "a"
    // and "b" do not bracket the root, i.e., do not cause the function to change sign.
 
+   std::exception_ptr cause;
    try  // eval could throw...
    {
       Float64 fa = f(a);
@@ -54,7 +55,7 @@ Float64 BisectionRootFinder::FindRootInRange(const std::function<Float64(Float64
       // Ensure that the root is bracketed
       if (0.0 < fa * fb)
       {
-         THROW_ROOTFINDER(XRootFinder::Reason::BracketFailed);
+         THROW_ROOTFINDER(BracketFailed, {{_T("a"), a}, {_T("b"), b}});
       }
 
 
@@ -86,16 +87,19 @@ Float64 BisectionRootFinder::FindRootInRange(const std::function<Float64(Float64
          CHECK(b != a);
       }
    }
-   catch (XFunction e)
+   catch (const XFunction&)
    {
-      THROW_ROOTFINDER(XRootFinder::Reason::RootNotPresent);
+      cause = std::current_exception(); // the function isn't defined somewhere between a and b
+   }
+
+   if (cause)
+   {
+      THROW_ROOTFINDER(RootNotPresent, {{_T("a"), a}, {_T("b"), b}}, cause);
    }
 
    // too many iters
-   THROW_ROOTFINDER(XRootFinder::Reason::MaxIterExceeded);
-
-   return 0; // pacify the compiler
-}
+   THROW_ROOTFINDER(MaxIterExceeded, {{_T("a"), a}, {_T("b"), b}});
+} // coverage: Debug code destroys "cause" here, but every path throws first
 
 Float64 BisectionRootFinder::FindRootInRange(const Function& eval, Float64 a,Float64 b, Float64 tol) const
 {

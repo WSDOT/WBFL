@@ -37,11 +37,6 @@ namespace WBFL
       public:
          QuadraticSolver() = default;
          QuadraticSolver(Float64 a,Float64 b,Float64 c);
-         QuadraticSolver(const QuadraticSolver&) = default;
-         
-         ~QuadraticSolver() = default;
-
-         QuadraticSolver& operator=(const QuadraticSolver&) = default;
 
          void SetCoefficients(Float64 a, Float64 b, Float64 c);
          void GetCoefficients(Float64* a, Float64* b, Float64* c) const;

@@ -114,6 +114,7 @@
     <ClCompile Include="TestFixedPointIteration.cpp" />
     <ClCompile Include="TestLinearFunction.cpp" />
     <ClCompile Include="TestMathEx.cpp" />
+    <ClCompile Include="TestMathUtils.cpp" />
     <ClCompile Include="TestPiecewiseFunction.cpp" />
     <ClCompile Include="TestPolynomialFunction.cpp" />
     <ClCompile Include="TestQuadraticSolver.cpp" />
@@ -123,7 +124,6 @@
     <ClCompile Include="TestUnsymmetricBandedMatrix.cpp" />
     <ClCompile Include="TestXFixedPointIteration.cpp" />
     <ClCompile Include="TestXFunction.cpp" />
-    <ClCompile Include="TestXNumericalIntegration.cpp" />
     <ClCompile Include="TestXRootFinder.cpp" />
   </ItemGroup>
   <ItemGroup>

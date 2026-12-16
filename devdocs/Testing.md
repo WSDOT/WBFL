@@ -95,46 +95,43 @@ All of these come with Visual Studio Professional.
 | Tool | Use |
 |---|---|
 | Microsoft Native Unit Test Framework | the tests (\ref WBFL_Unit_Tests) |
-| `Microsoft.CodeCoverage.Console` | line and branch coverage of a test run; `CodeCoverage.h` for exclusions |
+| OpenCppCoverage | line coverage of the unit tests (`Testing\Run-Coverage.ps1`, below, installs it). It doesn't measure branches. |
 | AddressSanitizer (`/fsanitize=address`) | the unit tests run under it for every step: out-of-bounds access, use after free (below) |
 | MSVC Code Analysis, clang-tidy | periodic static analysis (\ref WBFL_Error_Handling, "Enforcement") |
 
-Measuring coverage of a test DLL from a Developer Command Prompt:
-
-~~~
-Microsoft.CodeCoverage.Console collect --output Math.cobertura.xml --output-format cobertura ^
-   "vstest.console.exe RegFreeCOM\x64\Release\MathUnitTests.dll"
-~~~
+Visual Studio's own coverage tools (`Microsoft.CodeCoverage.Console`, vstest's "Code Coverage" collector) don't work for WBFL: they measure the test DLL but not the library DLL it tests, and they can't instrument a library that isn't linked with `/PROFILE`. `Run-Coverage.ps1` uses OpenCppCoverage instead, which reads the PDBs of the normal Debug build.
 
 Not adopted: mutation testing (no Windows tool for C++) and property-based testing libraries (seeded loops written by hand do the job).
 
 ### Running the unit tests from a script
 
-Test Explorer is the everyday way to run the tests. Two scripts in `Testing` run them all for the periodic checks, and Visual Studio's Tools menu runs them (below), so their options don't need remembering:
+Test Explorer is the everyday way to run the tests. Three scripts in `Testing` run them for the periodic checks and the coverage report, and Visual Studio's Tools menu runs them (below), so their options don't need remembering:
 
 | Script | Tools menu | What it does |
 |---|---|---|
 | `Run-UnitTests.ps1` | WBFL Unit Tests and Leak Check | Runs the unit tests of the last Debug build (build WBFL.sln first), each test DLL in its own process, and lists the tests that failed and the test DLLs that leaked (leak reports, below). `-Configuration Release` runs the Release tests, without a leak check; `-TestCaseFilter` narrows the run. |
 | `Run-ASanUnitTests.ps1` | WBFL Unit Tests under ASan | Builds the committed code with AddressSanitizer in a separate folder and runs the unit tests (below). The first run takes as long as a full build. |
+| `Run-Coverage.ps1` | WBFL Unit Test Coverage (asks for the arguments) | Runs unit tests of the last Debug build under OpenCppCoverage and writes an HTML report (`RegFreeCOM\x64\Debug\Coverage\html\index.html`), the line coverage of each file, and every changed line (since `-Base`, default `HEAD`: the uncommitted changes) that no test runs. `-Library Math` measures one library (its test DLL and `WBFL<Library>.dll`); without it, all of them. A line that ends with `// coverage: <reason>` is listed as excluded. On first use it installs OpenCppCoverage for the current user, without administrator rights: the pinned setup program, checked against the SHA-512 in the script. OpenCppCoverage runs the tests under a debugger, so a `CHECK` that a test triggers breaks into it and the run carries on; the script judges the tests by vstest's results. |
 
 Each lists what went wrong as `file(line): error: ...` lines, which the Output window opens on a double-click, and exits with 1 if anything failed. The command lines on this page are for PowerShell; in a Command Prompt, write `%ARPDIR%` in place of `$env:ARPDIR`.
 
 #### Adding them to the Tools menu
 
-Once per computer. Importing a `.vssettings` file replaces Visual Studio's whole External Tools list, so `Testing\New-ToolsMenuSettings.ps1` writes one from the list the computer already has, with the two WBFL tools added:
+Once per computer. Importing a `.vssettings` file replaces Visual Studio's whole External Tools list, so `Testing\New-ToolsMenuSettings.ps1` writes one from the list the computer already has, with the three WBFL tools added:
 
-1. Run `powershell -NoProfile -ExecutionPolicy Bypass -File "$env:ARPDIR\WBFL\Testing\New-ToolsMenuSettings.ps1"`. It writes `WBFL Test Tools.vssettings` on the Desktop (`-Path` chooses another file; `-Version` another Visual Studio) and lists the tools in it. If both tools are already there, it says there is nothing to import.
-2. In Visual Studio, **Tools > Import and Export Settings...**, **Import selected environment settings**, **No, just import new settings**, **Browse...** to the file, leave only **All Settings > General Settings > External Tools** ticked, and **Finish**. The two tools are then on the Tools menu.
+1. Run `powershell -NoProfile -ExecutionPolicy Bypass -File "$env:ARPDIR\WBFL\Testing\New-ToolsMenuSettings.ps1"`. It writes `WBFL Test Tools.vssettings` on the Desktop (`-Path` chooses another file; `-Version` another Visual Studio) and lists the tools in it. If all three tools are already there, it says there is nothing to import.
+2. In Visual Studio, **Tools > Import and Export Settings...**, **Import selected environment settings**, **No, just import new settings**, **Browse...** to the file, leave only **All Settings > General Settings > External Tools** ticked, and **Finish**. The three tools are then on the Tools menu.
 
-The script reads `CurrentSettings.vssettings`, which Visual Studio writes when it closes, so a tool added since then is missing from the file: close Visual Studio before running the script, or add the two tools by hand instead. By hand, in **Tools > External Tools...**, **Add** each of these, with the same values except the title and script name:
+The script reads `CurrentSettings.vssettings`, which Visual Studio writes when it closes, so a tool added since then is missing from the file: close Visual Studio before running the script, or add the three tools by hand instead. By hand, in **Tools > External Tools...**, **Add** each of these, with the same values except the title and script name:
 
 | Field | Value |
 |---|---|
-| Title | `WBFL Unit Tests and Leak Check` (or `WBFL Unit Tests under ASan`) |
+| Title | `WBFL Unit Tests and Leak Check` (or `WBFL Unit Tests under ASan`, or `WBFL Unit Test Coverage`) |
 | Command | `%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe` |
-| Arguments | `-NoProfile -ExecutionPolicy Bypass -Command "& (Join-Path $env:ARPDIR 'WBFL\Testing\Run-UnitTests.ps1')"` (or `Run-ASanUnitTests.ps1`) |
+| Arguments | `-NoProfile -ExecutionPolicy Bypass -Command "& (Join-Path $env:ARPDIR 'WBFL\Testing\Run-UnitTests.ps1')"` (or `Run-ASanUnitTests.ps1`, or `Run-Coverage.ps1`) |
 | Initial directory | (empty) |
 | Use Output window | checked |
+| Prompt for arguments | checked for `WBFL Unit Test Coverage` only: type e.g. `-Library Math`, or nothing for every library |
 
 The entries stay in Visual Studio's settings; they don't need to be added again after an update.
 

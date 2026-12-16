@@ -91,12 +91,10 @@ std::vector<Float64> QuadraticSolver::Solve() const
          // the function is a horizontal line
          return roots; // no roots
       }
-      else
-      {
-         // the function is a sloped line
-         roots.push_back( -c / b ); // 1 root
-         return roots;
-      }
+
+      // the function is a sloped line
+      roots.push_back( -c / b ); // 1 root
+      return roots;
    }
 
    Float64 K = b * b - 4.0 * a * c;

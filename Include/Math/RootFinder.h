@@ -49,18 +49,6 @@ namespace WBFL
          virtual Float64 FindRoot(const Function& f,Float64 xNearest,Float64 tol) const;
          virtual Float64 FindRoot(const std::function<Float64(Float64)>& f, Float64 xNearest, Float64 tol) const;
 
-         /// Finds the root of f that is nearest to xNearest, subject to the constraint
-         /// x > xMin, such that -tol < f(x) < tol.
-         /// Throws a XRootFinder exception if a root could not be found.
-         virtual Float64 FindRootConstrainedMin(const Function& f,Float64 xNearest,Float64 xMin, Float64 tol) const;
-         virtual Float64 FindRootConstrainedMin(const std::function<Float64(Float64)>& f, Float64 xNearest, Float64 xMin, Float64 tol) const;
-
-         /// Finds the root of f that is nearest to xNearest, subject to the constraint
-         /// x < xMax, such that -tol < f(x) < tol.
-         /// Throws a XRootFinder exception if a root could not be found.
-         virtual Float64 FindRootConstrainedMax(const Function& f, Float64 xNearest, Float64 xMax, Float64 tol) const;
-         virtual Float64 FindRootConstrainedMax(const std::function<Float64(Float64)>& f, Float64 xNearest, Float64 xMax, Float64 tol) const;
-
          /// Finds the root of f that is in the range [xMin,xMax], such that -tol < f(x) < tol.
          /// Throws a XRootFinder exception if a root could not be found.
          virtual Float64 FindRootInRange(const Function& f,Float64 xMin,Float64 xMax,Float64 tol) const = 0;
@@ -87,8 +75,6 @@ namespace WBFL
          // return Bracketed put the x values in x[0,1]. However, if they are lucky enough
          // to actually find a root, they will return FoundRoot and place the root into x[0].
          virtual BracketOutcome Bracket(const std::function<Float64(Float64)>& f, Float64 x[], Float64 tol) const;
-         virtual BracketOutcome BracketConstrainedMin(const std::function<Float64(Float64)>& f, Float64 x[], Float64 xmin, Float64 tol) const;
-         virtual BracketOutcome BracketConstrainedMax(const std::function<Float64(Float64)>& f, Float64 x[], Float64 xmax, Float64 tol) const;
 
       private:
          Uint32 m_MaxIter{1000};

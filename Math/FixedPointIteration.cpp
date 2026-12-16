@@ -39,9 +39,7 @@ Float64 FixedPointIteration::Solve(const std::function<Float64(Float64)>& f, Flo
       x_guess = x; // use computed x as next guess
    }
 
-   THROW_FIXEDPOINTITERATION(XFixedPointIteration::Reason::MaxIterExceeded, x_guess);
-
-   return x_guess;
+   THROW_FIXEDPOINTITERATION(MaxIterExceeded, x_guess);
 }
 
 Float64 FixedPointIteration::Solve(const Function& eval,Float64 xo,Float64 tol,Uint32 maxIter) const

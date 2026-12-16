@@ -4,8 +4,8 @@ Writes a Visual Studio settings file that adds the WBFL test scripts to the Tool
 
 .DESCRIPTION
 Importing a .vssettings file replaces the whole External Tools list, so this script starts from the list this
-computer's Visual Studio already has (its CurrentSettings.vssettings), adds "WBFL Unit Tests and Leak Check" and
-"WBFL Unit Tests under ASan" if they aren't there, and writes the result. Import it with Tools > Import and
+computer's Visual Studio already has (its CurrentSettings.vssettings), adds "WBFL Unit Tests and Leak Check",
+"WBFL Unit Tests under ASan" and "WBFL Unit Test Coverage" if they aren't there, and writes the result. Import it with Tools > Import and
 Export Settings > Import selected environment settings, with only External Tools ticked.
 See devdocs "Testing.md", "Adding them to the Tools menu".
 
@@ -36,8 +36,10 @@ $indexes = @($tools.SelectNodes('UserCreatedTool/Index') | ForEach-Object { [int
 $next = if ($indexes.Count) { ($indexes | Measure-Object -Maximum).Maximum + 1 } else { 0 }
 
 $added = 0
-foreach ($entry in @(@{ Title = 'WBFL Unit Tests and Leak Check'; Script = 'Run-UnitTests.ps1' },
-                     @{ Title = 'WBFL Unit Tests under ASan'; Script = 'Run-ASanUnitTests.ps1' }))
+# Coverage asks for its arguments (e.g. -Library Math); Visual Studio appends them to the command
+foreach ($entry in @(@{ Title = 'WBFL Unit Tests and Leak Check'; Script = 'Run-UnitTests.ps1'; Prompt = 'false' },
+                     @{ Title = 'WBFL Unit Tests under ASan'; Script = 'Run-ASanUnitTests.ps1'; Prompt = 'false' },
+                     @{ Title = 'WBFL Unit Test Coverage'; Script = 'Run-Coverage.ps1'; Prompt = 'true' }))
 {
    if ($tools.SelectSingleNode("UserCreatedTool[Title='$($entry.Title)']")) { continue }
 
@@ -50,7 +52,7 @@ foreach ($entry in @(@{ Title = 'WBFL Unit Tests and Leak Check'; Script = 'Run-
       IsGUIapp           = 'false'
       NameID             = '0'
       Package            = '{00000000-0000-0000-0000-000000000000}'
-      PromptForArguments = 'false'
+      PromptForArguments = $entry.Prompt
       SaveAllDocs        = 'true'
       Title              = $entry.Title
       Unicode            = 'false'
@@ -78,4 +80,4 @@ $out.Save($Path)
 
 $titles = @($tools.SelectNodes('UserCreatedTool/Title') | ForEach-Object { $_.InnerText })
 Write-Host "Wrote $Path ($added added; the list has $($titles.Count) tools: $($titles -join ', '))."
-if ($added -eq 0) { Write-Host 'Both WBFL tools are already on the Tools menu; there is nothing to import.' }
+if ($added -eq 0) { Write-Host 'All the WBFL tools are already on the Tools menu; there is nothing to import.' }

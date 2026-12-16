@@ -132,7 +132,8 @@ std::vector<Float64> CubicSolver::Solve() const
             // roots are real
             Float64 i = sqrt((g * g) / 4 - h);
             Float64 j = pow(i, 1. / 3.);
-            Float64 k = acos(-(g / (2 * i)));
+            // when h is 0 within tolerance but slightly positive, |g/(2i)| can be just over 1: keep acos defined
+            Float64 k = acos(ForceIntoRange(-1.0, -(g / (2 * i)), 1.0));
             Float64 l = -j;
             Float64 m = cos(k / 3);
             Float64 n = sqrt(3.) * sin(k / 3);
@@ -141,22 +142,14 @@ std::vector<Float64> CubicSolver::Solve() const
             Float64 x2 = l * (m + n) + p;
             Float64 x3 = l * (m - n) + p;
 
-            // if h = 0, then two of the roots are the same
+            // if h = 0, then two of the roots are the same: k is 0 (x2 == x3) or pi (x1 == x3),
+            // so x1 and x2 are the unique roots. (x1 == x2 would need j == 0, and then f, g and h are all 0,
+            // which is the case above.) Comparing the roots instead would find no pair when h is only
+            // near 0, and return no roots.
             if (IsZero(h))
             {
-               // 2 roots are the same, eliminate the redundant root
-               if (IsEqual(x1, x2))
-               {
-                  // roots 1 and 2 are the same so roots 1 and 3 are unique
-                  roots.push_back(x1);
-                  roots.push_back(x3);
-               }
-               else if (IsEqual(x2, x3) || IsEqual(x1,x3))
-               {
-                  // roots 2 and 3 or 1 and 3 are the same so roots 1 and 2 are unique
-                  roots.push_back(x1);
-                  roots.push_back(x2);
-               }
+               roots.push_back(x1);
+               roots.push_back(x2);
             }
             else
             {
@@ -170,7 +163,7 @@ std::vector<Float64> CubicSolver::Solve() const
       else /*if ( 0 < h )*/
       {
          // only 1 real root
-         assert(0 < h);
+         CHECK(0 < h);
          Float64 r = -g / 2 + sqrt(h);
          Float64 s = (r < 0 ? -pow(-r, 1. / 3.) : pow(r, 1. / 3.));
          Float64 t = -g / 2 - sqrt(h);

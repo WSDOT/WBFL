@@ -49,6 +49,5 @@
 #include <Math\UnsymmetricBandedMatrix.h>
 #include <Math\XFixedPointIteration.h>
 #include <Math\XFunction.h>
-#include <Math\XNumericIntegration.h>
 #include <Math\XRootFinder.h>
 

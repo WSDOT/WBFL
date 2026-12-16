@@ -47,18 +47,11 @@ IndexType CompositeFunction::GetFunctionCount() const
 
 const std::unique_ptr<Function>& CompositeFunction::GetFunction(IndexType idx,Float64* pXMin,Float64* pXMax) const
 {
+   PRECONDITION_INDEX(idx, m_Segments.size());
    const Segment& segment = m_Segments[idx];
    *pXMax = segment.xMax;
    *pXMin = segment.xMin;
    return segment.pFunc;
-}
-
-void CompositeFunction::AdjustLimits(IndexType idx,Float64 xMin,Float64 xMax)
-{
-   Segment& segment = m_Segments[idx];
-   segment.xMin = xMin;
-   segment.xMax = xMax;
-   std::sort(m_Segments.begin(), m_Segments.end());
 }
 
 Float64 CompositeFunction::Evaluate(Float64 x) const
@@ -72,8 +65,7 @@ Float64 CompositeFunction::Evaluate(Float64 x) const
    }
 
    // function is undefined at x
-   CHECK(false); // hmmm?
-   THROW_FUNCTION(XFunction::Reason::Undefined);
+   THROW_FUNCTION(Undefined, {{_T("x"), x}});
 }
 
 std::unique_ptr<Function> CompositeFunction::Clone() const

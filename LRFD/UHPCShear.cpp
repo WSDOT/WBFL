@@ -33,6 +33,13 @@
 
 using namespace WBFL::LRFD;
 
+// Brent's method converges quickly, so ask for roots well beyond the precision that matters: the results then
+// don't depend on where a root finder happens to stop
+static const Float64 ROOT_TOLERANCE = 1.0e-10;
+// The fixed-point iteration on fv stops within this fraction of fy. Relative, because callers use different units:
+// PGSuper passes system units (Pa), the unit tests ksi.
+static const Float64 FV_RELATIVE_TOLERANCE = 1.0e-12;
+
 class theta_equation
 {
 public:
@@ -81,7 +88,7 @@ Float64 SolveForTheta(UHPCShearData* pData,Float64 fv)
 {
    std::function<Float64(Float64)> fn(theta_equation(pData,fv));
    WBFL::Math::BrentsRootFinder root_finder;
-   Float64 theta = root_finder.FindRootInRange(fn, 0.000001, PI_OVER_2 - 0.000001, 0.0001);
+   Float64 theta = root_finder.FindRootInRange(fn, 0.000001, PI_OVER_2 - 0.000001, ROOT_TOLERANCE);
    return theta;
 }
 
@@ -125,7 +132,7 @@ private:
 void Solve(UHPCShearData* pData)
 {
    WBFL::Math::FixedPointIteration fpi;
-   pData->fv = fpi.Solve(std::function<Float64(Float64)>(fv_equation(pData)), IsZero(pData->AvS) ? 0.0 : pData->fy, 0.001, 100000);
+   pData->fv = fpi.Solve(std::function<Float64(Float64)>(fv_equation(pData)), IsZero(pData->AvS) ? 0.0 : pData->fy, FV_RELATIVE_TOLERANCE * pData->fy, 100000);
 }
 
 bool UHPCShear::ComputeShearResistanceParameters(UHPCShearData* pData)

@@ -43,6 +43,10 @@ static Float64 tolerance = 0.1;
 
 using namespace WBFL::COGO;
 
+// Brent's method converges quickly, so ask for roots well beyond the precision that matters: the results then
+// don't depend on where a root finder happens to stop
+static const Float64 ROOT_TOLERANCE = 1.0e-10;
+
 std::shared_ptr<CompoundCurve> CompoundCurve::Create()
 {
    return std::shared_ptr<CompoundCurve>(new CompoundCurve());
@@ -1290,12 +1294,12 @@ std::vector<WBFL::Geometry::Point2d> CompoundCurve::Intersect(const WBFL::Geomet
                      try
                      {
                         // get first intersection in first segment
-                        Float64 dist1 = rootFinder.FindRootInRange(function, 0, limit, 0.0001);
+                        Float64 dist1 = rootFinder.FindRootInRange(function, 0, limit, ROOT_TOLERANCE);
                         vPoints.emplace_back(PointOnCurve(dist1));
                         CHECK(TestIntersection(line, vPoints.back()));
 
                         // get second intersection in second segment
-                        Float64 dist2 = rootFinder.FindRootInRange(function, limit, m_LsEntry, 0.0001);
+                        Float64 dist2 = rootFinder.FindRootInRange(function, limit, m_LsEntry, ROOT_TOLERANCE);
                         vPoints.emplace_back(PointOnCurve(dist2));
                         CHECK(TestIntersection(line, vPoints.back()));
                         CHECK(vPoints.size() == 2); // got both intersection points, return now
@@ -1314,7 +1318,7 @@ std::vector<WBFL::Geometry::Point2d> CompoundCurve::Intersect(const WBFL::Geomet
             // find the single intersection point
             try
             {
-               Float64 dist1 = rootFinder.FindRootInRange(function, 0, m_LsEntry, 0.0001);
+               Float64 dist1 = rootFinder.FindRootInRange(function, 0, m_LsEntry, ROOT_TOLERANCE);
                pntEntrySpiral = std::make_unique<WBFL::Geometry::Point2d>(PointOnCurve(dist1));
                CHECK(TestIntersection(line, *pntEntrySpiral));
             }
@@ -1409,12 +1413,12 @@ std::vector<WBFL::Geometry::Point2d> CompoundCurve::Intersect(const WBFL::Geomet
                      try
                      {
                         // get first intersection in first segment
-                        Float64 dist1 = rootFinder.FindRootInRange(function, length - m_LsExit, limit, 0.0001);
+                        Float64 dist1 = rootFinder.FindRootInRange(function, length - m_LsExit, limit, ROOT_TOLERANCE);
                         vPoints.emplace_back( PointOnCurve(dist1) );
                         CHECK(TestIntersection(line, vPoints.back()));
 
                         // get second intersection in second segment
-                        Float64 dist2 = rootFinder.FindRootInRange(function, limit, length, 0.0001);
+                        Float64 dist2 = rootFinder.FindRootInRange(function, limit, length, ROOT_TOLERANCE);
                         vPoints.emplace_back(PointOnCurve(dist2));
                         CHECK(TestIntersection(line, vPoints.back()));
                         CHECK(vPoints.size() == 2);// got both intersection points, return now
@@ -1433,7 +1437,7 @@ std::vector<WBFL::Geometry::Point2d> CompoundCurve::Intersect(const WBFL::Geomet
             // find the single intersection point
             try
             {
-               Float64 dist1 = rootFinder.FindRootInRange(function, length - m_LsExit, length, 0.0001);
+               Float64 dist1 = rootFinder.FindRootInRange(function, length - m_LsExit, length, ROOT_TOLERANCE);
                pntExitSpiral = std::make_unique<WBFL::Geometry::Point2d>(PointOnCurve(dist1));
                CHECK(TestIntersection(line, *pntExitSpiral));
             }

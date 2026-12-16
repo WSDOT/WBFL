@@ -181,7 +181,7 @@ void InteriorLeverRuleAxlePlacer::Compute()
    {
       // Distance from lane split to nearest axle when truck is shifted to far side of lane
       Float64 out_shy = m_wLane - m_axleWidth - m_shyDist;
-      assert(out_shy>=m_shyDist);
+      CHECK(out_shy>=m_shyDist);
 
       // Case 1) left axle over beam, shy distance on left side of lane
       ComputeLaneLayout(-m_shyDist, m_shyDist, m_shyDist, m_LeftAxleLeftShy);
@@ -442,7 +442,7 @@ ILiveLoadDistributionFactor::LeverRuleMethod InteriorLeverRuleAxlePlacer::Comput
          pLaneSet = &m_RightAxleRightShy;
          break;
       default:
-         assert(0);
+         CHECK(0);
    }
 
    // compute raw factor and store axle locations

@@ -69,13 +69,13 @@
     <ClCompile Include="TestXFunction.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="TestXNumericalIntegration.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
     <ClCompile Include="TestXRootFinder.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="TestMathEx.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="TestMathUtils.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
   </ItemGroup>

@@ -45,7 +45,7 @@ const std::vector<Float64>& PolynomialFunction::GetCoefficients() const
 Float64 PolynomialFunction::Evaluate(Float64 x) const
 {
    if ( m_Coefficients.size() == 0 )
-      THROW_FUNCTION(XFunction::Reason::Undefined);
+      THROW_FUNCTION(Undefined, {{_T("x"), x}}); // no coefficients
 
    std::vector<Float64>::const_reverse_iterator iter;
    iter = m_Coefficients.rbegin();

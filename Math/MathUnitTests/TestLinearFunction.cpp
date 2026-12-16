@@ -18,5 +18,19 @@ namespace MathUnitTests
 			Assert::AreEqual(10.0, fn.Evaluate(0.0));
 			Assert::AreEqual(15.0, fn.Evaluate(10));
 		}
+
+      TEST_METHOD(SettersCopyAndClone)
+      {
+         LinearFunction fn;
+         Assert::AreEqual(0.0, fn.Evaluate(5.0));
+         fn.SetSlope(2.0);
+         fn.SetYIntercept(1.0);
+         Assert::AreEqual(11.0, fn.Evaluate(5.0));
+
+         LinearFunction copy;
+         copy = fn;
+         Assert::AreEqual(11.0, copy.Evaluate(5.0));
+         Assert::AreEqual(11.0, fn.Clone()->Evaluate(5.0));
+      }
 	};
 }

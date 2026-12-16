@@ -1214,13 +1214,13 @@ namespace CoordGeomUnitTests
          line.ThroughPoints(cc, spi1);
          auto vPoints = curve->Intersect(line, true, true);
          Assert::IsTrue(vPoints.size() == 1);
-         Assert::IsTrue(vPoints.front() == WBFL::Geometry::Point2d(505.64225645686224, 1000.9854331731150));
+         Assert::IsTrue(vPoints.front() == WBFL::Geometry::Point2d(505.64224212890804, 1000.9854325367949));
 
          // make line intersect exit spiral
          line.ThroughPoints(cc, spi2);
          vPoints = curve->Intersect(line, true, true);
          Assert::IsTrue(vPoints.size() == 1);
-         Assert::IsTrue(vPoints.front() == WBFL::Geometry::Point2d(818.84459859920526, 1124.3794191254133));
+         Assert::IsTrue(vPoints.front() == WBFL::Geometry::Point2d(818.8445798463215, 1124.379403425021));
 
          // make line intersect circular curve
          line.ThroughPoints(cc, pi);
@@ -1232,7 +1232,7 @@ namespace CoordGeomUnitTests
          line.ThroughPoints(spi1, spi2);
          vPoints = curve->Intersect(line, true, true);
          Assert::IsTrue(vPoints.size() == 2);
-         Assert::IsTrue(vPoints.front() == WBFL::Geometry::Point2d(508.67043163106791, 1001.1261389033072));
+         Assert::IsTrue(vPoints.front() == WBFL::Geometry::Point2d(508.6704015014377, 1001.1261374404835));
          Assert::IsTrue(vPoints.back() == WBFL::Geometry::Point2d(809.35182374575743, 1116.5668976835791));
 
          // intersect circular curve in two places
@@ -1304,7 +1304,7 @@ namespace CoordGeomUnitTests
          line.ThroughPoints(cp1, cp2);
          vPoints = curve->Intersect(line, true, true);
          Assert::IsTrue(vPoints.size() == 2);
-         Assert::IsTrue(vPoints.front() == WBFL::Geometry::Point2d(883.61562936445966, 1183.8304112645556));
+         Assert::IsTrue(vPoints.front() == WBFL::Geometry::Point2d(883.615618801029, 1183.8304009128972));
          Assert::IsTrue(vPoints.back() == WBFL::Geometry::Point2d(890.74331577219289, 1190.8443728455015));
 
          // line tangent to circular curve
@@ -1320,24 +1320,24 @@ namespace CoordGeomUnitTests
          vPoints = curve->Intersect(line, true, true);
          Assert::IsTrue(vPoints.size() == 2);
          Assert::IsTrue(vPoints.front() == WBFL::Geometry::Point2d(0.0, 1000.0));
-         Assert::IsTrue(vPoints.back() == WBFL::Geometry::Point2d(813.501198, 1119.948289));
+         Assert::IsTrue(vPoints.back() == WBFL::Geometry::Point2d(813.5011814660207, 1119.9482751759438));
 
          // again, but don't project back
          vPoints = curve->Intersect(line, false, true);
          Assert::IsTrue(vPoints.size() == 1);
-         Assert::IsTrue(vPoints.front() == WBFL::Geometry::Point2d(813.501198, 1119.948289));
+         Assert::IsTrue(vPoints.front() == WBFL::Geometry::Point2d(813.5011814660207, 1119.9482751759438));
 
          // line intersect fwd tangent and entry spiral
          line.ThroughPoints(spi1, pft);
          vPoints = curve->Intersect(line, true, true);
          Assert::IsTrue(vPoints.size() == 2);
-         Assert::IsTrue(vPoints.front() == WBFL::Geometry::Point2d(507.50055, 1001.07029));
+         Assert::IsTrue(vPoints.front() == WBFL::Geometry::Point2d(507.50057286455734, 1001.0702922264691));
          Assert::IsTrue(vPoints.back() == WBFL::Geometry::Point2d(1000.0, 1300.0));
 
          // again, but don't project ahead
          vPoints = curve->Intersect(line, true, false);
          Assert::IsTrue(vPoints.size() == 1);
-         Assert::IsTrue(vPoints.front() == WBFL::Geometry::Point2d(507.50055, 1001.07029));
+         Assert::IsTrue(vPoints.front() == WBFL::Geometry::Point2d(507.50057286455734, 1001.0702922264691));
 
          // no intersection with line parallel to entry tangent
          // outside of curve
@@ -1353,7 +1353,7 @@ namespace CoordGeomUnitTests
          line.ThroughPoints(cp1, cp2);
          vPoints = curve->Intersect(line, false, false);
          Assert::IsTrue(vPoints.size() == 1);
-         Assert::IsTrue(vPoints.front() == WBFL::Geometry::Point2d(787.96427, 1099.99997));
+         Assert::IsTrue(vPoints.front() == WBFL::Geometry::Point2d(787.9642991049876, 1099.9999999888946));
 
          // again, but on inside of curve (intersect with ahead tangent projected)
          cp1.Move(0, 1500);
@@ -1471,13 +1471,13 @@ namespace CoordGeomUnitTests
          line.ThroughPoints(cc, spi2);
          auto vPoints = curve->Intersect(line, true, true);
          Assert::IsTrue(vPoints.size() == 1);
-         Assert::IsTrue(vPoints.front() == WBFL::Geometry::Point2d(505.64225645686224, 1000.9854331731150));
+         Assert::IsTrue(vPoints.front() == WBFL::Geometry::Point2d(505.64224212890804, 1000.9854325367949));
 
          // make line intersect entry spiral
          line.ThroughPoints(cc, spi1);
          vPoints = curve->Intersect(line, true, true);
          Assert::IsTrue(vPoints.size() == 1);
-         Assert::IsTrue(vPoints.front() == WBFL::Geometry::Point2d(818.84459859920526, 1124.3794191254133));
+         Assert::IsTrue(vPoints.front() == WBFL::Geometry::Point2d(818.8445798463213, 1124.3794034250209));
 
          // make line intersect circular curve
          line.ThroughPoints(cc, pi);
@@ -1490,7 +1490,7 @@ namespace CoordGeomUnitTests
          vPoints = curve->Intersect(line, true, true);
          Assert::IsTrue(vPoints.size() == 2);
          Assert::IsTrue(vPoints.front() == WBFL::Geometry::Point2d(809.35182374575743, 1116.5668976835791));
-         Assert::IsTrue(vPoints.back() == WBFL::Geometry::Point2d(508.67043163106791, 1001.1261389033072));
+         Assert::IsTrue(vPoints.back() == WBFL::Geometry::Point2d(508.6704014537039, 1001.126137438166));
 
          // intersect circular curve in two places
          // first locate two points on the curve
@@ -1562,7 +1562,7 @@ namespace CoordGeomUnitTests
          vPoints = curve->Intersect(line, true, true);
          Assert::IsTrue(vPoints.size() == 2);
          Assert::IsTrue(vPoints.front() == WBFL::Geometry::Point2d(890.74331577219289, 1190.8443728455015));
-         Assert::IsTrue(vPoints.back() == WBFL::Geometry::Point2d(883.61562929997854, 1183.8304112013670));
+         Assert::IsTrue(vPoints.back() == WBFL::Geometry::Point2d(883.6156188009595, 1183.8304009128292));
 
          // line tangent to circular curve
          POC = curve->PointOnCurve(length / 2);
@@ -1589,12 +1589,12 @@ namespace CoordGeomUnitTests
          vPoints = curve->Intersect(line, true, true);
          Assert::IsTrue(vPoints.size() == 2);
          Assert::IsTrue(vPoints.front() == WBFL::Geometry::Point2d(1000.0, 1300.0));
-         Assert::IsTrue(vPoints.back() == WBFL::Geometry::Point2d(507.50055, 1001.07029));
+         Assert::IsTrue(vPoints.back() == WBFL::Geometry::Point2d(507.50057286455734, 1001.0702922264691));
 
          // again, but don't project ahead
          vPoints = curve->Intersect(line, false, true);
          Assert::IsTrue(vPoints.size() == 1);
-         Assert::IsTrue(vPoints.front() == WBFL::Geometry::Point2d(507.50055, 1001.07029));
+         Assert::IsTrue(vPoints.front() == WBFL::Geometry::Point2d(507.50057286455734, 1001.0702922264691));
 
          // no intersection with line parallel to entry tangent
          // outside of curve
@@ -1610,7 +1610,7 @@ namespace CoordGeomUnitTests
          line.ThroughPoints(cp1, cp2);
          vPoints = curve->Intersect(line, false, false);
          Assert::IsTrue(vPoints.size() == 1);
-         Assert::IsTrue(vPoints.front() == WBFL::Geometry::Point2d(787.96427, 1099.99997));
+         Assert::IsTrue(vPoints.front() == WBFL::Geometry::Point2d(787.9642991049875, 1099.9999999888946));
 
          // again, but on inside of curve (intersect with ahead tangent projected)
          cp1.Move(0, 1500);
@@ -1727,13 +1727,13 @@ namespace CoordGeomUnitTests
          line.ThroughPoints(cc, spi1);
          auto vPoints = curve->Intersect(line, true, true);
          Assert::IsTrue(vPoints.size() == 1);
-         Assert::IsTrue(vPoints.front() == WBFL::Geometry::Point2d(-505.64225645686224, 1000.9854331731151));
+         Assert::IsTrue(vPoints.front() == WBFL::Geometry::Point2d(-505.64224212890804, 1000.9854325367949));
 
          // make line intersect exit spiral
          line.ThroughPoints(cc, spi2);
          vPoints = curve->Intersect(line, true, true);
          Assert::IsTrue(vPoints.size() == 1);
-         Assert::IsTrue(vPoints.front() == WBFL::Geometry::Point2d(-818.84459859920526, 1124.3794191254133));
+         Assert::IsTrue(vPoints.front() == WBFL::Geometry::Point2d(-818.844579846321, 1124.3794034250207));
 
 
          // make line intersect circular curve
@@ -1746,7 +1746,7 @@ namespace CoordGeomUnitTests
          line.ThroughPoints(spi1, spi2);
          vPoints = curve->Intersect(line, true, true);
          Assert::IsTrue(vPoints.size() == 2);
-         Assert::IsTrue(vPoints.front() == WBFL::Geometry::Point2d(-508.67043163106791, 1001.1261389033072));
+         Assert::IsTrue(vPoints.front() == WBFL::Geometry::Point2d(-508.6704015014377, 1001.1261374404835));
          Assert::IsTrue(vPoints.back() == WBFL::Geometry::Point2d(-809.35182374575743, 1116.5668976835791));
 
 
@@ -1819,7 +1819,7 @@ namespace CoordGeomUnitTests
          line.ThroughPoints(cp1, cp2);
          vPoints = curve->Intersect(line, true, true);
          Assert::IsTrue(vPoints.size() == 2);
-         Assert::IsTrue(vPoints.front() == WBFL::Geometry::Point2d(-883.61562936445966, 1183.8304112645556));
+         Assert::IsTrue(vPoints.front() == WBFL::Geometry::Point2d(-883.6156188009852, 1183.8304009128542));
          Assert::IsTrue(vPoints.back() == WBFL::Geometry::Point2d(-890.74331577219289, 1190.8443728455015));
 
 
@@ -1836,24 +1836,24 @@ namespace CoordGeomUnitTests
          vPoints = curve->Intersect(line, true, true);
          Assert::IsTrue(vPoints.size() == 2);
          Assert::IsTrue(vPoints.front() == WBFL::Geometry::Point2d(0.0, 1000.0));
-         Assert::IsTrue(vPoints.back() == WBFL::Geometry::Point2d(-813.501198, 1119.948289));
+         Assert::IsTrue(vPoints.back() == WBFL::Geometry::Point2d(-813.5011814660206, 1119.9482751759435));
 
          // again, but don't project back
          vPoints = curve->Intersect(line, false, true);
          Assert::IsTrue(vPoints.size() == 1);
-         Assert::IsTrue(vPoints.front() == WBFL::Geometry::Point2d(-813.501198, 1119.948289));
+         Assert::IsTrue(vPoints.front() == WBFL::Geometry::Point2d(-813.5011814660206, 1119.9482751759435));
 
          // line intersect fwd tangent and entry spiral
          line.ThroughPoints(spi1, pft);
          vPoints = curve->Intersect(line, true, true);
          Assert::IsTrue(vPoints.size() == 2);
-         Assert::IsTrue(vPoints.front() == WBFL::Geometry::Point2d(-507.50055, 1001.07029));
+         Assert::IsTrue(vPoints.front() == WBFL::Geometry::Point2d(-507.50057286455734, 1001.0702922264691));
          Assert::IsTrue(vPoints.back() == WBFL::Geometry::Point2d(-1000.0, 1300.0));
 
          // again, but don't project ahead
          vPoints = curve->Intersect(line, true, false);
          Assert::IsTrue(vPoints.size() == 1);
-         Assert::IsTrue(vPoints.front() == WBFL::Geometry::Point2d(-507.50055, 1001.07029));
+         Assert::IsTrue(vPoints.front() == WBFL::Geometry::Point2d(-507.50057286455734, 1001.0702922264691));
 
          // no intersection with line parallel to entry tangent
          // outside of curve
@@ -1869,7 +1869,7 @@ namespace CoordGeomUnitTests
          line.ThroughPoints(cp1, cp2);
          vPoints = curve->Intersect(line, false, false);
          Assert::IsTrue(vPoints.size() == 1);
-         Assert::IsTrue(vPoints.front() == WBFL::Geometry::Point2d(-787.96427, 1099.99997));
+         Assert::IsTrue(vPoints.front() == WBFL::Geometry::Point2d(-787.9642991049876, 1099.9999999888946));
 
          // again, but on inside of curve (intersect with ahead tangent projected)
          cp1.Move(0, 1500);
@@ -1986,13 +1986,13 @@ namespace CoordGeomUnitTests
          line.ThroughPoints(cc, spi2);
          auto vPoints = curve->Intersect(line, true, true);
          Assert::IsTrue(vPoints.size() == 1);
-         Assert::IsTrue(vPoints.front() == WBFL::Geometry::Point2d(-505.64225645686224, 1000.9854331731151));
+         Assert::IsTrue(vPoints.front() == WBFL::Geometry::Point2d(-505.64224212890804, 1000.9854325367949));
 
          // make line intersect entry spiral
          line.ThroughPoints(cc, spi1);
          vPoints = curve->Intersect(line, true, true);
          Assert::IsTrue(vPoints.size() == 1);
-         Assert::IsTrue(vPoints.front() == WBFL::Geometry::Point2d(-818.84459859920526, 1124.3794191254133));
+         Assert::IsTrue(vPoints.front() == WBFL::Geometry::Point2d(-818.844579846321, 1124.3794034250209));
 
          // make line intersect circular curve
          line.ThroughPoints(cc, pi);
@@ -2005,7 +2005,7 @@ namespace CoordGeomUnitTests
          vPoints = curve->Intersect(line, true, true);
          Assert::IsTrue(vPoints.size() == 2);
          Assert::IsTrue(vPoints.front() == WBFL::Geometry::Point2d(-809.35182374575743, 1116.5668976835791));
-         Assert::IsTrue(vPoints.back() == WBFL::Geometry::Point2d(-508.67043163106791, 1001.1261389033072));
+         Assert::IsTrue(vPoints.back() == WBFL::Geometry::Point2d(-508.6704014537037, 1001.126137438166));
 
          // intersect circular curve in two places
          // first locate two points on the curve
@@ -2075,7 +2075,7 @@ namespace CoordGeomUnitTests
          vPoints = curve->Intersect(line, true, true);
          Assert::IsTrue(vPoints.size() == 2);
          Assert::IsTrue(vPoints.front() == WBFL::Geometry::Point2d(-890.74331577219289, 1190.8443728455015));
-         Assert::IsTrue(vPoints.back() == WBFL::Geometry::Point2d(-883.61562929997831, 1183.8304112013673));
+         Assert::IsTrue(vPoints.back() == WBFL::Geometry::Point2d(-883.6156188009942, 1183.8304009128635));
 
          // line tangent to circular curve
          POC = curve->PointOnCurve(length / 2);
@@ -2102,12 +2102,12 @@ namespace CoordGeomUnitTests
          vPoints = curve->Intersect(line, true, true);
          Assert::IsTrue(vPoints.size() == 2);
          Assert::IsTrue(vPoints.front() == WBFL::Geometry::Point2d(-1000.0, 1300.0));
-         Assert::IsTrue(vPoints.back() == WBFL::Geometry::Point2d(-507.50055, 1001.07029));
+         Assert::IsTrue(vPoints.back() == WBFL::Geometry::Point2d(-507.50057286455734, 1001.0702922264691));
 
          // again, but don't project ahead
          vPoints = curve->Intersect(line, false, true);
          Assert::IsTrue(vPoints.size() == 1);
-         Assert::IsTrue(vPoints.front() == WBFL::Geometry::Point2d(-507.50055, 1001.07029));
+         Assert::IsTrue(vPoints.front() == WBFL::Geometry::Point2d(-507.50057286455734, 1001.0702922264691));
 
          // no intersection with line parallel to entry tangent
          // outside of curve
@@ -2123,7 +2123,7 @@ namespace CoordGeomUnitTests
          line.ThroughPoints(cp1, cp2);
          vPoints = curve->Intersect(line, false, false);
          Assert::IsTrue(vPoints.size() == 1);
-         Assert::IsTrue(vPoints.front() == WBFL::Geometry::Point2d(-787.96427, 1099.99997));
+         Assert::IsTrue(vPoints.front() == WBFL::Geometry::Point2d(-787.9642991049874, 1099.9999999888946));
 
          // again, but on inside of curve (intersect with ahead tangent projected)
          cp1.Move(0, 1500);
@@ -2240,13 +2240,13 @@ namespace CoordGeomUnitTests
          line.ThroughPoints(cc, spi1);
          auto vPoints = curve->Intersect(line, true, true);
          Assert::IsTrue(vPoints.size() == 1);
-         Assert::IsTrue(vPoints.front() == WBFL::Geometry::Point2d(505.64225645686224, -1000.9854331731150));
+         Assert::IsTrue(vPoints.front() == WBFL::Geometry::Point2d(505.64224212890815, -1000.9854325367949));
 
          // make line intersect exit spiral
          line.ThroughPoints(cc, spi2);
          vPoints = curve->Intersect(line, true, true);
          Assert::IsTrue(vPoints.size() == 1);
-         Assert::IsTrue(vPoints.front() == WBFL::Geometry::Point2d(818.84459859920526, -1124.3794191254133));
+         Assert::IsTrue(vPoints.front() == WBFL::Geometry::Point2d(818.8445798463213, -1124.379403425021));
 
          // make line intersect circular curve
          line.ThroughPoints(cc, pi);
@@ -2258,7 +2258,7 @@ namespace CoordGeomUnitTests
          line.ThroughPoints(spi1, spi2);
          vPoints = curve->Intersect(line, true, true);
          Assert::IsTrue(vPoints.size() == 2);
-         Assert::IsTrue(vPoints.front() == WBFL::Geometry::Point2d(508.67043163106791, -1001.1261389033072));
+         Assert::IsTrue(vPoints.front() == WBFL::Geometry::Point2d(508.6704015014377, -1001.1261374404835));
          Assert::IsTrue(vPoints.back() == WBFL::Geometry::Point2d(809.35182374575743, -1116.5668976835791));
 
          // intersect circular curve in two places
@@ -2330,7 +2330,7 @@ namespace CoordGeomUnitTests
          line.ThroughPoints(cp1, cp2);
          vPoints = curve->Intersect(line, true, true);
          Assert::IsTrue(vPoints.size() == 2);
-         Assert::IsTrue(vPoints.front() == WBFL::Geometry::Point2d(883.61562936445966, -1183.8304112645556));
+         Assert::IsTrue(vPoints.front() == WBFL::Geometry::Point2d(883.6156188009846, -1183.830400912854));
          Assert::IsTrue(vPoints.back() == WBFL::Geometry::Point2d(890.74331577219289, -1190.8443728455015));
 
          // line tangent to circular curve
@@ -2346,24 +2346,24 @@ namespace CoordGeomUnitTests
          vPoints = curve->Intersect(line, true, true);
          Assert::IsTrue(vPoints.size() == 2);
          Assert::IsTrue(vPoints.front() == WBFL::Geometry::Point2d(0.0, -1000.0));
-         Assert::IsTrue(vPoints.back() == WBFL::Geometry::Point2d(813.501198, -1119.948289));
+         Assert::IsTrue(vPoints.back() == WBFL::Geometry::Point2d(813.5011814660201, -1119.948275175943));
 
          // again, but don't project back
          vPoints = curve->Intersect(line, false, true);
          Assert::IsTrue(vPoints.size() == 1);
-         Assert::IsTrue(vPoints.front() == WBFL::Geometry::Point2d(813.501198, -1119.948289));
+         Assert::IsTrue(vPoints.front() == WBFL::Geometry::Point2d(813.5011814660201, -1119.948275175943));
 
          // line intersect fwd tangent and entry spiral
          line.ThroughPoints(spi1, pft);
          vPoints = curve->Intersect(line, true, true);
          Assert::IsTrue(vPoints.size() == 2);
-         Assert::IsTrue(vPoints.front() == WBFL::Geometry::Point2d(507.50055, -1001.07029));
+         Assert::IsTrue(vPoints.front() == WBFL::Geometry::Point2d(507.50057286455734, -1001.0702922264691));
          Assert::IsTrue(vPoints.back() == WBFL::Geometry::Point2d(1000.0, -1300.0));
 
          // again, but don't project ahead
          vPoints = curve->Intersect(line, true, false);
          Assert::IsTrue(vPoints.size() == 1);
-         Assert::IsTrue(vPoints.front() == WBFL::Geometry::Point2d(507.50055, -1001.07029));
+         Assert::IsTrue(vPoints.front() == WBFL::Geometry::Point2d(507.50057286455734, -1001.0702922264691));
 
          // no intersection with line parallel to entry tangent
          // outside of curve
@@ -2379,7 +2379,7 @@ namespace CoordGeomUnitTests
          line.ThroughPoints(cp1, cp2);
          vPoints = curve->Intersect(line, false, false);
          Assert::IsTrue(vPoints.size() == 1);
-         Assert::IsTrue(vPoints.front() == WBFL::Geometry::Point2d(787.96427, -1099.99997));
+         Assert::IsTrue(vPoints.front() == WBFL::Geometry::Point2d(787.9642991049876, -1099.9999999888946));
 
          // again, but on inside of curve (intersect with ahead tangent projected)
          cp1.Move(0, -1500);
@@ -2496,13 +2496,13 @@ namespace CoordGeomUnitTests
          line.ThroughPoints(cc, spi2);
          auto vPoints = curve->Intersect(line, true, true);
          Assert::IsTrue(vPoints.size() == 1);
-         Assert::IsTrue(vPoints.front() == WBFL::Geometry::Point2d(505.64225645686224, -1000.9854331731150));
+         Assert::IsTrue(vPoints.front() == WBFL::Geometry::Point2d(505.64224212890804, -1000.9854325367949));
 
          // make line intersect entry spiral
          line.ThroughPoints(cc, spi1);
          vPoints = curve->Intersect(line, true, true);
          Assert::IsTrue(vPoints.size() == 1);
-         Assert::IsTrue(vPoints.front() == WBFL::Geometry::Point2d(818.84459859920526, -1124.3794191254133));
+         Assert::IsTrue(vPoints.front() == WBFL::Geometry::Point2d(818.844579846321, -1124.3794034250209));
 
          // make line intersect circular curve
          line.ThroughPoints(cc, pi);
@@ -2515,7 +2515,7 @@ namespace CoordGeomUnitTests
          vPoints = curve->Intersect(line, true, true);
          Assert::IsTrue(vPoints.size() == 2);
          Assert::IsTrue(vPoints.front() == WBFL::Geometry::Point2d(809.35182374575743, -1116.5668976835791));
-         Assert::IsTrue(vPoints.back() == WBFL::Geometry::Point2d(508.67043163106791, -1001.1261389033072));
+         Assert::IsTrue(vPoints.back() == WBFL::Geometry::Point2d(508.6704014537039, -1001.126137438166));
 
          // intersect circular curve in two places
          // first locate two points on the curve
@@ -2585,7 +2585,7 @@ namespace CoordGeomUnitTests
          vPoints = curve->Intersect(line, true, true);
          Assert::IsTrue(vPoints.size() == 2);
          Assert::IsTrue(vPoints.front() == WBFL::Geometry::Point2d(890.74331577219289, -1190.8443728455015));
-         Assert::IsTrue(vPoints.back() == WBFL::Geometry::Point2d(883.61562929997842, -1183.8304112013670));
+         Assert::IsTrue(vPoints.back() == WBFL::Geometry::Point2d(883.6156188009421, -1183.8304009128121));
 
          // line tangent to circular curve
          POC = curve->PointOnCurve(length / 2);
@@ -2612,12 +2612,12 @@ namespace CoordGeomUnitTests
          vPoints = curve->Intersect(line, true, true);
          Assert::IsTrue(vPoints.size() == 2);
          Assert::IsTrue(vPoints.front() == WBFL::Geometry::Point2d(1000.0, -1300.0));
-         Assert::IsTrue(vPoints.back() == WBFL::Geometry::Point2d(507.50056, -1001.07029));
+         Assert::IsTrue(vPoints.back() == WBFL::Geometry::Point2d(507.5005728645573, -1001.0702922264691));
 
          // again, but don't project back
          vPoints = curve->Intersect(line, false, true);
          Assert::IsTrue(vPoints.size() == 1);
-         Assert::IsTrue(vPoints.front() == WBFL::Geometry::Point2d(507.50056, -1001.07029));
+         Assert::IsTrue(vPoints.front() == WBFL::Geometry::Point2d(507.5005728645573, -1001.0702922264691));
 
          // no intersection with line parallel to entry tangent
          // outside of curve
@@ -2633,7 +2633,7 @@ namespace CoordGeomUnitTests
          line.ThroughPoints(cp1, cp2);
          vPoints = curve->Intersect(line, false, false);
          Assert::IsTrue(vPoints.size() == 1);
-         Assert::IsTrue(vPoints.front() == WBFL::Geometry::Point2d(787.96427, -1099.99998));
+         Assert::IsTrue(vPoints.front() == WBFL::Geometry::Point2d(787.9642991049875, -1099.9999999888944));
 
          // again, but on inside of curve (intersect with ahead tangent projected)
          cp1.Move(0, -1500);
@@ -2750,13 +2750,13 @@ namespace CoordGeomUnitTests
          line.ThroughPoints(cc, spi1);
          auto vPoints = curve->Intersect(line, true, true);
          Assert::IsTrue(vPoints.size() == 1);
-         Assert::IsTrue(vPoints.front() == WBFL::Geometry::Point2d(-505.64225645686224, -1000.9854331731150));
+         Assert::IsTrue(vPoints.front() == WBFL::Geometry::Point2d(-505.64224212890804, -1000.9854325367947));
 
          // make line intersect exit spiral
          line.ThroughPoints(cc, spi2);
          vPoints = curve->Intersect(line, true, true);
          Assert::IsTrue(vPoints.size() == 1);
-         Assert::IsTrue(vPoints.front() == WBFL::Geometry::Point2d(-818.84459859920526, -1124.3794191254133));
+         Assert::IsTrue(vPoints.front() == WBFL::Geometry::Point2d(-818.8445798463209, -1124.3794034250207));
 
          // make line intersect circular curve
          line.ThroughPoints(cc, pi);
@@ -2768,7 +2768,7 @@ namespace CoordGeomUnitTests
          line.ThroughPoints(spi1, spi2);
          vPoints = curve->Intersect(line, true, true);
          Assert::IsTrue(vPoints.size() == 2);
-         Assert::IsTrue(vPoints.front() == WBFL::Geometry::Point2d(-508.67043163106791, -1001.1261389033072));
+         Assert::IsTrue(vPoints.front() == WBFL::Geometry::Point2d(-508.6704015014377, -1001.1261374404835));
          Assert::IsTrue(vPoints.back() == WBFL::Geometry::Point2d(-809.35182374575743, -1116.5668976835791));
 
          // intersect circular curve in two places
@@ -2838,7 +2838,7 @@ namespace CoordGeomUnitTests
          line.ThroughPoints(cp1, cp2);
          vPoints = curve->Intersect(line, true, true);
          Assert::IsTrue(vPoints.size() == 2);
-         Assert::IsTrue(vPoints.front() == WBFL::Geometry::Point2d(-883.61562929997842, -1183.8304112013670));
+         Assert::IsTrue(vPoints.front() == WBFL::Geometry::Point2d(-883.6156188009852, -1183.8304009128544));
          Assert::IsTrue(vPoints.back() == WBFL::Geometry::Point2d(-890.74331577219289, -1190.8443728455015));
 
          // line tangent to circular curve
@@ -2865,13 +2865,13 @@ namespace CoordGeomUnitTests
          line.ThroughPoints(spi1, pft);
          vPoints = curve->Intersect(line, true, true);
          Assert::IsTrue(vPoints.size() == 2);
-         Assert::IsTrue(vPoints.front() == WBFL::Geometry::Point2d(-507.50056, -1001.07029));
+         Assert::IsTrue(vPoints.front() == WBFL::Geometry::Point2d(-507.50057286455734, -1001.0702922264691));
          Assert::IsTrue(vPoints.back() == WBFL::Geometry::Point2d(-1000.0, -1300.0));
 
          // again, but don't project ahead
          vPoints = curve->Intersect(line, true, false);
          Assert::IsTrue(vPoints.size() == 1);
-         Assert::IsTrue(vPoints.front() == WBFL::Geometry::Point2d(-507.50056, -1001.07029));
+         Assert::IsTrue(vPoints.front() == WBFL::Geometry::Point2d(-507.50057286455734, -1001.0702922264691));
 
          // no intersection with line parallel to entry tangent
          // outside of curve
@@ -2887,7 +2887,7 @@ namespace CoordGeomUnitTests
          line.ThroughPoints(cp1, cp2);
          vPoints = curve->Intersect(line, false, false);
          Assert::IsTrue(vPoints.size() == 1);
-         Assert::IsTrue(vPoints.front() == WBFL::Geometry::Point2d(-787.96427, -1099.99998));
+         Assert::IsTrue(vPoints.front() == WBFL::Geometry::Point2d(-787.9642991049876, -1099.9999999888946));
 
          // again, but on inside of curve (intersect with ahead tangent projected)
          cp1.Move(0, -1500);
@@ -3004,13 +3004,13 @@ namespace CoordGeomUnitTests
          line.ThroughPoints(cc, spi2);
          auto vPoints = curve->Intersect(line, true, true);
          Assert::IsTrue(vPoints.size() == 1);
-         Assert::IsTrue(vPoints.front() == WBFL::Geometry::Point2d(-505.64225645686224, -1000.9854331731150));
+         Assert::IsTrue(vPoints.front() == WBFL::Geometry::Point2d(-505.64224212890815, -1000.9854325367947));
 
          // make line intersect entry spiral
          line.ThroughPoints(cc, spi1);
          vPoints = curve->Intersect(line, true, true);
          Assert::IsTrue(vPoints.size() == 1);
-         Assert::IsTrue(vPoints.front() == WBFL::Geometry::Point2d(-818.84459859920526, -1124.3794191254133));
+         Assert::IsTrue(vPoints.front() == WBFL::Geometry::Point2d(-818.8445798463214, -1124.3794034250209));
 
          // make line intersect circular curve
          line.ThroughPoints(cc, pi);
@@ -3023,7 +3023,7 @@ namespace CoordGeomUnitTests
          vPoints = curve->Intersect(line, true, true);
          Assert::IsTrue(vPoints.size() == 2);
          Assert::IsTrue(vPoints.front() == WBFL::Geometry::Point2d(-809.35182374575743, -1116.5668976835791));
-         Assert::IsTrue(vPoints.back() == WBFL::Geometry::Point2d(-508.67043163106791, -1001.1261389033072));
+         Assert::IsTrue(vPoints.back() == WBFL::Geometry::Point2d(-508.67040145370333, -1001.1261374381659));
 
          // intersect circular curve in two places
          // first locate two points on the curve
@@ -3092,7 +3092,7 @@ namespace CoordGeomUnitTests
          vPoints = curve->Intersect(line, true, true);
          Assert::IsTrue(vPoints.size() == 2);
          Assert::IsTrue(vPoints.front() == WBFL::Geometry::Point2d(-890.74331577219289, -1190.8443728455015));
-         Assert::IsTrue(vPoints.back() == WBFL::Geometry::Point2d(-883.61562929997842, -1183.8304112013670));
+         Assert::IsTrue(vPoints.back() == WBFL::Geometry::Point2d(-883.615618801042, -1183.8304009129101));
 
 
          // line tangent to circular curve
@@ -3120,12 +3120,12 @@ namespace CoordGeomUnitTests
          vPoints = curve->Intersect(line, true, true);
          Assert::IsTrue(vPoints.size() == 2);
          Assert::IsTrue(vPoints.front() == WBFL::Geometry::Point2d(-1000.0, -1300.0));
-         Assert::IsTrue(vPoints.back() == WBFL::Geometry::Point2d(-507.50056, -1001.07029));
+         Assert::IsTrue(vPoints.back() == WBFL::Geometry::Point2d(-507.5005728645575, -1001.0702922264691));
 
          // again, but don't project ahead
          vPoints = curve->Intersect(line, false, true);
          Assert::IsTrue(vPoints.size() == 1);
-         Assert::IsTrue(vPoints.front() == WBFL::Geometry::Point2d(-507.50056, -1001.07029));
+         Assert::IsTrue(vPoints.front() == WBFL::Geometry::Point2d(-507.5005728645575, -1001.0702922264691));
 
          // no intersection with line parallel to entry tangent
          // outside of curve
@@ -3141,7 +3141,7 @@ namespace CoordGeomUnitTests
          line.ThroughPoints(cp1, cp2);
          vPoints = curve->Intersect(line, false, false);
          Assert::IsTrue(vPoints.size() == 1);
-         Assert::IsTrue(vPoints.front() == WBFL::Geometry::Point2d(-787.96427, -1099.99998));
+         Assert::IsTrue(vPoints.front() == WBFL::Geometry::Point2d(-787.9642991049876, -1099.9999999888944));
 
          // again, but on inside of curve (intersect with ahead tangent projected)
          cp1.Move(0, -1500);

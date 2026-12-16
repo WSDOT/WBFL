@@ -41,7 +41,7 @@ namespace WBFL
          Function& operator=(const Function&) = default;
 
          /// Evaluates the function at x.  If an error occurs during the evaluation,
-         /// a XFunctionError exception will be thrown.
+         /// an XFunction exception (Undefined) is thrown.
          virtual Float64 Evaluate(Float64 x) const = 0;
 
          /// Creates a clone of the function object

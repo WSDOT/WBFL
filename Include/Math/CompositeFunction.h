@@ -49,11 +49,8 @@ namespace WBFL
          /// Returns the number of functions in this composite
          IndexType GetFunctionCount() const;
 
-         /// Gets a function and its range limits
+         /// Gets a function and its range limits. idx must be less than GetFunctionCount() (precondition).
          const std::unique_ptr<Function>& GetFunction(IndexType idx,Float64* pXMin,Float64* pXMax) const;
-
-         /// Adjust the range limits for a function
-         void AdjustLimits(IndexType idx,Float64 xMin,Float64 xMax);
 
          virtual Float64 Evaluate(Float64 x) const override;
 

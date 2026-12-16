@@ -41,6 +41,7 @@
 /// value > threshold.
 
 #include <WBFLTypes.h>
+#include <System\Checks.h>
 
 // Use the M_PI provided by the Windows SDK.
 #if !defined(_USE_MATH_DEFINES)
@@ -48,7 +49,6 @@
 #endif
 #include <math.h>
 #include <cmath>
-#include <cassert>
 #include <xutility>
 #include <limits>
 #include <vector>
@@ -146,11 +146,11 @@ inline bool IsGE(const T& threshold, const T& value, T tolerance = TOLERANCE)
 /// IsEqual() for Float64 values, with the tolerance checked.
 /// @param val1 the first value
 /// @param val2 the second value
-/// @param tolerance the absolute tolerance; must be 0 or more (asserts)
+/// @param tolerance the absolute tolerance; must be 0 or more (precondition)
 /// @return true if |val1 - val2| <= tolerance; false if either value is NaN
 inline bool IsNearby(Float64 val1, Float64 val2, Float64 tolerance = TOLERANCE)
 {
-   assert(0.0 <= tolerance);
+   PRECONDITION(0.0 <= tolerance);
    return fabs(val1-val2)<=tolerance;
 }
 
@@ -167,11 +167,11 @@ inline T Round(const T& a)
 /// the result is never negative zero.
 /// @param a the value to round. Float64_Max and +Inf are returned unchanged;
 ///        -Inf stays -Inf and NaN stays NaN.
-/// @param accuracy the multiple to round to; must be greater than 0 (asserts)
+/// @param accuracy the multiple to round to; must be greater than 0 (precondition)
 /// @return the multiple of accuracy nearest to a
 inline Float64 RoundOff(const Float64& a,Float64 accuracy)
 {
-   assert(0.0 < accuracy);
+   PRECONDITION(0.0 < accuracy);
    if (a == Float64_Max || a == Float64_Inf)
    {
       return a;
@@ -183,21 +183,19 @@ inline Float64 RoundOff(const Float64& a,Float64 accuracy)
       modf(a/accuracy+0.5,&i);
       return i*accuracy;
    }
-   else
-   {
-      modf(0.5-a/accuracy,&i);
-      i *= -accuracy;
-      return IsZero(i) ? 0 : i;
-   }
+
+   modf(0.5-a/accuracy,&i);
+   i *= -accuracy;
+   return IsZero(i) ? 0 : i;
 }
 
 /// Returns the largest multiple of multiple that is less than or equal to a.
 /// @param a the value. Float64_Max and infinities are returned unchanged; NaN gives NaN.
-/// @param multiple the multiple; must be greater than 0 (asserts)
+/// @param multiple the multiple; must be greater than 0 (precondition)
 /// @return the multiple at or below a (FloorOff(-7.3, 2.0) is -8)
 inline Float64 FloorOff(const Float64& a,Float64 multiple)
 {
-   assert(0.0 < multiple);
+   PRECONDITION(0.0 < multiple);
    if (a == Float64_Max || a == Float64_Inf)
    {
       return a;
@@ -208,26 +206,25 @@ inline Float64 FloorOff(const Float64& a,Float64 multiple)
    {
       return a;
    }
-   else if (0 <= a)
+
+   if (0 <= a)
    {
       return tst;
    }
-   else
-   {
-      return std::trunc(a / multiple - 1)*multiple;
-   }
+
+   return std::trunc(a / multiple - 1)*multiple;
 }
 
 /// Like FloorOff(), but when a is within tolerance of the multiple next to it toward
 /// zero, a itself is returned rather than that multiple. A value just below a
 /// multiple is still floored to the multiple below it.
 /// @param a the value. Float64_Max and infinities are returned unchanged; NaN gives NaN.
-/// @param multiple the multiple; must be greater than 0 (asserts)
+/// @param multiple the multiple; must be greater than 0 (precondition)
 /// @param tolerance the absolute tolerance
 /// @return the multiple at or below a, or a itself (see above)
 inline Float64 FloorOffTol(const Float64& a,Float64 multiple, Float64 tolerance = TOLERANCE)
 {
-   assert(0.0 < multiple);
+   PRECONDITION(0.0 < multiple);
    if (a == Float64_Max || a == Float64_Inf)
    {
       return a;
@@ -238,23 +235,22 @@ inline Float64 FloorOffTol(const Float64& a,Float64 multiple, Float64 tolerance 
    {
       return a;
    }
-   else if (0 <= a)
+
+   if (0 <= a)
    {
       return tst;
    }
-   else
-   {
-      return std::trunc(a / multiple - 1)*multiple;
-   }
+
+   return std::trunc(a / multiple - 1)*multiple;
 }
 
 /// Returns the smallest multiple of multiple that is greater than or equal to a.
 /// @param a the value. Float64_Max and infinities are returned unchanged; NaN gives NaN.
-/// @param multiple the multiple; must be greater than 0 (asserts)
+/// @param multiple the multiple; must be greater than 0 (precondition)
 /// @return the multiple at or above a (CeilOff(-7.3, 2.0) is -6)
 inline Float64 CeilOff(const Float64& a,Float64 multiple)
 {
-   assert(0.0 < multiple);
+   PRECONDITION(0.0 < multiple);
    if (a == Float64_Max || a == Float64_Inf)
    {
       return a;
@@ -265,26 +261,25 @@ inline Float64 CeilOff(const Float64& a,Float64 multiple)
    {
       return a;
    }
-   else if (0 < a)
+
+   if (0 < a)
    {
       return std::trunc(a / multiple + 1)*multiple;
    }
-   else
-   {
-      return tst;
-   }
+
+   return tst;
 }
 
 /// Like CeilOff(), but when a is within tolerance of the multiple next to it toward
 /// zero, a itself is returned instead of going up to the next multiple:
 /// CeilOffTol(6.000001, 2.0) is 6.000001, where CeilOff() gives 8.
 /// @param a the value. Float64_Max and infinities are returned unchanged; NaN gives NaN.
-/// @param multiple the multiple; must be greater than 0 (asserts)
+/// @param multiple the multiple; must be greater than 0 (precondition)
 /// @param tolerance the absolute tolerance
 /// @return the multiple at or above a, or a itself (see above)
 inline Float64 CeilOffTol(const Float64& a,Float64 multiple, Float64 tolerance = TOLERANCE)
 {
-   assert(0.0 < multiple);
+   PRECONDITION(0.0 < multiple);
    if (a == Float64_Max || a == Float64_Inf)
    {
       return a;
@@ -295,14 +290,13 @@ inline Float64 CeilOffTol(const Float64& a,Float64 multiple, Float64 tolerance =
    {
       return a;
    }
-   else if (0 < a)
+
+   if (0 < a)
    {
       return std::trunc(a / multiple + 1)*multiple;
    }
-   else
-   {
-      return tst;
-   }
+
+   return tst;
 }
 
 /// Returns the sign of a (exact comparison with zero, no tolerance).
@@ -338,38 +332,34 @@ inline V LinInterp( const H& a, const V& l,const V& h, const H& delta)
    {
       return l;
    }
-   else
-   {
+
 #if (202002L <= _MSVC_LANG)
-      auto t = static_cast<Float64>(a) / static_cast<Float64>(delta); // floating point so integral H does not truncate t to 0 or 1
-      return static_cast<V>(std::lerp(l, h, t));
+   auto t = static_cast<Float64>(a) / static_cast<Float64>(delta); // floating point so integral H does not truncate t to 0 or 1
+   return static_cast<V>(std::lerp(l, h, t));
 #else
-      return l + (h - l) * (V)a / (V)delta;
+   return l + (h - l) * (V)a / (V)delta;
 #endif
-   }
 }
 
 /// Returns y at x on the line through (x1, y1) and (x2, y2), extrapolating
 /// outside [x1, x2]. The line cannot be vertical.
 /// @param x1 x of the first point
 /// @param y1 y of the first point
-/// @param x2 x of the second point; must differ from x1 (asserts)
+/// @param x2 x of the second point; must differ from x1 (precondition)
 /// @param y2 y of the second point
 /// @param x where to evaluate the line
 /// @return y at x
 template <typename T>
 inline T LinInterpLine(const T& x1, const T& y1, const T& x2, const T& y2, const T& x)
 {
-   assert(x1 != x2);
+   PRECONDITION(x1 != x2);
    auto deltaY = y2 - y1;
    if (deltaY == 0)
    {
       return y1;
    }
-   else
-   {
-      return y1 + (x - x1) * deltaY / (x2 - x1);
-   }
+
+   return y1 + (x - x1) * deltaY / (x2 - x1);
 }
 
 /// Forces v into the range [l, h].

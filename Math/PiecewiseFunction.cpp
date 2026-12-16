@@ -29,176 +29,86 @@
 #include <algorithm>
 
 using namespace WBFL::Math;
+using WBFL::Geometry::Point2d;
 
 static const Float64 FLT_TOLER=1.0e-06; // close enough
 
-// free functions
-void seek_right(const std::vector<WBFL::Geometry::Point2d>& points, Float64 x, IndexType* segment)
+namespace
 {
-   PRECONDITION(segment!=nullptr);
-   std::vector<WBFL::Geometry::Point2d>::size_type siz = points.size();
-   CHECK(*segment<siz);
-   CHECK(points[*segment-1].X() <= x);
-
-   // assume that x is right of the left end of this segment.
-   std::vector<WBFL::Geometry::Point2d>::size_type start = *segment;
-   for (std::vector<WBFL::Geometry::Point2d>::size_type i=start; i<siz; i++)
+   // The first point that isn't left of x (with MathEx's tolerance), or end
+   std::vector<Point2d>::const_iterator FirstPointAtOrRightOf(const std::vector<Point2d>& points, Float64 x)
    {
-      if (::IsLE(x,points[i].X()) )
-      {
-         *segment=i;
-         return;
-      }
+      return std::lower_bound(points.begin(), points.end(), x, [](const Point2d& p, Float64 x) { return !::IsLE(x, p.X()); });
    }
 
-   // x not in function range - throw
-   THROW_FUNCTION(XFunction::Reason::Undefined);
-}
-
-void seek_left(const std::vector<WBFL::Geometry::Point2d>& points, Float64 x, IndexType* segment)
-{
-   // assume that x is left of the right end of this segment.
-   PRECONDITION(segment != nullptr);
-   std::vector<WBFL::Geometry::Point2d>::size_type siz = points.size();
-   CHECK(*segment<siz);
-   CHECK(x<=points[*segment].X());
-
-   std::vector<WBFL::Geometry::Point2d>::size_type start = *segment;
-   std::vector<WBFL::Geometry::Point2d>::size_type i = start-1;
-   bool loop=true;
-   do
+   // The index of the right end of the segment that holds x: the first point at or right of x, but at least 1.
+   // x must be in the range of the points, which must have at least two.
+   IndexType SegmentEnd(const std::vector<Point2d>& points, Float64 x)
    {
-      if ( ::IsLE(points[i].X(),x) )
-      {
-         *segment=i+1;
-         return;
-      }
-      if (i==0)
-      {
-         loop=false;
-      }
+      return Max((IndexType)1, (IndexType)(FirstPointAtOrRightOf(points, x) - points.begin()));
+   }
 
-      i--;
-   } while (loop);
-
-   // x not in function range - throw
-   THROW_FUNCTION(XFunction::Reason::Undefined);
-}
-
-Float64 interpolate(const WBFL::Geometry::Point2d& p1, const WBFL::Geometry::Point2d& p2, Float64 x)
-{
-   // vertical segments not allowed
-   CHECK( !IsEqual(p1.X(),p2.X()) );
-   
-   Float64 a     = x - p1.X();
-   Float64 l     = p1.Y();
-   Float64 h     = p2.Y();
-   Float64 delta = p2.X()-p1.X();
-   return LinInterp( a, l, h, delta);
+   // y at x on the line through p1 and p2
+   Float64 Interpolate(const Point2d& p1, const Point2d& p2, Float64 x)
+   {
+      CHECK(!IsEqual(p1.X(), p2.X())); // vertical segments not allowed
+      return LinInterp(x - p1.X(), p1.Y(), p2.Y(), p2.X() - p1.X());
+   }
 }
 
 PiecewiseFunction::PiecewiseFunction()
 {
-   CHECK(AssertValid());
 }
 
-PiecewiseFunction::PiecewiseFunction(const std::vector<WBFL::Geometry::Point2d>& points) :
+PiecewiseFunction::PiecewiseFunction(const std::vector<Point2d>& points) :
 m_Points(points)
 {
-   CHECK(AssertValid());
+   SortPoints();
 }
 
 Float64 PiecewiseFunction::Evaluate(Float64 x) const
 {
-   CHECK(AssertValid());
-   // first find which segment x lies in
-   bool found=false;
-
    if (m_Points.empty())
    {
-      // x not in function range - throw
-      THROW_FUNCTION(XFunction::Reason::Undefined);
+      THROW_FUNCTION(Undefined, {{_T("x"), x}});
    }
 
-   auto range = GetRange();
+   const Point2d& first = m_Points.front();
+   const Point2d& last = m_Points.back();
+   bool bLeft = x < first.X();
+   if (bLeft || last.X() < x)
+   {
+      if (m_OutOfRangeBehavior == OutOfRangeBehavior::ThrowException)
+      {
+         THROW_FUNCTION(Undefined, {{_T("x"), x}});
+      }
 
-   // Deal with out of range x's
-   if ( x < range.GetLeftBoundLocation() )
-   {
-      if (m_OutOfRangeBehavior == OutOfRangeBehavior::ExtendOuterValue)
+      // a one-point function has no line to extend, so it extends its value
+      if (m_OutOfRangeBehavior == OutOfRangeBehavior::ExtendOuterValue || m_Points.size() == 1)
       {
-         return m_Points.front().Y();
+         return bLeft ? first.Y() : last.Y();
       }
-      else if (m_OutOfRangeBehavior == OutOfRangeBehavior::Extrapolate)
-      {
-         // interpolate outside of our bounds
-         Float64 yval = interpolate(m_Points[0],m_Points[1],x);
-         return yval;
-      }
-      else // m_OutOfRangeBehavior == orbThrowException
-      {
-         THROW_FUNCTION(XFunction::Reason::Undefined);
-      }
-   }
-   else if ( range.GetRightBoundLocation() < x )
-   {
-      if (m_OutOfRangeBehavior == OutOfRangeBehavior::ExtendOuterValue)
-      {
-         return m_Points.back().Y();
-      }
-      else if (m_OutOfRangeBehavior == OutOfRangeBehavior::Extrapolate)
-      {
-         // interpolate outside of our bounds
-         std::size_t lastval = m_Points.size() - 1;
-         Float64 yval = interpolate(m_Points[lastval-1], m_Points[lastval], x);
-         return yval;
-      }
-      else // (m_OutOfRangeBehavior == OutOfRangeBehavior::ThrowException)
-      {
-         THROW_FUNCTION(XFunction::Reason::Undefined);
-      }
+
+      // Extrapolate: extend the end segment
+      auto n = m_Points.size();
+      return bLeft ? Interpolate(m_Points[0], m_Points[1], x) : Interpolate(m_Points[n - 2], m_Points[n - 1], x);
    }
 
-   // We are in range. Go to work
-   if (IsEqual(x,m_Points.front().X()))
+   // in range; at the ends, no interpolation is needed
+   if (IsEqual(x, first.X()))
    {
-      // Edge case - no need for interpolation
-      return m_Points.front().Y();
+      return first.Y();
    }
-   else if (IsEqual(x,m_Points.back().X()))
+   if (IsEqual(x, last.X()))
    {
-      // Edge case - no need for interpolation
-      return m_Points.back().Y();
-   }
-   else if (m_LastSegment==0)
-   {
-      // no last seek. just start at the left end and work right
-      if (m_Points[0].X() < x)
-      {
-         m_LastSegment=1;
-         seek_right(m_Points, x, &m_LastSegment);
-      }
-   }
-   else
-   {
-      Float64 segrgt = m_Points[m_LastSegment].X();
-      if (x<=segrgt)
-      {
-         seek_left(m_Points, x, &m_LastSegment);
-      }
-      else
-      {
-         seek_right(m_Points, x, &m_LastSegment);
-      }
+      return last.Y();
    }
 
-   // linear interpolate across segment to find Y
-   // make sure x is between p1 and p2
-   CHECK(InRange(m_Points[m_LastSegment - 1].X(), x, m_Points[m_LastSegment].X()));
-
-   Float64 yval = interpolate(m_Points[m_LastSegment-1],m_Points[m_LastSegment],x);
-
-   return yval;
+   // x is strictly inside the range, so the segment's right end is an interior point or the last point
+   // and its left end is left of x: the segment isn't vertical
+   auto right = FirstPointAtOrRightOf(m_Points, x);
+   CHECK(right != m_Points.begin() && right != m_Points.end());
+   return Interpolate(*(right - 1), *right, x);
 }
 
 std::unique_ptr<Function> PiecewiseFunction::Clone() const
@@ -211,16 +121,13 @@ std::unique_ptr<Function> PiecewiseFunction::Clone() const
 
 Range PiecewiseFunction::GetRange() const
 {
-   CHECK(AssertValid());
-   if (0 < m_Points.size())
-   {
-      return Range(m_Points.front().X(),Range::BoundType::Bound,
-                   m_Points.back().X() ,Range::BoundType::Bound);
-   }
-   else
+   if (m_Points.empty())
    {
       return Range();
    }
+
+   return Range(m_Points.front().X(),Range::BoundType::Bound,
+                m_Points.back().X() ,Range::BoundType::Bound);
 }
 
 void WBFL::Math::PiecewiseFunction::SetOutOfRangeBehavior(OutOfRangeBehavior behavior)
@@ -238,143 +145,97 @@ IndexType PiecewiseFunction::GetPointCount() const
    return m_Points.size();
 }
 
-const WBFL::Geometry::Point2d& PiecewiseFunction::GetPoint(IndexType idx) const
+const Point2d& PiecewiseFunction::GetPoint(IndexType idx) const
 {
-   CHECK(AssertValid());
-   PRECONDITION(idx < m_Points.size());
+   PRECONDITION_INDEX(idx, m_Points.size());
    return m_Points[idx];
 }
 
-const std::vector<WBFL::Geometry::Point2d>& PiecewiseFunction::GetPoints() const
+const std::vector<Point2d>& PiecewiseFunction::GetPoints() const
 {
-   CHECK(AssertValid());
    return m_Points;
 }
 
-void PiecewiseFunction::SetPoints(const std::vector<WBFL::Geometry::Point2d>& points)
+void PiecewiseFunction::SetPoints(const std::vector<Point2d>& points)
 {
-   CHECK(AssertValid());
    m_Points = points;
-   std::sort(m_Points.begin(), m_Points.end(), [](const auto& p1, const auto& p2) {return p1.X() < p2.X(); });
-
-   auto size = m_Points.size();
-   if (size < m_LastSegment)
-   {
-      m_LastSegment = size;
-   }
-   CHECK(AssertValid());
+   SortPoints();
 }
 
-IndexType PiecewiseFunction::AddPoint(const WBFL::Geometry::Point2d& point)
+IndexType PiecewiseFunction::AddPoint(const Point2d& point)
 {
-   CHECK(AssertValid());
    m_Points.push_back(point);
-   std::sort(m_Points.begin(),m_Points.end(), [](const auto& p1, const auto& p2) {return p1.X() < p2.X(); });
-   CHECK(AssertValid());
+   SortPoints();
    return m_Points.size();
 }
 
 IndexType PiecewiseFunction::AddPoint(Float64 X,Float64 Y)
 {
-   return AddPoint(WBFL::Geometry::Point2d(X,Y));
+   return AddPoint(Point2d(X,Y));
 }
 
-IndexType PiecewiseFunction::AddPoints(std::vector<WBFL::Geometry::Point2d>& points)
+IndexType PiecewiseFunction::AddPoints(const std::vector<Point2d>& points)
 {
-   CHECK(AssertValid());
    m_Points.insert(m_Points.end(),points.begin(), points.end());
-   std::sort(m_Points.begin(), m_Points.end(), [](const auto& p1, const auto& p2) {return p1.X() < p2.X(); });
-   CHECK(AssertValid());
+   SortPoints();
    return m_Points.size();
 }
 
 void PiecewiseFunction::Clear()
 {
-   CHECK(AssertValid());
    m_Points.clear();
-   m_LastSegment = 0;
 }
 
-Int16 PiecewiseFunction::Intersect(const PiecewiseFunction& rOther,const Range& range, WBFL::Geometry::Point2d* p) const
+Int16 PiecewiseFunction::Intersect(const PiecewiseFunction& rOther,const Range& range, Point2d* p) const
 {
-   // first determine if we have a range in common
-   Range r = range.Intersection(GetRange());
-   r = r.Intersection(rOther.GetRange());
+   if (m_Points.size() < 2 || rOther.m_Points.size() < 2)
+   {
+      return 0; // no segments
+   }
+
+   // the range the functions have in common
+   Range r = range.Intersection(GetRange()).Intersection(rOther.GetRange());
    if (r.IsNull())
    {
       return 0;
    }
 
-   // next determine the ranges of segments that we may have an intersection on
-   IndexType this_first=1,  this_last;
-   IndexType other_first=1, other_last;
-   try
-   {
-      seek_right(m_Points, r.GetLeftBoundLocation(), &this_first);
-      this_last=this_first; // optimization
-      seek_right(m_Points, r.GetRightBoundLocation(), &this_last);
+   // the segments of each function that hold the common range (by the index of their right ends)
+   IndexType this_curr  = SegmentEnd(m_Points, r.GetLeftBoundLocation());
+   IndexType this_last  = SegmentEnd(m_Points, r.GetRightBoundLocation());
+   IndexType other_curr = SegmentEnd(rOther.m_Points, r.GetLeftBoundLocation());
+   IndexType other_last = SegmentEnd(rOther.m_Points, r.GetRightBoundLocation());
 
-      seek_right(rOther.m_Points, r.GetLeftBoundLocation(), &other_first);
-      other_last=other_first; // optimization
-      seek_right(rOther.m_Points, r.GetRightBoundLocation(), &other_last);
-   }
-   catch(...)
+   // walk over the segments, left to right, and look for an intersection
+   while (true)
    {
-      CHECK(0); // should not get here
-      return 0;
-   }
-
-   // walk over ranges and try to find intersection point
-   IndexType this_curr =this_first;
-   IndexType other_curr=other_first;
-   bool loop=true;
-   WBFL::Geometry::Point2d intersection_point;
-   while(loop)
-   {
-      // neither of these cases should ever happen, but...
-      if (this_last < this_curr)
-      {
-         CHECK(0);
-         return 0;
-      }
-      else if (other_last < other_curr)
-      {
-         CHECK(0);
-         return 0;
-      }
-
       WBFL::Geometry::LineSegment2d this_seg(m_Points[this_curr-1],m_Points[this_curr]);
       WBFL::Geometry::LineSegment2d other_seg(rOther.m_Points[other_curr-1],rOther.m_Points[other_curr]);
+      Point2d intersection_point;
       Int16 st = WBFL::Geometry::GeometricOperations::Intersect(this_seg, other_seg, &intersection_point);
-      if (st != 0)
+      if (st != 0 && range.IsInRange(intersection_point.X())) // the intersection could be outside the range
       {
-         // it's possible that intersection could lie outside of intended range
-         if (range.IsInRange(intersection_point.X()))
-         {
-            *p = intersection_point;
-            return st;
-         }
+         *p = intersection_point;
+         return st;
       }
 
-      // no intersection yet - increment next segment
-      if (this_curr==this_last && other_curr==other_last)
+      if (this_curr == this_last && other_curr == other_last)
       {
-         loop=false; // no intersection found
+         return 0; // no intersection found
+      }
+
+      // move to the next segment of the function whose segment ends first (this one's, when they end together),
+      // never past either function's last segment
+      bool bOtherEndsFirst = rOther.m_Points[other_curr].X() < m_Points[this_curr].X();
+      if (other_curr < other_last && (this_curr == this_last || bOtherEndsFirst))
+      {
+         other_curr++;
       }
       else
       {
-         if (m_Points[this_curr].X()>rOther.m_Points[other_curr].X())
-         {
-            other_curr++;
-         }
-         else
-         {
-            this_curr++;
-         }
+         this_curr++;
       }
    }
-
-   return 0;
 }
 
 void PiecewiseFunction::GetMaximumsInRange(const Range& range, Float64* pMin, Float64* pMax) const
@@ -382,57 +243,35 @@ void PiecewiseFunction::GetMaximumsInRange(const Range& range, Float64* pMin, Fl
    Float64 left_bnd = range.GetLeftBoundLocation();
    Float64 right_bnd = range.GetRightBoundLocation();
 
-   // Call Evaluate function to get left end of range.
-   // This will also set m_LastSegment to the point location just right of the left range bound
-   Float64 left_y = Evaluate( left_bnd );
+   if (m_Points.empty() || FLT_TOLER <= right_bnd - m_Points.back().X())
+   {
+      // the range ends right of the function
+      THROW_FUNCTION(Undefined, {{_T("left"), left_bnd}, {_T("right"), right_bnd}});
+   }
 
+   Float64 left_y = Evaluate(left_bnd);
    Float64 min_y(left_y);
    Float64 max_y(left_y);
 
-   // Loop over remaining values to find max's
-   Float64 last_x(left_bnd);
-   Float64 last_y(left_y);
-   IndexType idx(m_LastSegment); // m_LastSegment set by Evaluate
-   IndexType size(m_Points.size());
-
-   while(true)
+   // the points from the left end of the range to its right end
+   bool bRightAtPoint = false;
+   for (auto point = FirstPointAtOrRightOf(m_Points, left_bnd); point != m_Points.end() && point->X() <= right_bnd; point++)
    {
-      if (size <= idx)
+      min_y = Min(min_y, point->Y());
+      max_y = Max(max_y, point->Y());
+      if (right_bnd - point->X() < FLT_TOLER)
       {
-         // We have hit end of bounds without finding a value. Throw
-         THROW_FUNCTION(XFunction::Reason::Undefined);
+         bRightAtPoint = true; // the range ends at this point
+         break;
       }
+   }
 
-      Float64 x = m_Points[idx].X();
-      Float64 y = m_Points[idx].Y();
-      if (x <= right_bnd)
-      {
-         // point is within right bound, just take max's
-         min_y = min(min_y, y);
-         max_y = max(max_y, y);
-
-         if (right_bnd-x < FLT_TOLER)
-         {
-            break; // x is at end of range, we are done
-         }
-      }
-      else
-      {
-         // Point is beyond end of range and last point is before. Interpolate
-         Float64 a     = right_bnd - last_x;
-         Float64 l     = last_y;
-         Float64 h     = y;
-         Float64 delta = x - last_x;
-         Float64 int_y =  LinInterp( a, l, h, delta);
-
-         min_y = min(min_y, int_y);
-         max_y = max(max_y, int_y);
-         break; // done
-      }
-
-      last_x = x;
-      last_y = y;
-      idx++;
+   if (!bRightAtPoint)
+   {
+      // the range ends inside a segment
+      Float64 right_y = Evaluate(right_bnd);
+      min_y = Min(min_y, right_y);
+      max_y = Max(max_y, right_y);
    }
 
    *pMin = min_y;
@@ -442,7 +281,7 @@ void PiecewiseFunction::GetMaximumsInRange(const Range& range, Float64* pMin, Fl
 void PiecewiseFunction::MirrorAboutY(Float64 xLocation)
 {
    // Mirror all points around xLocation. This is done with two operations:
-   // 1) reverse order of points
+   // 1) reverse order of points (so they stay in order of x)
    // 2) New x values = 2*xLocation - x
    std::reverse(m_Points.begin(), m_Points.end());
 
@@ -450,14 +289,6 @@ void PiecewiseFunction::MirrorAboutY(Float64 xLocation)
    {
       Float64 x = point.X();
       point.X() = 2*xLocation - x;
-   }
-}
-
-void PiecewiseFunction::GetYValues(std::vector<Float64>& Yvec) const
-{
-   for (const auto& point : m_Points)
-   {
-      Yvec.push_back(point.Y());
    }
 }
 
@@ -471,49 +302,16 @@ void PiecewiseFunction::ResetOuterRange(const Range& range)
    // New range must fit at outer edges of function
    if (size < 2 || m_Points[1].X()<=xleft || xright<=m_Points[size-2].X())
    {
-      THROW_FUNCTION(XFunction::Reason::Undefined);
+      THROW_FUNCTION(Undefined, {{_T("left"), xleft}, {_T("right"), xright}});
    }
-   else
-   { 
-      // Set the new range
-      m_Points[0].X() = xleft;
-      m_Points.back().X() = xright;
-   }
+
+   // Set the new range
+   m_Points[0].X() = xleft;
+   m_Points.back().X() = xright;
 }
 
-
-#if defined _DEBUG
-bool PiecewiseFunction::AssertValid() const
+void PiecewiseFunction::SortPoints()
 {
-   // values of x must increase
-   IndexType size = m_Points.size();
-   if (0 < size)
-   {
-      Float64 cval = m_Points[0].X();
-      for(IndexType i=1; i < size; i++)
-      {
-         if (m_Points[i].X() < cval)
-         {
-            return false;
-         }
-
-         cval = m_Points[i].X();
-      }
-      // last-used segment must lie within range
-      if (size <= m_LastSegment)
-      {
-         return false;
-      }
-   }
-   else
-   {
-      if (m_LastSegment != 0)
-      {
-         return false;
-      }
-   }
-
-
-   return true;
+   // stable, so the points of a step keep the order they were given in
+   std::stable_sort(m_Points.begin(), m_Points.end(), [](const auto& p1, const auto& p2) {return p1.X() < p2.X(); });
 }
-#endif // _DEBUG

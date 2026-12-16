@@ -3119,8 +3119,8 @@ public:
          Float64 px,py;
          p1->get_X(&px);
          p1->get_Y(&py);
-         ASSERT_EQ(IsEqual(px, 505.64225645686224),true);
-         ASSERT_EQ(IsEqual(py, 1000.9854331731150),true);
+         ASSERT_EQ(IsEqual(px, 505.64224212890804),true);
+         ASSERT_EQ(IsEqual(py, 1000.9854325367949),true);
 
          // make line intersect exit spiral
          line->ThroughPoints(cc,spi2);
@@ -3134,8 +3134,8 @@ public:
          points->get_Item(0, &p1);
          p1->get_X(&px);
          p1->get_Y(&py);
-         ASSERT_EQ(IsEqual(px, 818.84459859920526),true);
-         ASSERT_EQ(IsEqual(py, 1124.3794191254133),true);
+         ASSERT_EQ(IsEqual(px, 818.8445798463215),true);
+         ASSERT_EQ(IsEqual(py, 1124.379403425021),true);
 
          // make line intersect circular curve
          line->ThroughPoints(cc,pi);
@@ -3164,8 +3164,8 @@ public:
          points->get_Item(0, &p1);
          p1->get_X(&px);
          p1->get_Y(&py);
-         ASSERT_EQ(IsEqual(px, 508.67043163106791),true);
-         ASSERT_EQ(IsEqual(py, 1001.1261389033072),true);
+         ASSERT_EQ(IsEqual(px, 508.6704015014377),true);
+         ASSERT_EQ(IsEqual(py, 1001.1261374404835),true);
 
          points->get_Item(1, &p2);
          p2->get_X(&px);
@@ -3349,8 +3349,8 @@ public:
          points->get_Item(0, &p1);
          p1->get_X(&px);
          p1->get_Y(&py);
-         ASSERT_EQ(IsEqual(px, 883.61562936445966),true);
-         ASSERT_EQ(IsEqual(py, 1183.8304112645556),true);
+         ASSERT_EQ(IsEqual(px, 883.615618801029),true);
+         ASSERT_EQ(IsEqual(py, 1183.8304009128972),true);
 
          points->get_Item(1, &p2);
          p2->get_X(&px);
@@ -3707,8 +3707,8 @@ public:
          Float64 px,py;
          p1->get_X(&px);
          p1->get_Y(&py);
-         ASSERT_EQ(IsEqual(px, 505.64225645686224),true);
-         ASSERT_EQ(IsEqual(py, 1000.9854331731150),true);
+         ASSERT_EQ(IsEqual(px, 505.64224212890804),true);
+         ASSERT_EQ(IsEqual(py, 1000.9854325367949),true);
 
          // make line intersect entry spiral
          line->ThroughPoints(cc,spi1);
@@ -3722,8 +3722,8 @@ public:
          points->get_Item(0, &p1);
          p1->get_X(&px);
          p1->get_Y(&py);
-         ASSERT_EQ(IsEqual(px, 818.84459859920526),true);
-         ASSERT_EQ(IsEqual(py, 1124.3794191254133),true);
+         ASSERT_EQ(IsEqual(px, 818.8445798463213),true);
+         ASSERT_EQ(IsEqual(py, 1124.3794034250209),true);
 
          // make line intersect circular curve
          line->ThroughPoints(cc,pi);
@@ -3758,8 +3758,8 @@ public:
          points->get_Item(1, &p2);
          p2->get_X(&px);
          p2->get_Y(&py);
-         ASSERT_EQ(IsEqual(px, 508.67043163106791),true);
-         ASSERT_EQ(IsEqual(py, 1001.1261389033072),true);
+         ASSERT_EQ(IsEqual(px, 508.6704014537039),true);
+         ASSERT_EQ(IsEqual(py, 1001.126137438166),true);
 
          // intersect circular curve in two places
          // first locate two points on the curve
@@ -3942,8 +3942,8 @@ public:
          points->get_Item(1, &p2);
          p2->get_X(&px);
          p2->get_Y(&py);
-         ASSERT_EQ(IsEqual(px, 883.61562929997854),true);
-         ASSERT_EQ(IsEqual(py, 1183.8304112013670),true);
+         ASSERT_EQ(IsEqual(px, 883.6156188009595),true);
+         ASSERT_EQ(IsEqual(py, 1183.8304009128292),true);
 
 
          // line tangent to circular curve
@@ -4294,8 +4294,8 @@ public:
          Float64 px,py;
          p1->get_X(&px);
          p1->get_Y(&py);
-         ASSERT_EQ(IsEqual(px, -505.64225645686224),true);
-         ASSERT_EQ(IsEqual(py, 1000.9854331731151),true);
+         ASSERT_EQ(IsEqual(px, -505.64224212890804),true);
+         ASSERT_EQ(IsEqual(py, 1000.9854325367949),true);
 
          // make line intersect exit spiral
          line->ThroughPoints(cc,spi2);
@@ -4309,8 +4309,8 @@ public:
          points->get_Item(0, &p1);
          p1->get_X(&px);
          p1->get_Y(&py);
-         ASSERT_EQ(IsEqual(px, -818.84459859920526),true);
-         ASSERT_EQ(IsEqual(py, 1124.3794191254133),true);
+         ASSERT_EQ(IsEqual(px, -818.844579846321),true);
+         ASSERT_EQ(IsEqual(py, 1124.3794034250207),true);
 
          // make line intersect circular curve
          line->ThroughPoints(cc,pi);
@@ -4339,8 +4339,8 @@ public:
          points->get_Item(0, &p1);
          p1->get_X(&px);
          p1->get_Y(&py);
-         ASSERT_EQ(IsEqual(px, -508.67043163106791),true);
-         ASSERT_EQ(IsEqual(py, 1001.1261389033072),true);
+         ASSERT_EQ(IsEqual(px, -508.6704015014377),true);
+         ASSERT_EQ(IsEqual(py, 1001.1261374404835),true);
 
          points->get_Item(1, &p2);
          p2->get_X(&px);
@@ -4524,8 +4524,8 @@ public:
          points->get_Item(0, &p1);
          p1->get_X(&px);
          p1->get_Y(&py);
-         ASSERT_EQ(IsEqual(px, -883.61562936445966),true);
-         ASSERT_EQ(IsEqual(py, 1183.8304112645556),true);
+         ASSERT_EQ(IsEqual(px, -883.6156188009852),true);
+         ASSERT_EQ(IsEqual(py, 1183.8304009128542),true);
 
          points->get_Item(1, &p2);
          p2->get_X(&px);
@@ -4882,8 +4882,8 @@ public:
          Float64 px,py;
          p1->get_X(&px);
          p1->get_Y(&py);
-         ASSERT_EQ(IsEqual(px, -505.64225645686224),true);
-         ASSERT_EQ(IsEqual(py, 1000.9854331731151),true);
+         ASSERT_EQ(IsEqual(px, -505.64224212890804),true);
+         ASSERT_EQ(IsEqual(py, 1000.9854325367949),true);
 
          // make line intersect entry spiral
          line->ThroughPoints(cc,spi1);
@@ -4897,8 +4897,8 @@ public:
          points->get_Item(0, &p1);
          p1->get_X(&px);
          p1->get_Y(&py);
-         ASSERT_EQ(IsEqual(px, -818.84459859920514),true);
-         ASSERT_EQ(IsEqual(py, 1124.3794191254135),true);
+         ASSERT_EQ(IsEqual(px, -818.8445798463213),true);
+         ASSERT_EQ(IsEqual(py, 1124.3794034250209),true);
 
          // make line intersect circular curve
          line->ThroughPoints(cc,pi);
@@ -4933,8 +4933,8 @@ public:
          points->get_Item(1, &p2);
          p2->get_X(&px);
          p2->get_Y(&py);
-         ASSERT_EQ(IsEqual(px, -508.67043163106791),true);
-         ASSERT_EQ(IsEqual(py, 1001.1261389033072),true);
+         ASSERT_EQ(IsEqual(px, -508.6704014537037),true);
+         ASSERT_EQ(IsEqual(py, 1001.126137438166),true);
 
          // intersect circular curve in two places
          // first locate two points on the curve
@@ -5117,8 +5117,8 @@ public:
          points->get_Item(1, &p2);
          p2->get_X(&px);
          p2->get_Y(&py);
-         ASSERT_EQ(IsEqual(px, -883.61562929997831),true);
-         ASSERT_EQ(IsEqual(py, 1183.8304112013673),true);
+         ASSERT_EQ(IsEqual(px, -883.6156188009942),true);
+         ASSERT_EQ(IsEqual(py, 1183.8304009128635),true);
 
 
          // line tangent to circular curve
@@ -5469,8 +5469,8 @@ public:
          Float64 px,py;
          p1->get_X(&px);
          p1->get_Y(&py);
-         ASSERT_EQ(IsEqual(px, 505.64225645686224),true);
-         ASSERT_EQ(IsEqual(py, -1000.9854331731150),true);
+         ASSERT_EQ(IsEqual(px, 505.64224212890815),true);
+         ASSERT_EQ(IsEqual(py, -1000.9854325367949),true);
 
          // make line intersect exit spiral
          line->ThroughPoints(cc,spi2);
@@ -5484,8 +5484,8 @@ public:
          points->get_Item(0, &p1);
          p1->get_X(&px);
          p1->get_Y(&py);
-         ASSERT_EQ(IsEqual(px, 818.84459859920514),true);
-         ASSERT_EQ(IsEqual(py, -1124.3794191254133),true);
+         ASSERT_EQ(IsEqual(px, 818.8445798463213),true);
+         ASSERT_EQ(IsEqual(py, -1124.3794034250209),true);
 
          // make line intersect circular curve
          line->ThroughPoints(cc,pi);
@@ -5514,8 +5514,8 @@ public:
          points->get_Item(0, &p1);
          p1->get_X(&px);
          p1->get_Y(&py);
-         ASSERT_EQ(IsEqual(px, 508.67043163106791),true);
-         ASSERT_EQ(IsEqual(py, -1001.1261389033072),true);
+         ASSERT_EQ(IsEqual(px, 508.6704015014377),true);
+         ASSERT_EQ(IsEqual(py, -1001.1261374404835),true);
 
          points->get_Item(1, &p2);
          p2->get_X(&px);
@@ -5698,8 +5698,8 @@ public:
          points->get_Item(0, &p1);
          p1->get_X(&px);
          p1->get_Y(&py);
-         ASSERT_EQ(IsEqual(px, 883.61562936445955),true);
-         ASSERT_EQ(IsEqual(py, -1183.8304112645556),true);
+         ASSERT_EQ(IsEqual(px, 883.6156188009852),true);
+         ASSERT_EQ(IsEqual(py, -1183.8304009128542),true);
 
          points->get_Item(1, &p2);
          p2->get_X(&px);
@@ -6056,8 +6056,8 @@ public:
          Float64 px,py;
          p1->get_X(&px);
          p1->get_Y(&py);
-         ASSERT_EQ(IsEqual(px, 505.64225645686224),true);
-         ASSERT_EQ(IsEqual(py, -1000.9854331731150),true);
+         ASSERT_EQ(IsEqual(px, 505.64224212890804),true);
+         ASSERT_EQ(IsEqual(py, -1000.9854325367949),true);
 
          // make line intersect entry spiral
          line->ThroughPoints(cc,spi1);
@@ -6071,8 +6071,8 @@ public:
          points->get_Item(0, &p1);
          p1->get_X(&px);
          p1->get_Y(&py);
-         ASSERT_EQ(IsEqual(px, 818.84459859920514),true);
-         ASSERT_EQ(IsEqual(py, -1124.3794191254133),true);
+         ASSERT_EQ(IsEqual(px, 818.8445798463213),true);
+         ASSERT_EQ(IsEqual(py, -1124.3794034250209),true);
 
          // make line intersect circular curve
          line->ThroughPoints(cc,pi);
@@ -6107,8 +6107,8 @@ public:
          points->get_Item(1, &p2);
          p2->get_X(&px);
          p2->get_Y(&py);
-         ASSERT_EQ(IsEqual(px, 508.67043163106791),true);
-         ASSERT_EQ(IsEqual(py, -1001.1261389033072),true);
+         ASSERT_EQ(IsEqual(px, 508.6704014537039),true);
+         ASSERT_EQ(IsEqual(py, -1001.126137438166),true);
 
          // intersect circular curve in two places
          // first locate two points on the curve
@@ -6308,8 +6308,8 @@ public:
          points->get_Item(1, &p2);
          p2->get_X(&px);
          p2->get_Y(&py);
-         ASSERT_EQ(IsEqual(px, 883.61562929997842),true);
-         ASSERT_EQ(IsEqual(py, -1183.8304112013670),true);
+         ASSERT_EQ(IsEqual(px, 883.6156188009421),true);
+         ASSERT_EQ(IsEqual(py, -1183.8304009128121),true);
 
 
          // line tangent to circular curve
@@ -6660,8 +6660,8 @@ public:
          Float64 px,py;
          p1->get_X(&px);
          p1->get_Y(&py);
-         ASSERT_EQ(IsEqual(px, -505.64225645686224),true);
-         ASSERT_EQ(IsEqual(py, -1000.9854331731150),true);
+         ASSERT_EQ(IsEqual(px, -505.64224212890804),true);
+         ASSERT_EQ(IsEqual(py, -1000.9854325367947),true);
 
          // make line intersect exit spiral
          line->ThroughPoints(cc,spi2);
@@ -6675,8 +6675,8 @@ public:
          points->get_Item(0, &p1);
          p1->get_X(&px);
          p1->get_Y(&py);
-         ASSERT_EQ(IsEqual(px, -818.84459859920526),true);
-         ASSERT_EQ(IsEqual(py, -1124.3794191254133),true);
+         ASSERT_EQ(IsEqual(px, -818.8445798463209),true);
+         ASSERT_EQ(IsEqual(py, -1124.3794034250207),true);
 
          // make line intersect circular curve
          line->ThroughPoints(cc,pi);
@@ -6705,8 +6705,8 @@ public:
          points->get_Item(0, &p1);
          p1->get_X(&px);
          p1->get_Y(&py);
-         ASSERT_EQ(IsEqual(px, -508.67043163106791),true);
-         ASSERT_EQ(IsEqual(py, -1001.1261389033072),true);
+         ASSERT_EQ(IsEqual(px, -508.6704015014377),true);
+         ASSERT_EQ(IsEqual(py, -1001.1261374404835),true);
 
          points->get_Item(1, &p2);
          p2->get_X(&px);
@@ -6889,8 +6889,8 @@ public:
          points->get_Item(0, &p1);
          p1->get_X(&px);
          p1->get_Y(&py);
-         ASSERT_EQ(IsEqual(px, -883.61562936445966),true);
-         ASSERT_EQ(IsEqual(py, -1183.8304112645556),true);
+         ASSERT_EQ(IsEqual(px, -883.6156188009852),true);
+         ASSERT_EQ(IsEqual(py, -1183.8304009128542),true);
 
          points->get_Item(1, &p2);
          p2->get_X(&px);
@@ -7247,8 +7247,8 @@ public:
          Float64 px,py;
          p1->get_X(&px);
          p1->get_Y(&py);
-         ASSERT_EQ(IsEqual(px, -505.64225645686224),true);
-         ASSERT_EQ(IsEqual(py, -1000.9854331731150),true);
+         ASSERT_EQ(IsEqual(px, -505.64224212890815),true);
+         ASSERT_EQ(IsEqual(py, -1000.9854325367947),true);
 
          // make line intersect entry spiral
          line->ThroughPoints(cc,spi1);
@@ -7262,8 +7262,8 @@ public:
          points->get_Item(0, &p1);
          p1->get_X(&px);
          p1->get_Y(&py);
-         ASSERT_EQ(IsEqual(px, -818.84459859920526),true);
-         ASSERT_EQ(IsEqual(py, -1124.3794191254133),true);
+         ASSERT_EQ(IsEqual(px, -818.8445798463214),true);
+         ASSERT_EQ(IsEqual(py, -1124.3794034250209),true);
 
          // make line intersect circular curve
          line->ThroughPoints(cc,pi);
@@ -7298,8 +7298,8 @@ public:
          points->get_Item(1, &p2);
          p2->get_X(&px);
          p2->get_Y(&py);
-         ASSERT_EQ(IsEqual(px, -508.67043163106791),true);
-         ASSERT_EQ(IsEqual(py, -1001.1261389033072),true);
+         ASSERT_EQ(IsEqual(px, -508.67040145370333),true);
+         ASSERT_EQ(IsEqual(py, -1001.1261374381659),true);
 
          // intersect circular curve in two places
          // first locate two points on the curve
@@ -7499,8 +7499,8 @@ public:
          points->get_Item(1, &p2);
          p2->get_X(&px);
          p2->get_Y(&py);
-         ASSERT_EQ(IsEqual(px, -883.61562929997854),true);
-         ASSERT_EQ(IsEqual(py, -1183.8304112013670),true);
+         ASSERT_EQ(IsEqual(px, -883.6156188009852),true);
+         ASSERT_EQ(IsEqual(py, -1183.8304009128542),true);
 
 
          // line tangent to circular curve

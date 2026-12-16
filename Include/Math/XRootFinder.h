@@ -26,38 +26,29 @@
 #include <Math\MathExp.h>
 #include <System\Exception.h>
 
-#define THROW_ROOTFINDER(reason) throw WBFL::Math::XRootFinder(reason,_T(__FILE__),__LINE__)
-
 namespace WBFL
 {
    namespace Math
    {
+      /// Reasons for XRootFinder.
+      enum class XRootFinderReason
+      {
+         RootNotPresent,  ///< The function can't be evaluated in the range, so there is no root there; the XFunction is the cause
+         BracketFailed,   ///< The range doesn't bracket a root (the function doesn't change sign); context: the range
+         MaxIterExceeded  ///< No root was found in the maximum number of iterations; context: the range
+      };
 
-      /// The root finder failed
-      class MATHCLASS XRootFinder : public WBFL::System::XBase
+      /// A root finder failed.
+      class MATHCLASS XRootFinder : public WBFL::System::XBaseT<XRootFinder, XRootFinderReason>
       {
       public:
-         enum class Reason {
-            Unknown,        ///< The reason is unknown
-            RootNotPresent, ///< A root is not present
-            BracketFailed,  ///< could not bracket root in range.
-            MaxIterExceeded ///< The maximum number of iterations were exceeded
-         };
+         using Reason = XRootFinderReason;
+         using XBaseT::XBaseT;
 
-         XRootFinder(Reason reason, const std::_tstring& file, Uint32 line);
-
-         XRootFinder(const XRootFinder&) = default;
-
-         virtual ~XRootFinder() = default;
-
-         XRootFinder& operator=(const XRootFinder&) = default;
-
-         virtual Int32 GetReason() const noexcept override;
-
-         Reason GetReasonCode() const noexcept;
-
-      private:
-         Reason m_Reason;
+         std::_tstring GetReasonText() const override;
       };
    };
 };
+
+/// Throws XRootFinder, e.g. THROW_ROOTFINDER(BracketFailed, {{_T("a"), a}, {_T("b"), b}});
+#define THROW_ROOTFINDER(reason, ...) WBFL_THROW(WBFL::Math::XRootFinder, reason, __VA_ARGS__)

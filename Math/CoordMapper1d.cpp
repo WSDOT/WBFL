@@ -59,7 +59,7 @@ void CoordMapper1d::SetCoordinateMap(Float64 a1, Float64 b1, Float64 a2, Float64
    }
    else
    {
-      CHECK(false); //, _T("b1 cannot equal b2") );
+      // b1 == b2 (PGSuper's strand design can pass equal eccentricities): map at the same scale
       m_c = 1; // same default as in constructor
    }
 
