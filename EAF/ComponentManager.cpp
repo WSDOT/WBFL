@@ -23,6 +23,7 @@
 
 #include "stdafx.h"
 #include <System\Logger.h>
+#include <System\TextConversion.h>
 
 #include <EAF/EAFApp.h>
 #include <EAF/ComponentManager.h>
@@ -116,25 +117,40 @@ std::vector<ComponentInfo> ComponentManager::GetComponents(CATID catid) const
    return records;
 }
 
+std::_tstring XComponent::GetReasonText() const
+{
+   switch (GetReasonCode())
+   {
+   case Reason::ManifestNotFound:    return _T("The component manifest can't be opened");
+   case Reason::ManifestInvalid:     return _T("The component manifest can't be read");
+   case Reason::ManifestNotWritable: return _T("The component manifest can't be written");
+   case Reason::NoFactory:           return _T("The component's DLL has no factory function");
+   }
+   return XBaseT::GetReasonText();
+}
+
+const ComponentInfo* ComponentManager::FindComponent(CLSID clsid) const
+{
+   auto found = std::find_if(m_components.begin(), m_components.end(), [&clsid](const auto& component) { return component.clsid == clsid; });
+   return found == m_components.end() ? nullptr : &(*found);
+}
+
 const ComponentInfo& ComponentManager::GetComponent(CLSID clsid) const
 {
-   for (const auto& component : m_components)
-   {
-      if (component.clsid == clsid)
-         return component;
-   }
-
-   std::string cld(CStringA(EAFStringFromCLSID(clsid).c_str()));
-   std::ostringstream msg;
-   msg << "ComponentManager::GetComponent - component with CLSID " << cld << " not found" << std::endl;
-   WBFL::System::Logger::Debug(msg.str());
-   throw std::runtime_error(msg.str());
+   const ComponentInfo* component = FindComponent(clsid);
+   PRECONDITION_FOUND(component != nullptr, EAFStringFromCLSID(clsid));
+   return *component;
 }
 
 bool ComponentManager::IsClassOfCategory(CLSID clsid, CATID catid) const
 {
-   const ComponentInfo& component_info = GetComponent(clsid);
-   for (const auto& cid : component_info.categories)
+   const ComponentInfo* component_info = FindComponent(clsid);
+   if (component_info == nullptr)
+   {
+      return false;
+   }
+
+   for (const auto& cid : component_info->categories)
    {
       if (cid == catid)
          return true;
@@ -157,10 +173,7 @@ boost::dll::detail::import_type<T> get_factory_method(const boost::dll::fs::path
 
    if (f == nullptr)
    {
-      std::ostringstream os;
-      os << "Factory methods not found in " << lib;
-      WBFL::System::Logger::Debug(os.str());
-      throw std::runtime_error(os.str());
+      WBFL_THROW(WBFL::EAF::XComponent, NoFactory, { {_T("dll"), lib._tstring()} });
    }
    return type(p, f);
 }
@@ -209,12 +222,10 @@ std::shared_ptr<ComponentObject> ComponentManager::CreateComponent(const Compone
       }
       return class_object;
    }
-   catch (std::exception& e)
+   catch (const std::exception& e) // the DLL can't be loaded, or has no factory: a component that can't be created is logged and skipped
    {
-      std::_tstringstream os;
-      os << e.what() << _T(" - ") << lib_path;
-      WBFL::System::Logger::Error(os.str());
-      WBFL_LOG(_T("EAF.Components"), Debug, _T("{}"), os.str());
+      WBFL_LOG(_T("EAF.Components"), Error, _T("{} ({}) can't be created from {}"), component.name, EAFStringFromCLSID(component.clsid), lib_path._tstring());
+      WBFL::System::Logger::Exception(_T("EAF.Components"), e);
    }
    return nullptr;
 }
@@ -237,27 +248,26 @@ void ComponentManager::Save(const std::_tstring& filename) const
    for (const auto& component : m_components)
    {
       pt::ptree parent;
-      parent.put("Name", std::string(CStringA(component.name.c_str())));
-      parent.put("CLSID", std::string(CStringA(EAFStringFromCLSID(component.clsid).c_str())));
-      parent.put("dll", std::string(CStringA(component.dll.c_str())));
+      // the manifest is UTF-8, so names and paths with non-ASCII characters survive
+      parent.put("Name", WBFL::System::ToUtf8(component.name));
+      parent.put("CLSID", WBFL::System::ToUtf8(EAFStringFromCLSID(component.clsid)));
+      parent.put("dll", WBFL::System::ToUtf8(component.dll));
       if (!component.categories.empty())
       {
          for (const auto& category : component.categories)
          {
             pt::ptree child;
-            child.put("", std::string(CStringA(EAFStringFromCLSID(category).c_str())));
+            child.put("", WBFL::System::ToUtf8(EAFStringFromCLSID(category)));
             parent.add_child("Categories.CATID", child);
          }
       }
       tree.add_child("Component", parent);
    }
 
-   std::ofstream ofs((LPCSTR)CStringA(filename.c_str()));
+   std::ofstream ofs{ std::filesystem::path(filename) };
    if (ofs.fail() || ofs.bad())
    {
-      std::runtime_error e("ComponentManager::Save - can't open the manifest file " + std::string(CStringA(filename.c_str())));
-      WBFL::System::Logger::Error(e.what());
-      throw e;
+      WBFL_THROW(XComponent, ManifestNotWritable, { {_T("file"), filename} });
    }
    pt::json_parser::write_json(ofs, tree);
 }
@@ -269,8 +279,7 @@ void ComponentManager::Load(const std::_tstring& filename)
    if (!p.is_absolute())
    {
       // Need a super verbose logging mode that lists all attempts to create objects
-      CString strApp = EAFGetApp()->GetAppLocation();
-      p = std::filesystem::path(std::_tstring(strApp.LockBuffer()) + filename);
+      p = std::filesystem::path(std::_tstring(EAFGetApp()->GetAppLocation().GetString()) + filename);
    }
 
    std::_tostringstream os;
@@ -279,50 +288,54 @@ void ComponentManager::Load(const std::_tstring& filename)
 
    namespace pt = boost::property_tree;
    pt::ptree tree;
-   std::ifstream ifs((LPCSTR)CStringA(p.c_str()));
-
+   std::ifstream ifs(p);
    if (ifs.fail())
    {
-      std::_tostringstream os;
-      os << _T("Failed to open manifest: ") << p;
-      WBFL::System::Logger::Error(os.str());
+      WBFL_THROW(XComponent, ManifestNotFound, { {_T("file"), p._tstring()} });
    }
 
-   pt::json_parser::read_json(ifs, tree);
+   try
+   {
+      pt::json_parser::read_json(ifs, tree);
+   }
+   catch (const pt::json_parser_error&)
+   {
+      WBFL_THROW(XComponent, ManifestInvalid, { {_T("file"), p._tstring()} }, std::current_exception());
+   }
 
    for (auto c : tree)
    {
       if (c.first == std::string("Component"))
       {
          ComponentInfo component_info;
-         component_info.name = (LPCTSTR)CString(c.second.get<std::string>("Name").c_str());
-         ::CLSIDFromString(CStringW(c.second.get<std::string>("CLSID").c_str()), &component_info.clsid);
-         component_info.dll = (LPCTSTR)CString(c.second.get<std::string>("dll").c_str());
-         try
+         component_info.name = WBFL::System::FromUtf8(c.second.get<std::string>("Name", ""));
+         component_info.dll = WBFL::System::FromUtf8(c.second.get<std::string>("dll", ""));
+         std::_tstring clsid = WBFL::System::FromUtf8(c.second.get<std::string>("CLSID", ""));
+         if (FAILED(::CLSIDFromString(clsid.c_str(), &component_info.clsid)))
          {
-            auto child = c.second.get_child("Categories");
-            for (auto ch : child)
+            WBFL_THROW(XComponent, ManifestInvalid, { {_T("file"), p._tstring()}, {_T("CLSID"), clsid} });
+         }
+
+         // not every component belongs to a component category; then there is no "Categories" node
+         if (auto categories = c.second.get_child_optional("Categories"))
+         {
+            for (const auto& ch : *categories)
             {
+               std::_tstring strCatid = WBFL::System::FromUtf8(ch.second.data());
                CATID catid;
-               ::CLSIDFromString(CStringW(ch.second.data().c_str()), &catid);
+               if (FAILED(::CLSIDFromString(strCatid.c_str(), &catid)))
+               {
+                  WBFL_THROW(XComponent, ManifestInvalid, { {_T("file"), p._tstring()}, {_T("CATID"), strCatid} });
+               }
                component_info.categories.push_back(catid);
             }
-         }
-         catch (...)
-         {
-            // Not all component objects are associated with a component category
-            // When this happens, the manifest file will not have a "Categories" node and
-            // get_child("Categories") will throw an exception.
-            // Catch the exception and continue because it's ok to not have categories
          }
 
          RegisterComponent(component_info);
       }
       else
       {
-         std::runtime_error e("Invalid manifest");
-         WBFL::System::Logger::Error(e.what());
-         throw e;
+         WBFL_THROW(XComponent, ManifestInvalid, { {_T("file"), p._tstring()}, {_T("entry"), WBFL::System::FromUtf8(c.first)} });
       }
    }
 }

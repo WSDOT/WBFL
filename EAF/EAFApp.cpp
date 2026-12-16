@@ -26,6 +26,9 @@
 
 #include "stdafx.h"
 #include <System\Logger.h>
+#include <System\LogSinks.h>
+#include <System\CrashDump.h>
+#include <System\DeferredDeleter.h>
 
 #include "resource.h"
 #include <EAF\EAFMainFrame.h>
@@ -291,17 +294,17 @@ void CEAFApp::OnFatalError(const WBFL::EAF::Failure& failure)
    {
       msg = failure.UserMessage.c_str();
    }
-   CloseAfterError(msg, failure.AttemptSave, FatalErrorExitCode);
+   CloseAfterError(msg, failure.AttemptSave, FatalErrorExitCode, failure.DumpFile);
 }
 
-void CEAFApp::OnUnexpectedError(const WBFL::EAF::Failure& /*failure*/)
+void CEAFApp::OnUnexpectedError(const WBFL::EAF::Failure& failure)
 {
    CString msg;
    VERIFY(msg.LoadString(IDS_E_UNEXPECTED));
-   CloseAfterError(msg, true, UnexpectedErrorExitCode);
+   CloseAfterError(msg, true, UnexpectedErrorExitCode, failure.DumpFile);
 }
 
-void CEAFApp::CloseAfterError(const CString& message, bool bOfferSave, int exitCode)
+void CEAFApp::CloseAfterError(const CString& message, bool bOfferSave, int exitCode, const std::filesystem::path& dumpFile)
 {
    m_ErrorExitCode = exitCode;
 
@@ -309,6 +312,12 @@ void CEAFApp::CloseAfterError(const CString& message, bool bOfferSave, int exitC
    {
       CString strSeeLog;
       AfxFormatString1(strSeeLog, IDS_E_SEELOG, GetLogFileName());
+      if (!dumpFile.empty())
+      {
+         CString strDump;
+         AfxFormatString1(strDump, IDS_E_DUMPSAVED, dumpFile.c_str());
+         strSeeLog += _T("\n\n") + strDump;
+      }
       CString msg;
       AfxFormatString2(msg, bOfferSave ? IDS_FATAL_MSG_SAVE : IDS_FATAL_MSG_NOSAVE, message, strSeeLog);
       if (AfxMessageBox(msg, (bOfferSave ? MB_YESNO : MB_OK) | MB_ICONEXCLAMATION) == IDYES)
@@ -321,21 +330,140 @@ void CEAFApp::CloseAfterError(const CString& message, bool bOfferSave, int exitC
    AfxPostQuitMessage(exitCode);
 }
 
-CString CEAFApp::GetLogFilePath() const
+namespace
 {
-   LPWSTR path;
-   HRESULT hr = ::SHGetKnownFolderPath(FOLDERID_RoamingAppData, KF_FLAG_DEFAULT, NULL, &path); // alternatively, could use FOLDERID_Desktop
-   CString logfilepath;
-   logfilepath.Format(_T("%s\\%s"), path, m_pszAppName);
-   ::CoTaskMemFree((void*)path);
-   return logfilepath;
+   // %APPDATA%\<app>
+   std::filesystem::path GetAppDataFolder(LPCTSTR lpszAppName)
+   {
+      std::filesystem::path folder;
+      LPWSTR path = nullptr;
+      if (SUCCEEDED(::SHGetKnownFolderPath(FOLDERID_RoamingAppData, KF_FLAG_DEFAULT, NULL, &path)))
+      {
+         folder = std::filesystem::path(path) / lpszAppName;
+      }
+      ::CoTaskMemFree((void*)path);
+      return folder;
+   }
+
+   constexpr IndexType InteractiveLogsKept = 10;   // S6
+   constexpr IndexType CommandLineLogsKept = 1000; // a whole regression run's logs (one per model)
+   constexpr IndexType DumpsKept = 3;              // S9
+}
+
+CString CEAFApp::GetLogFolder() const
+{
+   if (m_SessionFiles.has_value())
+   {
+      return m_SessionFiles->GetFolder().c_str();
+   }
+
+   // before InitLogging, or the folder couldn't be created
+   return (GetAppDataFolder(m_pszAppName) / _T("Logs")).c_str();
 }
 
 CString CEAFApp::GetLogFileName() const
 {
-   CString logfilename;
-   logfilename.Format(_T("%s\\%s.log"), GetLogFilePath(), m_pszAppName);
-   return logfilename;
+   if (m_SessionFiles.has_value())
+   {
+      return m_SessionFiles->GetFile(_T(".log")).c_str();
+   }
+
+   CString strNone;
+   strNone.Format(_T("(no log file: the folder %s couldn't be created)"), GetLogFolder().GetString());
+   return strNone;
+}
+
+void CEAFApp::InitLogging(const CEAFCommandLineInfo& cmdInfo)
+{
+   using namespace WBFL::System;
+
+   bool bCommandLine = cmdInfo.m_bCommandLineMode ? true : false;
+   IndexType nKeep = bCommandLine ? CommandLineLogsKept : InteractiveLogsKept;
+   auto appData = GetAppDataFolder(m_pszAppName);
+
+   std::_tstring strFailed; // why the log file couldn't be opened, logged once a sink exists
+   try
+   {
+      // Earlier versions wrote one <app>.log, overwritten at every start. It's replaced by the session logs.
+      std::error_code ec;
+      std::filesystem::remove(appData / (std::_tstring(m_pszAppName) + _T(".log")), ec);
+
+      auto folder = appData / _T("Logs");
+      if (bCommandLine)
+      {
+         folder /= _T("CommandLine"); // so command-line and test runs never push out interactive sessions' logs
+      }
+
+      m_SessionFiles.emplace(folder, m_pszAppName);
+      Logger::AddSink(std::make_shared<TextFileLogSink>(m_SessionFiles->GetFile(_T(".log"))));
+      m_SessionFiles->Prune(_T(".log"), nKeep);
+
+      if (cmdInfo.m_bVerboseLogging || cmdInfo.m_bJsonLog)
+      {
+         Logger::AddSink(std::make_shared<JsonLinesFileLogSink>(m_SessionFiles->GetFile(_T(".jsonl"))));
+      }
+      m_SessionFiles->Prune(_T(".jsonl"), nKeep);
+
+      CrashDump::Configure(*m_SessionFiles, DumpsKept);
+
+      // Full-memory dumps are a developer setting (S9)
+      TCHAR szDump[16] = _T("");
+      if (::GetEnvironmentVariable(_T("WBFL_CRASHDUMP"), szDump, _countof(szDump)) && _tcsicmp(szDump, _T("full")) == 0)
+      {
+         CrashDump::SetFullMemory(true);
+      }
+   }
+   catch (const std::exception&) // the folder or a file can't be created
+   {
+      // The program runs without a log file (the debug window still has the records)
+      m_SessionFiles.reset();
+      strFailed = WBFL::System::XBase::DescribeException(std::current_exception());
+   }
+
+   CrashDump::InstallUnhandledExceptionFilter();
+
+   if (::IsDebuggerPresent())
+   {
+      Logger::AddSink(std::make_shared<DebugWindowLogSink>());
+   }
+
+   if (!strFailed.empty())
+   {
+      WBFL_LOG(_T("EAF.App"), Error, _T("The log file couldn't be opened: {}"), strFailed);
+   }
+
+   // Levels: the WBFL_LOG environment variable, then the command line
+   Logger::ConfigureFromEnvironment();
+   if (cmdInfo.m_bVerboseLogging)
+   {
+      Logger::Verbosity(LogSeverity::Debug);
+   }
+   for (const auto& settings : cmdInfo.m_LogSettings)
+   {
+      try
+      {
+         Logger::Configure(settings);
+      }
+      catch (const std::invalid_argument&)
+      {
+         WBFL_LOG(_T("EAF.App"), Warning, _T("The logging option /v:{} was ignored: it can't be read"), settings);
+      }
+   }
+
+   // Product and version number
+   CString strExe = m_pszAppName;
+   strExe += _T(".exe");
+
+   CVersionInfo verInfo;
+   if (verInfo.Load(strExe))
+   {
+      WBFL_LOG(_T("EAF.App"), Info, _T("{} Version {}"), (LPCTSTR)verInfo.GetProductName(), (LPCTSTR)verInfo.GetProductVersionAsString());
+   }
+   else
+   {
+      WBFL_LOG(_T("EAF.App"), Info, _T("Product Version Information not available"));
+   }
+   WBFL_LOG(_T("EAF.App"), Info, _T("Command line: {}"), ::GetCommandLine());
 }
 
 WBFL::EAF::INotificationService& CEAFApp::GetNotificationService()
@@ -350,45 +478,10 @@ BOOL CEAFApp::InitInstance()
       return FALSE;
    }
 
-   // Open application log
-   CString logfilepath = GetLogFilePath();
-   if (!std::filesystem::exists((LPCTSTR)logfilepath))
-   {
-      std::filesystem::create_directory((LPCTSTR)logfilepath);
-   }
-
-   CString logfilename = GetLogFileName();
-
-   m_LogFile.open((LPCTSTR)logfilename);
-   if (m_LogFile.is_open() && !m_LogFile.bad())
-   {
-      WBFL::System::Logger::SetOutput(&m_LogFile);
-   }
-
    // The last resort for a failure nothing catches (EAFUIBoundary.h). Until the main window exists, a failure
    // caught at a boundary is announced to this thread.
    WBFL::EAF::UI::InstallTerminateHandler();
    WBFL::EAF::UI::SetPresenter(nullptr, ::GetCurrentThreadId());
-
-   // Log product and version number
-   CString strExe = m_pszAppName;
-   strExe += _T(".exe");
-
-   CVersionInfo verInfo;
-   if (verInfo.Load(strExe))
-   {
-      CString strProduct = verInfo.GetProductName();
-      CString strVersion = verInfo.GetProductVersionAsString();
-
-      CString str;
-      str.Format(_T("%s Version %s"), strProduct, strVersion);
-      WBFL::System::Logger::Info((LPCTSTR)str);
-   }
-   else
-   {
-      WBFL::System::Logger::Info(_T("Product Version Information not available"));
-   }
-
 
    // Initialize OLE libraries
 	if (!SUCCEEDED(OleInitialize(nullptr)))
@@ -403,13 +496,15 @@ BOOL CEAFApp::InitInstance()
    CEAFCommandLineInfo& cmdInfo = GetCommandLineInfo();
    ParseCommandLine(cmdInfo);
 
-   // Sets the logging verbosity based on command line options
-   WBFL::System::Logger::Verbosity(cmdInfo.m_LoggingVerbosity);
+   // The session's log files, crash dumps and logging levels; until now, records are kept only by the flight recorder
+   InitLogging(cmdInfo);
 
    // What the terminate handler tells the user. A command-line run only logs.
    CString strTerminate;
    AfxFormatString1(strTerminate, IDS_E_TERMINATE, GetLogFileName());
-   WBFL::EAF::UI::SetTerminateMessage(m_pszAppName, (LPCTSTR)strTerminate, !cmdInfo.m_bCommandLineMode);
+   CString strDumpNote;
+   VERIFY(strDumpNote.LoadString(IDS_E_DUMPNOTE));
+   WBFL::EAF::UI::SetTerminateMessage(m_pszAppName, (LPCTSTR)strTerminate, (LPCTSTR)strDumpNote, !cmdInfo.m_bCommandLineMode);
 
    CString manifest;
    manifest.Format(_T("Manifest.%s"), GetManifestApplicationName().c_str());
@@ -593,7 +688,10 @@ int CEAFApp::ExitInstance()
    }
 
    m_pDocManager = nullptr;
-   
+
+   // Caches still being deleted in the background may hold objects from the plug-in DLLs: finish before they're unloaded
+   WBFL::System::DeferredDeleter::DrainAll();
+
    GetPluginAppManager()->UnloadPlugins();
    m_PluginCommandMgr->Clear();
    GetComponentInfoManager()->UnloadPlugins();
@@ -603,6 +701,9 @@ int CEAFApp::ExitInstance()
    WBFL::EAF::ComponentManager::Terminate(); // causes all of the plug-in DLLs to be unloaded
 
    ::OleUninitialize();
+
+   WBFL_LOG(_T("EAF.App"), Info, _T("The program ended (exit code {})"), result);
+   WBFL::System::Logger::Flush();
 
    return result;
 
@@ -842,9 +943,10 @@ void CEAFApp::LoadManifest(LPCTSTR manifest)
 
    auto search_directories = GetSearchDirectories();
 
-   try
+   // A manifest that can't be read is logged and skipped; the others are still loaded
+   for (const auto& directory : search_directories)
    {
-      for (const auto& directory : search_directories)
+      try
       {
          for (const auto& entry : std::filesystem::directory_iterator((LPCTSTR)directory)) {
             if (entry.is_regular_file())
@@ -853,19 +955,22 @@ void CEAFApp::LoadManifest(LPCTSTR manifest)
                if (extension.size() < filename.size() && filename.substr(filename.size() - extension.size()) == extension)
                {
                   WBFL_LOG(_T("EAF.App"), Debug, _T("Loading Manifest: {}"), entry.path()._tstring());
-                  WBFL::EAF::ComponentManager::GetInstance().Load(entry.path()._tstring());
+                  try
+                  {
+                     WBFL::EAF::ComponentManager::GetInstance().Load(entry.path()._tstring());
+                  }
+                  catch (const std::exception& e) // XComponent, or a manifest the JSON reader rejects
+                  {
+                     WBFL::System::Logger::Exception(_T("EAF.App"), e);
+                  }
                }
             }
          }
       }
-   }
-   catch (const std::filesystem::filesystem_error& e)
-   {
-      WBFL::System::Logger::Error(e.what());
-   }
-   catch (const std::exception& e)
-   {
-      WBFL::System::Logger::Error(e.what());
+      catch (const std::filesystem::filesystem_error& e) // the folder can't be read
+      {
+         WBFL::System::Logger::Exception(_T("EAF.App"), e);
+      }
    }
 }
 
@@ -876,6 +981,18 @@ void CEAFApp::OnLogging()
       WBFL::System::Logger::Verbosity(WBFL::System::Logger::Severity::Info); // logs Info, Warning, Error
    else
       WBFL::System::Logger::Verbosity(WBFL::System::Logger::Severity::Debug); // logs Debug, Info, Warning, Error
+}
+
+void CEAFApp::OnOpenLogFolder()
+{
+   CString strFolder = GetLogFolder();
+   std::error_code ec;
+   std::filesystem::create_directories((LPCTSTR)strFolder, ec);
+   if ((INT_PTR)::ShellExecute(nullptr, _T("explore"), strFolder, nullptr, nullptr, SW_SHOWNORMAL) <= 32)
+   {
+      WBFL_LOG(_T("EAF.App"), Warning, _T("The log folder {} couldn't be opened"), (LPCTSTR)strFolder);
+      AfxMessageBox(strFolder, MB_OK | MB_ICONINFORMATION); // at least say where it is
+   }
 }
 
 void CEAFApp::EnableTipOfTheDay(LPCTSTR lpszTipFile)
@@ -937,6 +1054,7 @@ BEGIN_MESSAGE_MAP(CEAFApp, CWinApp)
 		// NOTE - the ClassWizard will add and remove mapping macros here.
 	//}}AFX_MSG_MAP
    ON_COMMAND(EAFID_LOGGING, OnLogging)
+   ON_COMMAND(EAFID_OPEN_LOG_FOLDER, OnOpenLogFolder)
    ON_COMMAND(EAFID_TIPOFTHEDAY, ShowTipOfTheDay)
 	ON_COMMAND(EAFID_APP_LEGAL, OnAppLegal)
    ON_COMMAND(EAFID_HELP_SOURCE,OnHelpSource)
@@ -1210,8 +1328,13 @@ LRESULT CEAFApp::ProcessWndProcException(CException* e, const MSG* pMsg)
          CXShutDown* pXShutDown = (CXShutDown*)e;
          ForEachDoc(log_error,(void*)pXShutDown);
       }
+      else
+      {
+         WBFL_LOG(WBFL::EAF::UI::LogCategory, Critical, _T("Out of memory: {}"), error_msg);
+      }
 
-      CloseAfterError(error_msg.c_str(), bAttemptSave ? true : false, FatalErrorExitCode);
+      auto dumpFile = WBFL::System::CrashDump::Write(); // a Critical outcome (S9); still inside MFC's catch block
+      CloseAfterError(error_msg.c_str(), bAttemptSave ? true : false, FatalErrorExitCode, dumpFile);
       lResult = 1L;
    }
    else if ( e->IsKindOf(RUNTIME_CLASS(CXUnwind) ) )
@@ -1534,7 +1657,7 @@ void CEAFApp::RunCommandLine(CEAFCommandLineInfo& cmdInfo)
    std::filesystem::path errorFile;
    if (cmdInfo.m_strFileName.IsEmpty())
    {
-      errorFile = std::filesystem::path((LPCTSTR)GetLogFilePath()) / (std::_tstring(m_pszAppName) + _T(".err"));
+      errorFile = std::filesystem::path((LPCTSTR)GetLogFolder()) / (std::_tstring(m_pszAppName) + _T(".err"));
    }
    else
    {
@@ -2241,7 +2364,7 @@ void log_error(CDocument* pDoc,void* pStuff)
       CString msg;
       msg.Format(_T("%s\nFile : %s\nLine : %d\n"), error_message.c_str(), pXShutDown->GetFile().c_str(), pXShutDown->GetLine() );
 
-      pLog->LogMessage( msg );
+      pLog->LogMessage( WBFL::System::LogSeverity::Critical, msg );
    }
 }
 

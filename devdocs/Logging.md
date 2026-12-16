@@ -2,7 +2,7 @@
 
 This page is the standard for logging in WBFL's libraries, in EAF and in the applications built on them. It goes with \ref WBFL_Error_Handling, which says who throws, who catches and who logs a failure.
 
-> **Status (December 2026):** the facade is in WBFL System (`System/Logger.h`, `System/LogSinks.h`): severities, categories and their levels, sinks, scopes, timed blocks, `Logger::Exception`, the flight recorder, and configuration through the API and the `WBFL_LOG` environment variable. WBFL's own libraries log through it. The host side isn't done yet: EAF still writes one `<app>.log` that is overwritten at every start, and the session files, `/v:<category>`, `/log:json`, crash dumps and the replacement of the older mechanisms (listed at the end) are still to come. Names marked *(planned)* don't exist yet. New code follows this page.
+> **Status (December 2026):** the facade is in WBFL System (`System/Logger.h`, `System/LogSinks.h`): severities, categories and their levels, sinks, scopes, timed blocks, `Logger::Exception`, the flight recorder, and configuration through the API and the `WBFL_LOG` environment variable. WBFL's own libraries log through it. EAF sets it up for every session (`CEAFApp::InitLogging`): the session files and their retention (`System/SessionFiles.h`), `/v`, `/v:<settings>` and `/log:json`, crash dumps and the unhandled-exception filter (`System/CrashDump.h`). Replacing the older mechanisms listed at the end is still to come where the table doesn't say it's done. New code follows this page.
 
 ## What the log is for
 
@@ -127,24 +127,25 @@ The flight recorder is why there are no "developer-only" logs: the detail is alw
 
 The settings text is a list separated by `;` or `,`: a bare severity sets the default level, `category=severity` a category's level (covering its sub-categories), and a trailing `+` keeps that category's Trace records in the flight recorder. For example `WBFL_LOG=Debug;PGS.Designer=Trace+`.
 
-EAF's logging-verbosity command keeps working.
+EAF's logging-verbosity command keeps working. EAF reads `WBFL_LOG` first and then the command line, so the command line wins. `/v`, `/v:` and `/log:json` are start-up options: they don't count as command-line parameters, so `BridgeLink file.pgs /v` opens the file as usual and `/TestR ... /v` is still a command-line run.
 
 ## Files
 
-- **Session logs:** `%APPDATA%\<app>\Logs\<app>_<yyyymmdd_hhmmss>_<pid>.log`, one per run, so two copies running at once never share a file. The 10 newest are kept; older ones are deleted at start-up.
-- **Command-line and test runs** (`/TestR`, the regression runner) write to `%APPDATA%\<app>\Logs\CommandLine` with their own limit, so they never push out interactive sessions.
-- **JSON Lines files** use the same names (`.jsonl`) and retention.
-- **Crash dumps:** a small minidump (thread information and stacks, a few hundred KB) for Critical outcomes and for unhandled crashes, named to match the session log; the last 3 are kept. Command-line and headless hosts write them too. Nothing is uploaded: the Critical message gives the file's path and asks the user to send it with the log. Full-memory dumps only through a developer setting.
+- **Session logs:** `%APPDATA%\<app>\Logs\<app>_<yyyymmdd_hhmmss>_<pid>.log`, one per run, so two copies running at once never share a file. The 10 newest are kept; older ones are deleted at start-up. `WBFL::System::SessionFiles` names the files and deletes the old ones; it leaves alone any file that doesn't follow the naming. The `<app>.log` of earlier versions is deleted at start-up.
+- **Command-line and test runs** (`/TestR`, the regression runner) write to `%APPDATA%\<app>\Logs\CommandLine` and keep the 1,000 newest (a whole regression run writes one log per model), so they never push out interactive sessions.
+- **JSON Lines files** use the same names (`.jsonl`) and retention. They're written with `/v` or `/log:json`, in command-line runs too.
+- **Crash dumps:** `WBFL::System::CrashDump` writes a small minidump (thread information and stacks, a few hundred KB) named to match the session log (`.dmp`; a session's second dump gets `_2`), and the last 3 are kept. It's written for Critical outcomes (`Boundary::Handle`, which gives it to the host in `Failure::DumpFile`; the terminate handler; MFC's `CXShutDown` and out-of-memory path) and for crashes (the unhandled-exception filter EAF installs, which also logs the crash at Critical and then lets Windows handle it as before). A dump written inside the catch block shows the stack where the exception was thrown. Command-line runs write dumps too, and their `.err` file gives the path. Nothing is uploaded: the Critical message gives the file's path and asks the user to send it with the log. Full-memory dumps are a developer setting: the environment variable `WBFL_CRASHDUMP=full`.
 - Files are UTF-8.
-- Messages that mention the log give its full path, and Help has "Open log folder".
+- Messages that mention the log give its full path (`CEAFApp::GetLogFileName`), and Help has "Open Log Folder" (`EAFID_OPEN_LOG_FOLDER`).
+- When a debugger is attached, EAF also adds the debug-window sink.
 
 ## What replaces what
 
 | Today | Becomes |
 |---|---|
 | `WBFL::System::Logger` (one stream, one global level) | the facade, with sinks, categories, scopes and the flight recorder |
-| EAF's `%APPDATA%\<app>\<app>.log`, overwritten at start | the session log files (the old file is deleted once) |
-| `IEAFProjectLog::LogMessage` | a severity argument and the document scope, or direct `Logger` calls |
+| EAF's `%APPDATA%\<app>\<app>.log`, overwritten at start | the session log files (done in EAF; the old file is deleted at start-up) |
+| `IEAFProjectLog::LogMessage` | a severity argument and the document scope, or direct `Logger` calls (done: `LogMessage(severity, text)` logs in `EAF.Project` with the document as its scope) |
 | `Debug::Diagnostics` (`WATCH`, `WARN`) | `WBFL_LOG` at Debug or Warning in the component's category (done in WBFL; libraries use Debug or Trace) |
 | `Debug::LogContext` | retired |
 | PGSuper's agent logs (`LOG`, `LOGX`, Debug builds only) | Debug records in `PGS.<Agent>` |

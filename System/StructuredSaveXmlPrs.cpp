@@ -281,7 +281,6 @@ void StructuredSaveXml_Impl::EndSave()
 
 void StructuredSaveXml_Impl::BeginUnit(LPCTSTR name, Float64 version)
 {
-   ASSERTVALID;
    
    try
    {
@@ -302,7 +301,6 @@ void StructuredSaveXml_Impl::BeginUnit(LPCTSTR name, Float64 version)
 
 void StructuredSaveXml_Impl::EndUnit()
 {
-   ASSERTVALID;
    
    try
    {
@@ -323,18 +321,15 @@ void StructuredSaveXml_Impl::EndUnit()
       WBFL_THROW(XStructuredSave, BadWrite);
    }
 
-   ASSERTVALID;
 }
 
 Float64 StructuredSaveXml_Impl::GetVersion()
 {
-   ASSERTVALID;
    return m_UnitList.back().second;
 }
 
 Float64 StructuredSaveXml_Impl::GetParentVersion()
 {
-   ASSERTVALID;
    UnitListConstIterator iter = m_UnitList.end();
    iter--;
    iter--;
@@ -343,7 +338,6 @@ Float64 StructuredSaveXml_Impl::GetParentVersion()
 
 std::_tstring StructuredSaveXml_Impl::GetParentUnit()
 {
-   ASSERTVALID;
    UnitListConstIterator iter = m_UnitList.end();
    iter--;
    iter--;
@@ -352,13 +346,11 @@ std::_tstring StructuredSaveXml_Impl::GetParentUnit()
 
 Float64 StructuredSaveXml_Impl::GetTopVersion()
 {
-   ASSERTVALID;
    return m_UnitList.front().second;
 }
 
 void StructuredSaveXml_Impl::Property(LPCTSTR name, LPCTSTR value)
 {
-   ASSERTVALID;
 
    try
    {
@@ -386,7 +378,6 @@ void StructuredSaveXml_Impl::Property(LPCTSTR name, LPCTSTR value)
 
 void StructuredSaveXml_Impl::Property(LPCTSTR name, Float64 value)
 {
-   ASSERTVALID;
    try
    {
       MSXML::IXMLDOMNodePtr pchild = MakeChildNode(name);
@@ -414,7 +405,6 @@ void StructuredSaveXml_Impl::Property(LPCTSTR name, Float64 value)
 
 void StructuredSaveXml_Impl::Property(LPCTSTR name, Int16 value)
 {
-   ASSERTVALID;
    try
    {
       MSXML::IXMLDOMNodePtr pchild = MakeChildNode(name);
@@ -438,7 +428,6 @@ void StructuredSaveXml_Impl::Property(LPCTSTR name, Uint16 value)
 
 void StructuredSaveXml_Impl::Property(LPCTSTR name, Int32 value)
 {
-   ASSERTVALID;
    try
    {
       MSXML::IXMLDOMNodePtr pchild = MakeChildNode(name);
@@ -457,7 +446,6 @@ void StructuredSaveXml_Impl::Property(LPCTSTR name, Int32 value)
 
 void StructuredSaveXml_Impl::Property(LPCTSTR name, Uint32 value)
 {
-   ASSERTVALID;
    try
    {
       MSXML::IXMLDOMNodePtr pchild = MakeChildNode(name);
@@ -478,7 +466,6 @@ void StructuredSaveXml_Impl::Property(LPCTSTR name, Uint32 value)
 
 void StructuredSaveXml_Impl::Property(LPCTSTR name, Int64 value)
 {
-   ASSERTVALID;
    try
    {
       MSXML::IXMLDOMNodePtr pchild = MakeChildNode(name);
@@ -497,7 +484,6 @@ void StructuredSaveXml_Impl::Property(LPCTSTR name, Int64 value)
 
 void StructuredSaveXml_Impl::Property(LPCTSTR name, Uint64 value)
 {
-   ASSERTVALID;
    try
    {
       MSXML::IXMLDOMNodePtr pchild = MakeChildNode(name);
@@ -518,7 +504,6 @@ void StructuredSaveXml_Impl::Property(LPCTSTR name, Uint64 value)
 
 void StructuredSaveXml_Impl::Property(LPCTSTR name, LONG value)
 {
-   ASSERTVALID;
    try
    {
       MSXML::IXMLDOMNodePtr pchild = MakeChildNode(name);
@@ -537,7 +522,6 @@ void StructuredSaveXml_Impl::Property(LPCTSTR name, LONG value)
 
 void StructuredSaveXml_Impl::Property(LPCTSTR name, ULONG value)
 {
-   ASSERTVALID;
    try
    {
       MSXML::IXMLDOMNodePtr pchild = MakeChildNode(name);
@@ -558,7 +542,6 @@ void StructuredSaveXml_Impl::Property(LPCTSTR name, ULONG value)
 
 void StructuredSaveXml_Impl::Property(LPCTSTR name, bool value)
 {
-   ASSERTVALID;
    try
    {
       MSXML::IXMLDOMNodePtr pchild = MakeChildNode(name);
@@ -592,7 +575,6 @@ MSXML::IXMLDOMNodePtr StructuredSaveXml_Impl::MakeChildNode(LPCTSTR name, Float6
    std::_tstring strName(name);
    PRECONDITIONX(std::none_of(strName.begin(), strName.end(), [](TCHAR t) { return _istspace(t) != 0; }), _T("Node names cannot contain spaces"));
 
-   ASSERTVALID;
 
    MSXML::IXMLDOMNodePtr pchild;
    try

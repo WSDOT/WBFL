@@ -137,7 +137,7 @@ void MohrCircle::Init()
       m_Angle = atan2(2 * m_Sij, (m_Sii - m_Sjj));
    }
 
-   ASSERTVALID;
+   CHECK(AssertValid());
 }
 
 #if defined _DEBUG

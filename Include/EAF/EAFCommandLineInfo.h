@@ -23,7 +23,8 @@
 #pragma once
 
 #include <EAF\EAFExp.h>
-#include <System/Logger.h>
+#include <string>
+#include <vector>
 
 
 class EAFCLASS CEAFCommandLineInfo : public CCommandLineInfo
@@ -47,7 +48,11 @@ public:
                    // needs to display the command line usage message and exit
    BOOL m_bTargetApp;
 
-   WBFL::System::Logger::Severity m_LoggingVerbosity;
+   // Logging options (devdocs "Logging", "Configuration"). They're start-up options: they don't count as
+   // parameters (m_nParams) and don't decide whether this is a command-line run.
+   bool m_bVerboseLogging; // /v: everything at Debug, and the JSON Lines file
+   bool m_bJsonLog; // /log:json: the JSON Lines file
+   std::vector<std::_tstring> m_LogSettings; // each /v:<settings>, for WBFL::System::Logger::Configure
 
    virtual void ParseParam(LPCTSTR lpszParam,BOOL bFlag,BOOL bLast);
 
@@ -60,6 +65,9 @@ public:
    CEAFCommandLineInfo& operator=(const CEAFCommandLineInfo& other);
 
 protected:
+   // Returns true if lpszParam is a logging option, after recording it
+   bool ParseLoggingOption(const CString& strParam);
+
    // Prevent accidental copying and assignment
    CEAFCommandLineInfo(const CEAFCommandLineInfo&) = delete;
 

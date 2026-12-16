@@ -49,7 +49,7 @@ BOUNDARY (one per host) -> log the failure once -> tell the user/caller in their
 | Internal invariant | a library's own state is inconsistent | library developers | `CHECK` (Debug only) | Error in Debug builds | - | - |
 | **Unknown** (a bug) | anything else reaching a boundary | developers | the boundary's last catch | Critical, plus the flight recorder and a crash dump | as for a programming error | `ProgrammingError` |
 
-An unknown exception at a boundary is treated as a programming error and the request UNWINDs. That is safe because edit scopes, cache guards and commit-only events protect state whatever the exception. Crashes (access violations, stack overflows) are not exceptions; they go to the unhandled-exception handler, which writes a crash dump.
+An unknown exception at a boundary is treated as a programming error: it's logged at Critical with the flight recorder and a crash dump, and API callers get `ProgrammingError`. What the program does next depends on whether its state can be shown to be still valid, which needs the applications' edit scopes and cache guards. Until they exist, every unexpected failure that reaches the UI (an unknown exception or a programming error) closes the program after offering to save (`CEAFApp::OnUnexpectedError`), and a command-line run ends with exit code 2. Crashes (access violations, stack overflows) are not exceptions; they go to the unhandled-exception filter, which writes a crash dump (\ref WBFL_Logging, "Files").
 
 ## Exceptions
 
@@ -317,7 +317,7 @@ void CBridgeAgentImp::InvalidateSectionProperties(pgsTypes::SectionPropertyType 
 
 - `Dispose()` takes a `std::unique_ptr` of any type and is `noexcept`. One worker thread per document deletes the objects in order. If it can't queue the object, it deletes it on the calling thread.
 - A destructor that throws on the worker is caught and logged; the worker carries on.
-- Destroying a deleter waits for its deletions (`Drain()` waits on demand); `DeferredDeleter::DrainAll()` waits for every deleter, and the application calls it before it exits. The broker owning a deleter, and the application's call, are planned in EAF.
+- Destroying a deleter waits for its deletions (`Drain()` waits on demand); `DeferredDeleter::DrainAll()` waits for every deleter. Each document's broker owns one (`Broker::GetDeferredDeleter()`), which `Broker::ShutDown` and the broker's destructor drain, and `CEAFApp::ExitInstance` calls `DrainAll()` before the plug-in DLLs are unloaded.
 - A deleter is never a static or global object: its destructor waits for a thread, which would hang while a DLL is unloaded.
 - **A disposed object must not refer back to its agent or the broker:** they may be gone by the time it's deleted.
 
@@ -343,7 +343,7 @@ Outside the UI, SHUTDOWN discards only the failed document; the process and any 
 The shared core:
 
 - `WBFL::EAF::OperationScope` names the request and gives it an ID; every record logged while it's open carries "<name> #<id>", and the flight recorder's "context before the error" is that operation's detail.
-- `Boundary::Classify(ex)` sorts an exception into a `Failure`: `XUnwind` is RequestFailed (logged at its `GetLogSeverity()`), `XShutDown` is Fatal (Critical), `XProgrammingError` is ProgrammingError (Error), and anything else is Unknown (Critical), including a library exception nobody translated and running out of memory. The failure carries the application's user message, if any, `AttemptSave`, and the operation.
+- `Boundary::Classify(ex)` sorts an exception into a `Failure`: `XUnwind` is RequestFailed (logged at its `GetLogSeverity()`), `XShutDown` is Fatal (Critical), `XProgrammingError` is ProgrammingError (Error), and anything else is Unknown (Critical), including a library exception nobody translated and running out of memory. The failure carries the application's user message, if any, `AttemptSave`, and the operation. `Boundary::Handle` also writes a crash dump for a Critical failure (`Failure::DumpFile`; \ref WBFL_Logging, "Files"), and the host's message gives its path.
 - `Boundary::Handle(category, ex)` classifies and logs the exception once; `Boundary::Run(category, name, f)` opens the operation, calls `f` and returns the failure, if any. None of them throw.
 - `Failure::IsUnexpected()` is true for ProgrammingError and Unknown. What a host does after an unexpected failure is its policy: until the applications' edit scopes and cache guards can show the program's state is still valid, the UI closes after offering to save.
 - MFC's `CException*` never reaches the core: the UI host's boundary handles it first.

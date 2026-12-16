@@ -90,7 +90,7 @@ void LoadModifier::SetDuctilityFactor(Level level,Float64 nd)
 {
    m_DuctilityLevel = level;
    set_load_modifiers(level,nd,&m_Ductility);
-   ASSERTVALID;
+   CHECK(AssertValid());
 }
 
 Float64 LoadModifier::GetDuctilityFactor() const
@@ -107,7 +107,7 @@ void LoadModifier::SetImportanceFactor(Level level,Float64 ni)
 {
    m_ImportanceLevel = level;
    set_load_modifiers(level,ni,&m_Importance);
-   ASSERTVALID;
+   CHECK(AssertValid());
 }
 
 Float64 LoadModifier::GetImportanceFactor() const
@@ -124,7 +124,7 @@ void LoadModifier::SetRedundancyFactor(Level level,Float64 nr)
 {
    m_RedundancyLevel = level;
    set_load_modifiers(level,nr,&m_Redundancy);
-   ASSERTVALID;
+   CHECK(AssertValid());
 }
 
 Float64 LoadModifier::GetRedundancyFactor() const

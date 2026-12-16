@@ -219,7 +219,7 @@ public:
 
 // IEAFProjectLog
 public:
-   void LogMessage( LPCTSTR lpszMsg ) override;
+   void LogMessage( WBFL::System::LogSeverity severity, LPCTSTR lpszMsg ) override;
 
 // IEAFProgress
 public:
@@ -242,7 +242,4 @@ protected:
    std::_tstring m_LastMessage;
 
    CEAFCommandLineInfo::CommandLineDisplayMode m_CommandLineDisplayMode;  // display mode if in command line mode
-
-   bool IsLogFileOpen();
-   void OpenLogFile();
 };

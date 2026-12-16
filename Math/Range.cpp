@@ -59,12 +59,12 @@ void Range::Set(Float64 leftLocation, BoundType leftBound, Float64 rightLocation
    m_LeftBound     = leftBound;
    m_RightLocation = rightLocation;
    m_RightBound    = rightBound;
-   ASSERTVALID;
+   CHECK(AssertValid());
 }
 
 Float64 Range::GetLeftBoundLocation() const
 {
-   ASSERTVALID;
+   CHECK(AssertValid());
    return m_LeftLocation;
 }
 
@@ -75,7 +75,7 @@ void Range::SetLeftBoundLocation(Float64 bound)
 
 Range::BoundType Range::GetLeftBoundType() const
 {
-   ASSERTVALID;
+   CHECK(AssertValid());
    return m_LeftBound;
 }
 
@@ -86,7 +86,7 @@ void Range::SetLeftBoundType(Range::BoundType type)
 
 Float64 Range::GetRightBoundLocation() const
 {
-   ASSERTVALID;
+   CHECK(AssertValid());
    return m_RightLocation;
 }
 
@@ -97,7 +97,7 @@ void Range::SetRightBoundLocation(Float64 bound)
 
 Range::BoundType Range::GetRightBoundType() const
 {
-   ASSERTVALID;
+   CHECK(AssertValid());
    return m_RightBound;
 }
 
@@ -109,7 +109,7 @@ void Range::SetRightBoundType(Range::BoundType type)
 
 bool Range::IsInRange(Float64 value) const
 {
-   ASSERTVALID;
+   CHECK(AssertValid());
    if (m_LeftLocation < value && value < m_RightLocation)
       return true;
 
@@ -124,7 +124,7 @@ bool Range::IsInRange(Float64 value) const
 
 bool Range::IsNull() const
 {
-   ASSERTVALID;
+   CHECK(AssertValid());
    return m_LeftLocation == m_RightLocation &&
       m_LeftBound == BoundType::Limit &&
       m_RightBound == BoundType::Limit;
@@ -140,7 +140,7 @@ void Range::SetNull()
 
 bool Range::IsIntersection(const Range& rOther) const
 {
-   ASSERTVALID;
+   CHECK(AssertValid());
    if (!(IsNull() || rOther.IsNull()))
       return m_LeftLocation <= rOther.m_RightLocation &&
       rOther.m_LeftLocation <= m_RightLocation;
@@ -150,7 +150,7 @@ bool Range::IsIntersection(const Range& rOther) const
 
 Range Range::Intersection(const Range& rOther) const
 {
-   ASSERTVALID;
+   CHECK(AssertValid());
    Range range;
    if (IsIntersection(rOther))
    {
@@ -195,7 +195,7 @@ Range Range::Intersection(const Range& rOther) const
 
 Range Range::Union(const Range& rOther) const
 {
-   ASSERTVALID;
+   CHECK(AssertValid());
    Range range;
    // left bound
    if (m_LeftLocation < rOther.m_LeftLocation)

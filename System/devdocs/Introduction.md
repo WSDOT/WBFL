@@ -19,9 +19,8 @@ Diagnostic macros for checking (see \ref WBFL_Error_Handling):
     PRECONDITION_FOUND(found, key)  a Get...() lookup found key (kind NotFound)
     PRECONDITIONX(cond, text)       a plain precondition with your own text
     CHECK[X]                        a library's own invariants; Debug builds only; logs and breaks into an attached debugger
-    ASSERTVALID[X]                  calls your class's AssertValid() method (Debug builds, when __ASSERTVALID is defined)
-    WATCH[X]                        output a tracing text stream (retired in favour of Logger; Debug builds, __WATCH)
-    WARN[X]                         output a warning text stream (retired in favour of Logger; Debug builds, __WARN)
+
+The macros are described in Checks.h. Only the compiler's `_DEBUG` changes what they do; WBFLDebug.h lists the switches. For diagnostic output, use `WBFL_LOG` (\ref WBFL_Logging).
 
 ## WBFL
 

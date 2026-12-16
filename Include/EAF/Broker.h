@@ -31,6 +31,7 @@
 #include <EAF/EAFStrings.h>
 
 #include <System/Logger.h>
+#include <System/DeferredDeleter.h>
 #include <System/IStructuredLoad.h>
 #include <System/IStructuredSave.h>
 
@@ -156,8 +157,14 @@ namespace WBFL
          /// @brief Resets all agents to their original state by calling Reset() on all agents
          void Reset();
 
-         /// @brief Call this method when you are done with the broker. Calls ShutDown() on all agents
+         /// @brief Call this method when you are done with the broker. Calls ShutDown() on all agents, then
+         /// waits until the deferred deleter has deleted everything handed to it.
          void ShutDown();
+
+         /// Returns the broker's deferred deleter: agents hand it stale caches to delete in the background
+         /// (WBFL::System::DeferredDeleter; devdocs "Error Handling", "Deleting stale caches in the background").
+         /// ShutDown and the broker's destructor wait for it.
+         WBFL::System::DeferredDeleter& GetDeferredDeleter() noexcept;
 
          /// @brief Finds an interface by its interface identifier, IID
          /// @tparam T The interface type
@@ -398,6 +405,9 @@ namespace WBFL
 #if defined _DEBUG
          void ListInterfaceUsage();
 #endif
+
+         // Last, so that it's destroyed (and drained) first, while the agents still exist
+         WBFL::System::DeferredDeleter m_Deleter;
       };
    };
 };

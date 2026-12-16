@@ -31,6 +31,8 @@
 #include <System\IStructuredLoad.h>
 #include <System\IStructuredSave.h>
 #include <memory>
+#include <string>
+#include <utility>
 
 namespace WBFL
 {
@@ -144,15 +146,16 @@ namespace WBFL
       {
       public:
          /// @brief Returns the documentation set name
-         virtual CString GetDocumentationSetName() const = 0;
+         virtual std::_tstring GetDocumentationSetName() const = 0;
 
          /// @brief Loads the documentation map
+         /// @return true if the map was loaded
          virtual bool LoadDocumentationMap() = 0;
 
          /// @brief Gets the URL of the documentation for its ID
          /// @param nHID Help topic identifier
          /// @return Result information and URL
-         virtual std::pair<WBFL::EAF::HelpResult,CString> GetDocumentLocation(UINT nHID) const = 0;
+         virtual std::pair<WBFL::EAF::HelpResult,std::_tstring> GetDocumentLocation(UINT nHID) const = 0;
       };
    };
 };

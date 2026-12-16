@@ -33,6 +33,7 @@
 #include <EAF\EAFExp.h>
 #include <System\Logger.h>
 #include <exception>
+#include <filesystem>
 #include <functional>
 #include <optional>
 #include <string>
@@ -103,6 +104,9 @@ namespace WBFL
          /// The operation that failed (the innermost OperationScope when the failure was handled), if any.
          Uint64 OperationId{ 0 };
          std::_tstring Operation;
+         /// The crash dump written for a Critical failure (WBFL::System::CrashDump), or empty when there is none.
+         /// The host's message gives its path.
+         std::filesystem::path DumpFile;
 
          /// Returns true for a failure nobody planned for (ProgrammingError and Unknown).
          /// What a host does after one is its policy (until Part 4 the UI closes; see devdocs "Error Handling").
@@ -121,8 +125,10 @@ namespace WBFL
          static Failure Classify(const std::exception_ptr& ex) noexcept;
 
          /// Classifies the exception and logs it once (Logger::Exception at the failure's severity, which writes the
-         /// flight recorder's records of the failing operation first at Error and Critical). Call it inside the
-         /// failing operation's OperationScope. Never throws.
+         /// flight recorder's records of the failing operation first at Error and Critical). A Critical failure also
+         /// writes a crash dump, if the host configured them (Failure::DumpFile). Call it inside the failing
+         /// operation's OperationScope, and inside the catch block, so the dump shows where the exception was
+         /// thrown. Never throws.
          static Failure Handle(std::_tstring_view category, const std::exception_ptr& ex) noexcept;
 
          /// Runs a request at a boundary: opens an OperationScope named name, calls f, and if anything is thrown,

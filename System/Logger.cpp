@@ -238,28 +238,6 @@ namespace
       }
    }
 
-   std::_tstring FromUtf8(const std::string& text)
-   {
-      if (text.empty()) return {};
-      int n = ::MultiByteToWideChar(CP_UTF8, 0, text.data(), (int)text.size(), nullptr, 0);
-      UINT codePage = CP_UTF8;
-      if (n == 0)
-      {
-         codePage = CP_ACP; // not UTF-8: read it with the ANSI code page
-         n = ::MultiByteToWideChar(codePage, 0, text.data(), (int)text.size(), nullptr, 0);
-      }
-      std::wstring wide(n, L'\0');
-      ::MultiByteToWideChar(codePage, 0, text.data(), (int)text.size(), wide.data(), n);
-#if defined _UNICODE
-      return wide;
-#else
-      int m = ::WideCharToMultiByte(CP_ACP, 0, wide.data(), (int)wide.size(), nullptr, 0, nullptr, nullptr);
-      std::string ansi(m, '\0');
-      ::WideCharToMultiByte(CP_ACP, 0, wide.data(), (int)wide.size(), ansi.data(), m, nullptr, nullptr);
-      return ansi;
-#endif
-   }
-
    std::_tstring TrimText(std::_tstring_view text)
    {
       auto begin = text.find_first_not_of(_T(" \t"));

@@ -26,6 +26,9 @@
 #include <EAF\Boundary.h>
 #include <EAF\EAFExceptions.h>
 #include <System\LogSinks.h>
+#include <System\CrashDump.h>
+#include <System\SessionFiles.h>
+#include <filesystem>
 #include <System\XProgrammingError.h>
 #include <new>
 #include <stdexcept>
@@ -155,6 +158,33 @@ namespace EAFUnitTests
          Assert::IsTrue(LogSeverity::Critical == records[0].Severity);
          Assert::AreEqual(_T("PGS.Boundary"), records[0].Category.c_str());
          Assert::IsTrue(records[0].Exception.has_value());
+      }
+
+      TEST_METHOD(Handle_WritesACrashDump_ForACriticalFailureOnly)
+      {
+         LoggerReset reset;
+         auto folder = std::filesystem::temp_directory_path() / std::format(_T("EAFBoundaryDump_{}"), ::GetCurrentProcessId());
+         std::filesystem::remove_all(folder);
+
+         {
+            SessionFiles files(folder, _T("Test"));
+            CrashDump::Configure(files);
+
+            auto failed = Boundary::Handle(_T("PGS.Boundary"), MakeException(XUnwind(XUnwind::Reason::General, _T("f.cpp"), 1)));
+            Assert::IsTrue(failed.DumpFile.empty()); // a request that failed isn't a crash
+
+            auto unknown = Boundary::Handle(_T("PGS.Boundary"), MakeException(std::runtime_error("bug")));
+            Assert::IsFalse(unknown.DumpFile.empty());
+            Assert::IsTrue(std::filesystem::exists(unknown.DumpFile));
+            Assert::IsTrue(unknown.DumpFile.parent_path() == folder);
+
+            CrashDump::Disable();
+            auto notConfigured = Boundary::Handle(_T("PGS.Boundary"), MakeException(std::runtime_error("bug")));
+            Assert::IsTrue(notConfigured.DumpFile.empty());
+         }
+
+         std::error_code ec;
+         std::filesystem::remove_all(folder, ec);
       }
 
       TEST_METHOD(Handle_WithNoException_IsLogged)

@@ -91,13 +91,15 @@ namespace WBFL
          EAFFUNC void ReportError(std::_tstring_view message) noexcept;
 
          /// Writes a failure a boundary has already logged to the current .err file and marks the run failed. The
-         /// text is the application's message, or else a description of the exception. Never throws.
+         /// text is the application's message, or else a description of the exception, then the crash dump's path
+         /// if one was written. Never throws.
          EAFFUNC void ReportFailure(const Failure& failure) noexcept;
 
          /// Reports an MFC exception (logs it and writes its message to the .err file) and deletes it. Never throws.
          EAFFUNC void ReportMfcException(CException* pException) noexcept;
 
-         /// Called by the terminate handler: writes to the .err file that the program ended. Never throws or blocks.
+         /// Called by the terminate handler: writes to the .err file that the program ended, with the crash dump's
+         /// path if one was written. Never throws or waits for the boundary's lock.
          EAFFUNC void OnTerminate() noexcept;
 
          /// Returns what a message box of type nType (MB_OK, MB_YESNO, ...) answers when nobody can answer it:

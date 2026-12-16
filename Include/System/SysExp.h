@@ -23,24 +23,9 @@
 
 #pragma once
 
-// Define BUILDSYSLIB when building this library
-// For static builds, define SYSLIB
-// For static binding, define SYSLIB
-// For dynamic binding, nothing is required to be defined
+/// \file SysExp.h
+/// The System library's export header: its export macros (System/SysExportMacros.h, where the build switches are
+/// described) and WbflAll.h. Every System header includes it, except the low-level ones listed in SysExportMacros.h.
 
-#if defined (BUILDSYSLIB) && !defined(SYSLIB)
-#define SYSCLASS __declspec(dllexport)
-#define SYSFUNC  __declspec(dllexport)
-#define SYSTPL   template class SYSCLASS
-#elif defined(SYSLIB)
-#define SYSCLASS
-#define SYSFUNC
-#define SYSTPL
-#else
-#define SYSCLASS __declspec(dllimport)
-#define SYSFUNC  __declspec(dllimport)
-#define SYSTPL   extern template class SYSCLASS
-#endif
-
-#include <System\AutoLib.h>
+#include <System\SysExportMacros.h>
 #include <WbflAll.h>

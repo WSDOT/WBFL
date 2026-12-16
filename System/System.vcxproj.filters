@@ -73,6 +73,15 @@
     <ClCompile Include="DeferredDeleter.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="SessionFiles.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="TextConversion.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="CrashDump.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="ValidationReport.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -153,6 +162,9 @@
     <ClInclude Include="..\Include\System\SysExp.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="..\Include\System\SysExportMacros.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="..\Include\System\SysLib.h">
       <Filter>Header Files</Filter>
     </ClInclude>
@@ -205,6 +217,15 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\Include\System\DeferredDeleter.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Include\System\SessionFiles.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Include\System\TextConversion.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Include\System\CrashDump.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\Include\System\ValidationReport.h">

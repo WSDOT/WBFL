@@ -451,7 +451,7 @@ void Polygon::UpdateProperties() const
 {
    if (!m_bIsDirty) return;
 
-   ASSERTVALID;
+   CHECK(AssertValid());
 
    // Initialize and check for null polygon.
    Float64 area = 0.0;

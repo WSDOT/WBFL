@@ -636,9 +636,20 @@ IndexType CEAFDocProxyAgent::GetUndoCount() const
 
 //////////////////////////////////////////////////////////////////////////////////
 // IEAFProjectLog implementation
-void CEAFDocProxyAgent::LogMessage( LPCTSTR lpszMsg )
+void CEAFDocProxyAgent::LogMessage( WBFL::System::LogSeverity severity, LPCTSTR lpszMsg )
 {
-   WBFL::System::Logger::Info(lpszMsg);
+   if (!WBFL::System::Logger::IsEnabled(severity))
+   {
+      return;
+   }
+
+   CString strDocument = m_pDoc->GetPathName();
+   if (strDocument.IsEmpty())
+   {
+      strDocument = m_pDoc->GetTitle(); // not saved yet
+   }
+   WBFL_LOG_SCOPE(_T("Project"), _T("{}"), (LPCTSTR)strDocument);
+   WBFL::System::Logger::LogText(_T("EAF.Project"), severity, _T(__FILE__), __LINE__, lpszMsg);
 }
 
 //////////////////////////////////////////////////////////////////////////////////

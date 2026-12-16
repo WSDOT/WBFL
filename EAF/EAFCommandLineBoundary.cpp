@@ -25,6 +25,7 @@
 
 #include "stdafx.h"
 #include <EAF\EAFCommandLineBoundary.h>
+#include <System\CrashDump.h>
 #include <atomic>
 #include <filesystem>
 #include <fstream>
@@ -249,6 +250,10 @@ void CommandLine::ReportFailure(const Failure& failure) noexcept
    try
    {
       std::_tstring message = failure.UserMessage.empty() ? WBFL::System::XBase::DescribeException(failure.Exception) : failure.UserMessage;
+      if (!failure.DumpFile.empty())
+      {
+         message += _T("\nDiagnostic file: ") + failure.DumpFile._tstring();
+      }
       std::lock_guard<std::recursive_mutex> lock(g_Mutex);
       Record(message);
    }
@@ -291,7 +296,13 @@ void CommandLine::OnTerminate() noexcept
 
    try
    {
-      Record(_T("The program ended because of an error it can't recover from"));
+      std::_tstring message(_T("The program ended because of an error it can't recover from"));
+      auto dumpFile = WBFL::System::CrashDump::GetLastDump(); // the terminate handler writes it first
+      if (!dumpFile.empty())
+      {
+         message += _T("\nDiagnostic file: ") + dumpFile._tstring();
+      }
+      Record(message);
    }
    catch (...) // conformance: nothing more can be done
    {

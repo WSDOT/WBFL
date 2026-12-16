@@ -403,7 +403,6 @@ STDMETHODIMP CBridgeGeometry::get_DeckBoundary(IDeckBoundary** ppDeckBoundary)
 //
 //STDMETHODIMP CBridgeGeometry::UpdateGeometry(long flag)
 //{
-//   ASSERTVALID;
 //
 //   HRESULT hr = S_OK;
 //   

@@ -23,6 +23,7 @@
 
 #include <System\SysLib.h>
 #include <System\Exception.h>
+#include <System\TextConversion.h>
 #include <mutex>
 
 using namespace WBFL::System;
@@ -31,54 +32,13 @@ namespace
 {
    std::mutex g_WhatMutex; // what() builds its text on first call; exceptions can be read from several threads through std::exception_ptr
 
-   std::string ToUtf8(const std::_tstring& text)
-   {
-#if defined _UNICODE
-      if (text.empty())
-         return std::string();
-
-      int length = ::WideCharToMultiByte(CP_UTF8, 0, text.data(), (int)text.size(), nullptr, 0, nullptr, nullptr);
-      if (length <= 0)
-         return std::string(); // what() then returns its fixed text
-
-      std::string result(length, '\0');
-      ::WideCharToMultiByte(CP_UTF8, 0, text.data(), (int)text.size(), result.data(), length, nullptr, nullptr);
-      return result;
-#else
-      // Narrow builds: convert from the ANSI code page through UTF-16
-      int wlength = ::MultiByteToWideChar(CP_ACP, 0, text.data(), (int)text.size(), nullptr, 0);
-      std::wstring wide(wlength, L'\0');
-      ::MultiByteToWideChar(CP_ACP, 0, text.data(), (int)text.size(), wide.data(), wlength);
-      int length = ::WideCharToMultiByte(CP_UTF8, 0, wide.data(), (int)wide.size(), nullptr, 0, nullptr, nullptr);
-      std::string result(length, '\0');
-      ::WideCharToMultiByte(CP_UTF8, 0, wide.data(), (int)wide.size(), result.data(), length, nullptr, nullptr);
-      return result;
-#endif
-   }
-
    // Reads the what() text of a standard exception: UTF-8 if it is valid UTF-8, otherwise the ANSI code page
    std::_tstring FromStandardWhat(const char* what)
    {
       if (what == nullptr)
          return std::_tstring(_T("(no message)"));
 
-      std::string narrow(what);
-#if defined _UNICODE
-      int length = ::MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, narrow.data(), (int)narrow.size(), nullptr, 0);
-      UINT codePage = CP_UTF8;
-      DWORD flags = MB_ERR_INVALID_CHARS;
-      if (length <= 0)
-      {
-         codePage = CP_ACP;
-         flags = 0;
-         length = ::MultiByteToWideChar(CP_ACP, 0, narrow.data(), (int)narrow.size(), nullptr, 0);
-      }
-      std::wstring result(length, L'\0');
-      ::MultiByteToWideChar(codePage, flags, narrow.data(), (int)narrow.size(), result.data(), length);
-      return result;
-#else
-      return narrow;
-#endif
+      return FromUtf8(what);
    }
 
    std::_tstring ShortTypeName(const std::type_info& ti)

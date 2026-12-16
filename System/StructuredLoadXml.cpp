@@ -519,7 +519,6 @@ bool StructuredLoadXml_Impl::BeginUnit(LPCTSTR name)
 {
    std::_tstring strName(name);
    PRECONDITION(std::none_of(strName.begin(), strName.end(), [](TCHAR t) { return _istspace(t) != 0; })); // name can't have spaces
-   ASSERTVALID;
    bool retval = false;
 
    try
@@ -567,7 +566,6 @@ bool StructuredLoadXml_Impl::BeginUnit(LPCTSTR name)
 
 bool StructuredLoadXml_Impl::EndUnit()
 {
-   ASSERTVALID;
 
    try
    {
@@ -581,7 +579,6 @@ bool StructuredLoadXml_Impl::EndUnit()
       m_UnitList.pop_back();
       m_Level--;
       ReadNext(); // go on to next node
-      ASSERTVALID;
       return true;
    }
    catch(const _com_error&)
@@ -592,14 +589,12 @@ bool StructuredLoadXml_Impl::EndUnit()
 
 Float64 StructuredLoadXml_Impl::GetVersion()
 {
-   ASSERTVALID;
    CHECK(!m_UnitList.empty());
    return m_UnitList.back().Version;
 }
 
 Float64 StructuredLoadXml_Impl::GetParentVersion()
 {
-   ASSERTVALID;
    CHECK(!m_UnitList.empty());
    UnitListConstIterator it = m_UnitList.end(); // one past end
    it--; // last item in the list (this is the current unit)
@@ -609,7 +604,6 @@ Float64 StructuredLoadXml_Impl::GetParentVersion()
 
 std::_tstring StructuredLoadXml_Impl::GetParentUnit()
 {
-   ASSERTVALID;
    CHECK(!m_UnitList.empty());
    UnitListConstIterator it = m_UnitList.end(); // one past end
    it--; // last item in the list (this is the current unit)
@@ -619,7 +613,6 @@ std::_tstring StructuredLoadXml_Impl::GetParentUnit()
 
 Float64 StructuredLoadXml_Impl::GetTopVersion()
 {
-   ASSERTVALID;
    CHECK(m_UnitList.size()>1);
    // dummy document node is first in stack - top node is second
    UnitListConstIterator it = m_UnitList.begin();
@@ -970,7 +963,6 @@ MSXML::IXMLDOMNodePtr StructuredLoadXml_Impl::GetCurrentNode(LPCTSTR name)
 
 bool StructuredLoadXml_Impl::GetProperty(LPCTSTR name, _variant_t* pval)
 {
-   ASSERTVALID;
    bool retval = false;
    try
    {

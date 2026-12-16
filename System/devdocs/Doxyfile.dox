@@ -6,6 +6,8 @@
 
 PROJECT_NAME           = "WBFL System"
 INPUT                  = ../../Include/System \
+                         ../../Include/WbflAll.h \
+                         ../../Include/WBFLDebug.h \
                          ./
 GENERATE_TAGFILE       = WBFLSystem.tag
 

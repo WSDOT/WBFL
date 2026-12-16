@@ -24,67 +24,49 @@
 ///////////////////////////////////////////////////////////////////////
 #pragma once
 
+/// \file WBFLDebug.h
+/// Debugging set-up that every WBFL client gets through WbflAll.h, and the checking macros (System/Checks.h,
+/// through System/Debug.h). The System library's own build (`BUILDSYSLIB`) doesn't include it.
+///
+/// **The switches that change WBFL's checking.** WBFL has no switches of its own: the checks follow the
+/// compiler's standard Debug and Release settings, so every library and application sees the same behaviour.
+///
+/// | Switch | Set by | Effect |
+/// |---|---|---|
+/// | `_DEBUG` | the compiler, for Debug builds (`/MDd`) | `CHECK` and `CHECKX` are on: a failed check is logged at Error and breaks into an attached debugger. A failed `PRECONDITION` also breaks into an attached debugger before it throws (or shows the precondition dialog, if a UI host turned it on). The CRT debug heap reports leaks with file and line (`_CRTDBG_MAP_ALLOC`). The standard library's iterator checks must be on. |
+/// | (no `_DEBUG`) | Release builds | `CHECK` and `CHECKX` compile to nothing; their arguments aren't evaluated. |
+/// | `_CRTDBG_MAP_ALLOC` | this header | see below |
+/// | `_ITERATOR_DEBUG_LEVEL` | the compiler (`_DEBUG` sets 2) | must not be 0 in a Debug build: this header stops the compile |
+///
+/// `PRECONDITION` and its typed forms are always on, in Debug and Release; no switch turns them off.
+/// For diagnostic output, use `WBFL_LOG` (System/Logger.h), whose categories and levels are set at run time
+/// (the `WBFL_LOG` environment variable, `/v:` on an application's command line), not with switches.
+///
+/// The switches that used to be here (`WBFL_DEBUG`, `__ASSERTVALID`, `__CHECK`, `__PRECONDITION`, `__CONFIRM`,
+/// `SIMERR` and `_UNITTEST`) were removed in December 2026; `ASSERTVALID` became `CHECK(AssertValid())`.
+
+/// Makes the CRT debug heap record the file and line of each `malloc`, `calloc`, `realloc` and `free`, so that
+/// the leak report at exit (Debug builds) says where a leaked block was allocated. It has no effect in Release
+/// builds. It must be defined before `crtdbg.h` is included.
 #define _CRTDBG_MAP_ALLOC
 #include <stdlib.h>
 #include <crtdbg.h>
+#include <cstddef> // defines _ITERATOR_DEBUG_LEVEL
 
-#if defined _DEBUG
-
-// Enable full global checking if WBFL_DEBUG is defined
-// otherwise, define each one of these symbols individual to
-// enable a certain part of the checking subsystem
-#if defined WBFL_DEBUG
-#undef __ASSERTVALID
-#undef __CHECK
-#undef __PRECONDITION
-#undef __CONFIRM
-#undef SIMERR
-
-#define __ASSERTVALID
-#define __CHECK
-#define __PRECONDITION
-#define __CONFIRM
-#define SIMERR
-#endif // WBFL_DEBUG
-
-// unit testing is always enabled in debug builds
-#undef _UNITTEST
-#define _UNITTEST
-
-// STL iterator checking and debugging must be enabled
-#if defined _HAS_ITERATOR_DEBUGGING
-#if _HAS_ITERATOR_DEBUGGING == 0
-#error STL iterator debugging must be enabled, set _HAS_ITERATOR_DEBUGGING = 1
-#endif 
+// WBFL's containers and their clients must agree on iterator checking, and Debug builds rely on it
+#if defined _DEBUG && defined _ITERATOR_DEBUG_LEVEL
+#if _ITERATOR_DEBUG_LEVEL == 0
+#error Debug builds of WBFL clients need the standard library's iterator checks: don't set _ITERATOR_DEBUG_LEVEL to 0
 #endif
-
-#if defined _SECURE_SCL
-#if _SECURE_SCL == 0
-#error STL iterator debugging must be enabled, set _SECURE_SCL = 1
-#endif 
 #endif
-
-#else  // _DEBUG
-
-// Release Builds
-#undef _UNITTEST
-#undef __PRECONDITION
-
-#define _UNITTEST
-#define __PRECONDITION
-
-#endif // _DEBUG
 
 #include <System\Debug.h>
 
-// Compile time reminder message
-// See Windows Developer's Journal, September 1997, pg 45
-// Usage
-// #pragma Reminder( "This is a reminder" )
-//
-// Don't use Warning or Error in your reminder message. This will
-// cause the IDE to count them as real messages and could stop the
-// build process.
+/// \def Reminder(msg)
+/// A reminder that the compiler prints, with file and line, as a build message:
+/// `#pragma Reminder("Remove this once the file format changes")`. Double-clicking it in the Output window goes
+/// to the line. Don't use the words Warning or Error in the text: the IDE would count it as one and might stop
+/// the build. (From Windows Developer's Journal, September 1997, p. 45.)
 #define Stringize(L) #L
 #define MakeString(M,L) M(L)
 #define $LINE MakeString( Stringize, __LINE__ )

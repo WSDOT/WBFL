@@ -24,8 +24,8 @@
 #pragma once
 
 // Test-only helpers for the Microsoft Native Unit Test Framework.
-// Include CppUnitTest.h before this header.
 
+#include <CppUnitTest.h>
 #include <stdexcept>
 
 namespace WBFL

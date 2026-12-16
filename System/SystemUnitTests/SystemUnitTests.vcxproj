@@ -116,6 +116,7 @@
     <ClCompile Include="TestLog.cpp" />
     <ClCompile Include="TestLogger.cpp" />
     <ClCompile Include="TestDeferredDeleter.cpp" />
+    <ClCompile Include="TestSessionFiles.cpp" />
     <ClCompile Include="TestValidationReport.cpp" />
     <ClCompile Include="TestCheckedRead.cpp" />
     <ClCompile Include="TestLogContext.cpp" />

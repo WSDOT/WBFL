@@ -23,6 +23,7 @@
 
 #pragma once
 
+#include <System\TextConversion.h> // ToUtf8, which the JSON sink uses
 #include <System\Logger.h>
 #include <filesystem>
 #include <fstream>
@@ -50,9 +51,6 @@ namespace WBFL
 
       /// Formats a record as one JSON object, UTF-8, with no line break.
       SYSFUNC std::string FormatLogRecordAsJson(const LogRecord& record);
-
-      /// Converts text to UTF-8.
-      SYSFUNC std::string ToUtf8(const std::_tstring& text);
 
       /// Writes records to a stream, UTF-8 encoded.
       class SYSCLASS StreamLogSink : public LogSink

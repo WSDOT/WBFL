@@ -42,6 +42,9 @@
     <ClCompile Include="TestCommandLineBoundary.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="TestCommandLineInfo.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="TestSafeSave.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>

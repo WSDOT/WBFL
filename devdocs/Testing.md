@@ -2,7 +2,7 @@
 
 This page is the unit-test standard for WBFL, EAF and the applications built on them. How to create a test project is described in \ref WBFL_Unit_Tests; errors and logging in \ref WBFL_Error_Handling and \ref WBFL_Logging.
 
-> **Status (December 2026):** this standard has been decided and applies to new and changed code. Coverage baselines for each library are measured as the error-handling work starts; the coverage gate and the conformance checker are *(planned)*.
+> **Status (December 2026):** this standard has been decided and applies to new and changed code. Coverage baselines for each library are measured as the error-handling work starts; the conformance checker runs as a build step (\ref WBFL_Error_Handling, "Enforcement"); the coverage gate is *(planned)*.
 
 100% coverage shows that every line ran, not that the answer was checked. So this standard is about values and assertions as well as coverage.
 
@@ -65,14 +65,15 @@ TEST_METHOD(GetGraphBuilder_IndexPastEnd_Precondition)
 
 TEST_METHOD(SetSpanLength_Negative_RejectedAndNothingChanged)
 {
-   auto capture = WBFL::System::Logger::Capture();          // (planned) capture sink
+   auto capture = std::make_shared<WBFL::System::CaptureLogSink>(); // System/LogSinks.h
+   WBFL::System::Logger::AddSink(capture);
    auto before = project.GetSpanLength(0);
 
    Assert::ExpectException<PGS::XInput>([&] { project.SetSpanLength(0, -10.0); });
 
    Assert::AreEqual(before, project.GetSpanLength(0));     // state unchanged
    Assert::AreEqual(0u, events.FiredCount());              // no event fired
-   Assert::IsTrue(capture.Contains(Severity::Warning, _T("PGS.Edits")));
+   Assert::IsTrue(capture->Contains(LogSeverity::Warning, _T("PGS.Edits"), _T("")));
 }
 ~~~
 

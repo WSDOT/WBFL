@@ -24,6 +24,7 @@
 #pragma once
 
 #include <EAF\EAFExp.h>
+#include <System\Exception.h>
 #include <memory>
 #include <vector>
 #include <string>
@@ -39,6 +40,26 @@ namespace WBFL
    {
       class ComponentManager;
       class ComponentObject;
+
+      /// Reasons for XComponent.
+      enum class XComponentReason
+      {
+         ManifestNotFound,    ///< The manifest file can't be opened; context: file
+         ManifestInvalid,     ///< The manifest file can't be read; context: file, and the parser's error as the cause
+         ManifestNotWritable, ///< The manifest file can't be written; context: file
+         NoFactory            ///< The component's DLL has no factory function; context: dll
+      };
+
+      /// A component manifest or a component's DLL can't be used. Manifests and DLLs come from outside the
+      /// program (the installation), so these are input problems, not programming errors.
+      class EAFCLASS XComponent : public WBFL::System::XBaseT<XComponent, XComponentReason>
+      {
+      public:
+         using Reason = XComponentReason;
+         using XBaseT::XBaseT;
+
+         std::_tstring GetReasonText() const override;
+      };
 
       /// @brief Component registration record.
       class EAFCLASS ComponentInfo
@@ -102,15 +123,14 @@ namespace WBFL
          /// @return 
          std::vector<ComponentInfo> GetComponents(CATID catid) const;
 
-         /// @brief Returns the information about a component
-         /// @param clsid
-         /// @return 
+         /// Returns the information about a registered component, or nullptr if clsid isn't registered.
+         const ComponentInfo* FindComponent(CLSID clsid) const;
+
+         /// Returns the information about a registered component. clsid must be registered (PRECONDITION);
+         /// use FindComponent when it may not be.
          const ComponentInfo& GetComponent(CLSID clsid) const;
 
-         /// @brief Determines if a class belongs to a category
-         /// @param clsid 
-         /// @param catid 
-         /// @return Returns true if the class belots to the category
+         /// Returns true if clsid is registered and belongs to the category.
          bool IsClassOfCategory(CLSID clsid, CATID catid) const;
 
          /// @brief Creates a new component object
@@ -128,9 +148,9 @@ namespace WBFL
             return std::dynamic_pointer_cast<T>(CreateComponent(info));
          }
 
-         /// @brief Creates a new component object. The component information must have been previously added.
+         /// @brief Creates a new component object.
          /// @param clsid 
-         /// @return nullptr if unsuccessful
+         /// @return nullptr if clsid isn't registered (a plug-in that isn't installed) or the object can't be created
          std::shared_ptr<ComponentObject> CreateComponent(const CLSID& clsid) const;
 
          /// @brief Creates a new component object
@@ -143,12 +163,12 @@ namespace WBFL
             return std::dynamic_pointer_cast<T>(CreateComponent(clsid));
          }
 
-         /// @brief Saves the component registration information into a manifest file
-         /// @param filename 
+         /// Saves the component registration information into a manifest file.
+         /// Throws XComponent (ManifestNotWritable) if the file can't be written.
          void Save(const std::_tstring& filename) const;
 
-         /// @brief Loads the component registration information from a manifest file
-         /// @param filename 
+         /// Loads the component registration information from a manifest file; a relative name is found in the
+         /// application's folder. Throws XComponent (ManifestNotFound, ManifestInvalid) if it can't be read.
          void Load(const std::_tstring& filename);
 
       private:

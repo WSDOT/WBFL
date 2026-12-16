@@ -26,6 +26,7 @@
 #include "stdafx.h"
 #include <EAF\EAFUIBoundary.h>
 #include <EAF\EAFCommandLineBoundary.h>
+#include <System\CrashDump.h>
 #include <atomic>
 #include <format>
 #include <mutex>
@@ -48,6 +49,7 @@ namespace
    std::atomic<bool> g_bTerminating{ false };
    std::_tstring g_TerminateTitle;
    std::_tstring g_TerminateMessage;
+   std::_tstring g_TerminateDumpNote;
    bool g_bShowTerminateMessage = false;
 
    bool IsSerious(const Failure& failure) noexcept
@@ -87,6 +89,9 @@ namespace
    {
       if (!g_bTerminating.exchange(true))
       {
+         // The dump first, while the stack still shows where the program failed
+         auto dumpFile = WBFL::System::CrashDump::Write(); // never throws; empty when dumps are off
+
          try
          {
             if (auto ex = std::current_exception())
@@ -110,7 +115,20 @@ namespace
 
          if (g_bShowTerminateMessage)
          {
-            ::MessageBox(nullptr, g_TerminateMessage.c_str(), g_TerminateTitle.c_str(), MB_OK | MB_ICONSTOP | MB_TASKMODAL | MB_SETFOREGROUND);
+            const TCHAR* message = g_TerminateMessage.c_str();
+            std::_tstring withDump;
+            try
+            {
+               if (!dumpFile.empty())
+               {
+                  withDump = g_TerminateMessage + _T("\n\n") + g_TerminateDumpNote + _T("\n") + dumpFile._tstring();
+                  message = withDump.c_str();
+               }
+            }
+            catch (...) // out of memory: the message without the dump's path
+            {
+            }
+            ::MessageBox(nullptr, message, g_TerminateTitle.c_str(), MB_OK | MB_ICONSTOP | MB_TASKMODAL | MB_SETFOREGROUND);
          }
       }
 
@@ -200,9 +218,10 @@ void UI::InstallTerminateHandler() noexcept
    std::set_terminate(&TerminateHandler);
 }
 
-void UI::SetTerminateMessage(std::_tstring title, std::_tstring message, bool bShow)
+void UI::SetTerminateMessage(std::_tstring title, std::_tstring message, std::_tstring dumpNote, bool bShow)
 {
    g_TerminateTitle = std::move(title);
    g_TerminateMessage = std::move(message);
+   g_TerminateDumpNote = std::move(dumpNote);
    g_bShowTerminateMessage = bShow;
 }

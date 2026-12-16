@@ -47,14 +47,14 @@ Line2d::Line2d():
 m_N(Size2d(0.,1.)),
 m_c(0)
 {
-   ASSERTVALID;
+   CHECK(AssertValid());
 }
 
 Line2d::Line2d(const Point2d& p1,const Point2d& p2)
 {
    std::tie(m_c,m_N) = PointToImplicit(p1,p2);
 
-   ASSERTVALID;
+   CHECK(AssertValid());
 }
 
 Line2d::Line2d(const LineSegment2d& ls)
@@ -62,7 +62,7 @@ Line2d::Line2d(const LineSegment2d& ls)
    Line2d t(ls.GetStartPoint(), ls.GetEndPoint());
    *this = t;
 
-   ASSERTVALID;
+   CHECK(AssertValid());
 }
 
 Line2d::Line2d(Float64 c, const Vector2d& rn):
@@ -71,7 +71,7 @@ m_N(rn)
 {
    m_N.Normalize();
 
-   ASSERTVALID;
+   CHECK(AssertValid());
 }
 
 Line2d::Line2d(const Point2d& ru, const Vector2d& rv)
@@ -79,12 +79,12 @@ Line2d::Line2d(const Point2d& ru, const Vector2d& rv)
    std::tie(m_c,m_N) = ExplicitToImplicit(ru,rv);
    m_N.Normalize();
 
-   ASSERTVALID;
+   CHECK(AssertValid());
 }
 
 Line2d::~Line2d()
 {
-   ASSERTVALID;
+   CHECK(AssertValid());
 }
 
 bool Line2d::operator==(const Line2d& other) const
@@ -99,7 +99,7 @@ bool Line2d::operator!=(const Line2d& other) const
 
 bool Line2d::ContainsPoint(const Point2d& p,Float64 tolerance) const
 {
-   ASSERTVALID;
+   CHECK(AssertValid());
 
    Vector2d pv{Size2d(p)};
    return IsZero( m_N.Dot(pv) - m_c, tolerance);
@@ -108,7 +108,7 @@ bool Line2d::ContainsPoint(const Point2d& p,Float64 tolerance) const
 
 Float64 Line2d::GetSlope() const
 {
-   ASSERTVALID;
+   CHECK(AssertValid());
 
    Vector2d t = m_N.Normal(Vector2d::Side::Right);
    if (t.X() == 0)
@@ -154,13 +154,13 @@ bool Line2d::IsColinear(const Line2d& rOther) const
 
 Line2d& Line2d::Offset(Float64 dx,Float64 dy)
 {
-   ASSERTVALID;
+   CHECK(AssertValid());
 
    Vector2d v(Size2d(dx,dy));
    Float64 pr = v.Projection(m_N);
    m_c += pr;
 
-   ASSERTVALID;
+   CHECK(AssertValid());
 
    return *this;
 }
@@ -196,7 +196,7 @@ Line2d Line2d::OffsetBy(Float64 offset) const
 
 Point2d Line2d::PointOnLineNearest(const Point2d& point) const
 {
-   ASSERTVALID;
+   CHECK(AssertValid());
 
    return PointOnExplicitNearest(m_c, m_N, point);
 }
@@ -219,14 +219,14 @@ Float64 Line2d::DistanceToPoint(const Point2d& rPnt) const
 
 Line2d& Line2d::Rotate(const Point2d& centerPoint, Float64 angle)
 {
-   ASSERTVALID;
+   CHECK(AssertValid());
 
    auto [U,V] = ImplicitToExplicit(m_c, m_N);
    U.Rotate(centerPoint, angle);
    V.Rotate(angle);
    std::tie(m_c,m_N) = ExplicitToImplicit(U,V);
 
-   ASSERTVALID;
+   CHECK(AssertValid());
 
    return *this;
 }
@@ -239,7 +239,7 @@ Line2d Line2d::RotateBy(const Point2d& centerPoint, Float64 angle) const
 
 Line2d Line2d::Parallel(Float64 offset, Line2d::Side side) const
 {
-   ASSERTVALID;
+   CHECK(AssertValid());
 
    Line2d t(*this);
    if (side==Side::Left)
@@ -252,7 +252,7 @@ Line2d Line2d::Parallel(Float64 offset, Line2d::Side side) const
 
 Line2d Line2d::Parallel(const Point2d& point) const
 {
-   ASSERTVALID;
+   CHECK(AssertValid());
 
    auto [U,V] = ImplicitToExplicit(m_c, m_N);
    // create a new point with explicit U at point
@@ -264,7 +264,7 @@ Line2d Line2d::Parallel(const Point2d& point) const
 
 Line2d Line2d::Normal(const Point2d& point) const
 {
-   ASSERTVALID;
+   CHECK(AssertValid());
 
    Point2d q = PointOnLineNearest(point);
    if (q != point)
@@ -298,7 +298,7 @@ void Line2d::SetImplicit(Float64 c, const Vector2d& n)
    m_N = n;
    m_N.Normalize();
 
-   ASSERTVALID;
+   CHECK(AssertValid());
 }
 
 std::pair<Float64,Vector2d> Line2d::GetImplicit() const
@@ -312,12 +312,12 @@ void Line2d::SetExplicit(const Point2d& u, const Vector2d& v)
 
    std::tie(m_c,m_N) = ExplicitToImplicit(u, v);
 
-   ASSERTVALID;
+   CHECK(AssertValid());
 }
 
 std::pair<Point2d,Vector2d> Line2d::GetExplicit() const
 {
-   ASSERTVALID;
+   CHECK(AssertValid());
    
    return ImplicitToExplicit(m_c, m_N);
 }
@@ -326,7 +326,7 @@ void Line2d::ThroughPoints(const Point2d& p1,const Point2d& p2)
 {
    std::tie(m_c,m_N) = PointToImplicit(p1,p2);
 
-   ASSERTVALID;
+   CHECK(AssertValid());
 }
 
 std::pair<Float64, Vector2d> ExplicitToImplicit(const Point2d& U, const Vector2d& V)

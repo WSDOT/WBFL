@@ -75,22 +75,6 @@ namespace
    }
 }
 
-std::string WBFL::System::ToUtf8(const std::_tstring& text)
-{
-   if (text.empty()) return {};
-#if defined _UNICODE
-   const std::wstring& wide = text;
-#else
-   int n = ::MultiByteToWideChar(CP_ACP, 0, text.data(), (int)text.size(), nullptr, 0);
-   std::wstring wide(n, L'\0');
-   ::MultiByteToWideChar(CP_ACP, 0, text.data(), (int)text.size(), wide.data(), n);
-#endif
-   int m = ::WideCharToMultiByte(CP_UTF8, 0, wide.data(), (int)wide.size(), nullptr, 0, nullptr, nullptr);
-   std::string utf8(m, '\0');
-   ::WideCharToMultiByte(CP_UTF8, 0, wide.data(), (int)wide.size(), utf8.data(), m, nullptr, nullptr);
-   return utf8;
-}
-
 std::_tstring WBFL::System::FormatLogRecord(const LogRecord& record, LogTextFormat format)
 {
    std::_tostringstream os;

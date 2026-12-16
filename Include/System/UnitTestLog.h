@@ -23,7 +23,10 @@
 
 #pragma once
 
-#include <System\SysExp.h>
+#include <System\SysExportMacros.h> // not SysExp.h: WbflAll.h reaches this header (see SysExportMacros.h)
+#include <WBFLTypes.h>
+#include <string>
+#include <tchar.h>
 #include <System\LogContext.h>
 #include <System\DebugWindowLogContext.h>
 #include <ostream>

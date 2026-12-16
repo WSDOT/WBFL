@@ -701,6 +701,7 @@ BEGIN
     EAFID_HELPWND_FORWARD   "Browse Forward\nBrowse Forward"
     EAFID_HELP_VIEWER       "Help viewer options\nHelp viewer options"
     EAFID_LOGGING           "Application logging options\n"
+    EAFID_OPEN_LOG_FOLDER   "Opens the folder that holds the log files\nOpen Log Folder"
 END
 
 STRINGTABLE
@@ -864,6 +865,8 @@ BEGIN
     IDS_E_SEELOG            "The details were written to the log file:\n%1\n\nIf this problem persists, contact technical support. Please include your project file and the log file."
     IDS_E_TERMINATE         "An internal error occurred that the program can't recover from, so it must close now. Changes made since your project was last saved are lost.\n\nThe details were written to the log file:\n%1\n\nIf this problem persists, contact technical support. Please include your project file and the log file."
     IDS_E_REQUESTFAILED     "The request could not be completed."
+    IDS_E_DUMPSAVED         "A diagnostic file was also saved:\n%1\nPlease send it with the log file when you report the problem."
+    IDS_E_DUMPNOTE          "A diagnostic file was also saved. Please send it with the log file when you report the problem:"
 END
 
 STRINGTABLE

@@ -21,12 +21,16 @@
 // Olympia, WA 98503, USA or e-mail Bridge_Support@wsdot.wa.gov
 ///////////////////////////////////////////////////////////////////////
 
-// Tests for the ComponentManager's manifest: the component records written by Save must be read
-// back by Load unchanged (name, CLSID, DLL path and categories).
+// Tests for the ComponentManager: the component records written by Save must be read back by Load
+// unchanged (name, CLSID, DLL path and categories); manifests that can't be used throw XComponent;
+// looking up a CLSID that isn't registered.
 
 #include "pch.h"
 #include "CppUnitTest.h"
 #include <EAF\ComponentManager.h>
+#include <System\XProgrammingError.h>
+#include <System\ExpectThrow.h>
+#include <fstream>
 
 using namespace Microsoft::VisualStudio::CppUnitTestFramework;
 using namespace WBFL::EAF;
@@ -43,6 +47,21 @@ namespace EAFUnitTests
       const CATID CATID_Category1 = { 0x7c1b9d2f, 0x4a6e, 0x4f3b, { 0x8d, 0x72, 0x2b, 0x3c, 0x4d, 0x5e, 0x6f, 0x11 } };
       // {7C1B9D2F-4A6E-4F3B-8D72-2B3C4D5E6F12}
       const CATID CATID_Category2 = { 0x7c1b9d2f, 0x4a6e, 0x4f3b, { 0x8d, 0x72, 0x2b, 0x3c, 0x4d, 0x5e, 0x6f, 0x12 } };
+
+      // A temporary file with the given text, deleted at the end of the test
+      struct TempManifest
+      {
+         explicit TempManifest(const char* text)
+         {
+            TCHAR dir[MAX_PATH], name[MAX_PATH];
+            ::GetTempPath(MAX_PATH, dir);
+            ::GetTempFileName(dir, _T("eaf"), 0, name);
+            Path = name;
+            std::ofstream(Path) << text;
+         }
+         ~TempManifest() { ::DeleteFile(Path.c_str()); }
+         std::_tstring Path;
+      };
    }
 
    TEST_CLASS(TestComponentManager)
@@ -83,6 +102,37 @@ namespace EAFUnitTests
          Assert::IsTrue(category2.front().clsid == CLSID_ComponentA);
       }
 
+      TEST_METHOD(SaveAndLoad_KeepsNonAsciiNamesAndPaths)
+      {
+         TCHAR dir[MAX_PATH], name[MAX_PATH];
+         ::GetTempPath(MAX_PATH, dir);
+         ::GetTempFileName(dir, _T("eaf"), 0, name);
+         std::_tstring manifest(name);
+
+         std::_tstring componentName(_T("Br\u00FCcke \u00E9tude \u65E5\u672C")); // not representable in one ANSI code page
+         std::_tstring dll(_T("C:\\Ing\u00E9nierie\\\u65E5\u672C.dll"));
+         {
+            ComponentManager mgr;
+            mgr.RegisterComponent(componentName.c_str(), CLSID_ComponentA, dll.c_str());
+            mgr.Save(manifest);
+         }
+
+         ComponentManager mgr;
+         mgr.Load(manifest);
+         ::DeleteFile(manifest.c_str());
+
+         const auto& a = mgr.GetComponent(CLSID_ComponentA);
+         Assert::AreEqual(componentName, a.name);
+         Assert::AreEqual(dll, a.dll);
+      }
+
+      TEST_METHOD(Load_Throws_ForABadClsid)
+      {
+         TempManifest manifest("{ \"Component\": { \"Name\": \"A\", \"CLSID\": \"not a CLSID\", \"dll\": \"A.dll\" } }");
+         ComponentManager mgr;
+         Assert::IsTrue(XComponent::Reason::ManifestInvalid == WBFL::System::ExpectThrow<XComponent>([&]() { mgr.Load(manifest.Path); }).GetReasonCode());
+      }
+
       TEST_METHOD(Save_Throws_WhenTheFileCantBeOpened)
       {
          TCHAR dir[MAX_PATH];
@@ -91,7 +141,55 @@ namespace EAFUnitTests
 
          ComponentManager mgr;
          mgr.RegisterComponent(_T("Component A"), CLSID_ComponentA, _T("ComponentA.dll"));
-         Assert::ExpectException<std::runtime_error>([&]() { mgr.Save(manifest); });
+         Assert::IsTrue(XComponent::Reason::ManifestNotWritable == WBFL::System::ExpectThrow<XComponent>([&]() { mgr.Save(manifest); }).GetReasonCode());
+      }
+
+      TEST_METHOD(Load_Throws_WhenTheFileIsMissing)
+      {
+         TCHAR dir[MAX_PATH];
+         ::GetTempPath(MAX_PATH, dir);
+         std::_tstring manifest = std::_tstring(dir) + _T("EAFUnitTests_NoSuchFolder\\Test.Manifest");
+
+         ComponentManager mgr;
+         Assert::IsTrue(XComponent::Reason::ManifestNotFound == WBFL::System::ExpectThrow<XComponent>([&]() { mgr.Load(manifest); }).GetReasonCode());
+      }
+
+      TEST_METHOD(Load_Throws_WhenTheFileIsntJson)
+      {
+         TempManifest manifest("this isn't JSON {");
+         ComponentManager mgr;
+         auto e = WBFL::System::ExpectThrow<XComponent>([&]() { mgr.Load(manifest.Path); });
+         Assert::IsTrue(XComponent::Reason::ManifestInvalid == e.GetReasonCode());
+         Assert::IsTrue(e.GetCause() != nullptr); // the parser's error
+      }
+
+      TEST_METHOD(Load_Throws_ForAnUnknownEntry)
+      {
+         TempManifest manifest("{ \"Something\": \"else\" }");
+         ComponentManager mgr;
+         Assert::IsTrue(XComponent::Reason::ManifestInvalid == WBFL::System::ExpectThrow<XComponent>([&]() { mgr.Load(manifest.Path); }).GetReasonCode());
+      }
+
+      TEST_METHOD(FindComponent_ReturnsNull_WhenNotRegistered)
+      {
+         ComponentManager mgr;
+         mgr.RegisterComponent(_T("Component A"), CLSID_ComponentA, _T("ComponentA.dll"), std::vector<CATID>{ CATID_Category1 });
+
+         Assert::IsNotNull(mgr.FindComponent(CLSID_ComponentA));
+         Assert::IsNull(mgr.FindComponent(CLSID_ComponentB));
+
+         Assert::IsTrue(mgr.IsClassOfCategory(CLSID_ComponentA, CATID_Category1));
+         Assert::IsFalse(mgr.IsClassOfCategory(CLSID_ComponentA, CATID_Category2));
+         Assert::IsFalse(mgr.IsClassOfCategory(CLSID_ComponentB, CATID_Category1)); // not registered: not of any category
+
+         Assert::IsNull(mgr.CreateComponent(CLSID_ComponentB).get()); // a plug-in that isn't installed
+      }
+
+      TEST_METHOD(GetComponent_RequiresARegisteredComponent)
+      {
+         ComponentManager mgr;
+         auto e = WBFL::System::ExpectThrow<WBFL::System::XProgrammingError>([&]() { mgr.GetComponent(CLSID_ComponentB); });
+         Assert::IsTrue(WBFL::System::XProgrammingError::Reason::NotFound == e.GetReasonCode());
       }
    };
 }

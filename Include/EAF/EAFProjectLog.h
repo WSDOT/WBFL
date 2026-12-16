@@ -23,19 +23,15 @@
 
 #pragma once
 
-/*****************************************************************************
-INTERFACE
-   IEAFProjectLog
+#include <System\Logger.h>
 
-   Interface for project wide message/error logging.
-
-DESCRIPTION
-   Interface for project wide message/error logging.
-*****************************************************************************/
+/// Logs a message about the project: the record is in the EAF.Project category and carries the document
+/// as its scope, so the log shows which project it's about. Code that has no document to name logs with
+/// WBFL_LOG in its own category instead (devdocs "Logging").
 // {95DE8B60-2D53-11d2-8EB4-006097DF3C68}
 DEFINE_GUID(IID_IEAFProjectLog,
 0x95DE8B60, 0x2D53, 0x11d2, 0x8E, 0xB4, 0x00, 0x60, 0x97, 0xDF, 0x3C, 0x68);
 interface IEAFProjectLog
 {
-   virtual void LogMessage( LPCTSTR lpszMsg ) = 0;
+   virtual void LogMessage( WBFL::System::LogSeverity severity, LPCTSTR lpszMsg ) = 0;
 };

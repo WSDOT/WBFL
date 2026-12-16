@@ -1,0 +1,201 @@
+///////////////////////////////////////////////////////////////////////
+// System - WBFL low level system services
+// Copyright © 1999-2026  Washington State Department of Transportation
+//                        Bridge and Structures Office
+//
+// This library is a part of the Washington Bridge Foundation Libraries
+// and was developed as part of the Alternate Route Project
+//
+// This library is free software; you can redistribute it and/or modify it under
+// the terms of the Alternate Route Library Open Source License as published by 
+// the Washington State Department of Transportation, Bridge and Structures Office.
+//
+// This program is distributed in the hope that it will be useful, but is distributed 
+// AS IS, WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY 
+// or FITNESS FOR A PARTICULAR PURPOSE. See the Alternate Route Library Open Source 
+// License for more details.
+//
+// You should have received a copy of the Alternate Route Library Open Source License 
+// along with this program; if not, write to the Washington State Department of 
+// Transportation, Bridge and Structures Office, P.O. Box  47340, 
+// Olympia, WA 98503, USA or e-mail Bridge_Support@wsdot.wa.gov
+///////////////////////////////////////////////////////////////////////
+
+#include <System\SysLib.h>
+#include <System\CrashDump.h>
+#include <System\SessionFiles.h>
+#include <System\Logger.h>
+#include <format>
+#include <mutex>
+#include <optional>
+
+#include <DbgHelp.h>
+#pragma comment(lib, "dbghelp.lib")
+
+using namespace WBFL::System;
+
+namespace
+{
+   constexpr LPCTSTR Category = _T("WBFL.System.CrashDump");
+
+   std::mutex g_Mutex; // guards the settings below and serializes the writing of dumps (DbgHelp isn't thread-safe)
+   std::optional<SessionFiles> g_Files;
+   IndexType g_Keep = 3;
+   bool g_bFullMemory = false;
+   IndexType g_Count = 0; // dumps written this session
+   std::filesystem::path g_LastDump;
+
+   struct DumpRequest
+   {
+      std::filesystem::path File;
+      _EXCEPTION_POINTERS* pExceptionPointers = nullptr;
+      DWORD ThreadId = 0;
+      bool bFullMemory = false;
+      bool bSucceeded = false;
+   };
+
+   // Runs on a thread of its own: the thread that failed may have little stack left (a stack overflow),
+   // and a dump is best taken from outside the thread it describes.
+   DWORD WINAPI WriteDumpThread(LPVOID pParam)
+   {
+      auto* request = static_cast<DumpRequest*>(pParam);
+
+      HANDLE hFile = ::CreateFileW(request->File.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
+      if (hFile == INVALID_HANDLE_VALUE) return 0;
+
+      MINIDUMP_EXCEPTION_INFORMATION exceptionInfo{};
+      exceptionInfo.ThreadId = request->ThreadId;
+      exceptionInfo.ExceptionPointers = request->pExceptionPointers;
+      exceptionInfo.ClientPointers = FALSE;
+
+      auto type = request->bFullMemory ?
+         static_cast<MINIDUMP_TYPE>(MiniDumpWithFullMemory | MiniDumpWithHandleData | MiniDumpWithThreadInfo | MiniDumpWithUnloadedModules) :
+         static_cast<MINIDUMP_TYPE>(MiniDumpWithThreadInfo | MiniDumpWithUnloadedModules);
+
+      request->bSucceeded = ::MiniDumpWriteDump(::GetCurrentProcess(), ::GetCurrentProcessId(), hFile, type,
+         request->pExceptionPointers ? &exceptionInfo : nullptr, nullptr, nullptr) != FALSE;
+
+      ::CloseHandle(hFile);
+      if (!request->bSucceeded) ::DeleteFileW(request->File.c_str());
+      return 0;
+   }
+
+   // Writes a dump without logging. Returns the file, or an empty path.
+   std::filesystem::path WriteDump(_EXCEPTION_POINTERS* pExceptionPointers) noexcept
+   {
+      try
+      {
+         std::lock_guard<std::mutex> lock(g_Mutex);
+         if (!g_Files.has_value()) return {};
+
+         DumpRequest request;
+         request.pExceptionPointers = pExceptionPointers;
+         request.ThreadId = ::GetCurrentThreadId();
+         request.bFullMemory = g_bFullMemory;
+
+         // keep - 1 older dumps, to make room for this one
+         auto& files = *g_Files;
+         files.Prune(_T(".dmp"), 0 < g_Keep ? g_Keep - 1 : 0);
+         auto stem = g_Count == 0 ? files.GetStem() : std::format(_T("{}_{}"), files.GetStem(), g_Count + 1);
+         request.File = files.GetFolder() / (stem + _T(".dmp"));
+
+         HANDLE hThread = ::CreateThread(nullptr, 0, WriteDumpThread, &request, 0, nullptr);
+         if (hThread)
+         {
+            ::WaitForSingleObject(hThread, INFINITE);
+            ::CloseHandle(hThread);
+         }
+         else
+         {
+            WriteDumpThread(&request); // no thread: write it from here
+         }
+
+         if (!request.bSucceeded) return {};
+         g_Count++;
+         g_LastDump = request.File;
+         return request.File;
+      }
+      catch (...) // conformance: noexcept; no dump is the outcome when anything fails
+      {
+         return {};
+      }
+   }
+
+   LONG WINAPI CrashFilter(_EXCEPTION_POINTERS* pExceptionPointers)
+   {
+      // The dump first: logging takes the Logger's lock, which the crashed thread may be holding.
+      auto file = WriteDump(pExceptionPointers);
+
+      DWORD code = pExceptionPointers && pExceptionPointers->ExceptionRecord ? pExceptionPointers->ExceptionRecord->ExceptionCode : 0;
+      void* address = pExceptionPointers && pExceptionPointers->ExceptionRecord ? pExceptionPointers->ExceptionRecord->ExceptionAddress : nullptr;
+      try
+      {
+         WBFL_LOG(Category, Critical, _T("The program crashed: exception 0x{:08X} at {}. Diagnostic file: {}"),
+            code, address, file.empty() ? std::_tstring(_T("(none)")) : file._tstring());
+         Logger::Flush();
+      }
+      catch (...) // conformance: the unhandled-exception filter must return to Windows
+      {
+      }
+
+      return EXCEPTION_CONTINUE_SEARCH; // Windows handles the crash as before
+   }
+}
+
+void CrashDump::Configure(const SessionFiles& files, IndexType keep)
+{
+   std::lock_guard<std::mutex> lock(g_Mutex);
+   g_Files.emplace(files);
+   g_Keep = keep;
+   g_Count = 0;
+   g_LastDump.clear();
+}
+
+void CrashDump::Disable() noexcept
+{
+   std::lock_guard<std::mutex> lock(g_Mutex);
+   g_Files.reset();
+}
+
+bool CrashDump::IsEnabled() noexcept
+{
+   std::lock_guard<std::mutex> lock(g_Mutex);
+   return g_Files.has_value();
+}
+
+void CrashDump::SetFullMemory(bool bFullMemory) noexcept
+{
+   std::lock_guard<std::mutex> lock(g_Mutex);
+   g_bFullMemory = bFullMemory;
+}
+
+std::filesystem::path CrashDump::Write(_EXCEPTION_POINTERS* pExceptionPointers) noexcept
+{
+   auto file = WriteDump(pExceptionPointers);
+   if (!file.empty())
+   {
+      try
+      {
+         WBFL_LOG(Category, Info, _T("Diagnostic file written: {}"), file._tstring());
+      }
+      catch (...) // conformance: noexcept; the dump is written even if it can't be logged
+      {
+      }
+   }
+   return file;
+}
+
+std::filesystem::path CrashDump::GetLastDump()
+{
+   std::lock_guard<std::mutex> lock(g_Mutex);
+   return g_LastDump;
+}
+
+void CrashDump::InstallUnhandledExceptionFilter()
+{
+   // Stack the filter can use after a stack overflow on this thread
+   ULONG guarantee = 64 * 1024;
+   ::SetThreadStackGuarantee(&guarantee);
+
+   ::SetUnhandledExceptionFilter(CrashFilter);
+}

@@ -511,19 +511,21 @@ void Broker::ClearAgents()
 {
    m_ExtensionAgents.clear();
    m_Agents.clear();
+
+   // Stale caches the agents handed to the deleter are deleted before the broker is done
+   m_Deleter.Drain();
+}
+
+WBFL::System::DeferredDeleter& Broker::GetDeferredDeleter() noexcept
+{
+   return m_Deleter;
 }
 
 std::pair<bool, AgentErrors> Broker::LoadAgents(const CATID& catid, Agents& agents, bool bRequired)
 {
    CWinApp* pApp = AfxGetApp();
 
-   if (m_bAgentsInitialized)
-   {
-      std::runtime_error e("Broker::LoadAgents - loading agents after initialization");
-      WBFL::System::Logger::Error((LPCTSTR)CString(e.what()));
-      ASSERT(!m_bAgentsInitialized); // Can't load any more agents after InitAgent has been called
-      throw e;
-   }
+   PRECONDITION(!m_bAgentsInitialized); // agents can't be loaded once InitAgents has run
 
    std::vector<AgentError> errors;
    auto components = WBFL::EAF::ComponentManager::GetInstance().GetComponents(catid);
@@ -597,13 +599,7 @@ std::pair<bool, AgentError> Broker::LoadAgent(const CLSID& clsid, Agents& agents
 {
    CWinApp* pApp = AfxGetApp();
 
-   if (m_bAgentsInitialized)
-   {
-      std::runtime_error e("Broker::LoadAgents - loading agents after initialization");
-      WBFL::System::Logger::Error((LPCTSTR)CString(e.what()));
-      ASSERT(!m_bAgentsInitialized); // Can't load any more agents after InitAgent has been called
-      throw e;
-   }
+   PRECONDITION(!m_bAgentsInitialized); // agents can't be loaded once InitAgents has run
 
    LPOLESTR pszCLSID;
    ::StringFromCLSID(clsid, &pszCLSID);
@@ -664,13 +660,7 @@ std::pair<bool, AgentError> Broker::LoadAgent(const CLSID& clsid, Agents& agents
 
 std::pair<bool, AgentError> Broker::AddAgent(std::shared_ptr<Agent> agent, Agents& agents)
 {
-   if (m_bAgentsInitialized)
-   {
-      std::runtime_error e("Broker::LoadAgents - loading agents after initialization");
-      WBFL::System::Logger::Error((LPCTSTR)CString(e.what()));
-      ASSERT(!m_bAgentsInitialized); // Can't load any more agents after InitAgent has been called
-      throw e;
-   }
+   PRECONDITION(!m_bAgentsInitialized); // agents can't be loaded once InitAgents has run
 
    ComponentInfo component;
    component.name = agent->GetName();
@@ -711,13 +701,7 @@ std::pair<bool, AgentError> Broker::AddAgent(std::shared_ptr<Agent> agent, Agent
 
 bool Broker::InitAgents(Agents::iterator begin, Agents::iterator end)
 {
-   if (m_bAgentsInitialized)
-   {
-      std::runtime_error e("Broker::LoadAgents - loading agents after initialization");
-      WBFL::System::Logger::Error((LPCTSTR)CString(e.what()));
-      ASSERT(!m_bAgentsInitialized); // Can't load any more agents after InitAgent has been called
-      throw e;
-   }
+   PRECONDITION(!m_bAgentsInitialized); // agents can't be loaded once InitAgents has run
 
    while (begin != end)
    {

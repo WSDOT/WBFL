@@ -26,41 +26,44 @@
 #error Must use C++ for CHECKS.H
 #endif
 
-// Checking macros (see devdocs "Error Handling"):
-//
-//   PRECONDITION(cond)                API contracts. Always on (Debug and Release). Throws WBFL::System::XProgrammingError.
-//   PRECONDITION_INDEX(i, count)      0 <= i < count                (kind IndexOutOfRange)
-//   PRECONDITION_RANGE(v, lo, hi)     lo <= v <= hi                 (kind OutOfRange)
-//   PRECONDITION_NOT_NULL(p)          p isn't null                  (kind NullArgument)
-//   PRECONDITION_FOUND(found, key)    a Get...() lookup found key   (kind NotFound)
-//   PRECONDITIONX(cond, text)         like PRECONDITION, with your own text and no value capture
-//   CHECK(cond), CHECKX(cond, text)   a library's own invariants. Debug builds only. Logs the failure and
-//                                     breaks into an attached debugger; doesn't throw.
-//   ASSERTVALID[X]                    calls the class's AssertValid() method (Debug builds with __ASSERTVALID)
-//
-// PRECONDITION captures the values of a simple comparison: a failure of PRECONDITION(idx < m_Items.size())
-// records "idx < m_Items.size() failed: 7 < 5". Because capturing values would lose short-circuiting,
-// a top-level && or || doesn't compile: split the condition into two preconditions, use PRECONDITION_RANGE,
-// or wrap it in extra parentheses, PRECONDITION((a && b)), to check it without capturing values.
-//
-// A failed precondition shows no dialog: in a Debug build it breaks into the debugger if one is attached,
-// and otherwise just throws. A UI host may turn on a dialog for interactive Debug runs with
-// WBFL::Debug::Checks::EnablePreconditionDialog(true). Release builds never show it.
-//
-// Data read from a file must never reach a PRECONDITION: check it and throw a load error instead.
-//
-// ASSERTVALID is switched on with __ASSERTVALID (see WBFLDebug.h). For debugging output, use WBFL_LOG (System\Logger.h).
+/// \file Checks.h
+/// The checking macros (see devdocs "Error Handling"):
+///
+/// | Macro | Checks | Builds | On failure |
+/// |---|---|---|---|
+/// | `PRECONDITION(cond)` | an API contract | Debug and Release | throws `WBFL::System::XProgrammingError` (kind General) |
+/// | `PRECONDITION_INDEX(i, count)` | 0 <= i < count | Debug and Release | kind IndexOutOfRange |
+/// | `PRECONDITION_RANGE(v, lo, hi)` | lo <= v <= hi | Debug and Release | kind OutOfRange |
+/// | `PRECONDITION_NOT_NULL(p)` | p isn't null | Debug and Release | kind NullArgument |
+/// | `PRECONDITION_FOUND(found, key)` | a Get...() lookup found key | Debug and Release | kind NotFound |
+/// | `PRECONDITIONX(cond, text)` | like PRECONDITION, with your own text and no value capture | Debug and Release | kind General |
+/// | `CHECK(cond)`, `CHECKX(cond, text)` | a library's own invariants | Debug only (`_DEBUG`) | logs at Error and breaks into an attached debugger; doesn't throw |
+///
+/// PRECONDITION captures the values of a simple comparison: a failure of PRECONDITION(idx < m_Items.size())
+/// records "idx < m_Items.size() failed: 7 < 5". Because capturing values would lose short-circuiting,
+/// a top-level && or || doesn't compile: split the condition into two preconditions, use PRECONDITION_RANGE,
+/// or wrap it in extra parentheses, PRECONDITION((a && b)), to check it without capturing values.
+///
+/// A failed precondition shows no dialog: in a Debug build it breaks into the debugger if one is attached,
+/// and otherwise just throws. A UI host may turn on a dialog for interactive Debug runs with
+/// WBFL::Debug::Checks::EnablePreconditionDialog(true). Release builds never show it.
+///
+/// Data read from a file must never reach a PRECONDITION: check it and throw a load error instead.
+///
+/// A class that checks its own state does it with `CHECK(AssertValid())`. Only `_DEBUG` changes what these macros
+/// do; see WBFLDebug.h for the switches. For debugging output, use WBFL_LOG (System/Logger.h).
 
-#include <System\SysExp.h>
+#include <System\SysExportMacros.h> // not SysExp.h: WbflAll.h reaches this header (see SysExportMacros.h)
+#include <WBFLTypes.h>
+#include <string>
+#include <tchar.h>
 #include <System\XProgrammingError.h>
 #include <sstream>
 #include <type_traits>
 #include <utility>
 
-#if !defined _DEBUG
-#undef __ASSERTVALID
-#endif
-
+/// \def WBFL_FUNCTION
+/// The name of the enclosing function as TCHAR text, which the checking macros record with a failure.
 #if defined _UNICODE
 #define WBFL_FUNCTION __FUNCTIONW__
 #else
@@ -312,28 +315,47 @@ namespace WBFL
 #undef PRECONDITION_NOT_NULL
 #undef PRECONDITION_FOUND
 
+/// \def PRECONDITION(cond)
+/// Requires cond, an API contract, in Debug and Release builds. On failure, throws WBFL::System::XProgrammingError
+/// (kind General) with the condition's text, the operands' values of a simple comparison, the function, file and line.
 #define PRECONDITION(cond) \
    do { WBFL::Debug::Detail::CheckPrecondition(WBFL::Debug::Detail::Decomposer{} <= cond, _T(#cond), WBFL_FUNCTION, _T(__FILE__), __LINE__); } while(0)
 
+/// \def PRECONDITIONX(cond, text)
+/// Like PRECONDITION, but records your text instead of the condition, and captures no values.
 #define PRECONDITIONX(cond, text) \
    do { if (!(cond)) { WBFL::Debug::Checks::PreconditionFailed(WBFL::System::XProgrammingError::Reason::General, text, std::_tstring(), {}, WBFL_FUNCTION, _T(__FILE__), __LINE__); } } while(0)
 
+/// \def PRECONDITION_INDEX(i, count)
+/// Requires 0 <= i < count. On failure, throws XProgrammingError with kind IndexOutOfRange and the index and count.
 #define PRECONDITION_INDEX(i, count) \
    do { const auto& wbfl_pre_i_ = (i); const auto& wbfl_pre_n_ = (count); \
         if (!WBFL::Debug::Detail::IsIndexInRange(wbfl_pre_i_, wbfl_pre_n_)) { WBFL::Debug::Detail::IndexFailed(wbfl_pre_i_, wbfl_pre_n_, _T(#i), _T(#count), WBFL_FUNCTION, _T(__FILE__), __LINE__); } } while(0)
 
+/// \def PRECONDITION_RANGE(v, lo, hi)
+/// Requires lo <= v <= hi. On failure, throws XProgrammingError with kind OutOfRange and the value and limits.
 #define PRECONDITION_RANGE(v, lo, hi) \
    do { const auto& wbfl_pre_v_ = (v); const auto& wbfl_pre_lo_ = (lo); const auto& wbfl_pre_hi_ = (hi); \
         if (!WBFL::Debug::Detail::IsInRange(wbfl_pre_v_, wbfl_pre_lo_, wbfl_pre_hi_)) { WBFL::Debug::Detail::RangeFailed(wbfl_pre_v_, wbfl_pre_lo_, wbfl_pre_hi_, _T(#v), _T(#lo), _T(#hi), WBFL_FUNCTION, _T(__FILE__), __LINE__); } } while(0)
 
+/// \def PRECONDITION_NOT_NULL(p)
+/// Requires p (a pointer or smart pointer) not to be null. On failure, throws XProgrammingError with kind NullArgument.
 #define PRECONDITION_NOT_NULL(p) \
    do { if (!static_cast<bool>(p)) { WBFL::Debug::Checks::PreconditionFailed(WBFL::System::XProgrammingError::Reason::NullArgument, _T(#p) _T(" != nullptr"), std::_tstring(_T(#p) _T(" is null")), { {_T("argument"), std::_tstring(_T(#p))} }, WBFL_FUNCTION, _T(__FILE__), __LINE__); } } while(0)
 
+/// \def PRECONDITION_FOUND(found, key)
+/// For Get...() lookups: requires found (the lookup's result) to be true or non-null. On failure, throws
+/// XProgrammingError with kind NotFound and key, the value that wasn't found.
 #define PRECONDITION_FOUND(found, key) \
    do { if (!static_cast<bool>(found)) { WBFL::Debug::Detail::NotFoundFailed((key), _T(#found), _T(#key), WBFL_FUNCTION, _T(__FILE__), __LINE__); } } while(0)
 
 #undef CHECK
 #undef CHECKX
+
+/// \def CHECKX(p, s)
+/// Checks p, a library's own invariant, in Debug builds (`_DEBUG`) only. On failure, logs s at Error with the function,
+/// file and line, and breaks into an attached debugger; it doesn't throw. In Release builds it compiles to nothing
+/// and p isn't evaluated, so p must have no side effects.
 
 #if defined _DEBUG
 
@@ -346,20 +368,6 @@ namespace WBFL
 
 #endif // _DEBUG
 
+/// \def CHECK(p)
+/// CHECKX with the condition's text as the message.
 #define CHECK(p) CHECKX(p,_T(#p))
-
-
-#undef ASSERTVALID
-#undef ASSERTVALIDX
-#define ASSERTVALID ASSERTVALIDX( _T("AssertValid()") )
-
-#if defined __ASSERTVALID
-
-#define ASSERTVALIDX(s) \
-   do { if (!AssertValid()) { WBFL::Debug::Checks::PreconditionFailed(WBFL::System::XProgrammingError::Reason::General, s, std::_tstring(), {}, WBFL_FUNCTION, _T(__FILE__), __LINE__); } } while(0)
-
-#else
-
-#define ASSERTVALIDX(S) __noop
-
-#endif // __ASSERTVALID

@@ -23,9 +23,15 @@
 
 #pragma once
 
+/// \file WbflAll.h
+/// The header every WBFL library and client includes first (through its library's export header, such as
+/// System/SysExp.h). It stops the compile if the compiler settings WBFL needs are missing, links the
+/// Common Controls 6 manifest, and includes WBFLTypes.h, WBFLVersion.h and, except in the System library's own
+/// build (`BUILDSYSLIB`), WBFLDebug.h, which sets up debugging and the checking macros (see its switch table).
+
 // Make sure compiler settings are correct.
 #if !defined(_DLL)
-	#error Please use the /MD switch for DLL builds (Multithreaded DLL's)
+	#error Please use the /MD switch (/MDd for Debug): WBFL is built against the DLL version of the C runtime
 #endif
 
 #if !defined(_CPPRTTI)
@@ -33,7 +39,7 @@
 #endif
 
 #if !defined(_CPPUNWIND)
-   #error Please use the /GX switch to enable Exception Handling
+   #error Please use the /EHsc switch to enable C++ exception handling
 #endif
 
 #pragma comment(linker,"/manifestdependency:\"type='win32' name='Microsoft.Windows.Common-Controls' version='6.0.0.0' processorArchitecture='*' publicKeyToken='6595b64144ccf1df' language='*'\"")
@@ -42,10 +48,6 @@
 #include <tchar.h>
 #include <WBFLTypes.h>
 #include <WBFLVersion.h>
-
-#if defined _DEBUG
-#define WBFL_DEBUG
-#endif
 
 #if !defined BUILDSYSLIB
 #include <WBFLDebug.h>

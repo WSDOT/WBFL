@@ -118,8 +118,9 @@ namespace WBFL
          EAFFUNC void InstallTerminateHandler() noexcept;
 
          /// Sets what the terminate handler tells the user (the main thread sets it before starting other threads).
-         /// When bShow is false (a command-line run) the handler only logs.
-         EAFFUNC void SetTerminateMessage(std::_tstring title, std::_tstring message, bool bShow);
+         /// The handler writes a crash dump (WBFL::System::CrashDump) and, if one was written, adds dumpNote and the
+         /// dump's path to the message. When bShow is false (a command-line run) the handler only logs.
+         EAFFUNC void SetTerminateMessage(std::_tstring title, std::_tstring message, std::_tstring dumpNote, bool bShow);
       };
    };
 };

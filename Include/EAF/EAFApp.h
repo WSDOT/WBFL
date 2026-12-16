@@ -39,6 +39,8 @@
 #include <EAF\EAFLegalNoticeWiz.h>
 #include <EAF\Boundary.h>
 #include <EAF\EAFUINotificationService.h>
+#include <System\SessionFiles.h>
+#include <optional>
 
 #include <Units\Units.h>
 
@@ -220,6 +222,7 @@ protected:
    afx_msg void OnUpdateUSUnits(CCmdUI* pCmdUI);
    afx_msg void OnAutoSave();
    afx_msg void OnLogging();
+   afx_msg void OnOpenLogFolder();
 	//}}AFX_MSG
    afx_msg void OnReplaceFile();
    CString m_ReplacementFileName;
@@ -251,7 +254,11 @@ public:
 
    CEAFMDISnapper& GetMDIWndSnapper();
 
-   CString GetLogFilePath() const;
+   /// Returns the folder that holds this session's log, JSON Lines file and crash dumps:
+   /// %APPDATA%\<app>\Logs, or Logs\CommandLine for a command-line run (devdocs "Logging", "Files").
+   CString GetLogFolder() const;
+
+   /// Returns this session's log file, with its full path. Messages that mention the log give it.
    CString GetLogFileName() const;
 
    /// Returns the notification service: how code that may run without a dialog (document open and save, the
@@ -276,8 +283,14 @@ protected:
    virtual void OnUnexpectedError(const WBFL::EAF::Failure& failure);
 
    /// Tells the user about an error the program can't go on after, offers to save when bOfferSave is true, and
-   /// closes the program with exitCode. A command-line run only closes: there's no one to ask.
-   void CloseAfterError(const CString& message, bool bOfferSave, int exitCode);
+   /// closes the program with exitCode. The message gives the log's path, and the crash dump's if there is one.
+   /// A command-line run only closes: there's no one to ask.
+   void CloseAfterError(const CString& message, bool bOfferSave, int exitCode, const std::filesystem::path& dumpFile = {});
+
+   /// Sets up logging for the session once the command line is known: the session log and, with /v or /log:json,
+   /// the JSON Lines file, the old files' retention, crash dumps and the unhandled-exception filter, and the
+   /// levels from WBFL_LOG and the command line (devdocs "Logging").
+   void InitLogging(const CEAFCommandLineInfo& cmdInfo);
 
 protected:
    // Called during InitInstance when command line parameters need to be handled
@@ -360,7 +373,7 @@ private:
 
    CEAFMDISnapper m_MDISnapper;
 
-   std::ofstream m_LogFile;
+   std::optional<WBFL::System::SessionFiles> m_SessionFiles; // empty if the log folder couldn't be created
 
 	DECLARE_MESSAGE_MAP()
 

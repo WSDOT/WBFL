@@ -21,6 +21,18 @@
 // Olympia, WA 98503, USA or e-mail Bridge_Support@wsdot.wa.gov
 ///////////////////////////////////////////////////////////////////////
 
+// EAF's resource and command identifiers, for EAF and for the .rc files of applications and plug-ins.
+// An include guard rather than #pragma once, which the resource compiler doesn't honour in every version.
+#if !defined INCLUDED_EAF_EAFRESOURCES_H_
+#define INCLUDED_EAF_EAFRESOURCES_H_
+
+// Visual Studio's resource editor sometimes copies the EAF identifiers a .rc uses (and EAF_RESERVED_COMMAND_BASE) into
+// the project's resource.h. The copies go stale when EAF renumbers, so they stop the build here instead of giving a
+// redefinition warning that's easy to miss.
+#if defined EAF_RESERVED_COMMAND_BASE
+#error EAF's identifiers are already defined, probably copied into this project's resource.h by the resource editor: delete the EAF_ and EAFID_ lines from resource.h (it may be UTF-16)
+#endif
+
 // Command Identifiers
 // From MFC Tech Note 022, command identifiers should be in the range 0x8000 (32768) to 0xDFFF (57343)
 // EAF is going to reserve 256 command IDs
@@ -53,9 +65,10 @@
 #define EAFID_OPTIONS_AUTOSAVE             (EAF_RESERVED_COMMAND_BASE+17)
 #define EAFID_HELP_VIEWER                  (EAF_RESERVED_COMMAND_BASE+18)
 #define EAFID_LOGGING                      (EAF_RESERVED_COMMAND_BASE+19)
+#define EAFID_OPEN_LOG_FOLDER              (EAF_RESERVED_COMMAND_BASE+20)
 
 // reserve commands IDs for the report popup menus (first ID must be one more than the EAFID_xxx above)
-#define EAF_REPORT_MENU_BASE (EAF_RESERVED_COMMAND_BASE+20)
+#define EAF_REPORT_MENU_BASE (EAF_RESERVED_COMMAND_BASE+21)
 #define EAF_REPORT_MENU_COUNT 50 // maximum 50 reports
 #define EAF_REPORT_MENU_LAST (EAF_REPORT_MENU_BASE + 2*EAF_REPORT_MENU_COUNT)
 
@@ -79,3 +92,4 @@
 #define EAFID_INDICATOR_AUTOSAVE_OFF       6  // Autosave mode is off
 #define EAFID_INDICATOR_MAX                6
 
+#endif // INCLUDED_EAF_EAFRESOURCES_H_

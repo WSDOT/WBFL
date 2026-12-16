@@ -94,6 +94,8 @@
 #define IDS_E_SEELOG                    1651
 #define IDS_E_TERMINATE                 1652
 #define IDS_E_REQUESTFAILED             1653
+#define IDS_E_DUMPSAVED                 1654
+#define IDS_E_DUMPNOTE                  1655
 #define IDS_RESULTS_NOT_AVAILABLE       1697
 #define IDS_FATAL_MSG_SAVE              1713
 #define IDS_FATAL_MSG_NOSAVE            1715

@@ -33,7 +33,8 @@ m_CommandLineDisplayMode(CEAFCommandLineInfo::cldDefault),
 m_bError(FALSE),
 m_bTargetApp(FALSE),
 m_nParams(0),
-m_LoggingVerbosity(WBFL::System::Logger::Severity::Info)
+m_bVerboseLogging(false),
+m_bJsonLog(false)
 {
 }
 
@@ -44,6 +45,21 @@ CEAFCommandLineInfo::~CEAFCommandLineInfo()
 void CEAFCommandLineInfo::ParseParam(LPCTSTR lpszParam,BOOL bFlag,BOOL bLast)
 {
    CString strParam(lpszParam);
+
+   if (bFlag && ParseLoggingOption(strParam))
+   {
+      // Not a parameter: only finish up if it's the last one (as MFC and the code below do)
+      if (bLast)
+      {
+         ParseLast(bLast);
+         if ((1 == m_nParams && m_nShellCommand != CCommandLineInfo::FileOpen) || (1 < m_nParams && m_nShellCommand == CCommandLineInfo::FileOpen))
+         {
+            m_bCommandLineMode = TRUE;
+         }
+      }
+      return;
+   }
+
    if ( bFlag && m_nParams == 0 )
    {
       // first param and it is a flag... see if it is /? or /help
@@ -87,13 +103,29 @@ void CEAFCommandLineInfo::ParseParam(LPCTSTR lpszParam,BOOL bFlag,BOOL bLast)
    {
       m_CommandLineDisplayMode = cldSilent;
    }
+}
 
+bool CEAFCommandLineInfo::ParseLoggingOption(const CString& strParam)
+{
    if (strParam.CompareNoCase(_T("v")) == 0)
    {
-      // application start with verbose logging
-      m_LoggingVerbosity = WBFL::System::Logger::Severity::Debug;
-      m_bCommandLineMode = FALSE; // this is not command line mode, but rather a startup option
+      m_bVerboseLogging = true;
+      return true;
    }
+
+   if (strParam.Left(2).CompareNoCase(_T("v:")) == 0)
+   {
+      m_LogSettings.emplace_back((LPCTSTR)strParam.Mid(2));
+      return true;
+   }
+
+   if (strParam.CompareNoCase(_T("log:json")) == 0)
+   {
+      m_bJsonLog = true;
+      return true;
+   }
+
+   return false;
 }
 
 CEAFCommandLineInfo& CEAFCommandLineInfo::operator=(const CEAFCommandLineInfo& other)
@@ -105,7 +137,9 @@ CEAFCommandLineInfo& CEAFCommandLineInfo::operator=(const CEAFCommandLineInfo& o
    m_strErrorMsg = other.m_strErrorMsg;
    m_bTargetApp = other.m_bTargetApp;
    m_strTargetApp = other.m_strTargetApp;
-   m_LoggingVerbosity = other.m_LoggingVerbosity;
+   m_bVerboseLogging = other.m_bVerboseLogging;
+   m_bJsonLog = other.m_bJsonLog;
+   m_LogSettings = other.m_LogSettings;
 
    return *this;
 }
@@ -128,11 +162,13 @@ CString CEAFCommandLineInfo::GetUsageMessage()
    CString strOption2(_T("/help - Get command line options"));
    CString strOption3(_T("/<app options> filename - Opens the specified file and passes <app options> to the application associated with the file"));
    CString strOption4(_T("/App=<appname> <app options> - Passes <app options> to the application specified with <appname> for processing"));
-   CString strOption5(_T("/v - Enables verbose logging"));
+   CString strOption5(_T("/v - Enables verbose logging (everything at Debug, and a JSON Lines log)"));
+   CString strOption6(_T("/v:<category>=<level> - Sets one category's logging level, e.g. /v:PGS.Designer=Trace"));
+   CString strOption7(_T("/log:json - Also writes the log as JSON Lines"));
 
    CString strMsg;
-   strMsg.Format(_T("Usage:\n%s\n%s\n\nwhere <options> are:\n%s\n%s\n%s\n%s\n%s"),
-      strCommand1,strCommand2,strOption1,strOption2,strOption3,strOption4,strOption5);
+   strMsg.Format(_T("Usage:\n%s\n%s\n\nwhere <options> are:\n%s\n%s\n%s\n%s\n%s\n%s\n%s"),
+      strCommand1,strCommand2,strOption1,strOption2,strOption3,strOption4,strOption5,strOption6,strOption7);
 
    return strMsg;
 }

@@ -750,8 +750,8 @@ void CEAFBrokerDocument::LoadDocumentationMap()
       auto pDocIntegration = std::dynamic_pointer_cast<WBFL::EAF::IAgentDocumentationIntegration>(agent);
       if ( pDocIntegration )
       {
-         HRESULT hr = pDocIntegration->LoadDocumentationMap();
-         CHECK(SUCCEEDED(hr));
+         bool bLoaded = pDocIntegration->LoadDocumentationMap();
+         CHECK(bLoaded);
       }
    }
 
@@ -763,8 +763,8 @@ void CEAFBrokerDocument::LoadDocumentationMap()
       auto pDocIntegration = std::dynamic_pointer_cast<WBFL::EAF::IAgentDocumentationIntegration>(agent);
       if ( pDocIntegration )
       {
-         HRESULT hr = pDocIntegration->LoadDocumentationMap();
-         CHECK(SUCCEEDED(hr));
+         bool bLoaded = pDocIntegration->LoadDocumentationMap();
+         CHECK(bLoaded);
       }
    }
 }
@@ -782,7 +782,7 @@ std::pair<WBFL::EAF::HelpResult,CString> CEAFBrokerDocument::GetDocumentLocation
 
    // Search through the agents and extension agents for anyone implementing the IAgentDocumentationIntegration interface
 
-   CString strDocSetName(lpszDocSetName);
+   std::_tstring strDocSetName(lpszDocSetName);
 
    auto nAgents = m_pBroker->GetAgentCount();
    for ( IndexType agentIdx = 0; agentIdx < nAgents; agentIdx++ )
@@ -796,7 +796,8 @@ std::pair<WBFL::EAF::HelpResult,CString> CEAFBrokerDocument::GetDocumentLocation
          {
             // matched the target document set...
 
-            return pDocIntegration->GetDocumentLocation(nHID);
+            auto location = pDocIntegration->GetDocumentLocation(nHID);
+            return { location.first, CString(location.second.c_str()) };
          }
       }
    }
@@ -813,7 +814,8 @@ std::pair<WBFL::EAF::HelpResult,CString> CEAFBrokerDocument::GetDocumentLocation
          {
             // matched the target document set...
 
-            return pDocIntegration->GetDocumentLocation(nHID);
+            auto location = pDocIntegration->GetDocumentLocation(nHID);
+            return { location.first, CString(location.second.c_str()) };
          }
       }
    }

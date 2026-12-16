@@ -25,6 +25,7 @@
 
 #include <WbflTypes.h>
 #include <set>
+#include <vector>
 
 namespace WBFL
 {

@@ -27,6 +27,7 @@
 #include <EAF\Boundary.h>
 #include <EAF\EAFExceptions.h>
 #include <System\XProgrammingError.h>
+#include <System\CrashDump.h>
 #include <atomic>
 #include <format>
 
@@ -147,6 +148,11 @@ Failure Boundary::Handle(std::_tstring_view category, const std::exception_ptr& 
       catch (...) // conformance: a boundary must not throw
       {
       }
+   }
+
+   if (failure.Severity == LogSeverity::Critical)
+   {
+      failure.DumpFile = WBFL::System::CrashDump::Write(); // never throws; empty when dumps are off
    }
    return failure;
 }

@@ -99,18 +99,18 @@ Float64 interpolate(const WBFL::Geometry::Point2d& p1, const WBFL::Geometry::Poi
 
 PiecewiseFunction::PiecewiseFunction()
 {
-   ASSERTVALID;
+   CHECK(AssertValid());
 }
 
 PiecewiseFunction::PiecewiseFunction(const std::vector<WBFL::Geometry::Point2d>& points) :
 m_Points(points)
 {
-   ASSERTVALID;
+   CHECK(AssertValid());
 }
 
 Float64 PiecewiseFunction::Evaluate(Float64 x) const
 {
-   ASSERTVALID;
+   CHECK(AssertValid());
    // first find which segment x lies in
    bool found=false;
 
@@ -211,7 +211,7 @@ std::unique_ptr<Function> PiecewiseFunction::Clone() const
 
 Range PiecewiseFunction::GetRange() const
 {
-   ASSERTVALID;
+   CHECK(AssertValid());
    if (0 < m_Points.size())
    {
       return Range(m_Points.front().X(),Range::BoundType::Bound,
@@ -240,20 +240,20 @@ IndexType PiecewiseFunction::GetPointCount() const
 
 const WBFL::Geometry::Point2d& PiecewiseFunction::GetPoint(IndexType idx) const
 {
-   ASSERTVALID;
+   CHECK(AssertValid());
    PRECONDITION(idx < m_Points.size());
    return m_Points[idx];
 }
 
 const std::vector<WBFL::Geometry::Point2d>& PiecewiseFunction::GetPoints() const
 {
-   ASSERTVALID;
+   CHECK(AssertValid());
    return m_Points;
 }
 
 void PiecewiseFunction::SetPoints(const std::vector<WBFL::Geometry::Point2d>& points)
 {
-   ASSERTVALID;
+   CHECK(AssertValid());
    m_Points = points;
    std::sort(m_Points.begin(), m_Points.end(), [](const auto& p1, const auto& p2) {return p1.X() < p2.X(); });
 
@@ -262,15 +262,15 @@ void PiecewiseFunction::SetPoints(const std::vector<WBFL::Geometry::Point2d>& po
    {
       m_LastSegment = size;
    }
-   ASSERTVALID;
+   CHECK(AssertValid());
 }
 
 IndexType PiecewiseFunction::AddPoint(const WBFL::Geometry::Point2d& point)
 {
-   ASSERTVALID;
+   CHECK(AssertValid());
    m_Points.push_back(point);
    std::sort(m_Points.begin(),m_Points.end(), [](const auto& p1, const auto& p2) {return p1.X() < p2.X(); });
-   ASSERTVALID;
+   CHECK(AssertValid());
    return m_Points.size();
 }
 
@@ -281,16 +281,16 @@ IndexType PiecewiseFunction::AddPoint(Float64 X,Float64 Y)
 
 IndexType PiecewiseFunction::AddPoints(std::vector<WBFL::Geometry::Point2d>& points)
 {
-   ASSERTVALID;
+   CHECK(AssertValid());
    m_Points.insert(m_Points.end(),points.begin(), points.end());
    std::sort(m_Points.begin(), m_Points.end(), [](const auto& p1, const auto& p2) {return p1.X() < p2.X(); });
-   ASSERTVALID;
+   CHECK(AssertValid());
    return m_Points.size();
 }
 
 void PiecewiseFunction::Clear()
 {
-   ASSERTVALID;
+   CHECK(AssertValid());
    m_Points.clear();
    m_LastSegment = 0;
 }
