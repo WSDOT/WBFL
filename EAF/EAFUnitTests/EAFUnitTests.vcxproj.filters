@@ -42,6 +42,12 @@
     <ClCompile Include="TestCommandLineBoundary.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="TestSafeSave.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="TestUINotificationService.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="TestEAFExceptions.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>

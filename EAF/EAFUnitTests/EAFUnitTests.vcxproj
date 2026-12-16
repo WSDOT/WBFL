@@ -105,6 +105,8 @@
     <ClCompile Include="TestBoundary.cpp" />
     <ClCompile Include="TestUIBoundary.cpp" />
     <ClCompile Include="TestCommandLineBoundary.cpp" />
+    <ClCompile Include="TestSafeSave.cpp" />
+    <ClCompile Include="TestUINotificationService.cpp" />
     <ClCompile Include="TestEAFExceptions.cpp" />
     <ClCompile Include="TestEditScope.cpp" />
     <ClCompile Include="TestEventSinkManager.cpp" />

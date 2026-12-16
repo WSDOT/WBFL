@@ -116,7 +116,6 @@
 #define IDS_E_FORMAT                    61448
 #define IDS_E_BADINSTALL                61449
 #define IDS_E_PROBPERSISTS              61450
-#define IDS_E_UNSAFESAVE                61451
 #define IDD_PROGRESSDLG                 1001
 #define IDR_ANIMATE                     1002
 #define IDC_PROGRESS                    1003

@@ -155,7 +155,7 @@ CDocument* CEAFDocTemplate::OpenDocumentFile(LPCTSTR lpszPathName, BOOL bAddToMR
 
       CString strMsg;
       strMsg.Format(_T("An error occurred while opening %s\n\n%s"),lpszPathName,msg.c_str());
-      AfxMessageBox(strMsg,MB_OK);
+      EAFGetApp()->GetNotificationService().Notify(WBFL::EAF::NotificationSeverity::Error, (LPCTSTR)strMsg);
 
       DiscardNewDocument(pDocument, pFrame);
       return nullptr;

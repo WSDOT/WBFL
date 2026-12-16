@@ -38,6 +38,7 @@
 #include <EAF\EAFMDISnapper.h>
 #include <EAF\EAFLegalNoticeWiz.h>
 #include <EAF\Boundary.h>
+#include <EAF\EAFUINotificationService.h>
 
 #include <Units\Units.h>
 
@@ -253,6 +254,12 @@ public:
    CString GetLogFilePath() const;
    CString GetLogFileName() const;
 
+   /// Returns the notification service: how code that may run without a dialog (document open and save, the
+   /// Status Center, agents) tells the user something or asks a question (NotificationService.h). EAF's is
+   /// WBFL::EAF::UI::NotificationService: message boxes in an interactive session, the .err file and the log in a
+   /// command-line run.
+   virtual WBFL::EAF::INotificationService& GetNotificationService();
+
    /// Presents a failure that a UI boundary caught (EAFUIBoundary.h). The framework calls it on the main thread,
    /// once the window procedure that failed has returned; the failure is already logged. A request that failed
    /// (XUnwind) is reported and the program carries on. A fatal error (XShutDown) goes to OnFatalError and an
@@ -316,6 +323,7 @@ private:
    bool IsBatchRun() const; // a command-line run (the parsed options; IsCommandLineMode() is also TRUE when a file is opened by double-click)
    bool m_bPresentingFailure;
    int m_ErrorExitCode; // set when an error closes the program
+   WBFL::EAF::UI::NotificationService m_NotificationService;
 
    std::vector<CString> m_TipFiles;
    bool m_bTipsEnabled;

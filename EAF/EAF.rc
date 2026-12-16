@@ -853,8 +853,7 @@ BEGIN
     IDS_E_LOWRESOURCES      "System resources are running low.  Please quit one or more applications and try again."
     IDS_E_FORMAT            "%1\n\n %2"
     IDS_E_BADINSTALL        "There is an error with the %1 installation.  Please re-install the program."
-    IDS_E_PROBPERSISTS      "If this problem persists,  contact technical support\n Please include your project file and the %1 file found in the program directory."
-    IDS_E_UNSAFESAVE        "A backup copy of your last successful save could not be made. If an error occurs while saving  your data, your file may become corrupt and unrecoverable.\n\n Would  you like to proceed?"
+    IDS_E_PROBPERSISTS      "If this problem persists, contact technical support.\nPlease include your project file and the log file %1"
 END
 
 STRINGTABLE

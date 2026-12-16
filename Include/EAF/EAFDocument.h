@@ -235,18 +235,22 @@ public:
    // called after the document data is created/loaded
    virtual void OnCreateFinalize();
 
-   // If true, a copy of the original file is created prior to
-   // saving the document. The name of the backup file is
-   // ~ilename (first character of original filename is replaced with ~)
-   // If an error occurs while saving the file, the backup file is restored.
-   void EnableBackupOnSave(BOOL bEnable);
-   BOOL EnableBackupOnSave() const;
-
+   /// Opens the document from lpszPathName (ConvertTheDocument, then LoadTheDocument and the plug-ins' data).
+   /// A failed open leaves nothing behind (F5): nothing thrown escapes except a fatal error (XShutDown, CXShutDown,
+   /// CMemoryException); the error is reported once with HandleConvertDocumentError or HandleOpenDocumentError, after
+   /// the attempt, and FALSE is returned, so MFC destroys the document. A converted temporary file is always deleted.
    virtual BOOL OpenTheDocument(LPCTSTR lpszPathName);
    virtual void HandleOpenDocumentError( PersistenceError error, LPCTSTR lpszPathName );
 
+   /// Writes the document to lpszPathName. When called from OnSaveDocument, lpszPathName is a temporary file in the
+   /// file's folder, which replaces the file only if this returns TRUE (F8, WBFL::EAF::SafeSave): so an override
+   /// reports errors under GetSavePathName(lpszPathName), the name the user knows.
    virtual BOOL SaveTheDocument(LPCTSTR lpszPathName);
    virtual void HandleSaveDocumentError( PersistenceError error, LPCTSTR lpszPathName );
+
+   /// Returns the name of the file being saved: during OnSaveDocument, the file the temporary file will replace;
+   /// otherwise lpszPathName (SaveTheDocument called directly, e.g. to export).
+   CString GetSavePathName(LPCTSTR lpszPathName) const;
 
    virtual HRESULT ConvertTheDocument(LPCTSTR lpszPathName, CString* realFileName);
    virtual void HandleConvertDocumentError( HRESULT hr, LPCTSTR lpszPathName );
@@ -277,9 +281,6 @@ public:
    // Called after LoadTheDocument and after loading of plugin data to read a root node EndUnit block.
    // Throws WBFL::System::XStructuredLoad (InvalidFileFormat) if the root node can't be closed
    virtual void CloseDocumentRootNode(WBFL::System::IStructuredLoad* pStrLoad);
-
-   virtual void OnErrorDeletingBadSave(LPCTSTR lpszPathName,LPCTSTR lpszBackup);
-   virtual void OnErrorRenamingSaveBackup(LPCTSTR lpszPathName,LPCTSTR lpszBackup);
 
    // You must override this method and call AFX_MANAGE_STATE(AfxGetStaticModuleState()) before
    // calling __super::GetStatusBarMessageString(nID,rMessage).
@@ -416,7 +417,7 @@ private:
    CString m_strDocumentationMapFile;
    std::map<UINT,CString> m_HelpTopics;
 
-   BOOL m_bEnableSaveBackup; // if true, backup files are created during the save process
+   CString m_strSaveTarget; // the file being saved, while OnSaveDocument runs (GetSavePathName)
 
 
    // called after document is created and initialized (called from CEAFDocTemplate::InitialUpdateFrame with TRUE

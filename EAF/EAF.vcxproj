@@ -217,6 +217,8 @@
     <ClCompile Include="EditScope.cpp" />
     <ClCompile Include="EventSinkManager.cpp" />
     <ClCompile Include="NotificationService.cpp" />
+    <ClCompile Include="EAFUINotificationService.cpp" />
+    <ClCompile Include="SafeSave.cpp" />
     <ClCompile Include="ChangeUnitsTxn.cpp" />
     <ClCompile Include="ComponentManager.cpp" />
     <ClCompile Include="ComponentModule.cpp" />
@@ -332,6 +334,8 @@
     <ClInclude Include="..\Include\EAF\EAFExceptions.h" />
     <ClInclude Include="..\Include\EAF\EditScope.h" />
     <ClInclude Include="..\Include\EAF\NotificationService.h" />
+    <ClInclude Include="..\Include\EAF\EAFUINotificationService.h" />
+    <ClInclude Include="..\Include\EAF\SafeSave.h" />
     <ClInclude Include="..\Include\EAF\ComponentManager.h" />
     <ClInclude Include="..\Include\EAF\ComponentModule.h" />
     <ClInclude Include="..\Include\EAF\EAFGraphManager.h" />

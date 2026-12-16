@@ -50,6 +50,19 @@
 #include <System\FileStream.h>
 #include <System\StructuredLoadXml.h>
 #include <System\StructuredSaveXml.h>
+#include <EAF\SafeSave.h>
+#include <EAF\Boundary.h>
+#include <EAF\NotificationService.h>
+#include <MfcTools\XUnwind.h>
+#include <MfcTools\XShutDown.h>
+#include <filesystem>
+#include <optional>
+
+namespace
+{
+   /// The category document open errors are logged in
+   constexpr LPCTSTR OpenLogCategory = _T("EAF.Document");
+}
 
 class CMyStatusCenterEventSink : public WBFL::EAF::StatusCenterEventSink
 {
@@ -94,7 +107,6 @@ CEAFDocument::CEAFDocument()
    pApp->AddUnitModeListener(this);
 
    m_bUIIntegrated = FALSE;
-   m_bEnableSaveBackup = TRUE;
 
    m_bUIHints = TRUE;
    m_UIHintSettings = EAF_UIHINT_ENABLE_ALL;
@@ -495,13 +507,10 @@ void CEAFDocument::InitFailMessage()
    AFX_MANAGE_STATE(AfxGetAppModuleState());
    CString msg, msg1, msg2;
 
-   CString strLogFile = EAFGetApp()->m_pszExeName;
-   strLogFile += _T(".log");
-
    AfxFormatString1(msg1, IDS_E_BADINSTALL, EAFGetApp()->m_pszExeName );
-   AfxFormatString1( msg2, IDS_E_PROBPERSISTS, strLogFile );
+   AfxFormatString1( msg2, IDS_E_PROBPERSISTS, EAFGetApp()->GetLogFileName() ); // the log's full path
    AfxFormatString2(msg, IDS_E_FORMAT, msg1, msg2 );
-   AfxMessageBox( msg );
+   EAFGetApp()->GetNotificationService().Notify(WBFL::EAF::NotificationSeverity::Error, (LPCTSTR)msg);
 }
 
 BOOL CEAFDocument::Init()
@@ -638,16 +647,6 @@ BOOL CEAFDocument::OnNewDocumentFromTemplate(LPCTSTR lpszPathName)
    return FALSE;
 }
 
-void CEAFDocument::EnableBackupOnSave(BOOL bEnable)
-{
-   m_bEnableSaveBackup = bEnable;
-}
-
-BOOL CEAFDocument::EnableBackupOnSave() const
-{
-   return m_bEnableSaveBackup;
-}
-
 BOOL CEAFDocument::OnOpenDocument(LPCTSTR lpszPathName)
 {
    CString msg;
@@ -686,90 +685,53 @@ BOOL CEAFDocument::OnSaveDocument(LPCTSTR lpszPathName)
    // Not using MFC Serialization so don't call base class.
    //	return CDocument::OnSaveDocument(lpszPathName);
 
-   BOOL bDidCreateBackup = FALSE;
-   CString strBackupFile(lpszPathName);
-   if ( m_bEnableSaveBackup )
+   // F8: the document is written to a temporary file in the same folder, which then replaces the file in one step
+   // (WBFL::EAF::SafeSave). A save that fails, throws, or is cut short leaves the file as it was; anything thrown
+   // is passed on after the temporary file is deleted. While it runs, SaveTheDocument reports errors under the
+   // file's name, not the temporary file's (GetSavePathName).
+   struct SaveTarget
    {
-      //
-      // If the file already exists, back it up before we save
-      //
+      CString& m_Target;
+      SaveTarget(CString& target, LPCTSTR lpszPathName) : m_Target(target) { m_Target = lpszPathName; }
+      ~SaveTarget() { m_Target.Empty(); }
+   };
 
-      // Make sure this file actually exists before we attempt to back it up
-      HANDLE hFile;
-      WIN32_FIND_DATA find_file_data;
-      hFile = ::FindFirstFile( lpszPathName, &find_file_data );
-      if ( hFile != INVALID_HANDLE_VALUE )
-      {
-         ::FindClose(hFile); // don't want no stinking resource leaks.
-        
-         // OK, The file exists.
-         // check to make sure it's not read-only
-	      DWORD dwAttrib = GetFileAttributes(lpszPathName);
-	      if (dwAttrib & FILE_ATTRIBUTE_READONLY)
+   WBFL::EAF::SafeSaveResult result;
+   {
+      SaveTarget target(m_strSaveTarget, lpszPathName);
+      result = WBFL::EAF::SafeSave(std::filesystem::path(lpszPathName), [this](const std::filesystem::path& temporaryFile)
          {
-            CString msg;
-            msg.Format(_T("Cannot save file. The file %s is read-only. Please try to save again to a different file."), lpszPathName);
-            AfxMessageBox(msg );
-            return FALSE;
-         }
-
-         // Create a backup copy of the last good save.
-         // Backup filename is original filename, except the first
-         // letter is a ~.
-         int idx = strBackupFile.ReverseFind( _T('\\') ); // look for last '\'. 
-                                                  // This is one character before the 
-                                                  // beginning of the filename
-         ASSERT( idx != -1 ); // '\' wasn't found
-         idx++;
-         strBackupFile.SetAt(idx,_T('~'));
-
-         bDidCreateBackup = ::CopyFile( lpszPathName, strBackupFile, FALSE );
-         if ( !bDidCreateBackup && AfxMessageBox(IDS_E_UNSAFESAVE,MB_YESNO) == IDNO )
-         {
-            return FALSE;
-         }
-      }
+            return SaveTheDocument(temporaryFile.c_str()) ? true : false;
+         });
    }
 
-   // Attempt to save the document
-   if ( !SaveTheDocument( lpszPathName ) && bDidCreateBackup )
+   switch (result)
    {
-      // Save failed... Restore the backup (if it was created)
+   case WBFL::EAF::SafeSaveResult::Saved:
+      break;
 
-      // Delete the bad save
-      BOOL bDidDelete = ::DeleteFile( lpszPathName );
-      if ( !bDidDelete )
-      {
-         // Oops... Couldn't delete it.
-         // Alter the user so he's not screwed.
-         OnErrorDeletingBadSave(lpszPathName,strBackupFile);
-      }
-
-      if ( bDidDelete )
-      {
-         // OK, We were able to delete the bad save.
-         // Rename the backup to the original name.
-         BOOL bDidMove = ::MoveFile( strBackupFile, lpszPathName ); // Rename the file
-         if ( !bDidMove )
-         {
-            // Oops... A file with the original name is gone, and we can't
-            // rename the backup to the file with the original name.
-            // Alert the user so he's not screwed.
-            OnErrorRenamingSaveBackup(lpszPathName,strBackupFile);
-         }
-      }
-
+   case WBFL::EAF::SafeSaveResult::ReadOnly:
+   {
+      CString msg;
+      msg.Format(_T("Cannot save file. The file %s is read-only. Please try to save again to a different file."), lpszPathName);
+      EAFGetApp()->GetNotificationService().Notify(WBFL::EAF::NotificationSeverity::Error, (LPCTSTR)msg);
       return FALSE;
    }
-   else
-   {
-      // Save was successful... Delete the backup if one was created
-      if ( bDidCreateBackup )
-      {
-         ::DeleteFile( strBackupFile );
-      }
-      // It's no big deal if this call fails.  The user is simply left
-      // with an out of date backup file on their disk drive.
+
+   case WBFL::EAF::SafeSaveResult::CantCreateTemporaryFile:
+      HandleSaveDocumentError(PersistenceError::CantOpen, lpszPathName);
+      return FALSE;
+
+   case WBFL::EAF::SafeSaveResult::WriteFailed:
+      return FALSE; // SaveTheDocument has reported it
+
+   case WBFL::EAF::SafeSaveResult::CantReplace:
+      HandleSaveDocumentError(PersistenceError::BadWrite, lpszPathName);
+      return FALSE;
+
+   default:
+      CHECK(false);
+      return FALSE;
    }
 
    SetModifiedFlag( FALSE );
@@ -787,105 +749,147 @@ BOOL CEAFDocument::OnSaveDocument(LPCTSTR lpszPathName)
    return TRUE;
 }
 
-void CEAFDocument::OnErrorDeletingBadSave(LPCTSTR lpszPathName,LPCTSTR lpszBackup)
+CString CEAFDocument::GetSavePathName(LPCTSTR lpszPathName) const
 {
-   CString msg;
-   msg.Format(_T("%s\n%s%s%s\n%s\n%s%s\n%s%s%s%s"),
-              _T("An error occurred while recovering your last successful save."),
-              _T("It is highly likely that the file "), lpszPathName, _T(" is corrupt."),
-              _T("To recover from this error,"),
-              _T("   1. Delete "), lpszPathName,
-              _T("   2. Rename "), lpszBackup, _T(" to "), lpszPathName);
-   
-   AfxMessageBox(msg);
-}
-
-void CEAFDocument::OnErrorRenamingSaveBackup(LPCTSTR lpszPathName,LPCTSTR lpszBackup)
-{
-   CString msg;
-   msg.Format(_T("%s\n%s%s%s\n%s\n%s%s%s\n%s%s%s%s"),
-              _T("An error occurred while recovering your last successful save."),
-              _T("It is highly likely that the file "), lpszPathName, _T(" no longer exists."),
-              _T("To recover from this error,"),
-              _T("   1. If "), lpszPathName, _T(" exists, delete it."),
-              _T("   2. Rename "), lpszBackup, _T(" to "), lpszPathName);
-   
-   AfxMessageBox(msg);
+   return m_strSaveTarget.IsEmpty() ? CString(lpszPathName) : m_strSaveTarget;
 }
 
 BOOL CEAFDocument::OpenTheDocument(LPCTSTR lpszPathName)
 {
-   HRESULT hr = S_OK;
-
-   CString real_file_name; // name of actual file to be read may be different than lpszPathName
-   HRESULT hr_convert = ConvertTheDocument(lpszPathName, &real_file_name);
-   // convert document. if file was converted, then we need to delete the converted file at the end
-   if ( FAILED(hr_convert) )
+   // F5: a failed open leaves nothing behind. Nothing thrown while opening escapes, except a fatal error
+   // (XShutDown, MFC's CXShutDown and CMemoryException), which goes on to the UI boundary: the error is reported,
+   // FALSE is returned, and MFC destroys the document with its broker and plug-in data. The error is reported
+   // once, after the attempt, outside the try (TOGA's HandleOpenDocumentError throws on purpose). A file that
+   // ConvertTheDocument converted into a temporary file is deleted on every path.
+   struct ConvertedFile
    {
-      HandleConvertDocumentError(hr_convert,lpszPathName);
+      CString m_File; // empty if the document wasn't converted
+      ~ConvertedFile() { if (!m_File.IsEmpty()) { ::DeleteFile(m_File); } } // the file must be closed first
+   };
+
+   HRESULT hrConvert = S_FALSE;
+   std::optional<PersistenceError> error;
+   WBFL::EAF::Broker::LoadResult loadResult = WBFL::EAF::Broker::LoadResult::Success;
+   try
+   {
+      CString real_file_name; // name of actual file to be read may be different than lpszPathName
+      hrConvert = ConvertTheDocument(lpszPathName, &real_file_name);
+      if (SUCCEEDED(hrConvert))
+      {
+         ConvertedFile converted{ hrConvert == S_OK ? real_file_name : CString() }; // S_OK: converted into a temporary file
+
+         auto load = [&]() -> std::optional<PersistenceError>
+         {
+            if (::GetFileAttributes(real_file_name) == INVALID_FILE_ATTRIBUTES)
+            {
+               return PersistenceError::FileNotFound;
+            }
+
+            WBFL::System::FileStream file; // closed before the converted file is deleted
+            if (!file.open(real_file_name))
+            {
+               return PersistenceError::CantOpen;
+            }
+
+            WBFL::System::StructuredLoadXml load;
+            load.BeginLoad(&file);
+
+            OpenDocumentRootNode(&load);
+
+            loadResult = LoadTheDocument(&load);
+            if (loadResult == WBFL::EAF::Broker::LoadResult::Error)
+            {
+               return PersistenceError::Unknown;
+            }
+
+            // If this document type supports plugins, load the plug in data
+            if (GetDocumentPluginCATID() != CLSID_NULL && !GetDocPluginMgr()->LoadPluginData(&load))
+            {
+               return PersistenceError::Unknown;
+            }
+
+            CloseDocumentRootNode(&load);
+
+            load.EndLoad();
+            return std::nullopt;
+         };
+
+         error = load();
+      }
+   }
+   catch (const WBFL::System::XStructuredLoad& e)
+   {
+      // a file that isn't right is rejected input (F3)
+      WBFL::System::Logger::Exception(OpenLogCategory, e, WBFL::System::LogSeverity::Warning);
+      error = GetPersistenceError(e);
+   }
+   catch (CException* pException)
+   {
+      if (pException->IsKindOf(RUNTIME_CLASS(CXShutDown)) || pException->IsKindOf(RUNTIME_CLASS(CMemoryException)))
+      {
+         throw; // fatal: MFC's own path (CEAFApp::ProcessWndProcException)
+      }
+
+      std::_tstring message;
+      if (pException->IsKindOf(RUNTIME_CLASS(CXUnwind)))
+      {
+         ((CXUnwind*)pException)->GetErrorMessage(&message);
+      }
+      else
+      {
+         TCHAR szCause[512];
+         szCause[0] = _T('\0');
+         pException->GetErrorMessage(szCause, 512);
+         WBFL_LOG(OpenLogCategory, Error, _T("{} while opening {}: {}"), CString(pException->GetRuntimeClass()->m_lpszClassName).GetString(), lpszPathName, (LPCTSTR)szCause);
+      }
+      pException->Delete();
+
+      if (message.empty())
+      {
+         error = PersistenceError::Unknown;
+      }
+      else
+      {
+         // the request failed with the application's message (UNWIND)
+         EAFGetApp()->GetNotificationService().Notify(WBFL::EAF::NotificationSeverity::Error, message);
+         error = PersistenceError::AlreadyReported;
+      }
+   }
+   catch (...) // conformance: F5, a failed open discards the document
+   {
+      auto exception = std::current_exception();
+      if (WBFL::EAF::Boundary::Classify(exception).Kind == WBFL::EAF::FailureKind::Fatal)
+      {
+         throw; // XShutDown: the UI boundary closes the program
+      }
+
+      auto failure = WBFL::EAF::Boundary::Handle(OpenLogCategory, exception); // logs it once
+      if (failure.Kind == WBFL::EAF::FailureKind::RequestFailed && !failure.UserMessage.empty())
+      {
+         // XUnwind: the request failed with the application's message
+         EAFGetApp()->GetNotificationService().Notify(WBFL::EAF::NotificationSeverity::Error, failure.UserMessage);
+         error = PersistenceError::AlreadyReported;
+      }
+      else
+      {
+         error = PersistenceError::Unknown;
+      }
+   }
+
+   if (FAILED(hrConvert))
+   {
+      HandleConvertDocumentError(hrConvert, lpszPathName);
       return FALSE;
    }
 
+   if (error.has_value())
    {
-      // NOTE: this scoping block is here for a reason. The file must be
-      //       closed before it can be deleted.
-      if ( ::GetFileAttributes(real_file_name) == INVALID_FILE_ATTRIBUTES )
-      {
-         HandleOpenDocumentError( PersistenceError::FileNotFound, lpszPathName );
-         return FALSE;
-      }
-
-      WBFL::System::FileStream file;
-      if ( !file.open(real_file_name) )
-      {
-         HandleOpenDocumentError( PersistenceError::CantOpen, lpszPathName );
-         return FALSE;
-      }
-
-      WBFL::System::StructuredLoadXml load;
-      WBFL::EAF::Broker::LoadResult loadResult;
-      try
-      {
-         load.BeginLoad(&file);
-
-         OpenDocumentRootNode(&load);
-
-         loadResult = LoadTheDocument(&load);
-         if ( loadResult == WBFL::EAF::Broker::LoadResult::Error )
-         {
-            HandleOpenDocumentError( PersistenceError::Unknown, lpszPathName );
-            return FALSE;
-         }
-
-         // If this document type supports plugins, load the plug in data
-         if ( GetDocumentPluginCATID() != CLSID_NULL )
-         {
-            if ( !GetDocPluginMgr()->LoadPluginData(&load) )
-            {
-               HandleOpenDocumentError( PersistenceError::Unknown, lpszPathName );
-               return FALSE;
-            }
-         }
-
-         CloseDocumentRootNode(&load);
-
-         load.EndLoad();
-      }
-      catch(WBFL::System::XStructuredLoad& e)
-      {
-         HandleOpenDocumentError( GetPersistenceError(e), lpszPathName );
-         return FALSE;
-      }
-
-      SetModifiedFlag(loadResult == WBFL::EAF::Broker::LoadResult::Modified ? TRUE : FALSE);
-      OnStatusChanged();
+      HandleOpenDocumentError(error.value(), lpszPathName);
+      return FALSE;
    }
 
-   if ( hr_convert == S_OK )
-   {
-      // file was converted and written to a temporary file. delete the temp file
-      VERIFY(::DeleteFile(real_file_name));
-   }
+   SetModifiedFlag(loadResult == WBFL::EAF::Broker::LoadResult::Modified ? TRUE : FALSE);
+   OnStatusChanged();
 
    return TRUE;
 }
@@ -900,8 +904,8 @@ HRESULT CEAFDocument::ConvertTheDocument(LPCTSTR lpszPathName, CString* realFile
 void CEAFDocument::HandleConvertDocumentError( HRESULT hr, LPCTSTR lpszPathName )
 {
    CString strMsg;
-   strMsg.Format(_T("An error occurred while converting %s (%d)"),lpszPathName,hr);
-   AfxMessageBox(strMsg,MB_OK | MB_ICONEXCLAMATION);
+   strMsg.Format(_T("An error occurred while converting %s (0x%08X)"),lpszPathName,(unsigned)hr);
+   EAFGetApp()->GetNotificationService().Notify(WBFL::EAF::NotificationSeverity::Error, (LPCTSTR)strMsg);
 }
 
 CEAFDocument::PersistenceError CEAFDocument::GetPersistenceError(const WBFL::System::XStructuredLoad& e)
@@ -950,7 +954,7 @@ void CEAFDocument::HandleOpenDocumentError( PersistenceError error, LPCTSTR lpsz
 
    CString strMsg;
    strMsg.Format(_T("An error occurred while opening %s (%s)"),lpszPathName,PersistenceErrorText(error));
-   AfxMessageBox(strMsg,MB_OK | MB_ICONEXCLAMATION);
+   EAFGetApp()->GetNotificationService().Notify(WBFL::EAF::NotificationSeverity::Error, (LPCTSTR)strMsg);
 }
 
 void CEAFDocument::HandleSaveDocumentError( PersistenceError error, LPCTSTR lpszPathName )
@@ -960,7 +964,7 @@ void CEAFDocument::HandleSaveDocumentError( PersistenceError error, LPCTSTR lpsz
 
    CString strMsg;
    strMsg.Format(_T("An error occurred while saving %s (%s)"),lpszPathName,PersistenceErrorText(error));
-   AfxMessageBox(strMsg,MB_OK | MB_ICONEXCLAMATION);
+   EAFGetApp()->GetNotificationService().Notify(WBFL::EAF::NotificationSeverity::Error, (LPCTSTR)strMsg);
 }
 
 bool CEAFDocument::WriteTheDocument(WBFL::System::IStructuredSave* pStrSave)
@@ -1025,10 +1029,13 @@ void CEAFDocument::CloseDocumentRootNode(WBFL::System::IStructuredLoad* pStrLoad
 
 BOOL CEAFDocument::SaveTheDocument(LPCTSTR lpszPathName)
 {
+   // errors are reported under the file's name, not the temporary file's (OnSaveDocument)
+   CString strFile = GetSavePathName(lpszPathName);
+
    WBFL::System::FileStream file;
    if ( !file.open(lpszPathName, false) )
    {
-      HandleSaveDocumentError( PersistenceError::CantOpen, lpszPathName );
+      HandleSaveDocumentError( PersistenceError::CantOpen, strFile );
       return FALSE;
    }
 
@@ -1041,7 +1048,7 @@ BOOL CEAFDocument::SaveTheDocument(LPCTSTR lpszPathName)
 
       if ( !WriteTheDocument(&save) )
       {
-         HandleSaveDocumentError( PersistenceError::Unknown, lpszPathName );
+         HandleSaveDocumentError( PersistenceError::Unknown, strFile );
          return FALSE;
       }
 
@@ -1050,7 +1057,7 @@ BOOL CEAFDocument::SaveTheDocument(LPCTSTR lpszPathName)
       {
          if ( !GetDocPluginMgr()->SavePluginData(&save) )
          {
-            HandleSaveDocumentError( PersistenceError::Unknown, lpszPathName );
+            HandleSaveDocumentError( PersistenceError::Unknown, strFile );
             return FALSE;
          }
       }
@@ -1061,7 +1068,8 @@ BOOL CEAFDocument::SaveTheDocument(LPCTSTR lpszPathName)
    }
    catch(WBFL::System::XStructuredSave& e)
    {
-      HandleSaveDocumentError( GetPersistenceError(e), lpszPathName );
+      WBFL::System::Logger::Exception(OpenLogCategory, e, WBFL::System::LogSeverity::Warning);
+      HandleSaveDocumentError( GetPersistenceError(e), strFile );
       return FALSE;
    }
 

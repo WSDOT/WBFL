@@ -338,6 +338,11 @@ CString CEAFApp::GetLogFileName() const
    return logfilename;
 }
 
+WBFL::EAF::INotificationService& CEAFApp::GetNotificationService()
+{
+   return m_NotificationService;
+}
+
 BOOL CEAFApp::InitInstance()
 {
    if (!CWinApp::InitInstance())
