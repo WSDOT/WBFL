@@ -50,53 +50,16 @@ public:
 
 //IEAFDisplayUnitsEventSink : IUnknown
 public:
-	HRESULT Fire_UnitsChanging()
-	{
-		T* pT = (T*)this;
+   // Sinks only invalidate; Fire logs a sink that throws and still calls the others (EventSinkManager::Fire)
+   void Fire_UnitsChanging()
+   {
+      this->Fire(_T("UnitsChanging"), &T::OnUnitsChanging);
+   }
 
-      //if ( pT->m_bHoldingEvents )
-      //{
-      //   WBFL::System::Flags<UINT32>::Set(&pT->m_PendingEvents,EVT_UNITS);
-      //   return S_OK;
-      //}
-
-      //pT->Lock();
-		HRESULT ret = S_OK;
-      for (auto& [id,sink] : this->m_EventSinks)
-		{
-		 auto callback = sink.lock();
-			if (callback != nullptr)
-			{
-				ret = callback->OnUnitsChanging();
-			}
-		}
-		//pT->Unlock();
-		return ret;
-	}
-	HRESULT Fire_UnitsChanged(WBFL::EAF::UnitMode newUnitsMode)
-	{
-		T* pT = (T*)this;
-
-      //if ( pT->m_bHoldingEvents )
-      //{
-      //   WBFL::System::Flags<UINT32>::Set(&pT->m_PendingEvents,EVT_UNITS);
-      //   return S_OK;
-      //}
-
-      //pT->Lock();
-		HRESULT ret = S_OK;
-
-      for (auto& [id, sink] : this->m_EventSinks)
-      {
-		 auto callback = sink.lock();
-         if (callback != nullptr)
-         {
-            ret = callback->OnUnitsChanged(newUnitsMode);
-			}
-		}
-		//pT->Unlock();
-		return ret;
-	}
+   void Fire_UnitsChanged(WBFL::EAF::UnitMode newUnitsMode)
+   {
+      this->Fire(_T("UnitsChanged"), &T::OnUnitsChanged, newUnitsMode);
+   }
 };
 
 // {FFBDF482-53B0-42e5-92C8-0D1301816F70}

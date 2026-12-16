@@ -42,7 +42,7 @@ namespace EAFUnitTests
 		TEST_METHOD(Test)
 		{
 			TestTxn txn;
-			Assert::IsTrue(txn.Execute());
+			txn.Execute();
 			Assert::IsFalse(txn.IsRepeatable());
 			Assert::IsFalse(txn.IsUndoable());
 			Assert::AreEqual(_T("TestTxn"), txn.Name().c_str());
@@ -53,7 +53,7 @@ namespace EAFUnitTests
 
 
 			auto clone = txn.CreateClone();
-			Assert::IsTrue(clone->Execute());
+			clone->Execute();
 			Assert::IsFalse(clone->IsRepeatable());
 			Assert::IsFalse(clone->IsUndoable());
 			Assert::AreEqual(_T("TestTxn"), clone->Name().c_str());

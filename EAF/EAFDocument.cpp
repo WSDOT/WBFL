@@ -1291,74 +1291,94 @@ void CEAFDocument::OnUnitsModeChanged(WBFL::EAF::UnitMode newUnitMode)
    OnUpdateAllViews(nullptr,EAF_HINT_UNITS_CHANGED,0);
 }
 
+WBFL::EAF::TxnManager& CEAFDocument::GetTransactionManager()
+{
+   return const_cast<WBFL::EAF::TxnManager&>(std::as_const(*this).GetTransactionManager());
+}
+
+const WBFL::EAF::TxnManager& CEAFDocument::GetTransactionManager() const
+{
+   if (!m_pTxnManager)
+   {
+      m_pTxnManager = const_cast<CEAFDocument*>(this)->CreateTransactionManager();
+      CHECK(m_pTxnManager != nullptr);
+   }
+   return *m_pTxnManager;
+}
+
+std::unique_ptr<WBFL::EAF::TxnManager> CEAFDocument::CreateTransactionManager()
+{
+   return std::make_unique<WBFL::EAF::TxnManager>();
+}
+
 void CEAFDocument::Execute(const WBFL::EAF::Transaction& rTxn)
 {
    CWaitCursor wait;
-   WBFL::EAF::TxnManager::GetInstance().Execute(rTxn);
+   GetTransactionManager().Execute(rTxn);
 }
 
 void CEAFDocument::Execute(std::unique_ptr<WBFL::EAF::Transaction>&& pTxn)
 {
    CWaitCursor wait;
-   WBFL::EAF::TxnManager::GetInstance().Execute(std::move(pTxn));
+   GetTransactionManager().Execute(std::move(pTxn));
 }
 
 void CEAFDocument::Undo()
 {
    CWaitCursor wait;
-   WBFL::EAF::TxnManager::GetInstance().Undo();
+   GetTransactionManager().Undo();
 }
 
 void CEAFDocument::Redo()
 {
    CWaitCursor wait;
-   WBFL::EAF::TxnManager::GetInstance().Redo();
+   GetTransactionManager().Redo();
 }
 
 void CEAFDocument::Repeat()
 {
    CWaitCursor wait;
-   WBFL::EAF::TxnManager::GetInstance().Repeat();
+   GetTransactionManager().Repeat();
 }
 
 bool CEAFDocument::CanUndo() const
 {
-   return WBFL::EAF::TxnManager::GetInstance().CanUndo();
+   return GetTransactionManager().CanUndo();
 }
 
 bool CEAFDocument::CanRedo() const
 {
-   return WBFL::EAF::TxnManager::GetInstance().CanRedo();
+   return GetTransactionManager().CanRedo();
 }
 
 bool CEAFDocument::CanRepeat() const
 {
-   return WBFL::EAF::TxnManager::GetInstance().CanRepeat();
+   return GetTransactionManager().CanRepeat();
 }
 
 std::_tstring CEAFDocument::UndoName() const
 {
-   return WBFL::EAF::TxnManager::GetInstance().UndoName();
+   return GetTransactionManager().UndoName();
 }
 
 std::_tstring CEAFDocument::RedoName() const
 {
-   return WBFL::EAF::TxnManager::GetInstance().RedoName();
+   return GetTransactionManager().RedoName();
 }
 
 std::_tstring CEAFDocument::RepeatName() const
 {
-   return WBFL::EAF::TxnManager::GetInstance().RepeatName();
+   return GetTransactionManager().RepeatName();
 }
 
 IndexType CEAFDocument::GetTxnCount() const
 {
-   return WBFL::EAF::TxnManager::GetInstance().GetTxnCount();
+   return GetTransactionManager().GetTxnCount();
 }
 
 IndexType CEAFDocument::GetUndoCount() const
 {
-   return WBFL::EAF::TxnManager::GetInstance().GetUndoCount();
+   return GetTransactionManager().GetUndoCount();
 }
 
 void CEAFDocument::OnUndo() 
@@ -1437,7 +1457,10 @@ void CEAFDocument::DeleteContents()
 {
    CDocument::DeleteContents();
    m_MainMenu = nullptr;
-   WBFL::EAF::TxnManager::ShutDown();
+   if (m_pTxnManager)
+   {
+      m_pTxnManager->Clear(); // the transactions were made on the contents that are gone
+   }
 }
 
 void CEAFDocument::OnCreateInitialize()

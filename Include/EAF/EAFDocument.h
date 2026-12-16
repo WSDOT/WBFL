@@ -30,6 +30,7 @@
 #include <EAF\EAFApp.h>
 #include <EAF\StatusCenter.h>
 #include <EAF\Broker.h>
+#include <EAF\TxnManager.h>
 #include <System\IStructuredLoad.h>
 #include <System\IStructuredSave.h>
 
@@ -107,6 +108,10 @@ public:
    virtual void OnUnitsModeChanged(WBFL::EAF::UnitMode newUnitMode);
 
    // Transactions
+   // Each document has its own transaction manager, made by CreateTransactionManager the first time it's needed.
+   WBFL::EAF::TxnManager& GetTransactionManager();
+   const WBFL::EAF::TxnManager& GetTransactionManager() const;
+
    virtual void Execute(const WBFL::EAF::Transaction& rTxn);
    virtual void Execute(std::unique_ptr<WBFL::EAF::Transaction>&& pTxn);
    virtual void Undo();
@@ -398,6 +403,9 @@ protected:
    BOOL m_bUIHints;
    UINT m_UIHintSettings;
 
+   // Creates this document's transaction manager. The default is a WBFL::EAF::TxnManager; override it to use your own.
+   virtual std::unique_ptr<WBFL::EAF::TxnManager> CreateTransactionManager();
+
 private:
    std::shared_ptr<WBFL::EAF::Menu> m_MainMenu;
    std::shared_ptr<WBFL::EAF::PluginCommandManager> m_PluginCommandMgr;
@@ -418,6 +426,8 @@ private:
    std::map<UINT,CString> m_HelpTopics;
 
    CString m_strSaveTarget; // the file being saved, while OnSaveDocument runs (GetSavePathName)
+
+   mutable std::unique_ptr<WBFL::EAF::TxnManager> m_pTxnManager; // made when first needed (GetTransactionManager)
 
 
    // called after document is created and initialized (called from CEAFDocTemplate::InitialUpdateFrame with TRUE

@@ -45,6 +45,9 @@
     <ClCompile Include="TestSafeSave.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="TestTxnFailures.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="TestUINotificationService.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>

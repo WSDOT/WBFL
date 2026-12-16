@@ -27,21 +27,16 @@
 #include <EAF\Transaction.h>
 
 #include <list>
+#include <memory>
+
+#pragma warning(push)
+#pragma warning(disable:4251) // std members of exported classes; WBFL and its clients share the C++ run time DLL
 
 namespace WBFL
 {
    namespace EAF
    {
-      class TxnManager;
-
-      /// @brief Abstract interface for a transaction manager factory. 
-      /// Implementations of this interface use the abstract factory pattern
-      /// to create application specific transcation managers
-      class EAFCLASS TxnManagerFactory
-      {
-      public:
-         virtual std::unique_ptr<TxnManager> CreateTransactionManager() = 0;
-      };
+      class EditTarget;
 
       /// @brief Manages transactions.  A transaction is a unit of change to an object.
       /// See The Windows Interface Guidelines for Software Design pg 64.
@@ -49,15 +44,17 @@ namespace WBFL
       /// This class is responsible for maintaining a transaction and undo history,
       /// as well as providing command update services for Undo/Redo/Repeat.
       ///
-      /// An application should have only one Transaction Manager. The Singleton
-      /// pattern is used to manage this.
-      /// 
-      /// A customized transaction manager may be define through inheritance. The transaction manager
-      /// is a global resource object and the EAF framework gains access to it by calling TxnManager::GetInstance().
-      /// TxnManager::SetTransactionManagerFactory() must be called prior to the first call to TxnManager::GetInstance()
-      /// for your custom transaction manager to be instantiated.
-      /// 
-      /// CDocument-derived classes must call TxnManager::ShutDown() in an overwritten CDocument::DeleteContents() method.
+      /// Each document has its own transaction manager (CEAFDocument::GetTransactionManager), so documents
+      /// and the brokers of headless hosts keep separate histories. A customized transaction manager may be
+      /// defined through inheritance; the document creates it in CEAFDocument::CreateTransactionManager.
+      ///
+      /// Execute, Undo and Redo complete or throw (devdocs "Error Handling", "Changing state"):
+      /// - the histories change only when the step succeeds; a step that throws leaves them as they were, so
+      ///   the transaction can be undone or redone again and the history still matches the data;
+      /// - when an edit target is set (the input owner, SetEditTarget), each step runs in an EditScope on it,
+      ///   so a step that throws also leaves the data as it was, and its events fire once, when it commits;
+      /// - each step is logged as it happens (Info), and a step that fails is logged (Warning) before its
+      ///   exception goes on unchanged, in the edit target's log category ("EAF.Edits" without one).
       class EAFCLASS TxnManager
       {
       public:
@@ -67,15 +64,12 @@ namespace WBFL
          TxnManager(const TxnManager&) = delete;
          TxnManager& operator=(const TxnManager&) = delete;
 
-         /// @brief Sets the transaction manager factory. Call this before any calls
-         /// to GetInstance to create a custom transaction manager
-         static void SetTransactionManagerFactory(std::unique_ptr<TxnManagerFactory>&& pFactory);
+         /// @brief Sets the input owner that transactions edit, or nullptr for none (the default). Execute, Undo
+         /// and Redo then run in an EditScope on it. The target must outlive this object or be reset first.
+         void SetEditTarget(EditTarget* pTarget) noexcept { m_pEditTarget = pTarget; }
 
-         /// @brief Returns the only instance of the transaction manager
-         static TxnManager& GetInstance();
-
-         /// @brief The document class should call this method in CDocument::DeleteContents
-         static void ShutDown();
+         /// @brief Returns the edit target, or nullptr if there is none.
+         EditTarget* GetEditTarget() const noexcept { return m_pEditTarget; }
 
          /// @brief Executes a transaction.
          /// A copy of this transaction is made using CreateClone()
@@ -85,13 +79,14 @@ namespace WBFL
 
          /// @brief Executes a transaction.
          /// The transaction is maintained in the transaction history
-         /// and will be used for Undo/Redo/Repeat if permitted
+         /// and will be used for Undo/Redo/Repeat if permitted.
+         /// If the transaction throws, pTxn still owns it and the history is unchanged.
          virtual void Execute(std::unique_ptr<Transaction>&& pTxn);
 
-         ///@brief  Undoes the last undoable transaction
+         ///@brief  Undoes the last undoable transaction. If its Undo throws, it stays in the transaction history.
          virtual void Undo();
 
-         /// @brief Executes the last undone transaction
+         /// @brief Executes the last undone transaction. If it throws, it stays in the undo history.
          virtual void Redo();
 
          /// @brief Repeats the last transaction
@@ -143,6 +138,9 @@ namespace WBFL
          /// can have the correct text.
          virtual bool IsRedoMode()   const {return m_Mode == Mode::Redo;  }
 
+         /// @brief Returns the category transactions are logged in: the edit target's, or "EAF.Edits".
+         virtual std::_tstring GetLogCategory() const;
+
       protected:
          enum class Mode { Repeat, Redo };
 
@@ -162,13 +160,18 @@ namespace WBFL
          TxnContainer m_TxnHistory;   // Txn that have been executed
          TxnContainer m_UndoHistory;  // Txn that have been undone
 
-         static std::unique_ptr<TxnManagerFactory> ms_pFactory;
-         static std::unique_ptr<TxnManager> ms_pInstance;
-
          Mode m_Mode{ Mode::Repeat };
 
          TxnContainer::iterator FindFirstUndoableTxn();
          TxnContainer::const_iterator FindFirstUndoableTxn() const;
+
+      private:
+         EditTarget* m_pEditTarget{ nullptr };
+
+         template <class F> void RunStep(LPCTSTR failedVerb, const std::_tstring& txnName, const std::_tstring& editName, F&& step);
+         void LogStep(LPCTSTR verb, const std::_tstring& txnName) const noexcept;
       };
    };
 };
+
+#pragma warning(pop)

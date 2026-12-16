@@ -31,7 +31,11 @@ namespace WBFL
    namespace EAF
    {
       /// @brief Abstract base class of all transactions. A transaction is a unit of change in the system.
-      /// Transactions are executed, undone, and redone
+      /// Transactions are executed, undone, and redone, by the document's TxnManager.
+      ///
+      /// Execute() and Undo() complete or throw (devdocs "Error Handling", "Changing state"). A transaction that
+      /// can't be carried out throws the reason it failed; it never fails silently. When the TxnManager has an edit
+      /// target (the input owner), each call runs in an EditScope, so a call that throws leaves the data as it was.
       class EAFCLASS Transaction
       {
       public:
@@ -41,10 +45,10 @@ namespace WBFL
          Transaction(const Transaction&) = delete;
          Transaction& operator=(const Transaction&) = delete;
 
-         /// @brief Executes the transaction. Returns true if successful.
-         virtual bool Execute();
+         /// @brief Executes the transaction. Completes, or throws the reason it can't. Does nothing by default.
+         virtual void Execute();
 
-         /// @brief Causes the transaction to undo itself
+         /// @brief Undoes the transaction. Completes, or throws the reason it can't. Does nothing by default.
          virtual void Undo();
 
          /// @brief Creates a copy of the transaction

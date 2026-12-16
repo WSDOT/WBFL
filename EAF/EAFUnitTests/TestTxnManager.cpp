@@ -39,7 +39,7 @@ namespace EAFUnitTests
          testNotRepeatableTxn txn2;
          testNotUndoableTxn txn3;
 
-         auto& txn_mgr = WBFL::EAF::TxnManager::GetInstance();
+         WBFL::EAF::TxnManager txn_mgr; // each document has its own
 
          // Test the start up state
          Assert::IsFalse(txn_mgr.CanUndo());

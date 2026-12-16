@@ -23,51 +23,124 @@
 
 #include "stdafx.h"
 #include <EAF\MacroTxn.h>
+#include <System\Logger.h>
 
 using namespace WBFL::EAF;
 
-bool MacroTxn::Execute()
+namespace
 {
-   // Execute every transaction in the list, starting with the first one
-   // put into the container
-   auto begin = m_Transactions.begin();
-   auto iter = begin;
-   auto end = m_Transactions.end();
+   constexpr LPCTSTR MacroLogCategory = _T("EAF.Edits");
+}
 
-   for ( ; iter != end; iter++ )
+void MacroTxn::Execute()
+{
+   IndexType nDone = 0;
+   try
    {
-      auto& txn(*iter);
-      if (!txn->Execute())
+      for (auto& txn : m_Transactions)
       {
-         // this transaction failed... roll back
-         break;
+         txn->Execute();
+         nDone++;
       }
    }
-
-   if (iter != end)
+   catch (...) // conformance: the steps already executed are undone; the exception goes on unchanged
    {
-      // something went wrong... roll back all completed transactions
-      iter--; // back up one
-      do
-      {
-         auto& txn(*iter);
-         ASSERT(txn->IsUndoable()); // there isn't going to be a full rollback
-         txn->Undo();
-         iter--;
-      } while (iter != begin);
-
-      return false;
+      UndoSteps(nDone);
+      throw;
    }
-
-   return true;
 }
 
 void MacroTxn::Undo()
 {
-   // Undo every transaction in the list
-   // Traverse the list backwards so that the last transaction 
-   // executed is the first one undone.
-   std::for_each(std::rbegin(m_Transactions), std::rend(m_Transactions), [](auto& txn) {txn->Undo(); });
+   // the last transaction executed is the first one undone
+   IndexType next = m_Transactions.size(); // steps [next,size) have been undone
+   try
+   {
+      while (0 < next)
+      {
+         m_Transactions[next - 1]->Undo();
+         next--;
+      }
+   }
+   catch (...) // conformance: the steps already undone are executed again; the exception goes on unchanged
+   {
+      RedoSteps(next);
+      throw;
+   }
+}
+
+void MacroTxn::UndoSteps(IndexType count) noexcept
+{
+   bool bComplete = true;
+   for (IndexType i = count; 0 < i; i--)
+   {
+      auto& txn = m_Transactions[i - 1];
+      try
+      {
+         if (txn->IsUndoable())
+         {
+            txn->Undo();
+         }
+         else
+         {
+            bComplete = false;
+            WBFL_LOG(MacroLogCategory, Error, _T("{}: step \"{}\" can't be undone after a later step failed"), m_Name, txn->Name());
+         }
+      }
+      catch (...) // conformance: rollback goes on with the other steps; the failure is logged
+      {
+         bComplete = false;
+         WBFL::System::Logger::Exception(MacroLogCategory, std::current_exception(), WBFL::System::LogSeverity::Error);
+      }
+   }
+
+   try
+   {
+      if (bComplete)
+      {
+         WBFL_LOG(MacroLogCategory, Warning, _T("{}: a step failed; the {} steps before it were undone"), m_Name, count);
+      }
+      else
+      {
+         WBFL_LOG(MacroLogCategory, Error, _T("{}: a step failed and the steps before it couldn't all be undone"), m_Name);
+      }
+   }
+   catch (...) // conformance: logging must not throw out of a noexcept rollback
+   {
+   }
+}
+
+void MacroTxn::RedoSteps(IndexType first) noexcept
+{
+   bool bComplete = true;
+   for (IndexType i = first; i < m_Transactions.size(); i++)
+   {
+      auto& txn = m_Transactions[i];
+      try
+      {
+         txn->Execute();
+      }
+      catch (...) // conformance: the other steps are still executed again; the failure is logged
+      {
+         bComplete = false;
+         WBFL::System::Logger::Exception(MacroLogCategory, std::current_exception(), WBFL::System::LogSeverity::Error);
+      }
+   }
+
+   try
+   {
+      if (bComplete)
+      {
+         WBFL_LOG(MacroLogCategory, Warning, _T("Undo {}: a step failed; the {} steps undone before it were executed again"), m_Name, m_Transactions.size() - first);
+      }
+      else
+      {
+         WBFL_LOG(MacroLogCategory, Error, _T("Undo {}: a step failed and the steps undone before it couldn't all be executed again"), m_Name);
+      }
+   }
+   catch (...) // conformance: logging must not throw out of a noexcept rollback
+   {
+   }
 }
 
 std::_tstring MacroTxn::Name() const
@@ -112,51 +185,20 @@ void MacroTxn::AddTransaction(Transaction& txn)
 
 void MacroTxn::AddTransaction(std::unique_ptr<Transaction>&& pTxn)
 {
+   PRECONDITION_NOT_NULL(pTxn);
    m_Transactions.emplace_back(std::move(pTxn));
 }
 
 bool MacroTxn::IsUndoable() const
 {
-   // this transaction is NOT undoable if one if its steps is NOT undoable
    // All steps must be undoable if the macro is undoable.
-
-   bool is_undoable = true;
-   auto begin = m_Transactions.cbegin();
-   auto end   = m_Transactions.cend();
-   while ( begin != end )
-   {
-      const auto& pTxn = *begin++;
-
-      if ( !pTxn->IsUndoable() )
-      {
-         is_undoable = false;
-         break;
-      }
-   }
-
-   return is_undoable;
+   return std::all_of(m_Transactions.cbegin(), m_Transactions.cend(), [](const auto& txn) { return txn->IsUndoable(); });
 }
 
 bool MacroTxn::IsRepeatable() const
 {
-   // this transaction is NOT repeatable if one if its steps is NOT repeatable
    // All steps must be repeatable if the macro is repeatable.
-
-   bool is_repeatable = true;
-   auto begin = m_Transactions.cbegin();
-   auto end   = m_Transactions.cend();
-   while ( begin != end )
-   {
-      const auto& pTxn = *begin++;
-
-      if (!pTxn->IsRepeatable())
-      {
-         is_repeatable = false;
-         break;
-      }
-   }
-
-   return is_repeatable;
+   return std::all_of(m_Transactions.cbegin(), m_Transactions.cend(), [](const auto& txn) { return txn->IsRepeatable(); });
 }
 
 IndexType MacroTxn::GetTxnCount() const

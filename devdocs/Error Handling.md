@@ -286,7 +286,13 @@ void CProjectAgentImp::SetSpanLength(SpanIndexType spanIdx, Float64 length)
 
 ### Transactions
 
-A transaction's `Execute()` runs in an edit scope and **completes or throws**; it never returns a silent `false`. `TxnManager` adds a transaction to the history only when it succeeds, and logs it. Undo and Redo are transactions too.
+A transaction's `Execute()` and `Undo()` **complete or throw** (`void Execute()`; there is no `false` to return). Undo and Redo are transactions too.
+
+- **Each document has its own `TxnManager`** (`CEAFDocument::GetTransactionManager()`), so documents, and the brokers of headless hosts, keep separate histories. An application that wants its own manager overrides `CEAFDocument::CreateTransactionManager()`. Code outside the document executes transactions through `IEAFTransactions`.
+- **The histories change only when a step succeeds.** If `Execute`, `Undo` or `Redo` throws, the transaction stays where it was (not in the history; still in the history; still in the undo history), so the history matches the data and the step can be tried again. `Execute(std::unique_ptr<Transaction>&&)` leaves the caller's pointer owning a transaction that threw.
+- **With an edit target, each step runs in an edit scope.** The input owner registers itself with `TxnManager::SetEditTarget`; `Execute`, `Undo` and `Redo` then run in an `EditScope` on it (named "Set span length", "Undo Set span length", "Redo Set span length"), so a step that throws leaves the data as it was, and its events fire once, when it commits. Until the input owner does this (Part 4 for PGSuper), a failed step can leave the data partly changed.
+- **Each step is logged as it happens:** "Transaction executed/undone/redone: \<name\>" at Info, and "\<Transaction|Undo|Redo\> failed: \<name\> (the transaction history is unchanged)" at Warning before the exception goes on, in the edit target's category (`EAF.Edits` without one).
+- **`MacroTxn`** executes its steps in order and undoes them in reverse. If a step throws, the steps already done are reversed (undone after a failed `Execute`, executed again after a failed `Undo`) and the exception goes on unchanged. A step that isn't undoable, or that throws while it's being reversed, is logged at Error and the other steps are still reversed; the edit scope, when there is one, restores the data anyway.
 
 ### Events
 

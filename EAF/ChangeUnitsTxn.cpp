@@ -56,9 +56,9 @@ bool ChangeUnitsTxn::IsRepeatable() const
    return false;
 }
 
-bool ChangeUnitsTxn::Execute()
+void ChangeUnitsTxn::Execute()
 {
-   return DoExecute(1);
+   DoExecute(1);
 }
 
 void ChangeUnitsTxn::Undo()
@@ -66,7 +66,7 @@ void ChangeUnitsTxn::Undo()
    DoExecute(0);
 }
 
-bool ChangeUnitsTxn::DoExecute(int i)
+void ChangeUnitsTxn::DoExecute(int i)
 {
    GET_IFACE2(m_pBroker.lock(),IEAFDisplayUnits,pDisplayUnits);
    //GET_IFACE(IEvents,pEvents);
@@ -79,6 +79,4 @@ bool ChangeUnitsTxn::DoExecute(int i)
    }
 
 //   pEvents->FirePendingEvents();
-
-   return true;
 }

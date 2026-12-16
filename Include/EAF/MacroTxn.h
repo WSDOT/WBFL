@@ -26,12 +26,23 @@
 #include <EAF\EAFExp.h>
 #include <EAF\Transaction.h>
 #include <memory>
+#include <vector>
+
+#pragma warning(push)
+#pragma warning(disable:4251) // std members of exported classes; WBFL and its clients share the C++ run time DLL
 
 namespace WBFL
 {
    namespace EAF
    {
-      /// @brief A macro transaction is a collection of other transactions.
+      /// @brief A macro transaction is a collection of other transactions, executed in the order they were added
+      /// and undone in the reverse order.
+      ///
+      /// Execute() and Undo() are all-or-nothing as far as the steps allow: if a step throws, the steps already
+      /// done are reversed (undone after a failed Execute, executed again after a failed Undo) and the exception
+      /// goes on unchanged. A step that isn't undoable, or that throws while it's being reversed, can't be
+      /// reversed: that is logged at Error ("EAF.Edits") and the other steps are still reversed. When the
+      /// TxnManager has an edit target, its edit scope restores the data in that case.
       class EAFCLASS MacroTxn : public Transaction
       {
       public:
@@ -41,7 +52,7 @@ namespace WBFL
          MacroTxn(const MacroTxn&) = delete;
          MacroTxn& operator=(const MacroTxn&) = delete;
 
-         virtual bool Execute() override;
+         virtual void Execute() override;
          virtual void Undo() override;
          virtual std::_tstring Name() const override;
          virtual std::unique_ptr<Transaction> CreateClone() const override;
@@ -65,6 +76,12 @@ namespace WBFL
          std::_tstring m_Name{ _T("Macro") };
          using TxnContainer = std::vector<std::unique_ptr<Transaction>>;
          TxnContainer m_Transactions;
+
+      private:
+         void UndoSteps(IndexType count) noexcept; // undoes steps [0,count) in reverse, after a failed Execute
+         void RedoSteps(IndexType first) noexcept; // executes steps [first,size) again, after a failed Undo
       };
    };
 };
+
+#pragma warning(pop)

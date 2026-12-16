@@ -39,13 +39,13 @@ namespace WBFL
          ChangeUnitsTxn(std::weak_ptr<WBFL::EAF::Broker> pBroker,WBFL::EAF::UnitMode oldUnits,WBFL::EAF::UnitMode newUnits);
          virtual std::_tstring Name() const override;
          virtual std::unique_ptr<Transaction> CreateClone() const override;
-         virtual bool Execute() override;
+         virtual void Execute() override;
          virtual void Undo() override;
          virtual bool IsUndoable() const override;
          virtual bool IsRepeatable() const override;
 
       private:
-         bool DoExecute(int i);
+         void DoExecute(int i);
          std::weak_ptr<WBFL::EAF::Broker> m_pBroker;
          std::array<WBFL::EAF::UnitMode, 2> m_UnitMode;
       };

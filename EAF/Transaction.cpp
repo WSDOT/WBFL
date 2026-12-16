@@ -26,10 +26,9 @@
 
 using namespace WBFL::EAF;
 
-bool Transaction::Execute()
+void Transaction::Execute()
 {
    // Does nothing by default
-   return true;
 }
 
 void Transaction::Undo()

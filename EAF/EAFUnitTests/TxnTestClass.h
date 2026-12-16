@@ -28,7 +28,7 @@ class testUndoableTxn : public WBFL::EAF::Transaction
 {
 public:
    testUndoableTxn();
-   virtual bool Execute() override;
+   virtual void Execute() override;
    virtual void Undo() override;
    virtual std::unique_ptr<WBFL::EAF::Transaction> CreateClone() const override;
    virtual void Log(std::_tostream& os) const override;
@@ -41,7 +41,7 @@ class testNotUndoableTxn : public WBFL::EAF::Transaction
 {
 public:
    testNotUndoableTxn();
-   virtual bool Execute() override;
+   virtual void Execute() override;
    virtual std::unique_ptr<WBFL::EAF::Transaction> CreateClone() const override;
    virtual void Log(std::_tostream& os) const override;
    virtual std::_tstring Name() const override;
@@ -53,7 +53,7 @@ class testNotRepeatableTxn : public WBFL::EAF::Transaction
 {
 public:
    testNotRepeatableTxn();
-   virtual bool Execute() override;
+   virtual void Execute() override;
    virtual void Undo() override;
    virtual std::unique_ptr<WBFL::EAF::Transaction> CreateClone() const override;
    virtual void Log(std::_tostream& os) const override;
