@@ -103,6 +103,8 @@ void CEAFDocTemplate::CreateDefaultItem(HICON hIcon)
    m_TemplateGroup.AddItem( new CEAFTemplateItem(this,strItemName,nullptr,hIcon) );
 }
 
+static void DiscardNewDocument(CDocument* pDocument, CFrameWnd* pFrame); // below
+
 CDocument* CEAFDocTemplate::OpenDocumentFile(LPCTSTR lpszPathName, BOOL bAddToMRU, BOOL bMakeVisible)
 {
    // We don't want to call the base class version
@@ -142,9 +144,9 @@ CDocument* CEAFDocTemplate::OpenDocumentFile(LPCTSTR lpszPathName, BOOL bAddToMR
 
       if ( !DoOpenDocumentFile(lpszPathName,bMakeVisible,pEAFDoc,pFrame) )
       {
-		 pDocument->m_bAutoDelete = TRUE; // pDocument will be deleted when the frame window is destroyed
-		 pFrame->DestroyWindow();
-		 return nullptr;
+         // the user has been told what failed
+         DiscardNewDocument(pDocument, pFrame);
+         return nullptr;
       }
    }
    catch(WBFL::System::XStructuredLoad& e)
@@ -155,10 +157,13 @@ CDocument* CEAFDocTemplate::OpenDocumentFile(LPCTSTR lpszPathName, BOOL bAddToMR
       strMsg.Format(_T("An error occurred while opening %s\n\n%s"),lpszPathName,msg.c_str());
       AfxMessageBox(strMsg,MB_OK);
 
-      pDocument->m_bAutoDelete = TRUE; // pDocument will be deleted when the frame window is destroyed
-      pFrame->DestroyWindow();
-
+      DiscardNewDocument(pDocument, pFrame);
       return nullptr;
+   }
+   catch (...) // conformance: cleanup only; the exception goes on to the boundary
+   {
+      DiscardNewDocument(pDocument, pFrame);
+      throw;
    }
 
 	InitialUpdateFrame(pFrame, pDocument, bMakeVisible);
@@ -172,6 +177,26 @@ CDocument* CEAFDocTemplate::OpenDocumentFile(LPCTSTR lpszPathName, BOOL bAddToMR
    return pDocument;
 }
 
+// Discards a document that failed to open, with its frame, exactly once. Destroying the frame deletes the
+// document (and the frame itself), so neither may be used afterwards.
+static void DiscardNewDocument(CDocument* pDocument, CFrameWnd* pFrame)
+{
+   if (pFrame)
+   {
+      if (pDocument)
+      {
+         pDocument->m_bAutoDelete = TRUE; // pDocument is deleted when the frame window is destroyed
+      }
+      pFrame->DestroyWindow();
+   }
+   else
+   {
+      delete pDocument; // no frame yet: nothing else owns it
+   }
+}
+
+// Returns FALSE if the document couldn't be created or opened (the user has been told why). It doesn't destroy
+// the frame: OpenDocumentFile, the caller, discards the document and its frame.
 BOOL CEAFDocTemplate::DoOpenDocumentFile(LPCTSTR lpszPathName,BOOL bMakeVisible,CEAFDocument* pDocument,CFrameWnd* pFrame)
 {
    SetDefaultTitle(pDocument);
@@ -195,7 +220,6 @@ BOOL CEAFDocTemplate::DoOpenDocumentFile(LPCTSTR lpszPathName,BOOL bMakeVisible,
 		   {
 			   // user has be alerted to what failed in OnNewDocument
 			   TRACE(traceAppMsg, 0, _T("CEAFDocument::OnNewDocument returned FALSE.\n"));
-			   pFrame->DestroyWindow();
 			   return FALSE;
 		   }
       }
@@ -205,7 +229,6 @@ BOOL CEAFDocTemplate::DoOpenDocumentFile(LPCTSTR lpszPathName,BOOL bMakeVisible,
 		   {
 			   // user has be alerted to what failed in OnNewDocumentFromTemplate
 			   TRACE(traceAppMsg, 0, _T("CEAFDocument::OnNewDocumentFromTemplate returned FALSE.\n"));
-			   pFrame->DestroyWindow();
 			   return FALSE;
 		   }
       }
@@ -221,7 +244,6 @@ BOOL CEAFDocTemplate::DoOpenDocumentFile(LPCTSTR lpszPathName,BOOL bMakeVisible,
 		{
 			// user has be alerted to what failed in OnOpenDocument
 			TRACE(traceAppMsg, 0, _T("CEAFDocument::OnOpenDocument returned FALSE.\n"));
-			pFrame->DestroyWindow();
 			return FALSE;
 		}
 	}
