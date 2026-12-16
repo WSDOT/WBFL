@@ -516,7 +516,7 @@ void CEAFBrokerDocument::BuildReportMenu(std::shared_ptr<WBFL::EAF::Menu> pMenu,
 
    // if this assert fires, there are more reports than can be put into the menus
    // EAF only reserves enough room for EAF_REPORT_MENU_COUNT reports
-   CHECK(rptNames.size() < EAF_REPORT_MENU_BASE+EAF_REPORT_MENU_COUNT);
+   CHECK(rptNames.size() <= EAF_REPORT_MENU_COUNT);
 
    UINT i = 0;
    bool didlist = false;
