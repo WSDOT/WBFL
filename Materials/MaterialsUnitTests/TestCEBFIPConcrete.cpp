@@ -1,4 +1,5 @@
 #include "pch.h"
+#include <System/XProgrammingError.h>
 #include "CppUnitTest.h"
 
 using namespace Microsoft::VisualStudio::CppUnitTestFramework;
@@ -10,6 +11,15 @@ namespace MaterialsUnitTests
 	{
 	public:
 		
+		TEST_METHOD(SetAtCasting_IsAPrecondition)
+		{
+			// f'c and Ec at 28 days can't be found from their values at age zero
+			CEBFIPConcrete concrete;
+			concrete.SetTimeAtCasting(5.0);
+			Assert::ExpectException<WBFL::System::XProgrammingError>([&concrete] { concrete.SetFc28(WBFL::Units::ConvertToSysUnits(4.0, WBFL::Units::Measure::KSI), 5.0); });
+			Assert::ExpectException<WBFL::System::XProgrammingError>([&concrete] { concrete.SetEc28(WBFL::Units::ConvertToSysUnits(4000.0, WBFL::Units::Measure::KSI), 5.0); });
+		}
+
 		TEST_METHOD(ModelParameters)
 		{
 			Float64 S, BetaSC;
@@ -399,5 +409,102 @@ namespace MaterialsUnitTests
 			Assert::AreEqual(1.9657998114343658, concrete.GetCreepCoefficient(56, 1));
 			Assert::AreEqual(2.4400921043933184, concrete.GetCreepCoefficient(128, 1));
 		}
-	};
+			static Float64 Ksi(Float64 v) { return WBFL::Units::ConvertToSysUnits(v, WBFL::Units::Measure::KSI); }
+
+		TEST_METHOD(CementTypeName)
+		{
+			Assert::AreEqual(_T("RS"), CEBFIPConcrete::GetCementType(CEBFIPConcrete::CementType::RS).c_str());
+			Assert::AreEqual(_T("N"), CEBFIPConcrete::GetCementType(CEBFIPConcrete::CementType::N).c_str());
+			Assert::AreEqual(_T("R"), CEBFIPConcrete::GetCementType(CEBFIPConcrete::CementType::R).c_str());
+			Assert::AreEqual(_T("SL"), CEBFIPConcrete::GetCementType(CEBFIPConcrete::CementType::SL).c_str());
+		}
+
+		TEST_METHOD(Properties)
+		{
+			// both constructors use normal hardening cement (N)
+			CEBFIPConcrete concrete(_T("Concrete"));
+			CEBFIPConcrete unnamed;
+			Assert::AreEqual(_T("Concrete"), concrete.GetName().c_str());
+			Assert::AreEqual(0.25, concrete.GetS());
+			Assert::AreEqual(5.0, concrete.GetBetaSc());
+			Assert::AreEqual(0.25, unnamed.GetS());
+			Assert::AreEqual(5.0, unnamed.GetBetaSc());
+			Assert::IsFalse(concrete.UserEc28());
+
+			concrete.SetEc28(Ksi(5000));
+			concrete.UserEc28(true);
+			Assert::IsTrue(concrete.UserEc28());
+			Assert::AreEqual(Ksi(5000), concrete.GetEc28());
+			Assert::AreEqual(Ksi(5000), concrete.GetEc(28.0), 1e-3);
+		}
+
+		TEST_METHOD(StrengthAt28Days)
+		{
+			CEBFIPConcrete concrete;
+			concrete.SetFc28(Ksi(6.0));
+			concrete.SetStrengthDensity(WBFL::Units::ConvertToSysUnits(0.150, WBFL::Units::Measure::KipPerFeet3));
+			Assert::AreEqual(Ksi(6.0), concrete.GetFc28());
+			Assert::AreEqual(Ksi(6.0), concrete.GetFc(28.0), 1e-6);
+
+			// the Compute functions invert GetFc and GetEc
+			Float64 fc7 = concrete.GetFc(7.0);
+			Assert::AreEqual(Ksi(6.0) * exp(0.25 * (1 - sqrt(28. / 7))), fc7, 1e-6); // CEB-FIP Eqn. 2.1-54
+			Assert::AreEqual(Ksi(6.0), CEBFIPConcrete::ComputeFc28(fc7, 7.0, CEBFIPConcrete::CementType::N), 1e-6);
+			Assert::AreEqual(Ksi(6.0), CEBFIPConcrete::ComputeFc28(fc7, 7.0, 0.25), 1e-6);
+			Float64 Ec7 = concrete.GetEc(7.0);
+			Float64 Ec28 = concrete.GetEc(28.0);
+			Assert::AreEqual(Ec28, CEBFIPConcrete::ComputeEc28(Ec7, 7.0, CEBFIPConcrete::CementType::R), 1e-3);
+			Assert::AreEqual(Ec28, CEBFIPConcrete::ComputeEc28(Ec7, 7.0, 0.25), 1e-3);
+
+			// ComputeParameters finds s from the strengths at two ages
+			Float64 s;
+			CEBFIPConcrete::ComputeParameters(fc7, 7.0, concrete.GetFc(56.0), 56.0, &s);
+			Assert::AreEqual(0.25, s, 1e-12);
+
+			// SetFc28(fc, t) and SetEc28(Ec, t) set the 28 day values from the values at time t
+			CEBFIPConcrete other;
+			other.SetTimeAtCasting(3.0);
+			other.SetFc28(fc7, 10.0); // age 7
+			Assert::AreEqual(Ksi(6.0), other.GetFc28(), 1e-6);
+			other.SetEc28(Ec7, 10.0);
+			Assert::AreEqual(Ec28, other.GetEc28(), 1e-3);
+
+			auto clone = concrete.CreateClone();
+			Assert::AreEqual(concrete.GetFc(7.0), clone->GetFc(7.0));
+		}
+
+		TEST_METHOD(BeforeCasting)
+		{
+			CEBFIPConcrete concrete;
+			concrete.SetFc28(Ksi(6.0));
+			concrete.SetStrengthDensity(WBFL::Units::ConvertToSysUnits(0.150, WBFL::Units::Measure::KipPerFeet3));
+			concrete.SetTimeAtCasting(10.0);
+			Assert::AreEqual(0.0, concrete.GetFc(5.0));
+			Assert::AreEqual(0.0, concrete.GetEc(5.0));
+			Assert::AreEqual(0.0, concrete.GetShearFr(5.0));
+		}
+
+		TEST_METHOD(HumidityOutsideTheEquations)
+		{
+			// CEB-FIP Eqn. 2.1-77 and 2.1-78 apply for 40% <= RH < 99%
+			CEBFIPConcrete concrete;
+			concrete.SetRelativeHumidity(30);
+			Assert::AreEqual(-1.0, concrete.GetBetaSRH()); // not applicable
+			Assert::AreEqual(-1.4508, concrete.GetBetaRH()); // the value at RH = 40%
+			concrete.SetRelativeHumidity(99.5);
+			Assert::AreEqual(-1.0, concrete.GetBetaSRH());
+			Assert::AreEqual(0.25, concrete.GetBetaRH());
+		}
+		TEST_METHOD(Assignment)
+		{
+			CEBFIPConcrete concrete(_T("Concrete"));
+			concrete.SetFc28(Ksi(6.0));
+			concrete.SetS(0.2);
+			CEBFIPConcrete other;
+			other = concrete;
+			Assert::AreEqual(_T("Concrete"), other.GetName().c_str());
+			Assert::AreEqual(Ksi(6.0), other.GetFc28());
+			Assert::AreEqual(0.2, other.GetS());
+		}
+};
 }

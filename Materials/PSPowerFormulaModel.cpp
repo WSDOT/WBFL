@@ -42,7 +42,7 @@ void PSPowerFormulaModel::SetStrandGrade(StrandGrade grade)
    case StrandGrade::Grade250: m_fpu = 250; break;
    case StrandGrade::Grade270: m_fpu = 270; break;
    case StrandGrade::Grade300: m_fpu = 300; break;
-   default: CHECK(false); // is there a new grade?
+   default: CHECK(false); // coverage: only code makes enum class values; is there a new grade?
    }
 }
 
@@ -98,85 +98,46 @@ std::pair<Float64, bool> PSPowerFormulaModel::ComputeStress(Float64 strain) cons
    Float64 sign = BinarySign(strain);
    strain = fabs(strain);
 
-   Float64 fps;
-
-   if (m_Grade == StrandGrade::Grade250)
+   Float64 fps = 0;
+   switch (m_Grade)
    {
-      // Grade 250
-      if (m_Type == StrandType::LowRelaxation)
-      {
-         // from PCI Bridge Design Manual
-         if (strain < 0.0076)
-            fps = strain * m_Eps;
-         else
-            fps = 250 - 0.04 / (strain - 0.00640239520958);
-
-         if (250.0 < fps)
-            fps = 250.0;
-      }
+   case StrandGrade::Grade250:
+      // from PCI Bridge Design Manual. It is the formula for low relaxation strand; stress relieved strand
+      // uses it too, for want of a formula of its own
+      if (strain < 0.0076)
+         fps = strain * m_Eps;
       else
-      {
-         CHECK(m_Type == StrandType::StressRelieved);
-         // ################ NOTE ############
-         // This is the formula for low relaxation strands
-         // since I don't have one for stress relieved this is going to have to do for now
+         fps = 250 - 0.04 / (strain - 0.00640239520958);
 
-         // from PCI Bridge Design Manual
-         if (strain < 0.0076)
-            fps = strain * m_Eps;
-         else
-            fps = 250 - 0.04 / (strain - 0.00640239520958);
+      fps = Min(fps, 250.0);
+      break;
 
-         if (250.0 < fps)
-            fps = 250.0;
-      }
-   }
-   else if (m_Grade == StrandGrade::Grade270)
-   {
+   case StrandGrade::Grade270:
       if (m_Type == StrandType::LowRelaxation)
       {
          // from PCI Bridge Design Manual
          fps = strain * (887. + 27613. / pow((1 + pow(112.4 * strain, 7.36)), 1. / 7.36));
-
-         if (270.0 < fps)
-            fps = 270.0;
       }
       else
       {
-         CHECK(m_Type == StrandType::StressRelieved);
          // from Collins and Mitchell text book
          fps = strain * (885. + 27645. / pow((1 + pow(118 * strain, 6)), 1. / 6));
-
-         if (270.0 < fps)
-            fps = 270.0;
       }
-   }
-   else if (m_Grade == StrandGrade::Grade300)
-   {
-      if (m_Type == StrandType::LowRelaxation)
-      {
-         // An "official" published set of power formula coefficients haven't been found as of yet.
-         // The coefficients used here are taken from "Bond and Material Properties of Grade 270 and Grade 300 Prestressing Strands", Bryan J. Loflin, Masters Thesis, Virginia Polytecnic Institute and State University, June 2008
-         // The values for A, B, C, and D are averaged from the reported Grade 300 values from Table 4.19 on page 79 of the report
-         fps = strain * (263. + 33811. / pow((1 + pow(120.4 * strain, 5.347)), 1. / 5.347));
 
-         if (300.0 < fps)
-            fps = 300.0;
-      }
-      else
-      {
-         CHECK(m_Type == StrandType::StressRelieved);
-         // There isn't an "Official" stress relieved power formula for grade 300 (probably never will be)
-         // Use the low relaxation version of the formula here - see above
-         fps = strain * (263. + 33811. / pow((1 + pow(120.4 * strain, 5.347)), 1. / 5.347));
+      fps = Min(fps, 270.0);
+      break;
 
-         if (300.0 < fps)
-            fps = 300.0;
-      }
-   }
-   else
-   {
-      CHECK(false); // is there a new type
+   case StrandGrade::Grade300:
+      // An "official" published set of power formula coefficients haven't been found as of yet.
+      // The coefficients used here are taken from "Bond and Material Properties of Grade 270 and Grade 300 Prestressing Strands", Bryan J. Loflin, Masters Thesis, Virginia Polytecnic Institute and State University, June 2008
+      // The values for A, B, C, and D are averaged from the reported Grade 300 values from Table 4.19 on page 79 of the report
+      // There isn't a stress relieved power formula for grade 300 (probably never will be), so stress relieved strand uses this one too
+      fps = strain * (263. + 33811. / pow((1 + pow(120.4 * strain, 5.347)), 1. / 5.347));
+      fps = Min(fps, 300.0);
+      break;
+
+   default:
+      CHECK(false); // coverage: only code makes enum class values; is there a new grade?
    }
 
    // The stress is in KSI, convert it to base units because that is what the caller expects

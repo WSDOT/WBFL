@@ -1,5 +1,7 @@
 #include "pch.h"
+#include <System/XProgrammingError.h>
 #include "CppUnitTest.h"
+#include <vector>
 
 using namespace Microsoft::VisualStudio::CppUnitTestFramework;
 using namespace WBFL::Materials;
@@ -9,6 +11,23 @@ namespace MaterialsUnitTests
 	TEST_CLASS(TestACI209Concrete)
 	{
 	public:
+		TEST_METHOD(SetAtCasting_IsAPrecondition)
+		{
+			// f'c and Ec at 28 days can't be found from their values at age zero
+			ACI209Concrete concrete;
+			concrete.SetTimeAtCasting(5.0);
+			Assert::ExpectException<WBFL::System::XProgrammingError>([&concrete] { concrete.SetFc28(WBFL::Units::ConvertToSysUnits(4.0, WBFL::Units::Measure::KSI), 5.0); });
+			Assert::ExpectException<WBFL::System::XProgrammingError>([&concrete] { concrete.SetEc28(WBFL::Units::ConvertToSysUnits(4000.0, WBFL::Units::Measure::KSI), 5.0); });
+		}
+
+		TEST_METHOD(VSRatioNotSet_IsAPrecondition)
+		{
+			ACI209Concrete concrete;
+			concrete.SetTimeAtCasting(0.0);
+			concrete.SetFc28(WBFL::Units::ConvertToSysUnits(4.0, WBFL::Units::Measure::KSI));
+			Assert::ExpectException<WBFL::System::XProgrammingError>([&concrete] { concrete.GetCreepCoefficient(10, 1); });
+		}
+
 		TEST_METHOD(ModelParameters)
 		{
 			Float64 A, B;
@@ -197,5 +216,135 @@ namespace MaterialsUnitTests
 			Assert::AreEqual(1.1496757127213619, concrete.GetCreepCoefficient(56, 1));
 			Assert::AreEqual(1.4146989580422951, concrete.GetCreepCoefficient(128, 1));
 		}
-	};
+			static Float64 Ksi(Float64 v) { return WBFL::Units::ConvertToSysUnits(v, WBFL::Units::Measure::KSI); }
+		static Float64 Days(Float64 v) { return WBFL::Units::ConvertToSysUnits(v, WBFL::Units::Measure::Day); }
+
+		static ACI209Concrete MakeConcrete()
+		{
+			ACI209Concrete concrete(_T("Concrete"));
+			concrete.SetFc28(Ksi(6.0));
+			concrete.SetStrengthDensity(WBFL::Units::ConvertToSysUnits(0.150, WBFL::Units::Measure::KipPerFeet3));
+			concrete.SetVSRatio(WBFL::Units::ConvertToSysUnits(3.0, WBFL::Units::Measure::Inch));
+			return concrete;
+		}
+
+		TEST_METHOD(Properties)
+		{
+			ACI209Concrete concrete(_T("Concrete"));
+			ACI209Concrete unnamed;
+			// both constructors use a = 1 day, beta = 0.95 (steam cured, Type I cement)
+			Assert::AreEqual(Days(1.0), concrete.GetA());
+			Assert::AreEqual(0.95, concrete.GetBeta());
+			Assert::AreEqual(Days(1.0), unnamed.GetA());
+			Assert::AreEqual(0.95, unnamed.GetBeta());
+			Assert::AreEqual(-780E-6, concrete.GetUltimateShrinkageStrain());
+			Assert::AreEqual(2.35, concrete.GetUltimateCreepCoefficient());
+			Assert::IsFalse(concrete.UserEc28());
+
+			concrete.SetEc28(Ksi(5000));
+			concrete.UserEc28(true);
+			Assert::IsTrue(concrete.UserEc28());
+			Assert::AreEqual(Ksi(5000), concrete.GetEc28());
+			concrete.SetFc28(Ksi(6.0));
+			Assert::AreEqual(Ksi(5000) * sqrt(28 / (1 + 0.95 * 28)), concrete.GetEc(28.0), 1e-3); // ACI 209 Eqn 2-5
+		}
+
+		TEST_METHOD(StrengthAt28Days)
+		{
+			// with a = 28(1 - beta), the strength at 28 days is (f'c)28
+			Float64 beta = 0.85;
+			Float64 a = 28 * (1 - beta);
+			ACI209Concrete concrete = MakeConcrete();
+			concrete.SetA(Days(a));
+			concrete.SetBeta(beta);
+			Assert::AreEqual(Ksi(6.0), concrete.GetFc(28.0), 1e-6);
+
+			// ComputeFc28 inverts GetFc
+			Float64 fc7 = concrete.GetFc(7.0);
+			Assert::AreEqual(7 * Ksi(6.0) / (a + beta * 7), fc7, 1e-6);
+			Assert::AreEqual(Ksi(6.0), ACI209Concrete::ComputeFc28(fc7, 7.0, Days(a), beta), 1e-6);
+
+			// ComputeParameters finds a and beta from two strengths, the second being (f'c)28 at t2
+			Float64 A, B;
+			ACI209Concrete::ComputeParameters(fc7, 7.0, Ksi(6.0), 28.0, &A, &B);
+			Assert::AreEqual(beta, B, 1e-12);
+			Assert::AreEqual(a, A, 1e-12);
+
+			// SetFc28(fc, t) sets (f'c)28 from the strength at time t
+			ACI209Concrete other = MakeConcrete();
+			other.SetA(Days(a));
+			other.SetBeta(beta);
+			other.SetTimeAtCasting(3.0);
+			other.SetFc28(fc7, 10.0); // age 7
+			Assert::AreEqual(Ksi(6.0), other.GetFc28(), 1e-6);
+
+			// ComputeEc28 and SetEc28(Ec, t) invert GetEc
+			concrete.SetEc28(Ksi(5000));
+			concrete.UserEc28(true);
+			Float64 Ec7 = concrete.GetEc(7.0);
+			Assert::AreEqual(Ksi(5000) * sqrt(7 / (a + beta * 7)), Ec7, 1e-3);
+			Assert::AreEqual(Ksi(5000), ACI209Concrete::ComputeEc28(Ec7, 7.0, Days(a), beta), 1e-3);
+			other.UserEc28(true);
+			other.SetEc28(Ec7, 10.0);
+			Assert::AreEqual(Ksi(5000), other.GetEc28(), 1e-3);
+
+			auto clone = concrete.CreateClone();
+			Assert::AreEqual(concrete.GetFc(7.0), clone->GetFc(7.0));
+			Assert::AreEqual(concrete.GetEc(7.0), clone->GetEc(7.0));
+		}
+
+		TEST_METHOD(BeforeCasting)
+		{
+			ACI209Concrete concrete = MakeConcrete();
+			concrete.SetTimeAtCasting(10.0);
+			Assert::AreEqual(0.0, concrete.GetFc(5.0));
+			Assert::AreEqual(0.0, concrete.GetEc(5.0));
+			Assert::AreEqual(0.0, concrete.GetShearFr(5.0));
+			Assert::AreEqual(0.0, concrete.GetFlexureFr(5.0));
+		}
+
+		TEST_METHOD(InitialMoistCureFactor)
+		{
+			// ACI 209 Table 2.5.3, interpolated
+			std::vector<std::pair<Float64, Float64>> expected{
+				{ 0.5, 1.2 }, { 2.0, 1.15 }, { 5.0, 1.05 }, { 10.0, 1.0 - 0.07 * 3 / 7 },
+				{ 20.0, 0.93 - 0.07 * 6 / 14 }, { 50.0, 0.86 - 0.11 * 22 / 62 }, { 100.0, 0.75 } };
+			ACI209Concrete concrete = MakeConcrete();
+			concrete.SetCuringType(CuringType::Moist);
+			for (auto [cureTime, cp] : expected)
+			{
+				concrete.SetCureTime(cureTime);
+				Assert::AreEqual(cp, concrete.GetInitialMoistCureFactor(), 1e-12);
+			}
+			concrete.SetCuringType(CuringType::Steam);
+			Assert::AreEqual(1.0, concrete.GetInitialMoistCureFactor());
+		}
+
+		TEST_METHOD(HumidityAndLoadingAge)
+		{
+			ACI209Concrete concrete = MakeConcrete();
+			concrete.SetRelativeHumidity(90);
+			Assert::AreEqual(3.00 - 0.030 * 90, concrete.GetRelativeHumidityFactorShrinkage(), 1e-12); // above 80%
+			Assert::AreEqual(1.27 - 0.0067 * 90, concrete.GetRelativeHumidityFactorCreep(), 1e-12);
+
+			// load age factor (2.5.1): moist cured, loaded after 7 days; steam cured, after 3 days
+			concrete.SetCuringType(CuringType::Moist);
+			auto creep = concrete.GetCreepCoefficientDetails(100, 14);
+			Assert::AreEqual(1.25 * pow(14.0, -0.118), dynamic_cast<ACI209ConcreteCreepDetails*>(creep.get())->loading_age_factor, 1e-12);
+			concrete.SetCuringType(CuringType::Steam);
+			creep = concrete.GetCreepCoefficientDetails(100, 5);
+			Assert::AreEqual(1.13 * pow(5.0, -0.094), dynamic_cast<ACI209ConcreteCreepDetails*>(creep.get())->loading_age_factor, 1e-12);
+		}
+		TEST_METHOD(Assignment)
+		{
+			ACI209Concrete concrete(_T("Concrete"));
+			concrete.SetFc28(Ksi(6.0));
+			concrete.SetBeta(0.85);
+			ACI209Concrete other;
+			other = concrete; // also ConcreteBase's assignment
+			Assert::AreEqual(_T("Concrete"), other.GetName().c_str());
+			Assert::AreEqual(Ksi(6.0), other.GetFc28());
+			Assert::AreEqual(0.85, other.GetBeta());
+		}
+};
 }

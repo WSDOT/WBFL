@@ -91,7 +91,6 @@ std::pair<Float64, bool> RebarModel::ComputeStress(Float64 strain) const
    strain = fabs(strain);
 
    Float64 stress = 0;
-   bool bIsWithinStrainLimits = true;
    if (m_bStrainHardeningModel)
    {
       if (InRange(0.0, strain, ey))
@@ -106,10 +105,9 @@ std::pair<Float64, bool> RebarModel::ComputeStress(Float64 strain) const
       {
          stress = m_fu - (m_fu - m_fy) * pow((m_MaxStrain - strain), 2) / pow((m_esh - m_MaxStrain), 2); // strain hardening
       }
-      else if (m_MaxStrain < strain)
+      else
       {
          stress = m_fu; // fractured, but just flatten out the line so that the solver doesn't have problems
-         bIsWithinStrainLimits = (sign < 0 ? true : false);
       }
    }
    else
@@ -121,7 +119,6 @@ std::pair<Float64, bool> RebarModel::ComputeStress(Float64 strain) const
       else
       {
          stress = m_fy; // plateau
-         bIsWithinStrainLimits = (sign < 0 ? true : false);
       }
    }
 

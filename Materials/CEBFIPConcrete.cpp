@@ -31,48 +31,41 @@ using namespace WBFL::Materials;
 
 std::_tstring CEBFIPConcrete::GetCementType(CementType type)
 {
-   if ( type == CementType::RS )
+   switch (type)
    {
-      return _T("RS");
+   case CementType::RS: return _T("RS");
+   case CementType::N:  return _T("N");
+   case CementType::R:  return _T("R");
+   case CementType::SL: return _T("SL");
+   default:
+      CHECK(false); // coverage: only code makes enum class values; is there a new cement type?
+      return _T("UNKNOWN"); // coverage: only code makes enum class values
    }
-   else if ( type == CementType::N )
-   {
-      return _T("N");
-   }
-   else if ( type == CementType::R )
-   {
-      return _T("R");
-   }
-   else if ( type == CementType::SL )
-   {
-      return _T("SL");
-   }
-
-   CHECK(false); // is there a new cement type?
-   return _T("UNKNOWN");
 }
 
 void CEBFIPConcrete::GetModelParameters(CementType cementType,Float64* pS,Float64* pBetaSC)
 {
    // See CEBFIP 2.1.6.1 and 2.1.6.4.4
-   if ( cementType == CementType::RS )
+   switch (cementType)
    {
+   case CementType::RS:
       *pS = 0.20;
       *pBetaSC = 8;
-   }
-   else if ( cementType == CementType::N || cementType == CementType::R )
-   {
+      break;
+
+   case CementType::N:
+   case CementType::R:
       *pS = 0.25;
       *pBetaSC = 5;
-   }
-   else if ( cementType == CementType::SL )
-   {
+      break;
+
+   case CementType::SL:
       *pS = 0.38;
       *pBetaSC = 4;
-   }
-   else
-   {
-      CHECK(false); // is there a new cement type?
+      break;
+
+   default:
+      CHECK(false); // coverage: only code makes enum class values; is there a new cement type?
    }
 }
 
@@ -81,9 +74,7 @@ Float64 CEBFIPConcrete::ComputeFc28(Float64 fc,Float64 age,CementType type)
    // CEB-FIP Eqn. 2.1-54, solved for f'c at 28 days
    Float64 s, betaSc;
    GetModelParameters(type,&s,&betaSc);
-   Float64 beta = exp(s*(1.0 - sqrt(28./age)));
-   Float64 fc28 = fc/beta;
-   return fc28;
+   return ComputeFc28(fc,age,s);
 }
 
 Float64 CEBFIPConcrete::ComputeEc28(Float64 Ec,Float64 age,CementType type)
@@ -91,19 +82,12 @@ Float64 CEBFIPConcrete::ComputeEc28(Float64 Ec,Float64 age,CementType type)
    // CEB-FIP Eqn. 2.1-57, solved for Ec at 28 days
    Float64 s, betaSc;
    GetModelParameters(type,&s,&betaSc);
-   Float64 beta = exp(s*(1.0 - sqrt(28./age)));
-   Float64 Ec28 = Ec/sqrt(beta);
-   return Ec28;
+   return ComputeEc28(Ec,age,s);
 }
 
 CEBFIPConcrete::CEBFIPConcrete(const std::_tstring& name) :
-ConcreteBase(name),
-m_Fc28(0),
-m_Ec28(0),
-m_bUserEc(false),
-m_bIsValid(false)
+ConcreteBase(name)
 {
-   GetModelParameters(CEBFIPConcrete::CementType::N,&m_S,&m_BetaSc);
 }
 
 void CEBFIPConcrete::SetS(Float64 s)
@@ -146,11 +130,9 @@ void CEBFIPConcrete::SetFc28(Float64 fc)
 void CEBFIPConcrete::SetFc28(Float64 fc,Float64 t)
 {
    Float64 age = GetAge(t);
-   CHECK(!IsZero(age));
+   PRECONDITIONX(!IsZero(age), _T("f'c and Ec at 28 days can't be found from a value at the time of casting"));
 
-   // CEB-FIP Eqn. 2.1-54, solved for f'c at 28 days
-   // age is in days
-   m_Fc28 = fc/exp(m_S*(1.0 - sqrt(28./age)));
+   m_Fc28 = ComputeFc28(fc,age,m_S);
 
    m_bIsValid = false;
 }
@@ -191,11 +173,9 @@ Float64 CEBFIPConcrete::GetEc28() const
 void CEBFIPConcrete::SetEc28(Float64 Ec,Float64 t)
 {
    Float64 age = GetAge(t);
-   CHECK(!IsZero(age));
+   PRECONDITIONX(!IsZero(age), _T("f'c and Ec at 28 days can't be found from a value at the time of casting"));
 
-   // CEB-FIP Equation 2.1-57, rearranged to solve for Ec28
-   // age must be in days
-   m_Ec28 = Ec/sqrt(exp(m_S*(1 - sqrt(28/age))));
+   m_Ec28 = ComputeEc28(Ec,age,m_S);
 
    m_bIsValid = false;
 }
@@ -357,18 +337,8 @@ Float64 CEBFIPConcrete::GetH() const
 
 Float64 CEBFIPConcrete::GetBetaSRH() const
 {
-   if ( m_RelativeHumidity < 40 )
-   {
-      return -1; // not applicable
-   }
-   else if ( 40 <= m_RelativeHumidity && m_RelativeHumidity < 99 )
-   {
-      return 1 - pow(m_RelativeHumidity/100,3); // CEB-FIP Eqn. 2.1-78
-   }
-   else
-   {
-      return -1; // not applicable
-   }
+   // CEB-FIP Eqn. 2.1-78 applies for 40% <= RH < 99%; -1 means not applicable
+   return (40 <= m_RelativeHumidity && m_RelativeHumidity < 99) ? 1 - pow(m_RelativeHumidity / 100, 3) : -1;
 }
 
 Float64 CEBFIPConcrete::GetBetaRH() const

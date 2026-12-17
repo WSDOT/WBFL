@@ -77,6 +77,7 @@ namespace WBFL
          void SetName(const std::_tstring& name);
          std::_tstring GetName() const;
 
+         /// Sets the bar size, and with it the nominal dimension and area
          void SetSize(Size size);
          Size GetSize() const;
 
@@ -93,15 +94,12 @@ namespace WBFL
          Float64 GetE() const;
          Float64 GetElongation() const;
 
+         /// Material properties of a rebar type and grade (the instance versions use this bar's type and grade)
+         /// \pre the type comes in the grade (A615: 40, 60, 75, 80; A706: 60, 80; A1035: 100, 120)
          static Float64 GetUltimateStrength(Type type,Grade grade);
          static Float64 GetYieldStrength(Type type,Grade grade);
          static Float64 GetE(Type type,Grade grade);
          static Float64 GetElongation(Type type, Grade grade, Size size);
-
-
-      #if defined _DEBUG
-         bool AssertValid() const;
-      #endif // _DEBUG
 
       private:
          std::_tstring m_Name;
@@ -143,10 +141,6 @@ namespace WBFL
          return m_Grade;
       }
 
-      inline void Rebar::SetSize(Size size)
-      {
-         m_Size = size;
-      }
 
       inline Rebar::Size Rebar::GetSize() const
       {

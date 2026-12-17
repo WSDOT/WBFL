@@ -1,5 +1,6 @@
 #include "pch.h"
 #include "CppUnitTest.h"
+#include <functional>
 
 using namespace Microsoft::VisualStudio::CppUnitTestFramework;
 using namespace WBFL::Materials;
@@ -71,5 +72,66 @@ namespace MaterialsUnitTests
 			Assert::AreEqual(_T("15.75mm"), PsStrand::GetSize(PsStrand::Size::D1575, false).c_str());
 			Assert::AreEqual(_T("17.78mm"), PsStrand::GetSize(PsStrand::Size::D1778, false).c_str());
 		}
-	};
+			TEST_METHOD(DefaultAndSetters)
+		{
+			PsStrand strand;
+			Assert::AreEqual(_T("Unknown"), strand.GetName().c_str());
+			Assert::IsTrue(PsStrand::Grade::Gr1725 == strand.GetGrade());
+			Assert::IsTrue(PsStrand::Type::LowRelaxation == strand.GetType());
+			Assert::IsTrue(PsStrand::Size::D1270 == strand.GetSize());
+			Assert::IsTrue(PsStrand::Coating::None == strand.GetCoating());
+			Assert::AreEqual(WBFL::Units::ConvertToSysUnits(12.70, WBFL::Units::Measure::Millimeter), strand.GetNominalDiameter());
+			Assert::AreEqual(WBFL::Units::ConvertToSysUnits(98.71, WBFL::Units::Measure::Millimeter2), strand.GetNominalArea());
+			Assert::AreEqual(WBFL::Units::ConvertToSysUnits(1725., WBFL::Units::Measure::MPa), strand.GetUltimateStrength());
+			Assert::AreEqual(0.9 * strand.GetUltimateStrength(), strand.GetYieldStrength());
+			Assert::AreEqual(WBFL::Units::ConvertToSysUnits(197000., WBFL::Units::Measure::MPa), strand.GetE());
+
+			strand.SetName(_T("Strand"));
+			strand.SetGrade(PsStrand::Grade::Gr1860);
+			strand.SetType(PsStrand::Type::StressRelieved);
+			strand.SetSize(PsStrand::Size::D1524);
+			strand.SetCoating(PsStrand::Coating::GritEpoxy);
+			strand.SetNominalDiameter(0.6);
+			strand.SetNominalArea(0.217);
+			strand.SetUltimateStrength(270);
+			strand.SetYieldStrength(243);
+			strand.SetE(28500);
+			PsStrand expected(_T("Strand"), PsStrand::Grade::Gr1860, PsStrand::Type::StressRelieved, PsStrand::Coating::GritEpoxy, PsStrand::Size::D1524, 270, 243, 28500, 0.6, 0.217);
+			Assert::IsTrue(expected == strand);
+			Assert::IsFalse(expected != strand);
+		}
+
+		TEST_METHOD(Equality)
+		{
+			const PsStrand strand(_T("Strand"), PsStrand::Grade::Gr1860, PsStrand::Type::LowRelaxation, PsStrand::Coating::None, PsStrand::Size::D1524, 270, 243, 28500, 0.6, 0.217);
+			// each property, changed alone, makes the strands different
+			std::vector<std::function<void(PsStrand&)>> changes{
+				[](PsStrand& s) { s.SetName(_T("Other")); },
+				[](PsStrand& s) { s.SetGrade(PsStrand::Grade::Gr2070); },
+				[](PsStrand& s) { s.SetType(PsStrand::Type::StressRelieved); },
+				[](PsStrand& s) { s.SetSize(PsStrand::Size::D1270); },
+				[](PsStrand& s) { s.SetCoating(PsStrand::Coating::SmoothEpoxy); },
+				[](PsStrand& s) { s.SetNominalDiameter(0.5); },
+				[](PsStrand& s) { s.SetNominalArea(0.153); },
+				[](PsStrand& s) { s.SetUltimateStrength(250); },
+				[](PsStrand& s) { s.SetYieldStrength(225); },
+				[](PsStrand& s) { s.SetE(28000); },
+			};
+			for (auto& change : changes)
+			{
+				PsStrand other(strand);
+				Assert::IsTrue(strand == other);
+				change(other);
+				Assert::IsFalse(strand == other);
+				Assert::IsTrue(strand != other);
+			}
+		}
+		TEST_METHOD(Assignment)
+		{
+			const PsStrand strand(_T("Strand"), PsStrand::Grade::Gr1860, PsStrand::Type::LowRelaxation, PsStrand::Coating::None, PsStrand::Size::D1524, 270, 243, 28500, 0.6, 0.217);
+			PsStrand other;
+			other = strand;
+			Assert::IsTrue(strand == other);
+		}
+};
 }

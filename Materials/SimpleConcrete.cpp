@@ -27,35 +27,6 @@
 
 using namespace WBFL::Materials;
 
-SimpleConcrete::SimpleConcrete() :
-m_Name( _T("Unknown") ),
-m_Fc( 0 ),
-m_Density( 0 ),
-m_WeightDensity(0),
-m_FrShear(0),
-m_FrFlexure(0),
-m_ModE( 0 ),
-m_MaxAggregateSize(0),
-m_FiberLength(0),
-m_Type(ConcreteType::Normal),
-m_Fct(0),
-m_bHasFct(false),
-m_Lambda(1.0),
-m_ffc(0),
-m_frr(0),
-m_AutogenousShrinkage(0),
-m_alpha_u(0.85),
-m_ecu(0),
-m_etcr(0),
-m_ftcri(0),
-m_ftcr(0),
-m_ftloc(0),
-m_etloc(0),
-m_bExperimental_ecu(false)
-{
-   // Don't call CHECK value because this material model is not valid.
-}
-
 SimpleConcrete::SimpleConcrete(const std::_tstring& name, Float64 fc, Float64 density, Float64 wDensity, Float64 modE, Float64 frShear, Float64 frFlexure) :
    m_Name(name),
    m_Fc(fc),
@@ -63,25 +34,7 @@ SimpleConcrete::SimpleConcrete(const std::_tstring& name, Float64 fc, Float64 de
    m_WeightDensity(wDensity),
    m_FrShear(frShear),
    m_FrFlexure(frFlexure),
-   m_ModE(modE),
-   m_MaxAggregateSize(0.0),
-   m_FiberLength(0.0),
-   m_Type(ConcreteType::Normal),
-   m_Fct(0),
-   m_bHasFct(false),
-   m_Lambda(1.0),
-   m_ffc(0),
-   m_frr(0),
-   m_AutogenousShrinkage(0),
-   m_alpha_u(0.85),
-   m_ecu(0),
-   m_etcr(0),
-   m_ftcri(0),
-   m_ftcr(0),
-   m_ftloc(0),
-   m_etloc(0),
-   m_gamma_u(1.0),
-   m_bExperimental_ecu(false)
+   m_ModE(modE)
 {
 }
 
@@ -204,52 +157,6 @@ void SimpleConcrete::HasAggSplittingStrength(bool bHasFct)
 bool SimpleConcrete::HasAggSplittingStrength() const
 {
    return m_bHasFct;
-}
-
-std::_tstring SimpleConcrete::GetTypeName(ConcreteType type,bool bFull)
-{
-   switch(type)
-   {
-   case ConcreteType::Normal:
-      return bFull ? _T("Normal Weight Concrete") : _T("Normal");
-
-   case ConcreteType::AllLightweight:
-      return bFull ? _T("All Lightweight Concrete") : _T("AllLightweight");
-
-   case ConcreteType::SandLightweight:
-      return bFull ? _T("Sand Lightweight Concrete") : _T("SandLightweight");
-
-   case ConcreteType::PCI_UHPC:
-      return bFull ? _T("PCI Ultra High Performance Concrete (PCI-UHPC)") : _T("PCI-UHPC");
-
-   case ConcreteType::UHPC:
-      return bFull ? _T("Ultra High Performance Concrete (UHPC)") : _T("UHPC");
-
-   default:
-      CHECK(false); // is there a new type?
-      return bFull ? _T("Normal Weight Concrete") : _T("Normal");
-   }
-}
-
-ConcreteType SimpleConcrete::GetTypeFromTypeName(LPCTSTR strName)
-{
-   if ( std::_tstring(strName) == _T("Normal") )
-      return ConcreteType::Normal;
-
-   if ( std::_tstring(strName) == _T("AllLightweight") )
-      return ConcreteType::AllLightweight;
-
-   if ( std::_tstring(strName) == _T("SandLightweight") )
-      return ConcreteType::SandLightweight;
-
-   if (std::_tstring(strName) == _T("PCI-UHPC"))
-      return ConcreteType::PCI_UHPC;
-
-   if (std::_tstring(strName) == _T("UHPC") || std::_tstring(strName) == _T("FHWA-UHPC"))
-      return ConcreteType::UHPC;
-
-   CHECK(false); // invalid name
-   return ConcreteType::Normal;
 }
 
 std::unique_ptr<SimpleConcrete> SimpleConcrete::CreateClone() const
@@ -476,14 +383,6 @@ Float64 SimpleConcrete::GetCompressiveStrainLimit(bool* pbIsExperimental) const
       *pbIsExperimental = m_bExperimental_ecu;
    }
 
-   if (m_bExperimental_ecu)
-   {
-      return m_ecu;
-   }
-   else
-   {
-      // GS 1.4.2.4.2
-      Float64 e_cp = GetElasticCompressiveStrainLimit();
-      return Min(e_cp, -0.0035);
-   }
+   // the experimental limit, or GS 1.4.2.4.2
+   return m_bExperimental_ecu ? m_ecu : Min(GetElasticCompressiveStrainLimit(), -0.0035);
 }

@@ -120,10 +120,6 @@ namespace WBFL
          /// Returns the size of the strand as a string
          static std::_tstring GetSize(PsStrand::Size size,bool bUnitsUS);
 
-      #if defined _DEBUG
-         bool AssertValid() const;
-      #endif // _DEBUG
-
       private:
          std::_tstring m_Name;
          Grade       m_Grade;

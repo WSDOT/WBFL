@@ -88,10 +88,10 @@ std::pair<Float64, bool> RambergOsgoodModel::ComputeStress(Float64 strain) const
 
 std::pair<Float64, Float64> RambergOsgoodModel::GetStrainLimits() const
 {
-   return { -0.003, 0.005 };
+   return { m_MinStrain, m_MaxStrain };
 }
 
 Float64 RambergOsgoodModel::GetStrainAtPeakStress() const
 {
-   return -0.003;
+   return m_MaxStrain;
 }

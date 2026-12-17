@@ -169,7 +169,5 @@ Float64 ConfinedConcreteModel::GetStrainAtPeakStress() const
 
 Float64 ConfinedConcreteModel::GetEc() const
 {
-   Float64 Es = 60000.0 * sqrt(m_fco); // psi
-   Es = WBFL::Units::ConvertToSysUnits(Es, WBFL::Units::Measure::PSI);
-   return Es;
+   return 60000.0 * sqrt(m_fco); // psi
 }

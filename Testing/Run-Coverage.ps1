@@ -9,7 +9,9 @@ Runs unit test DLLs of an existing Debug build (build WBFL.sln first) under Open
   - lists every changed line that no test runs, as a "file(line): warning: ..." line that Visual Studio's Output
     window opens on a double-click. "Changed" means different from -Base (default HEAD, so: the uncommitted
     changes), including new files. A line that ends with a "// coverage: <reason>" comment is excluded and listed
-    separately, as devdocs/Testing.md requires.
+    separately, as devdocs/Testing.md requires. A lone closing brace that doesn't run right after an excluded line
+    (a switch's or function's end, which the compiler places after the excluded code) is excluded with it. The totals
+    count excluded lines separately too.
 
 Unit test sources and code generated from XML schemas (Schema folders, such as Units\Schema) aren't measured.
 
@@ -202,24 +204,47 @@ foreach ($class in $xml.SelectNodes('//class'))
    }
 }
 
+# whether a line that no test runs is excluded: it ends with a "// coverage: <reason>" comment, or it is a lone
+# closing brace right after an excluded line (the compiler places a switch's or function's end there)
+$sources = @{}
+function Get-Exclusion([string]$file, [int]$n)
+{
+   if (-not $sources.ContainsKey($file)) { $sources[$file] = if (Test-Path -LiteralPath $file) { [IO.File]::ReadAllLines($file) } else { @() } }
+   $text = $sources[$file]
+   if ($n -lt 1 -or $text.Count -lt $n) { return $null }
+   if ($text[$n - 1] -match '//\s*coverage:\s*(.+)$') { return $Matches[1].Trim() }
+   if ($text[$n - 1] -match '^\s*\};?\s*$' -and $hits[$file].ContainsKey($n - 1) -and $hits[$file][$n - 1] -eq 0)
+   {
+      $reason = Get-Exclusion $file ($n - 1)
+      if ($reason) { return "the end of an excluded block ($reason)" }
+   }
+   return $null
+}
+
 # coverage by file, for the libraries asked for
 # a file is reported if its path starts with <Library>\ or Include\<Library> (the folder and the headers beside it)
 if ($Library.Count) { $prefixes = @(foreach ($lib in $Library) { "$wbfl\$lib\"; "$wbfl\Include\$lib" }) }
 else { $prefixes = @("$wbfl\") }
 Write-Output ''
 Write-Output 'Line coverage (lines run / lines):'
-$sumRun = 0; $sumAll = 0
+$sumRun = 0; $sumAll = 0; $sumExcluded = 0
 foreach ($file in ($hits.Keys | Sort-Object))
 {
    $match = $false
    foreach ($p in $prefixes) { if ($file.StartsWith($p, [StringComparison]::OrdinalIgnoreCase)) { $match = $true } }
    if (-not $match) { continue }
-   $all = $hits[$file].Count; $run = @($hits[$file].Values | Where-Object { $_ -gt 0 }).Count
-   $sumRun += $run; $sumAll += $all
+   $run = 0; $excludedLines = 0
+   foreach ($n in $hits[$file].Keys)
+   {
+      if ($hits[$file][$n] -gt 0) { $run++ }
+      elseif (Get-Exclusion $file $n) { $excludedLines++ }
+   }
+   $all = $hits[$file].Count - $excludedLines
+   $sumRun += $run; $sumAll += $all; $sumExcluded += $excludedLines
    if ($run -lt $all) { Write-Output ("  {0,5}/{1,-5} {2}" -f $run, $all, $file.Substring($wbfl.Length + 1)) }
 }
 $percent = if ($sumAll) { 100.0 * $sumRun / $sumAll } else { 100.0 }
-Write-Output ("  Total: {0}/{1} lines ({2:N1}%); files not listed are fully covered" -f $sumRun, $sumAll, $percent)
+Write-Output ("  Total: {0}/{1} lines ({2:N1}%), not counting {3} excluded with a reason; files not listed are fully covered" -f $sumRun, $sumAll, $percent, $sumExcluded)
 
 # changed lines that no test runs
 $changed = Get-ChangedLines $folders
@@ -229,13 +254,13 @@ Write-Output "Changed lines (since $Base) that no test runs:"
 foreach ($file in ($changed.Keys | Sort-Object))
 {
    if (-not $hits.ContainsKey($file)) { continue }
-   $text = [IO.File]::ReadAllLines($file)
    foreach ($n in ($changed[$file] | Sort-Object))
    {
       if (-not $hits[$file].ContainsKey($n) -or $hits[$file][$n] -gt 0) { continue }
-      if ($n -le $text.Count -and $text[$n - 1] -match '//\s*coverage:\s*(.+)$')
+      $reason = Get-Exclusion $file $n
+      if ($reason)
       {
-         Write-Output "$file($n): message: excluded from coverage: $($Matches[1].Trim())"
+         Write-Output "$file($n): message: excluded from coverage: $reason"
          $excluded++
       }
       else

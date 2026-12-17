@@ -79,6 +79,7 @@ namespace WBFL
          /// Sets the 28 day strength by computing what it needs to be
          /// based on the current values of alpha and beta for
          /// a given concrete strength and the time that strength occurs
+         /// \pre t is after the time of casting (the age at t isn't zero)
          void SetFc28(Float64 fc,Float64 t);
 
          /// Indicates if a user value for Ec is used. If not, it is computed
@@ -93,6 +94,7 @@ namespace WBFL
          /// Sets the 28 day secant modulus by computing what it need to be
          /// based on the current values of alpha and beta for the given
          /// value of Ec and the time that that modulus occurs
+         /// \pre t is after the time of casting (the age at t isn't zero)
          void SetEc28(Float64 Ec,Float64 t);
 
          /// Computes what the 28 day strength needs to be for a concrete strength
@@ -157,7 +159,7 @@ namespace WBFL
          Float64 m_Fc28{0};
          Float64 m_Ec28{0};
          Float64 m_A{ WBFL::Units::ConvertToSysUnits(1.0,WBFL::Units::Measure::Day) }; // in system units
-         Float64 m_Beta{0.85}; // unitless
+         Float64 m_Beta{0.95}; // unitless (with m_A, steam cured Type I cement)
          bool m_bUserEc{false};
 
          mutable Float64 m_Alpha{ 0 }; // converted to days

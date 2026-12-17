@@ -28,20 +28,7 @@
 using namespace WBFL::Materials;
 
 ConcreteBase::ConcreteBase(const std::_tstring& name) :
-m_Name(name),
-m_TimeAtCasting(0),
-m_AgeAtInitialLoading(1.0), // days
-m_CureTime(1.0), // days
-m_CuringType(CuringType::Moist),
-m_StrengthDensity( 0 ),
-m_WeightDensity( 0 ),
-m_MaxAggregateSize(0),
-m_FiberLength(0),
-m_Type(ConcreteType::Normal),
-m_Fct(0),
-m_bHasFct(false),
-m_RelativeHumidity(40.0),
-m_VS(-9999)
+m_Name(name)
 {
 }
 
@@ -84,30 +71,9 @@ std::_tstring ConcreteBase::GetTypeName(ConcreteType type,bool bFull)
       return bFull ? _T("Ultra High Performance Concrete (UHPC)") : _T("UHPC");
 
    default:
-      CHECK(false); // is there a new type?
-      return bFull ? _T("Normal Weight Concrete") : _T("Normal");
+      CHECK(false); // coverage: only code makes enum class values; is there a new type?
+      return bFull ? _T("Normal Weight Concrete") : _T("Normal"); // coverage: only code makes enum class values
    }
-}
-
-ConcreteType ConcreteBase::GetTypeFromTypeName(LPCTSTR strName)
-{
-   if ( std::_tstring(strName) == _T("Normal") )
-      return ConcreteType::Normal;
-
-   if ( std::_tstring(strName) == _T("AllLightweight") )
-      return ConcreteType::AllLightweight;
-
-   if ( std::_tstring(strName) == _T("SandLightweight") )
-      return ConcreteType::SandLightweight;
-
-   if (std::_tstring(strName) == _T("PCI-UHPC"))
-      return ConcreteType::PCI_UHPC;
-
-   if (std::_tstring(strName) == _T("UHPC"))
-      return ConcreteType::UHPC;
-
-   CHECK(false); // invalid name
-   return ConcreteType::Normal;
 }
 
 std::_tstring ConcreteBase::GetCuringType(CuringType curingType)
@@ -121,8 +87,8 @@ std::_tstring ConcreteBase::GetCuringType(CuringType curingType)
       return _T("Steam");
 
    default:
-      CHECK(false); // is there a new type?
-      return _T("Unknown");
+      CHECK(false); // coverage: only code makes enum class values; is there a new type?
+      return _T("Unknown"); // coverage: only code makes enum class values
    }
 }
 
@@ -308,10 +274,7 @@ CuringType ConcreteBase::GetCuringType() const
    return m_CuringType;
 }
 
-void ConcreteBase::OnChanged()
-{
-   // by default, do nothing
-}
+void ConcreteBase::OnChanged() {} // coverage: does nothing; the Materials concretes override it, the LRFD concretes use it
 
 void ConcreteBase::InitializeShrinkageDetails(Float64 t,ConcreteBaseShrinkageDetails* pDetails) const
 {

@@ -127,11 +127,9 @@ int SizeIndex(Rebar::Size size)
    case Rebar::Size::bs14: return 9;
    case Rebar::Size::bs18: return 10;
    default:
-      CHECK(FALSE);
-      return 0;
-   }; 
-
-   return 0;
+      CHECK(false); // coverage: only code makes enum class values; is there a new size?
+      return 0; // coverage: only code makes enum class values
+   }
 }
 
 int TypeIndex(Rebar::Type type)
@@ -142,11 +140,9 @@ int TypeIndex(Rebar::Type type)
    case Rebar::Type::A706:  return 1;
    case Rebar::Type::A1035: return 2;
    default:
-      CHECK(FALSE);
-      return 0;
+      CHECK(false); // coverage: only code makes enum class values; is there a new type?
+      return 0; // coverage: only code makes enum class values
    }
-
-   return 0;
 }
 
 int GradeIndex(Rebar::Grade grade)
@@ -160,11 +156,9 @@ int GradeIndex(Rebar::Grade grade)
    case Rebar::Grade::Grade100: return 4;
    case Rebar::Grade::Grade120: return 5;
    default:
-      CHECK(FALSE);
-      return 0;
+      CHECK(false); // coverage: only code makes Grade values; is there a new grade?
+      return 0; // coverage: only code makes Grade values
    }
-
-   return 0;
 }
 
 
@@ -193,6 +187,14 @@ m_Name( name )
    int idx = SizeIndex(m_Size);
    m_Dimension = gs_Diameter[idx];
    m_Area      = gs_Area[idx];
+}
+
+void Rebar::SetSize(Size size)
+{
+   m_Size = size;
+   int idx = SizeIndex(m_Size);
+   m_Dimension = gs_Diameter[idx];
+   m_Area = gs_Area[idx];
 }
 
 Float64 Rebar::GetUltimateStrength(Type type,Grade grade)
@@ -226,10 +228,10 @@ Float64 Rebar::GetUltimateStrength(Type type,Grade grade)
       break;
 
    default:
-      CHECK(false); // should not get here
+      CHECK(false); // coverage: only code makes Grade values; is there a new grade?
    }
 
-   CHECK(0 < value);
+   PRECONDITIONX(0 < value, _T("the rebar type doesn't come in this grade"));
    return value;
 }
 
@@ -264,10 +266,10 @@ Float64 Rebar::GetYieldStrength(Type type,Grade grade)
       break;
 
    default:
-      CHECK(false); // should not get here
+      CHECK(false); // coverage: only code makes Grade values; is there a new grade?
    }
 
-   CHECK(0 < value);
+   PRECONDITIONX(0 < value, _T("the rebar type doesn't come in this grade"));
    return value;
 }
 
@@ -302,10 +304,10 @@ Float64 Rebar::GetE(Type type,Grade grade)
       break;
 
    default:
-      CHECK(false); // should not get here
+      CHECK(false); // coverage: only code makes Grade values; is there a new grade?
    }
 
-   CHECK(0 < value);
+   PRECONDITIONX(0 < value, _T("the rebar type doesn't come in this grade"));
    return value;
 }
 
@@ -319,22 +321,10 @@ Float64 Rebar::GetElongation(Type type, Grade grade, Size size)
    case Type::A615: e = gs_Elongation_A615[gradeIdx][sizeIdx]; break;
    case Type::A706: e = gs_Elongation_A706[gradeIdx][sizeIdx]; break;
    case Type::A1035: e = gs_Elongation_A1035[gradeIdx][sizeIdx]; break;
-   default: CHECK(false);
+   default: CHECK(false); // coverage: only code makes enum class values; is there a new type?
    }
 
-   CHECK(e != -1.0);
+   PRECONDITIONX(e != -1.0, _T("the rebar type doesn't come in this grade"));
    return e;
 }
 
-#if defined _DEBUG
-bool Rebar::AssertValid() const
-{
-   if ( m_Dimension <= 0 )
-      return false;
-
-   if ( m_Area <= 0 )
-      return false;
-
-   return true;
-}
-#endif // _DEBUG

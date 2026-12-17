@@ -39,6 +39,7 @@ namespace WBFL
       {
       public:
          ConcreteBase() = default;
+         /// The properties other than the name have the same defaults as the default constructor's (see the member declarations).
          ConcreteBase(const std::_tstring& name);
          virtual ~ConcreteBase();
 
@@ -54,7 +55,6 @@ namespace WBFL
 
          /// Returns a string name that represents the type of concrete. If bFull is true, the full name is returned, otherwise an abbreviated name
          static std::_tstring GetTypeName(ConcreteType type,bool bFull);
-         static ConcreteType GetTypeFromTypeName(LPCTSTR strName);
 
          static std::_tstring GetCuringType(CuringType curingType);
 
@@ -155,12 +155,12 @@ namespace WBFL
       protected:
          ConcreteType   m_Type = ConcreteType::Normal;
          std::_tstring m_Name{_T("Unknown")};
-         bool        m_bHasFct; // has aggregate splitting strength
-         Float64     m_Fct;     // aggregate splitting strength
-         Float64     m_MaxAggregateSize;
-         Float64     m_FiberLength;
-         Float64     m_StrengthDensity;
-         Float64     m_WeightDensity;
+         bool        m_bHasFct = false; // has aggregate splitting strength
+         Float64     m_Fct = 0.0;     // aggregate splitting strength
+         Float64     m_MaxAggregateSize = 0.0;
+         Float64     m_FiberLength = 0.0;
+         Float64     m_StrengthDensity = 0.0;
+         Float64     m_WeightDensity = 0.0;
          Float64     m_RelativeHumidity = 0.0;
          Float64     m_VS = 0.0; // V/S ratio
          Float64     m_TimeAtCasting = 0.0; // time at casting... days

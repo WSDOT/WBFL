@@ -29,5 +29,27 @@ namespace MaterialsUnitTests
 			Assert::IsTrue(std::make_pair(-1861506294.3344188, true) == model.ComputeStress(-20.0));
 			Assert::AreEqual(maxStrain, model.GetStrainAtPeakStress());
 		}
-	};
+			TEST_METHOD(Properties)
+		{
+			LRFDPrestressModel model(_T("Strand"));
+			Assert::AreEqual(_T("Strand"), model.GetName().c_str());
+			model.SetFpu(250.0);
+			model.SetEps(28000.0);
+			model.SetStrandType(StrandType::StressRelieved);
+			model.SetStrainLimits(-0.01, 0.03);
+			Assert::AreEqual(250.0, model.GetFpu());
+			Assert::AreEqual(28000.0, model.GetEps());
+			Assert::IsTrue(StrandType::StressRelieved == model.GetStrandType());
+			Assert::IsTrue(std::make_pair(-0.01, 0.03) == model.GetStrainLimits());
+			Assert::AreEqual(0.03, model.GetStrainAtPeakStress());
+			Assert::AreEqual(0.85 * 250.0 / 28000.0, model.GetYieldStrain());
+			// fps = fpu(1 - k c/d), k = 0.38 for stress relieved strand, c/d = 0.003/(0.003 + strain)
+			Assert::AreEqual(250.0 * (1 - 0.38 * 0.003 / 0.013), model.ComputeStress(0.01).first, 1e-12);
+			Assert::IsFalse(model.ComputeStress(0.031).second);
+
+			auto clone = model.Clone();
+			Assert::IsTrue(model.ComputeStress(0.01) == clone->ComputeStress(0.01));
+			Assert::AreEqual(model.GetYieldStrain(), clone->GetYieldStrain());
+		}
+};
 }

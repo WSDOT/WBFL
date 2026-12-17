@@ -150,7 +150,7 @@ std::_tstring PsStrand::GetGrade(PsStrand::Grade grade, bool bUnitsUS)
       gr = (bUnitsUS ? _T("300") : _T("2070"));
       break;
    default:
-      CHECK(false);
+      CHECK(false); // coverage: only code makes enum class values; is there a new grade?
    }
    return gr;
 }
@@ -170,7 +170,7 @@ std::_tstring PsStrand::GetCoating(PsStrand::Coating coating)
    case Coating::SmoothEpoxy: c = _T("Smooth"); break;
    case Coating::GritEpoxy: c = _T("GritEpoxy"); break;
    default:
-      CHECK(false);
+      CHECK(false); // coverage: only code makes enum class values; is there a new coating?
    }
 
    return c;
@@ -218,27 +218,9 @@ std::_tstring PsStrand::GetSize(PsStrand::Size size,bool bUnitsUS)
       break;
 
    default:
-      CHECK(false); // should never get here (unless there is a new strand type)
+      CHECK(false); // coverage: only code makes enum class values; is there a new size?
    }
 
    return sz;
 }
 
-#if defined _DEBUG
-bool PsStrand::AssertValid() const
-{
-   if (m_Fpu < m_Fpy)
-      return false;
-
-   if ( m_Diameter <= 0 )
-      return false;
-
-   if ( m_Area <= 0 )
-      return false;
-
-   if ( m_ModE <= 0 )
-      return false;
-
-   return true;
-}
-#endif // _DEBUG

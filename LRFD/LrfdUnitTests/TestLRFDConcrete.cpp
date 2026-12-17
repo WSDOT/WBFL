@@ -34,6 +34,10 @@ namespace LrfdUnitTests
 
 			LRFDConcrete concrete(initial, final, 1, 28);
 			concrete.SetVSRatio(WBFL::Units::ConvertToSysUnits(3.5, WBFL::Units::Measure::Inch));
+			concrete.SetRelativeHumidity(40.0);
+			concrete.SetCureTime(1.0);
+			concrete.SetAgeAtInitialLoading(1.0);
+			concrete.SetCuringType(CuringType::Moist);
 
 			Assert::IsFalse(concrete.Use90DayStrength());
 			Assert::AreEqual(1.0, concrete.GetLambda());

@@ -38,7 +38,7 @@ namespace WBFL
       {
       public:
          /// Sets name to "Unknown" and density, fc, and modulus of elasticity to zero.
-         SimpleConcrete();
+         SimpleConcrete() = default;
 
          SimpleConcrete(
             const std::_tstring& name, ///< Name of the material
@@ -62,8 +62,6 @@ namespace WBFL
          void SetType(ConcreteType type);
          ConcreteType GetType() const;
 
-         static std::_tstring GetTypeName(ConcreteType type, bool bFull);
-         static ConcreteType GetTypeFromTypeName(LPCTSTR strName);
 
          void SetAggSplittingStrength(Float64 ft);
          Float64 GetAggSplittingStrength() const;
@@ -146,7 +144,7 @@ namespace WBFL
          Float64     m_ModE = 0.0;
          Float64     m_MaxAggregateSize = 0.0;
          Float64     m_FiberLength = 0.0;
-         Float64     m_Lambda = 0.0;
+         Float64     m_Lambda = 1.0;
 
          // PCI UHPC
          Float64 m_ffc = 0.0;
@@ -154,14 +152,14 @@ namespace WBFL
          Float64 m_AutogenousShrinkage = 0.0;
 
          // UHPC
-         Float64 m_alpha_u = 0.0;
+         Float64 m_alpha_u = 0.85;
          Float64 m_ecu = 0.0;
          Float64 m_etcr = 0.0;
          Float64 m_ftcri = 0.0;
          Float64 m_ftcr = 0.0;
          Float64 m_ftloc = 0.0;
          Float64 m_etloc = 0.0;
-         Float64 m_gamma_u = 0.0;
+         Float64 m_gamma_u = 1.0;
          bool m_bExperimental_ecu = false;
       };
    };

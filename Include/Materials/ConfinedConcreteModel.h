@@ -83,7 +83,6 @@ namespace WBFL
             }
             else
             {
-               CHECK(m_TransvReinforcementType == TransvReinforcementType::Hoops);
                ke = (1 - s_ / (2 * ds)) * (1 - s_ / (2 * ds)) / (1 - pcc);
             }
             return ke;
@@ -118,7 +117,7 @@ namespace WBFL
          Float64 GetCover() const { return m_Cover; }
 
       private:
-         TransvReinforcementType m_TransvReinforcementType;
+         TransvReinforcementType m_TransvReinforcementType{ TransvReinforcementType::Spiral };
          Float64 m_Asp{ 0.0 };
          Float64 m_As{ 0.0 };
          Float64 m_db{ 0.0 };

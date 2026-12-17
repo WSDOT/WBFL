@@ -100,6 +100,7 @@ namespace WBFL
          /// Sets the 28 day strength by computing what it needs to be
          /// based on the current values of S for
          /// a given concrete strength and the time that strength occurs
+         /// \pre t is after the time of casting (the age at t isn't zero)
          void SetFc28(Float64 fc,Float64 t);
 
          /// Indicates if a user value for Ec is used. If not, it is computed from Fc28
@@ -113,6 +114,7 @@ namespace WBFL
          /// Sets the 28 day scent modulus by compute what it need to be
          /// based on the current values of s for the given
          /// value of Ec and the time that that modulus occurs
+         /// \pre t is after the time of casting (the age at t isn't zero)
          void SetEc28(Float64 Ec,Float64 t);
 
          /// Computes what the 28 day strength needs to be for a concrete strength
@@ -173,8 +175,8 @@ namespace WBFL
       private:
          Float64 m_Fc28 = 0.0;
          Float64 m_Ec28 = 0.0;
-         Float64 m_S = 0.0;
-         Float64 m_BetaSc = 0.0;   // Beta-SC for use in CEB-FIP Eqn. 2.1-76
+         Float64 m_S = 0.25; // normal hardening cement (CementType::N)
+         Float64 m_BetaSc = 5.0;   // Beta-SC for use in CEB-FIP Eqn. 2.1-76 (CementType::N)
          bool m_bUserEc = false;
 
          mutable Float64 m_Ec = 0.0; // this is the validated Ec28 (could be user input or could be computed)

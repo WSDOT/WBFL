@@ -45,16 +45,7 @@ void ACI209Concrete::GetModelParameters(CuringType cure,CementType cement,Float6
 }
 
 ACI209Concrete::ACI209Concrete(const std::_tstring& name) :
-ConcreteBase(name),
-m_A(WBFL::Units::ConvertToSysUnits(1.0,WBFL::Units::Measure::Day)),
-m_Beta(0.95),
-m_Fc28(0),
-m_Ec28(0),
-m_bUserEc(false),
-m_bIsValid(false),
-m_bCorrectionFactorsValidated(false),
-m_Eshu(-780E-6),
-m_Cu(2.35)
+ConcreteBase(name)
 {
 }
 
@@ -119,7 +110,7 @@ void ACI209Concrete::ComputeParameters(Float64 fc1,Float64 t1,Float64 fc2,Float6
 void ACI209Concrete::SetFc28(Float64 fc,Float64 t)
 {
    Float64 age = GetAge(t);
-   CHECK(!IsZero(age));
+   PRECONDITIONX(!IsZero(age), _T("f'c and Ec at 28 days can't be found from a value at the time of casting"));
    m_Fc28 = ComputeFc28(fc,age,m_A,m_Beta);
    m_bIsValid = false;
 }
@@ -160,7 +151,7 @@ Float64 ACI209Concrete::GetEc28() const
 void ACI209Concrete::SetEc28(Float64 Ec,Float64 t)
 {
    Float64 age = GetAge(t);
-   CHECK(!IsZero(age));
+   PRECONDITIONX(!IsZero(age), _T("f'c and Ec at 28 days can't be found from a value at the time of casting"));
    m_Ec28 = ComputeEc28(Ec,age,m_A,m_Beta);
    m_bIsValid = false;
 }
@@ -468,7 +459,7 @@ void ACI209Concrete::ValidateCorrectionFactors() const
    }
 
    // V/S ratio correction factor (2.5.5b)
-   CHECK(0 < m_VS); // did you forget to set V/S ratio?
+   PRECONDITIONX(0 < m_VS, _T("the V/S ratio must be set"));
    Float64 vs = WBFL::Units::ConvertFromSysUnits(m_VS,WBFL::Units::Measure::Inch);
    m_VSC = (2.0/3.0)*(1.0 + 1.13*exp(-0.54*vs)); // creep (2-21)
    m_VSS = 1.2*exp(-0.12*vs);                    // shrinkage (2-22)
