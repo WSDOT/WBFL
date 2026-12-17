@@ -31,7 +31,7 @@ using namespace WBFL::Geometry;
 template <class T>
 inline void ValidateIndex(IndexType idx, const T& container)
 {
-   if (container.size() <= idx) THROW_GEOMETRY(WBFL_GEOMETRY_E_INVALIDINDEX);
+   if (container.size() <= idx) THROW_GEOMETRY(InvalidIndex);
 }
 
 CompositeShape::CompositeShape() :
@@ -251,7 +251,7 @@ std::shared_ptr<Shape> CompositeShape::AddShape(const Shape& shape,CompositeShap
 void CompositeShape::AddShape(std::shared_ptr<Shape> shape, CompositeShape::ShapeType shapeType)
 {
    if (m_Shapes.empty() && shapeType == ShapeType::Void)
-      THROW_GEOMETRY(WBFL_GEOMETRY_E_SHAPE); // first shape must be solid
+      THROW_GEOMETRY(InvalidShape); // first shape must be solid
 
    m_Shapes.emplace_back(shape, shapeType);
    SetDirtyFlag();

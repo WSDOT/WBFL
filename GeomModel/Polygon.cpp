@@ -127,7 +127,7 @@ void Polygon::RemovePoint(IndexType idx)
    }
    else
    {
-      THROW_GEOMETRY(WBFL_GEOMETRY_E_INVALIDINDEX);
+      THROW_GEOMETRY(InvalidIndex);
    }
 }
 
@@ -145,7 +145,7 @@ Point2d Polygon::GetPoint(IndexType idx) const
    }
    else
    {
-      THROW_GEOMETRY(WBFL_GEOMETRY_E_INVALIDINDEX);
+      THROW_GEOMETRY(InvalidIndex);
    }
 }
 
@@ -166,7 +166,7 @@ void Polygon::ReplacePoint(IndexType idx, Float64 x, Float64 y)
    }
    else
    {
-      THROW_GEOMETRY(WBFL_GEOMETRY_E_INVALIDINDEX);
+      THROW_GEOMETRY(InvalidIndex);
    }
 }
 

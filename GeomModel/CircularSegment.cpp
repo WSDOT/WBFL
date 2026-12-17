@@ -80,7 +80,7 @@ Point2d CircularSegment::GetCenter() const
 
 void CircularSegment::SetRadius(Float64 r)
 {
-   if (r < 0) THROW_GEOMETRY(WBFL_GEOMETRY_E_RADIUS);
+   if (r < 0) THROW_GEOMETRY(InvalidRadius);
 
    Point2d center = GetCenter();
 
@@ -102,7 +102,7 @@ Float64 CircularSegment::GetRadius() const
 
 void CircularSegment::SetMidOrdinate(Float64 mo)
 {
-   if (!InRange(0.0, mo, 2*m_Radius)) THROW_GEOMETRY(WBFL_GEOMETRY_E_MIDORDINATE);
+   if (!InRange(0.0, mo, 2*m_Radius)) THROW_GEOMETRY(InvalidMidOrdinate);
 
    Point2d center = GetCenter();
 

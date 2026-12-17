@@ -122,7 +122,7 @@ WebIndexType MultiWeb::GetWebCount() const
 
 Float64 MultiWeb::GetWebLocation(WebIndexType webIdx)
 {
-   if (m_WebCount <= webIdx) THROW_GEOMETRY(WBFL_GEOMETRY_E_INVALIDINDEX);
+   if (m_WebCount <= webIdx) THROW_GEOMETRY(InvalidIndex);
 
    Float64 W = GetTopFlangeWidth();
 

@@ -342,7 +342,7 @@ namespace GeomModelUnitTests
          catch (...)
          {
             Assert::IsTrue(true);
-            //TRY_TEST(pRect->Union(pRect2), WBFL_GEOMETRY_E_NOTNORMALIZED);
+            //TRY_TEST(pRect->Union(pRect2), XGeometry::Reason::NotNormalized);
          }
 
          // pRect2 is not normalized
@@ -356,7 +356,7 @@ namespace GeomModelUnitTests
          catch (...)
          {
             Assert::IsTrue(true);
-            //TRY_TEST(pRect->Union(pRect2), WBFL_GEOMETRY_E_NOTNORMALIZED);
+            //TRY_TEST(pRect->Union(pRect2), XGeometry::Reason::NotNormalized);
          }
 
          //

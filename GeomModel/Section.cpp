@@ -34,7 +34,7 @@ using namespace WBFL::Geometry;
 template <class T>
 inline void ValidateIndex(IndexType idx, const T& container)
 {
-   if (container.size() < idx) THROW_GEOMETRY(WBFL_GEOMETRY_E_INVALIDINDEX);
+   if (container.size() < idx) THROW_GEOMETRY(InvalidIndex);
 }
 
 // create elastic props from a component

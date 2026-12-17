@@ -179,7 +179,7 @@ LineSegment2d LineSegment2d::RotateBy(const Point2d& centerPoint, Float64 angle)
 std::vector<Point2d> LineSegment2d::Divide(IndexType nSpaces) const
 {
    if (nSpaces == 0 || nSpaces == INVALID_INDEX)
-      THROW_GEOMETRY(WBFL_GEOMETRY_E_INVALIDARG);
+      THROW_GEOMETRY(InvalidArgument);
 
    std::vector<Point2d> points;
    Size2d size = m_End - m_Start;

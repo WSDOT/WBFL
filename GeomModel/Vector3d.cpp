@@ -92,7 +92,7 @@ Float64 Vector3d::AngleBetween(const Vector3d& other) const
    Float64 mag2 = other.GetMagnitude();
 
    if (::IsZero(mag1) || ::IsZero(mag2))
-      THROW_GEOMETRY(WBFL_GEOMETRY_E_ZEROMAGNITUDE);
+      THROW_GEOMETRY(ZeroMagnitude);
 
    Float64 x = Dot(other) / (mag1 * mag2);
 
@@ -108,7 +108,7 @@ Float64 Vector3d::AngleBetween(const Vector3d& other) const
 Float64 Vector3d::Projection(const Vector3d& other) const
 {
    if (::IsZero(GetMagnitude()) || ::IsZero(other.GetMagnitude()))
-      THROW_GEOMETRY(WBFL_GEOMETRY_E_ZEROMAGNITUDE);
+      THROW_GEOMETRY(ZeroMagnitude);
 
    return Dot(other) / other.GetMagnitude();
 }
@@ -160,7 +160,7 @@ Vector3d& Vector3d::Normalize()
 {
    Float64 mag = GetMagnitude();
    if (::IsZero(mag))
-      THROW_GEOMETRY(WBFL_GEOMETRY_E_ZEROMAGNITUDE);
+      THROW_GEOMETRY(ZeroMagnitude);
 
    m_X /= mag;
    m_Y /= mag;
@@ -207,7 +207,7 @@ Vector3d& Vector3d::SetSize(const Size3d& size)
 Vector3d& Vector3d::SetMagnitude(Float64 magnitude)
 {
    if (magnitude < 0)
-      THROW_GEOMETRY(WBFL_GEOMETRY_E_INVALIDARG);
+      THROW_GEOMETRY(InvalidArgument);
 
    Normalize();
    m_X *= magnitude;

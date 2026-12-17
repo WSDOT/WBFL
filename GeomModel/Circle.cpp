@@ -107,7 +107,7 @@ std::pair<std::shared_ptr<const Point2d>, Float64> Circle::GetParameters() const
 void Circle::ThroughTwoPoints(const Point2d& p1, const Point2d& p2)
 {
    Float64 diameter = p1.Distance(p2);
-   if (IsZero(diameter)) THROW_GEOMETRY(WBFL_GEOMETRY_E_COINCIDENTPOINTS);
+   if (IsZero(diameter)) THROW_GEOMETRY(CoincidentPoints);
 
    m_Radius = diameter / 2;
    SetHookPoint((p1+p2)/2);
@@ -122,7 +122,7 @@ void Circle::ThroughThreePoints(const Point2d& p1, const Point2d& p2, const Poin
    Line2d line2(p2, p3);
 
    // Determine if the lines are colinear
-   if (line1.IsColinear(line2)) THROW_GEOMETRY(WBFL_GEOMETRY_E_COLINEARLINES);
+   if (line1.IsColinear(line2)) THROW_GEOMETRY(ColinearLines);
 
    // Create lines that are normal to line1 and line2, passing through the midpoint
    auto [x1,y1] = p1.GetLocation();

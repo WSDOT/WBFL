@@ -292,7 +292,7 @@ void Line2d::Reverse()
 
 void Line2d::SetImplicit(Float64 c, const Vector2d& n)
 {
-   if (n.IsZero()) THROW_GEOMETRY(WBFL_GEOMETRY_E_ZEROMAGNITUDE);
+   if (n.IsZero()) THROW_GEOMETRY(ZeroMagnitude);
 
    m_c = c;
    m_N = n;
@@ -308,7 +308,7 @@ std::pair<Float64,Vector2d> Line2d::GetImplicit() const
 
 void Line2d::SetExplicit(const Point2d& u, const Vector2d& v)
 {
-   if(v.IsZero()) THROW_GEOMETRY(WBFL_GEOMETRY_E_ZEROMAGNITUDE);
+   if(v.IsZero()) THROW_GEOMETRY(ZeroMagnitude);
 
    std::tie(m_c,m_N) = ExplicitToImplicit(u, v);
 
@@ -365,7 +365,7 @@ std::pair<Float64, Vector2d> PointToImplicit(const Point2d& p1, const Point2d& p
       // Not using IsZero() or p1 == p2 (becauses it uses IsZero/IsEqual)... 
       // we need to be forgiving about creating a line... the two points must
       // be exactly equal to throw this exception, not just close enough
-      THROW_GEOMETRY(WBFL_GEOMETRY_E_COINCIDENTPOINTS);
+      THROW_GEOMETRY(CoincidentPoints);
    }
    else
    {

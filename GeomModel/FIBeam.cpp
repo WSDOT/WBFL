@@ -254,13 +254,13 @@ IndexType FIBeam::GetTopFlangeCount() const
 
 Float64 FIBeam::GetTopFlangeLocation(IndexType flangeIdx) const
 {
-   if (0 < flangeIdx) THROW_GEOMETRY(WBFL_GEOMETRY_E_INVALIDINDEX);
+   if (0 < flangeIdx) THROW_GEOMETRY(InvalidIndex);
    return 0.0;
 }
 
 Float64 FIBeam::GetTopFlangeWidth(IndexType flangeIdx) const
 {
-   if (0 < flangeIdx) THROW_GEOMETRY(WBFL_GEOMETRY_E_INVALIDINDEX);
+   if (0 < flangeIdx) THROW_GEOMETRY(InvalidIndex);
    return GetTopWidth();
 }
 
@@ -271,13 +271,13 @@ IndexType FIBeam::GetBottomFlangeCount() const
 
 Float64 FIBeam::GetBottomFlangeLocation(IndexType flangeIdx) const
 {
-   if (0 < flangeIdx) THROW_GEOMETRY(WBFL_GEOMETRY_E_INVALIDINDEX);
+   if (0 < flangeIdx) THROW_GEOMETRY(InvalidIndex);
    return 0.0;
 }
 
 Float64 FIBeam::GetBottomFlangeWidth(IndexType flangeIdx) const
 {
-   if (0 < flangeIdx) THROW_GEOMETRY(WBFL_GEOMETRY_E_INVALIDINDEX);
+   if (0 < flangeIdx) THROW_GEOMETRY(InvalidIndex);
    return GetBottomWidth();
 }
 
@@ -298,13 +298,13 @@ MatingSurfaceIndexType FIBeam::GetMatingSurfaceCount() const
 
 Float64 FIBeam::GetMatingSurfaceWidth(MatingSurfaceIndexType webIdx) const
 {
-   if (0 < webIdx) THROW_GEOMETRY(WBFL_GEOMETRY_E_INVALIDINDEX);
+   if (0 < webIdx) THROW_GEOMETRY(InvalidIndex);
    return GetTopWidth();
 }
 
 Float64 FIBeam::GetMatingSurfaceLocation(MatingSurfaceIndexType webIdx) const
 {
-   if (0 < webIdx) THROW_GEOMETRY(WBFL_GEOMETRY_E_INVALIDINDEX);
+   if (0 < webIdx) THROW_GEOMETRY(InvalidIndex);
    return 0;
 }
 
@@ -315,7 +315,7 @@ IndexType FIBeam::GetWebCount() const
 
 Plane3d FIBeam::GetWebPlane(WebIndexType webIdx) const
 {
-   if (0 < webIdx) THROW_GEOMETRY(WBFL_GEOMETRY_E_INVALIDINDEX);
+   if (0 < webIdx) THROW_GEOMETRY(InvalidIndex);
    return Plane3d(0, 0, -1, 0); // vertical plane
 }
 

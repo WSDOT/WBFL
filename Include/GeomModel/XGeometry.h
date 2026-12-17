@@ -27,40 +27,37 @@
 #include <GeomModel/Primitives.h>
 #include <System/Exception.h>
 
-#define THROW_GEOMETRY(reason) throw WBFL::Geometry::XGeometry(reason,_T(__FILE__),__LINE__)
-
-
 namespace WBFL
 {
    namespace Geometry
    {
-      constexpr Int32 WBFL_GEOMETRY_E_INVALIDARG = 1;
-      constexpr Int32 WBFL_GEOMETRY_E_INVALIDINDEX = 2;
-      constexpr Int32 WBFL_GEOMETRY_E_COINCIDENTPOINTS = 3;
-      constexpr Int32 WBFL_GEOMETRY_E_COLINEARLINES = 4;
-      constexpr Int32 WBFL_GEOMETRY_E_RADIUS = 5;
-      constexpr Int32 WBFL_GEOMETRY_E_MIDORDINATE = 6;
-      constexpr Int32 WBFL_GEOMETRY_E_SHAPE = 7;
-      constexpr Int32 WBFL_GEOMETRY_E_DIMENSION = 8;
-      constexpr Int32 WBFL_GEOMETRY_E_ZEROMAGNITUDE = 9;
-      constexpr Int32 WBFL_GEOMETRY_E_NOSOLUTIONS = 10;
-      constexpr Int32 WBFL_GEOMETRY_E_NOTNORMALIZED = 11;
+      /// Reasons for XGeometry
+      enum class XGeometryReason
+      {
+         InvalidArgument,    ///< An argument is out of range, such as a zero rotation vector or fewer than one space
+         InvalidIndex,       ///< An index is out of range
+         CoincidentPoints,   ///< Points that must be apart are at the same place
+         ColinearLines,      ///< Lines that must cross are colinear
+         InvalidRadius,      ///< A radius is negative
+         InvalidMidOrdinate, ///< A circular segment's mid-ordinate isn't between 0 and twice the radius
+         InvalidShape,       ///< A shape can't be used as given, such as a void as the first shape of a composite
+         InvalidDimension,   ///< A dimension of a shape is out of range, such as a negative width
+         ZeroMagnitude,      ///< A vector that must have a direction has zero length
+         NoSolutions,        ///< The geometric problem has no solution
+         NotNormalized       ///< A rectangle isn't normalized (its left is right of its right, or its bottom above its top)
+      };
 
-      ///       /// A geometric modeling error has occurred
-      class GEOMMODELCLASS XGeometry : public WBFL::System::XBase
+      /// A geometric modeling error has occurred
+      class GEOMMODELCLASS XGeometry : public WBFL::System::XBaseT<XGeometry, XGeometryReason>
       {
       public:
-         XGeometry() = delete;
-         XGeometry(Int32 reason, const std::_tstring& file, Uint32 line);
-         virtual ~XGeometry() = default;
+         using Reason = XGeometryReason;
+         using XBaseT::XBaseT;
 
-         XGeometry& operator=(const XGeometry&) = default;
-
-         virtual Int32 GetReason() const noexcept override;
-         virtual std::_tstring GetErrorMessage() const override;
-
-      private:
-         Int32 m_Reason;
+         std::_tstring GetReasonText() const override;
       };
    }; // Geometry
 }; // WBFL
+
+/// Throws XGeometry, e.g. THROW_GEOMETRY(InvalidIndex);
+#define THROW_GEOMETRY(reason, ...) WBFL_THROW(WBFL::Geometry::XGeometry, reason, __VA_ARGS__)
