@@ -26,8 +26,10 @@ namespace SystemUnitTests
 
 		TEST_METHOD(Boolean_Operators)
 		{
-			Time now;
-			Time later(now.Hour() + 2, now.Minute(), now.Second());
+			// fixed times: hours computed from the clock (now plus or minus 2) leave 0-23 late at night
+			const Date day(25, 6, 2023);
+			Time now(day, 12, 34, 56);
+			Time later(day, 14, 34, 56);
 
 			Assert::IsTrue(now < later);
 			Assert::IsTrue(now <= later);
@@ -40,7 +42,7 @@ namespace SystemUnitTests
 			Assert::IsTrue(later == later);
 			Assert::IsTrue(later != now);
 
-			Time before(now.Hour() - 2, now.Minute(), now.Second());
+			Time before(day, 10, 34, 56);
 			Assert::IsTrue(now.Between(before, later));
 			Assert::IsFalse(before.Between(now, later));
 
@@ -90,8 +92,10 @@ namespace SystemUnitTests
 
 		TEST_METHOD(MinMax)
 		{
-			Time now;
-			Time later(now.Hour() + 2, now.Minute(), now.Second());
+			// fixed times: hours computed from the clock (now plus or minus 2) leave 0-23 late at night
+			const Date day(25, 6, 2023);
+			Time now(day, 12, 34, 56);
+			Time later(day, 14, 34, 56);
 			Assert::IsTrue(now == now.Min(later));
 			Assert::IsTrue(later == now.Max(later));
 		}
