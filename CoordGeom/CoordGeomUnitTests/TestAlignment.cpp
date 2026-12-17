@@ -319,7 +319,7 @@ namespace CoordGeomUnitTests
          Assert::IsTrue(IsEqual(equation.GetAhead(), 3200.0));
 
          try { alignment->AddStationEquation(200.00, 50.0); }
-         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReason() == WBFL_COGO_E_STATIONEQUATIONBACK); }
+         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReasonCode() == XCoordGeom::Reason::StationEquationBack); }
 
          equation = alignment->AddStationEquation(4200, 500.0);
          Assert::IsTrue(alignment->GetStationEquations().size() == 2);
@@ -345,7 +345,7 @@ namespace CoordGeomUnitTests
          // before first equation
          station.SetStation(0, 11700);
          try { alignment->ConvertToNormalizedStation(station); }
-         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReason() == WBFL_COGO_E_STATIONRANGEERROR); }
+         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReasonCode() == XCoordGeom::Reason::StationRange); }
 
          station.SetStation(0, 1200);
          Assert::IsTrue(IsEqual(alignment->ConvertToNormalizedStation(station).GetValue(), 1200.0));
@@ -353,22 +353,22 @@ namespace CoordGeomUnitTests
          // after last equation
          station.SetStation(25, 11700); // bad zone index
          try { alignment->ConvertToNormalizedStation(station); }
-         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReason() == WBFL_COGO_E_INVALIDINDEX); }
+         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReasonCode() == XCoordGeom::Reason::InvalidIndex); }
 
          station.SetStation(4, -600);
          try { alignment->ConvertToNormalizedStation(station); }
-         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReason() == WBFL_COGO_E_STATIONRANGEERROR); }
+         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReasonCode() == XCoordGeom::Reason::StationRange); }
 
          station.SetStation(4, 1200);
          Assert::IsTrue(IsEqual(alignment->ConvertToNormalizedStation(station).GetValue(), 5200.0));
 
          station.SetStation(1, 11700);
          try { alignment->ConvertToNormalizedStation(station); }
-         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReason() == WBFL_COGO_E_STATIONRANGEERROR); }
+         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReasonCode() == XCoordGeom::Reason::StationRange); }
 
          station.SetStation(1, 1250);
          try { alignment->ConvertToNormalizedStation(station); }
-         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReason() == WBFL_COGO_E_STATIONRANGEERROR); }
+         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReasonCode() == XCoordGeom::Reason::StationRange); }
 
          station.SetStation(1, 1700);
          Assert::IsTrue(IsEqual(alignment->ConvertToNormalizedStation(station).GetValue(), 1850.0));
@@ -407,7 +407,7 @@ namespace CoordGeomUnitTests
 
          station.SetStation(1, 1360);
          try { alignment->ConvertFromNormalizedStation(station); }
-         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReason() == WBFL_COGO_E_STATIONRANGEERROR); }
+         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReasonCode() == XCoordGeom::Reason::StationRange); }
 
          station.SetStation(INVALID_INDEX, 1360);
          station = alignment->ConvertFromNormalizedStation(station);

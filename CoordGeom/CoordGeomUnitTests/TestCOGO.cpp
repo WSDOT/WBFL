@@ -94,7 +94,7 @@ namespace CoordGeomUnitTests
          Assert::IsTrue(COGO::IntersectBearings(p1, M_PI / 4, 0.0, p2, 3 * M_PI / 4, 0.0) == WBFL::Geometry::Point2d(5.0, 5.0));
          Assert::IsTrue(COGO::IntersectBearings(p1, M_PI / 4, 5.0, p2, 3 * M_PI / 4, 5.0) == WBFL::Geometry::Point2d(12.0710678119, 5.0));
          try { COGO::IntersectBearings(p1, M_PI / 4, 0.0, p2, M_PI / 4, 0.0); }
-         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReason() == WBFL_COGO_E_NOINTERSECTION); }
+         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReasonCode() == XCoordGeom::Reason::NoIntersection); }
 
 
          p1.Move(0, 0);
@@ -104,7 +104,7 @@ namespace CoordGeomUnitTests
          Assert::IsTrue(COGO::IntersectBearingAndCircle(p1, M_PI / 4, 0.0, center, 5.0, p1) == WBFL::Geometry::Point2d(6.46446609406, 6.46446609406));
          Assert::IsTrue(COGO::IntersectBearingAndCircle(p1, PI_OVER_2, 5.0, center, 5.0, p1) == WBFL::Geometry::Point2d(5.0, 10.0));
          try { COGO::IntersectBearingAndCircle(p1, PI_OVER_2, 0.0, center, 5.0, p1); }
-         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReason() == WBFL_COGO_E_NOINTERSECTION); }
+         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReasonCode() == XCoordGeom::Reason::NoIntersection); }
 
 
          p1.Move(10, 10);
@@ -114,7 +114,7 @@ namespace CoordGeomUnitTests
          Assert::IsTrue(COGO::IntersectCircles(p1, 20.0, WBFL::Geometry::Point2d(20, 10), 10.0, nearest) == WBFL::Geometry::Point2d(30, 10));
          Assert::IsTrue(COGO::IntersectCircles(p1, 20.0, WBFL::Geometry::Point2d(20, 10), 20.0, WBFL::Geometry::Point2d(0, 20)) == WBFL::Geometry::Point2d(15.0, 29.3649167));
          try { COGO::IntersectCircles(p1, 2.0, p2, 2.0, nearest); }
-         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReason() == WBFL_COGO_E_NOINTERSECTION); }
+         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReasonCode() == XCoordGeom::Reason::NoIntersection); }
 
          p1.Move(0, 0);
          p2.Move(15, 15);
@@ -123,7 +123,7 @@ namespace CoordGeomUnitTests
          Assert::IsTrue(COGO::IntersectLineByPointsAndCircle(p1, p2, 0.0, center, 5.0, p1) == WBFL::Geometry::Point2d(6.46446609406, 6.46446609406));
          Assert::IsTrue(COGO::IntersectLineByPointsAndCircle(p1, WBFL::Geometry::Point2d(0, 20), 5.0, center, 5.0, p1) == WBFL::Geometry::Point2d(5, 10));
          try { COGO::IntersectLineByPointsAndCircle(p1, WBFL::Geometry::Point2d(0, 20), 0.0, center, 5.0, p1); }
-         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReason() == WBFL_COGO_E_NOINTERSECTION); }
+         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReasonCode() == XCoordGeom::Reason::NoIntersection); }
 
          p1.Move(0, 0);
          p2.Move(10, 0);
@@ -133,12 +133,12 @@ namespace CoordGeomUnitTests
          Assert::IsTrue(COGO::IntersectLinesByPoints(p1, p3, 0.0, p2, p4, 0.0) == WBFL::Geometry::Point2d(5, 5));
          Assert::IsTrue(COGO::IntersectLinesByPoints(p1, p3, 5.0, p2, p4, 5.0) == WBFL::Geometry::Point2d(12.0710678119, 5));
          try { COGO::IntersectLinesByPoints(p1, p2, 0.0, p3, p4, 0.0); }
-         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReason() == WBFL_COGO_E_NOINTERSECTION); }
+         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReasonCode() == XCoordGeom::Reason::NoIntersection); }
 
          Assert::IsTrue(COGO::IntersectLineSegments(WBFL::Geometry::LineSegment2d(p1, p3), 0.0, WBFL::Geometry::LineSegment2d(p2, p4), 0.0) == WBFL::Geometry::Point2d(5, 5));
          Assert::IsTrue(COGO::IntersectLineSegments(WBFL::Geometry::LineSegment2d(p1, p3), 5.0, WBFL::Geometry::LineSegment2d(p2, p4), 5.0) == WBFL::Geometry::Point2d(12.0710678119, 5));
          try { COGO::IntersectLineSegments(WBFL::Geometry::LineSegment2d(p1, p2), 0.0, WBFL::Geometry::LineSegment2d(p3, p4), 0.0); }
-         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReason() == WBFL_COGO_E_NOINTERSECTION); }
+         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReasonCode() == XCoordGeom::Reason::NoIntersection); }
 
          p1.Move(0, 0);
          p2.Move(10, 10);
@@ -148,7 +148,7 @@ namespace CoordGeomUnitTests
          Assert::IsTrue(COGO::IntersectLineSegmentAndCircle(WBFL::Geometry::LineSegment2d(p1, p3), 0.0, p2, 5.0, p1) == WBFL::Geometry::Point2d(6.46446609406, 6.46446609406));
          Assert::IsTrue(COGO::IntersectLineSegmentAndCircle(WBFL::Geometry::LineSegment2d(p1, p4), 5.0, p2, 5.0, p1) == WBFL::Geometry::Point2d(5, 10));
          try { COGO::IntersectLineSegmentAndCircle(WBFL::Geometry::LineSegment2d(p1, p4), 0.0, p2, 5.0, p1); }
-         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReason() == WBFL_COGO_E_NOINTERSECTION); }
+         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReasonCode() == XCoordGeom::Reason::NoIntersection); }
 
       }
 

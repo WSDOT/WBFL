@@ -87,7 +87,7 @@ std::shared_ptr<const Alignment> BridgeFramingGeometry::GetAlignment(IDType alig
    auto found = m_Alignments.find(alignmentID);
    if (found == m_Alignments.end())
    {
-      THROW_COGO(WBFL_COGO_E_INVALIDARG);
+      THROW_COGO(InvalidArgument);
    }
 
    return found->second;

@@ -112,7 +112,7 @@ namespace WBFL
 
          /// @brief Creates a SurfaceTemplate object at the specified station
          /// @param surfaceID ID of the surface from which to create the SurfaceTemplate
-         /// @throws XCoordGeom WBFL_COGO_E_INVALIDARG if the profile has no surface with this ID
+         /// @throws XCoordGeom InvalidArgument if the profile has no surface with this ID
          /// @param station Location of the SurfaceTemplate
          /// @param bApplySuperelevations If true, the SurfaceTemplate is modified by Superelevation objects, if applicable
          /// @return The SurfraceTemplate
@@ -133,7 +133,7 @@ namespace WBFL
          /// @brief Returns the surface elevation at the specified station and offset
          /// @param station Station where the elevation is to be computed
          /// @param surfaceID ID of surface from which the elevation is calculated. Use INVALID_ID for the profile grade line.
-         /// @throws XCoordGeom WBFL_COGO_E_INVALIDARG if surfaceID isn't INVALID_ID and the profile has no surface with this ID
+         /// @throws XCoordGeom InvalidArgument if surfaceID isn't INVALID_ID and the profile has no surface with this ID
          /// @param offset Offset from the alignment
          /// @return 
          Float64 Elevation(IDType surfaceID, const Station& station, Float64 offset) const;
@@ -153,7 +153,7 @@ namespace WBFL
          /// @brief Returns a surface template slope with respect to the horizontal
          /// @param station Station where a SurfaceTemplate is created
          /// @param surfaceID ID of the surface being evaluated
-         /// @throws XCoordGeom WBFL_COGO_E_INVALIDARG if the profile has no surface with this ID
+         /// @throws XCoordGeom InvalidArgument if the profile has no surface with this ID
          /// @param segmentIdx Index of the SurfaceTemplateSegment from which the slope is returned
          /// @return The SurfaceTemplateSegment slope
          Float64 SurfaceTemplateSegmentSlope(IDType surfaceID, const Station& station, IndexType segmentIdx) const;
@@ -167,7 +167,7 @@ namespace WBFL
 
          /// @brief Computes the cross slope at the specified station and offset
          /// @param surfaceID ID of the surface from which the cross slope is calculated. Use INVALID_ID for the profile grade line.
-         /// @throws XCoordGeom WBFL_COGO_E_INVALIDARG if surfaceID isn't INVALID_ID and the profile has no surface with this ID
+         /// @throws XCoordGeom InvalidArgument if surfaceID isn't INVALID_ID and the profile has no surface with this ID
          /// @param station Station where the cross slope is computed
          /// @param offset Offset from alignment
          /// @return 
@@ -182,7 +182,7 @@ namespace WBFL
 
          /// @brief Returns the offset from one ridge point to another ridge point
          /// @param surfaceID ID of the surface were the ridge point offset is to be computed
-         /// @throws XCoordGeom WBFL_COGO_E_INVALIDARG if the profile has no surface with this ID
+         /// @throws XCoordGeom InvalidArgument if the profile has no surface with this ID
          /// @param station Location where the ridge point offset is to be computed
          /// @param ridgePoint1Idx The first ridge point
          /// @param ridgePoint2Idx The second ridge point
@@ -191,7 +191,7 @@ namespace WBFL
 
          /// @brief Returns the elevation of a ridge point
          /// @param surfaceID ID of the surface were the ridge point elevation is to be computed
-         /// @throws XCoordGeom WBFL_COGO_E_INVALIDARG if the profile has no surface with this ID
+         /// @throws XCoordGeom InvalidArgument if the profile has no surface with this ID
          /// @param station Location where the ridge point offset is to be computed
          /// @param ridgePointIdx Index of a ridge point
          /// @return The ridge point elevation
@@ -199,7 +199,7 @@ namespace WBFL
 
          /// @brief Returns the offset from a reference ridge point to another ridge point and the elevation at that ridge point
          /// @param surfaceID ID of the surface were the ridge point elevation is to be computed
-         /// @throws XCoordGeom WBFL_COGO_E_INVALIDARG if the profile has no surface with this ID
+         /// @throws XCoordGeom InvalidArgument if the profile has no surface with this ID
          /// @param station Location where the ridge point elevation is to be computed
          /// @param ridgePoint1Idx The first ridge point
          /// @param ridgePoint2Idx The second ridge point

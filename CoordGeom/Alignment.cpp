@@ -129,7 +129,7 @@ Station Alignment::ConvertToNormalizedStation(const Station& station) const
    IndexType nEquations = m_StationEquations.size();
    if (nEquations < zoneIdx)
    {
-      THROW_COGO(WBFL_COGO_E_INVALIDINDEX); // the zone index is invalid (must be between 0 and nEquations+1
+      THROW_COGO(InvalidIndex); // the zone index is invalid (must be between 0 and nEquations+1
    }
 
    if (zoneIdx == 0)
@@ -547,17 +547,17 @@ Float64 Alignment::ComputeNormalizedStation(Float64 back)
 
 void Alignment::BackStationError() const
 {
-   THROW_COGO(WBFL_COGO_E_STATIONEQUATIONBACK);
+   THROW_COGO(StationEquationBack);
 }
 
 void Alignment::AheadStationError() const
 {
-   THROW_COGO(WBFL_COGO_E_STATIONEQUATIONAHEAD);
+   THROW_COGO(StationEquationAhead);
 }
 
 void Alignment::StationEquationError() const
 {
-   THROW_COGO(WBFL_COGO_E_STATIONRANGEERROR);
+   THROW_COGO(StationRange);
 }
 
 Float64 Alignment::StationToPathDistance(const Station& station) const

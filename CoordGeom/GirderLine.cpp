@@ -432,7 +432,7 @@ WBFL::Geometry::Line2d GirderLine::GetGirderSpacingLine(EndType endType)
 
             // This input combination is not supported
             CHECK(false);
-            THROW_COGO(WBFL_COGO_E_INVALIDARG);
+            THROW_COGO(InvalidArgument);
          }
       }
    }
@@ -513,7 +513,7 @@ WBFL::Geometry::Line2d GirderLine::GetGirderSpacingLine(EndType endType)
 
             // This input combination is not supported
             CHECK(false);
-            THROW_COGO(WBFL_COGO_E_INVALIDARG);
+            THROW_COGO(InvalidArgument);
          }
       }
    }

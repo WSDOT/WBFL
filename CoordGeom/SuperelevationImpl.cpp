@@ -235,7 +235,7 @@ Float64 SuperelevationImpl::ComputeSlopeInTransition(const Station& station, con
       L3 = IsZero(L3) ? 0 : L3;
       if (L3 < 0)
       {
-         THROW_COGO(WBFL_COGO_E_SUPERTRANSITIONERROR);
+         THROW_COGO(SuperelevationTransition);
       }
 
       Float64 x = sta - start; // distance into transition zone

@@ -19,10 +19,10 @@ namespace CoordGeomUnitTests
          model.StorePoint(3, 40.0, 0.0);
 
          try { model.MeasureDistance(1, 20); }
-         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReason() == WBFL_COGO_E_INVALIDARG); }
+         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReasonCode() == XCoordGeom::Reason::InvalidArgument); }
 
          try { model.MeasureDistance(10, 2); }
-         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReason() == WBFL_COGO_E_INVALIDARG); }
+         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReasonCode() == XCoordGeom::Reason::InvalidArgument); }
 
          Assert::IsTrue(IsEqual(model.MeasureDistance(1, 2), 31.62277660));
          Assert::IsTrue(IsEqual(model.MeasureDistance(1, 1), 0.0));

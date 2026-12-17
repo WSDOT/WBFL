@@ -275,7 +275,7 @@ void SurfaceImpl::ConfigureSurfaceTemplate(std::shared_ptr<SurfaceTemplate> surf
          // cannot interpolate between slopes if one is fixed and one is not
          // (what is the resulting slope? fixed/not fixed???)
          CHECK(false);
-         THROW_COGO(WBFL_COGO_E_SURFACESLOPEMISMATCHERROR);
+         THROW_COGO(SurfaceSlopeMismatch);
       }
 
       // Interpolate slope

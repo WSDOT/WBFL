@@ -86,7 +86,7 @@ IndexType CubicSpline::GetPointCount() const
 
 const WBFL::Geometry::Point2d& CubicSpline::GetPoint(IndexType idx) const
 {
-   if (m_vPoints.size() <= idx) THROW_COGO(WBFL_COGO_E_INVALIDINDEX);
+   if (m_vPoints.size() <= idx) THROW_COGO(InvalidIndex);
    return m_vPoints[idx];
 }
 
@@ -154,7 +154,7 @@ const Direction& CubicSpline::GetEndDirection() const
 
 Direction CubicSpline::GetBearingAtPoint(IndexType idx) const
 {
-   if (m_vPoints.size() <= idx) THROW_COGO(WBFL_COGO_E_INVALIDINDEX);
+   if (m_vPoints.size() <= idx) THROW_COGO(InvalidIndex);
 
    CheckValid();
    UpdateSpline();
@@ -244,7 +244,7 @@ WBFL::Geometry::Point2d CubicSpline::PointOnCurve(Float64 distFromStart) const
 
 Float64 CubicSpline::DistanceFromStartAtPoint(IndexType idx) const
 {
-   if (m_vPoints.size() <= idx) THROW_COGO(WBFL_COGO_E_INVALIDINDEX);
+   if (m_vPoints.size() <= idx) THROW_COGO(InvalidIndex);
 
    if (idx == 0)
    {
@@ -513,7 +513,7 @@ std::tuple<WBFL::Geometry::Point2d, Float64, bool> CubicSpline::ProjectPoint(con
       }
       else
       {
-         THROW_COGO(WBFL_COGO_E_POINTPROJECTION);
+         THROW_COGO(PointProjection);
       }
    }
    else if (x2 <= 0)
@@ -813,7 +813,7 @@ Float64 CubicSpline::Slope(Float64 distFromStart, bool bProjectBack, bool bProje
 
    if ((xs < xStart && !bProjectBack) || (xEnd < xs && !bProjectAhead))
    {
-      THROW_COGO(WBFL_COGO_E_INVALIDARG); // Distance from start must be between start and end of the spline
+      THROW_COGO(InvalidArgument); // Distance from start must be between start and end of the spline
    }
 
    // check if x is before the start of the spline
@@ -900,7 +900,7 @@ void CubicSpline::CreateSplineSegments() const
       if (pntB.X() <= pntA.X())
       {
          CHECK(false); // did you mean for this to happen?
-         THROW_COGO(WBFL_COGO_E_CUBICSPLINEPOINTS);
+         THROW_COGO(CubicSplinePoints);
       }
 
       m_SplineSegments.emplace_back(pntA,pntB);
@@ -1069,7 +1069,7 @@ void CubicSpline::CheckValid() const
 {
    if (m_vPoints.size() < 2)
    {
-      THROW_COGO(WBFL_COGO_E_CUBICSPLINEPOINTS);
+      THROW_COGO(CubicSplinePoints);
    }
 }
 

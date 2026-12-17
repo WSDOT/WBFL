@@ -99,7 +99,7 @@ std::shared_ptr<const Surface> ProfileImpl::FindSurface(IDType id) const
 std::shared_ptr<const Surface> ProfileImpl::GetSurface(IDType id) const
 {
    auto surface = FindSurface(id);
-   if (surface == nullptr) THROW_COGO(WBFL_COGO_E_INVALIDARG);
+   if (surface == nullptr) THROW_COGO(InvalidArgument);
    return surface;
 }
 
@@ -215,7 +215,7 @@ Float64 ProfileImpl::CrossSlope(std::shared_ptr<const Surface> surface, const St
 Float64 ProfileImpl::GetRidgePointOffset(IDType surfaceID, const Station& station, IndexType ridgePoint1Idx, IndexType ridgePoint2Idx) const
 {
    auto surface = FindSurface(surfaceID);
-   if (surface == nullptr || surface->ContainsStation(station) == false) THROW_COGO(WBFL_COGO_E_INVALIDARG);
+   if (surface == nullptr || surface->ContainsStation(station) == false) THROW_COGO(InvalidArgument);
 
    auto surface_template = surface->CreateSurfaceTemplateSectionCut(station, true);
    return surface_template->GetRidgePointOffset(ridgePoint1Idx, ridgePoint2Idx);
@@ -224,7 +224,7 @@ Float64 ProfileImpl::GetRidgePointOffset(IDType surfaceID, const Station& statio
 Float64 ProfileImpl::GetRidgePointElevation(IDType surfaceID, const Station& station, IndexType ridgePointIdx) const
 {
    auto surface = FindSurface(surfaceID);
-   if (surface == nullptr || surface->ContainsStation(station) == false) THROW_COGO(WBFL_COGO_E_INVALIDARG);
+   if (surface == nullptr || surface->ContainsStation(station) == false) THROW_COGO(InvalidArgument);
    auto surface_template = surface->CreateSurfaceTemplateSectionCut(station, true);
    return surface_template->GetRidgePointElevation(ridgePointIdx);
 }
@@ -232,7 +232,7 @@ Float64 ProfileImpl::GetRidgePointElevation(IDType surfaceID, const Station& sta
 std::pair<Float64, Float64> ProfileImpl::GetRidgePointOffsetAndElevation(IDType surfaceID, const Station& station, IndexType ridgePoint1Idx, IndexType ridgePoint2Idx) const
 {
    auto surface = FindSurface(surfaceID);
-   if (surface == nullptr || surface->ContainsStation(station) == false) THROW_COGO(WBFL_COGO_E_INVALIDARG);
+   if (surface == nullptr || surface->ContainsStation(station) == false) THROW_COGO(InvalidArgument);
 
    auto surface_template = surface->CreateSurfaceTemplateSectionCut(station, true);
    return surface_template->GetRidgePointOffsetAndElevation(ridgePoint1Idx, ridgePoint2Idx);

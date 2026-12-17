@@ -26,48 +26,46 @@
 #include <CoordGeom/CoordGeomExp.h>
 #include <System/Exception.h>
 
-#define THROW_COGO(reason) throw WBFL::COGO::XCoordGeom(reason,_T(__FILE__),__LINE__)
-
 namespace WBFL
 {
    namespace COGO
    {
-      constexpr Int32 WBFL_COGO_E_POINTNOTFOUND = 1;
-      constexpr Int32 WBFL_COGO_E_DIRECTIONSTRING = 2;
-      constexpr Int32 WBFL_COGO_E_DIRECTION = 3;
-      constexpr Int32 WBFL_COGO_E_AZIMUTH = 4;
-      constexpr Int32 WBFL_COGO_E_ANGLESTRING = 5;
-      constexpr Int32 WBFL_COGO_E_ANGLE = 6;
-      constexpr Int32 WBFL_COGO_E_STATION = 7;
-      constexpr Int32 WBFL_COGO_E_INVALIDINDEX = 8;
-      constexpr Int32 WBFL_COGO_E_POINTPROJECTION = 9;
-      constexpr Int32 WBFL_COGO_E_INVALIDARG = 10;
-      constexpr Int32 WBFL_COGO_E_CUBICSPLINEPOINTS = 11;
-      constexpr Int32 WBFL_COGO_E_SPIRALSOVERLAP = 12;
-      constexpr Int32 WBFL_COGO_E_SUPERTRANSITIONERROR = 14;
-      constexpr Int32 WBFL_COGO_E_STATIONEQUATIONBACK = 15;
-      constexpr Int32 WBFL_COGO_E_STATIONEQUATIONAHEAD = 16;
-      constexpr Int32 WBFL_COGO_E_STATIONRANGEERROR = 17;
-      constexpr Int32 WBFL_COGO_E_VERTCURVEPOINTS = 18;
-      constexpr Int32 WBFL_COGO_E_SURFACESLOPEMISMATCHERROR = 19;
-      constexpr Int32 WBFL_COGO_E_NOINTERSECTION = 20;
-      constexpr Int32 WBFL_COGO_E_COINCIDENTPOINTS = 21;
-      constexpr Int32 WBFL_COGO_E_POINTINCIRCLE = 22;
+      /// Reasons for XCoordGeom
+      enum class XCoordGeomReason
+      {
+         BadDirectionString,        ///< Direction::FromString was given text that isn't a direction
+         InvalidDirection,          ///< A bearing's degrees, minutes or seconds are out of range
+         InvalidAzimuth,            ///< An azimuth's degrees, minutes or seconds are out of range
+         InvalidAngle,              ///< An angle's minutes or seconds are out of range (0 to less than 60)
+         BadAngleString,            ///< Angle::FromString was given text that isn't an angle
+         BadStation,                ///< Text that isn't a station, or stations that can't be compared (not normalized)
+         InvalidIndex,              ///< An index is out of range
+         PointProjection,           ///< A point can't be projected onto a cubic spline
+         InvalidArgument,           ///< An argument is out of range
+         CubicSplinePoints,         ///< A cubic spline's points don't advance along it
+         SpiralsOverlap,            ///< A compound curve's entry and exit spirals turn more than the curve
+         SuperelevationTransition,  ///< A superelevation's transitions overlap
+         StationEquationBack,       ///< A station equation's back station isn't after the previous equation's ahead station
+         StationEquationAhead,      ///< A station equation's ahead station isn't valid
+         StationRange,              ///< A station is outside its station equation zone
+         VerticalCurvePoints,       ///< A vertical curve's points or lengths don't make a curve
+         SurfaceSlopeMismatch,      ///< Surface slopes can't be interpolated because one is fixed and the other isn't
+         NoIntersection,            ///< The lines, curves or paths don't intersect
+         CoincidentPoints,          ///< Points that must be apart are at the same place
+         PointInCircle              ///< A point that must be outside a circle (for a tangent) is on or inside it
+      };
 
       /// @brief Coordinate geometry modeling exception
-      class COORDGEOMCLASS XCoordGeom : public WBFL::System::XBase
+      class COORDGEOMCLASS XCoordGeom : public WBFL::System::XBaseT<XCoordGeom, XCoordGeomReason>
       {
       public:
-         XCoordGeom() = delete;
-         XCoordGeom(Int32 reason, const std::_tstring& file, Uint32 line);
-         virtual ~XCoordGeom() = default;
+         using Reason = XCoordGeomReason;
+         using XBaseT::XBaseT;
 
-         XCoordGeom& operator=(const XCoordGeom&) = default;
-
-         virtual Int32 GetReason() const noexcept override;
-
-      private:
-         Int32 m_Reason;
+         std::_tstring GetReasonText() const override;
       };
    }; // COGO
 }; // WBFL
+
+/// Throws XCoordGeom, e.g. THROW_COGO(InvalidIndex);
+#define THROW_COGO(reason, ...) WBFL_THROW(WBFL::COGO::XCoordGeom, reason, __VA_ARGS__)

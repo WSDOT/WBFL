@@ -1170,7 +1170,7 @@ namespace CoordGeomUnitTests
          }
          catch (XCoordGeom& e)
          {
-            Assert::IsTrue(e.GetReason() == WBFL_COGO_E_SPIRALSOVERLAP);
+            Assert::IsTrue(e.GetReasonCode() == XCoordGeom::Reason::SpiralsOverlap);
          }
       }
 

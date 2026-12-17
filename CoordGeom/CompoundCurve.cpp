@@ -190,7 +190,7 @@ Angle CompoundCurve::GetCircularCurveAngle() const
    auto exitAngle = GetSpiralAngle(SpiralLocation::Exit);
 
    Float64 angle = totalAngle - entryAngle - exitAngle;
-   if (angle < 0) THROW_COGO(WBFL_COGO_E_SPIRALSOVERLAP);
+   if (angle < 0) THROW_COGO(SpiralsOverlap);
 
 #if defined _DEBUG
    // Back check angle by alternative means

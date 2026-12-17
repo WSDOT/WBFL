@@ -84,7 +84,7 @@ namespace WBFL
          std::shared_ptr<const Surface> FindSurface(IDType id) const;
 
          /// @brief Returns the surface with the specified ID
-         /// @throws XCoordGeom WBFL_COGO_E_INVALIDARG if the profile has no surface with this ID
+         /// @throws XCoordGeom InvalidArgument if the profile has no surface with this ID
          std::shared_ptr<const Surface> GetSurface(IDType id) const;
 
          /// @brief Returns the surfaces along with their IDs

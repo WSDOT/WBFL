@@ -42,7 +42,7 @@ std::tuple<std::_tstring, std::_tstring, std::_tstring> COGO::ParseAngleTags(con
 
    if (posFirst == std::_tstring::npos || posSecond == std::_tstring::npos)
    {
-      THROW_COGO(WBFL_COGO_E_INVALIDARG);
+      THROW_COGO(InvalidArgument);
    }
 
    std::_tstring strDegTag, strMinTag, strSecTag;
@@ -88,7 +88,7 @@ std::tuple<short,unsigned short,Float64> COGO::ToDMS(Float64 value)
 Float64 COGO::FromDMS(short deg, unsigned short min, Float64 sec)
 {
    if ((min < 0 || 60 <= min) || (sec < 0.0 || 60.0 <= sec))
-      THROW_COGO(WBFL_COGO_E_ANGLE);
+      THROW_COGO(InvalidAngle);
 
 
    Float64 angle;
@@ -263,7 +263,7 @@ WBFL::Geometry::Point2d COGO::IntersectBearings(const WBFL::Geometry::Point2d& p
    auto nIntersections = WBFL::Geometry::GeometricOperations::Intersect(line1, line2, &point);
    if (nIntersections != 1)
    {
-      THROW_COGO(WBFL_COGO_E_NOINTERSECTION);
+      THROW_COGO(NoIntersection);
    }
 
    return point;
@@ -300,7 +300,7 @@ WBFL::Geometry::Point2d COGO::IntersectBearingAndCircle(const WBFL::Geometry::Po
    }
    else
    {
-      THROW_COGO(WBFL_COGO_E_NOINTERSECTION);
+      THROW_COGO(NoIntersection);
    }
 
    return point;
@@ -337,7 +337,7 @@ WBFL::Geometry::Point2d COGO::IntersectCircles(const WBFL::Geometry::Point2d& ce
    }
    else
    {
-      THROW_COGO(WBFL_COGO_E_NOINTERSECTION);
+      THROW_COGO(NoIntersection);
    }
 
    return point;
@@ -375,7 +375,7 @@ WBFL::Geometry::Point2d COGO::IntersectLineByPointsAndCircle(const WBFL::Geometr
    }
    else
    {
-      THROW_COGO(WBFL_COGO_E_NOINTERSECTION);
+      THROW_COGO(NoIntersection);
    }
 
    return point;
@@ -393,7 +393,7 @@ WBFL::Geometry::Point2d COGO::IntersectLinesByPoints(const WBFL::Geometry::Point
    auto nIntersections = WBFL::Geometry::GeometricOperations::Intersect(offset_line_1, offset_line_2, &point);
    if (nIntersections != 1)
    {
-      THROW_COGO(WBFL_COGO_E_NOINTERSECTION);
+      THROW_COGO(NoIntersection);
    }
 
    return point;
@@ -436,7 +436,7 @@ WBFL::Geometry::Point2d COGO::IntersectLineSegmentAndCircle(const WBFL::Geometry
    }
    else
    {
-      THROW_COGO(WBFL_COGO_E_NOINTERSECTION);
+      THROW_COGO(NoIntersection);
    }
 
    return point;
@@ -448,7 +448,7 @@ WBFL::Geometry::Point2d COGO::IntersectLineAndCircle(const WBFL::Geometry::Line2
    auto nIntersections = WBFL::Geometry::GeometricOperations::Intersect(line, circle, &p1, &p2);
    if (nIntersections == 0)
    {
-      THROW_COGO(WBFL_COGO_E_NOINTERSECTION);
+      THROW_COGO(NoIntersection);
    }
    else if (nIntersections == 1)
    {
@@ -478,7 +478,7 @@ WBFL::Geometry::Point2d COGO::IntersectLines(const WBFL::Geometry::Line2d& line1
    auto nIntersections = WBFL::Geometry::GeometricOperations::Intersect(line1, line2, &point);
    if (nIntersections <= 0)
    {
-      THROW_COGO(WBFL_COGO_E_NOINTERSECTION);
+      THROW_COGO(NoIntersection);
    }
    CHECK(nIntersections == 1);
    return point;
@@ -528,7 +528,7 @@ std::pair<WBFL::Geometry::Point2d, WBFL::Geometry::Point2d> COGO::CrossingTangen
    // Compute "theta". The angle formed by the line connecting the centers of the circles and
    // the line connection the center of one circle and the tangent point on that circle
    Float64 d = sqrt(dx * dx + dy * dy);
-   if (IsZero(d)) THROW_COGO(WBFL_COGO_E_COINCIDENTPOINTS);
+   if (IsZero(d)) THROW_COGO(CoincidentPoints);
 
    Float64 x = radius1 / (d * radius1 / (radius1 + radius2));
    if (IsZero(x - 1.0))
@@ -601,7 +601,7 @@ std::pair<WBFL::Geometry::Point2d, WBFL::Geometry::Point2d> COGO::ExternalTangen
    // Compute "theta". The angle formed by the line connecting the centers of the circles and
    // the line connection the center of one circle and the tangent point on that circle
    Float64 JH = sqrt(dx * dx + dy * dy);
-   if (IsZero(JH)) THROW_COGO(WBFL_COGO_E_COINCIDENTPOINTS);
+   if (IsZero(JH)) THROW_COGO(CoincidentPoints);
 
    Float64 JG_JH = JG / JH;
    if (IsZero(JG_JH - 1.0))
@@ -653,9 +653,9 @@ WBFL::Geometry::Point2d COGO::TangentPoint(const WBFL::Geometry::Point2d& center
    // Compute "theta". The angle formed by the line connecting the center of the circle and
    // the tangent point
    Float64 d = sqrt(dx * dx + dy * dy);
-   if (IsZero(d)) THROW_COGO(WBFL_COGO_E_COINCIDENTPOINTS);
+   if (IsZero(d)) THROW_COGO(CoincidentPoints);
 
-   if (d <= radius) THROW_COGO(WBFL_COGO_E_POINTINCIRCLE);
+   if (d <= radius) THROW_COGO(PointInCircle);
 
    Float64 x = radius / d;
    if (IsZero(x - 1.0))
@@ -698,7 +698,7 @@ Int8 COGO::CompareNormalizedStations(const Station& s1, const Station& s2)
    if (s1.IsNormalized() && s2.IsNormalized())
       return ::Sign(s2.GetValue() - s1.GetValue()); // return 0, 1, or -1
    else
-      THROW_COGO(WBFL_COGO_E_STATION);
+      THROW_COGO(BadStation);
 }
 
 Float64 COGO::ConvertToNormalizedStation(std::shared_ptr<const Alignment> alignment, const Station& s)
@@ -710,7 +710,7 @@ Float64 COGO::ConvertToNormalizedStation(std::shared_ptr<const Alignment> alignm
       if (s.IsNormalized())
          return s.GetValue();
       else
-         THROW_COGO(WBFL_COGO_E_STATION);
+         THROW_COGO(BadStation);
    }
 }
 
@@ -727,7 +727,7 @@ Station COGO::ConvertFromNormalizedStation(std::shared_ptr<const Alignment> alig
    if (station.IsNormalized())
       return ConvertFromNormalizedStation(alignment, station.GetValue());
    else
-      THROW_COGO(WBFL_COGO_E_STATION);
+      THROW_COGO(BadStation);
 }
 
 Float64 COGO::DistanceBetweenStations(std::shared_ptr<const Alignment> alignment, const Station& s1, const Station& s2)
@@ -739,7 +739,7 @@ Float64 COGO::DistanceBetweenStations(std::shared_ptr<const Alignment> alignment
       if(s1.IsNormalized() && s2.IsNormalized())
          return s2.GetValue() - s1.GetValue();
       else
-         THROW_COGO(WBFL_COGO_E_STATION);
+         THROW_COGO(BadStation);
    }
 }
 
@@ -756,7 +756,7 @@ Station& COGO::IncrementStation(std::shared_ptr<const Alignment> alignment, Stat
       }
       else
       {
-         THROW_COGO(WBFL_COGO_E_STATION);
+         THROW_COGO(BadStation);
       }
    }
 }
@@ -774,7 +774,7 @@ Station COGO::IncrementStationBy(std::shared_ptr<const Alignment> alignment, con
       }
       else
       {
-         THROW_COGO(WBFL_COGO_E_STATION);
+         THROW_COGO(BadStation);
       }
    }
 }

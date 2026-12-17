@@ -81,22 +81,22 @@ namespace CoordGeomUnitTests
 
 
          try { dir.SetDMS(Direction::NSDirection::North, 100, 15, 22.5, Direction::EWDirection::East); }
-         catch (XCoordGeom& e) { Assert::AreEqual(e.GetReason(), WBFL_COGO_E_DIRECTION); }
+         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReasonCode() == XCoordGeom::Reason::InvalidDirection); }
 
          try { dir.SetDMS(Direction::NSDirection::North, -10, 15, 22.5, Direction::EWDirection::East); }
-         catch (XCoordGeom& e) { Assert::AreEqual(e.GetReason(), WBFL_COGO_E_DIRECTION); }
+         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReasonCode() == XCoordGeom::Reason::InvalidDirection); }
 
          try { dir.SetDMS(Direction::NSDirection::North, 45, 90, 22.5, Direction::EWDirection::East); }
-         catch (XCoordGeom& e) { Assert::AreEqual(e.GetReason(), WBFL_COGO_E_DIRECTION); }
+         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReasonCode() == XCoordGeom::Reason::InvalidDirection); }
 
          try { dir.SetDMS(Direction::NSDirection::North, 45, -1, 22.5, Direction::EWDirection::East); }
-         catch (XCoordGeom& e) { Assert::AreEqual(e.GetReason(), WBFL_COGO_E_DIRECTION); }
+         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReasonCode() == XCoordGeom::Reason::InvalidDirection); }
 
          try { dir.SetDMS(Direction::NSDirection::North, 45, 15, 122.5, Direction::EWDirection::East); }
-         catch (XCoordGeom& e) { Assert::AreEqual(e.GetReason(), WBFL_COGO_E_DIRECTION); }
+         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReasonCode() == XCoordGeom::Reason::InvalidDirection); }
 
          try { dir.SetDMS(Direction::NSDirection::North, 45, 15, -22.5, Direction::EWDirection::East); }
-         catch (XCoordGeom& e) { Assert::AreEqual(e.GetReason(), WBFL_COGO_E_DIRECTION); }
+         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReasonCode() == XCoordGeom::Reason::InvalidDirection); }
 
 
          try { dir.SetDMS(Direction::NSDirection::North, 45, 15, 22.5, Direction::EWDirection::East); }
@@ -133,70 +133,70 @@ namespace CoordGeomUnitTests
       {
          Direction dir;
          try { dir.FromString(_T("")); Assert::Fail(); }
-         catch (XCoordGeom& e) { Assert::AreEqual(e.GetReason(), WBFL_COGO_E_DIRECTIONSTRING); }
+         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReasonCode() == XCoordGeom::Reason::BadDirectionString); }
 
          try { dir.FromString(_T("                ")); Assert::Fail(); }
-         catch (XCoordGeom& e) { Assert::AreEqual(e.GetReason(), WBFL_COGO_E_DIRECTIONSTRING); }
+         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReasonCode() == XCoordGeom::Reason::BadDirectionString); }
 
          try { dir.FromString(_T("ABC123")); Assert::Fail(); }
-         catch (XCoordGeom& e) { Assert::AreEqual(e.GetReason(), WBFL_COGO_E_DIRECTIONSTRING); }
+         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReasonCode() == XCoordGeom::Reason::BadDirectionString); }
 
          try { dir.FromString(_T("N")); Assert::Fail(); }
-         catch (XCoordGeom& e) { Assert::AreEqual(e.GetReason(), WBFL_COGO_E_DIRECTIONSTRING); }
+         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReasonCode() == XCoordGeom::Reason::BadDirectionString); }
 
          try { dir.FromString(_T("N S")); Assert::Fail(); }
-         catch (XCoordGeom& e) { Assert::AreEqual(e.GetReason(), WBFL_COGO_E_DIRECTIONSTRING); }
+         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReasonCode() == XCoordGeom::Reason::BadDirectionString); }
 
          try { dir.FromString(_T("N 100 45 12.3 E")); Assert::Fail(); }
-         catch (XCoordGeom& e) { Assert::AreEqual(e.GetReason(), WBFL_COGO_E_DIRECTIONSTRING); }
+         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReasonCode() == XCoordGeom::Reason::BadDirectionString); }
 
          try { dir.FromString(_T("N 45 90 22.5 E")); Assert::Fail(); }
-         catch (XCoordGeom& e) { Assert::AreEqual(e.GetReason(), WBFL_COGO_E_DIRECTIONSTRING); }
+         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReasonCode() == XCoordGeom::Reason::BadDirectionString); }
 
          try { dir.FromString(_T("N 45 15 90.5 E")); Assert::Fail(); }
-         catch (XCoordGeom& e) { Assert::AreEqual(e.GetReason(), WBFL_COGO_E_DIRECTIONSTRING); }
+         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReasonCode() == XCoordGeom::Reason::BadDirectionString); }
 
          try { dir.FromString(_T("0.76")); Assert::Fail(); }
-         catch (XCoordGeom& e) { Assert::AreEqual(e.GetReason(), WBFL_COGO_E_DIRECTIONSTRING); }
+         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReasonCode() == XCoordGeom::Reason::BadDirectionString); }
 
          try { dir.FromString(_T("E 45 15 22.5 W")); Assert::Fail(); }
-         catch (XCoordGeom& e) { Assert::AreEqual(e.GetReason(), WBFL_COGO_E_DIRECTIONSTRING); }
+         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReasonCode() == XCoordGeom::Reason::BadDirectionString); }
 
          try { dir.FromString(_T("N 45 15 22.5 N")); Assert::Fail(); }
-         catch (XCoordGeom& e) { Assert::AreEqual(e.GetReason(), WBFL_COGO_E_DIRECTIONSTRING); }
+         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReasonCode() == XCoordGeom::Reason::BadDirectionString); }
 
          try { dir.FromString(_T("NS 45 15 22.5 E")); Assert::Fail(); }
-         catch (XCoordGeom& e) { Assert::AreEqual(e.GetReason(), WBFL_COGO_E_DIRECTIONSTRING); }
+         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReasonCode() == XCoordGeom::Reason::BadDirectionString); }
 
          try { dir.FromString(_T("N 45 15 22.5 EW")); Assert::Fail(); }
-         catch (XCoordGeom& e) { Assert::AreEqual(e.GetReason(), WBFL_COGO_E_DIRECTIONSTRING); }
+         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReasonCode() == XCoordGeom::Reason::BadDirectionString); }
 
          try { dir.FromString(_T("N 0A 15 22.5 E")); Assert::Fail(); }
-         catch (XCoordGeom& e) { Assert::AreEqual(e.GetReason(), WBFL_COGO_E_DIRECTIONSTRING); }
+         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReasonCode() == XCoordGeom::Reason::BadDirectionString); }
 
          try { dir.FromString(_T("N A0 15 22.5 E")); Assert::Fail(); }
-         catch (XCoordGeom& e) { Assert::AreEqual(e.GetReason(), WBFL_COGO_E_DIRECTIONSTRING); }
+         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReasonCode() == XCoordGeom::Reason::BadDirectionString); }
 
          try { dir.FromString(_T("N 45 0A 22.5 E")); Assert::Fail(); }
-         catch (XCoordGeom& e) { Assert::AreEqual(e.GetReason(), WBFL_COGO_E_DIRECTIONSTRING); }
+         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReasonCode() == XCoordGeom::Reason::BadDirectionString); }
 
          try { dir.FromString(_T("N 45 A0 22.5 E")); Assert::Fail(); }
-         catch (XCoordGeom& e) { Assert::AreEqual(e.GetReason(), WBFL_COGO_E_DIRECTIONSTRING); }
+         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReasonCode() == XCoordGeom::Reason::BadDirectionString); }
 
          try { dir.FromString(_T("N 45 15 A0.0 E")); Assert::Fail(); }
-         catch (XCoordGeom& e) { Assert::AreEqual(e.GetReason(), WBFL_COGO_E_DIRECTIONSTRING); }
+         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReasonCode() == XCoordGeom::Reason::BadDirectionString); }
 
          try { dir.FromString(_T("N     45 15 22.5 E")); Assert::Fail(); }
-         catch (XCoordGeom& e) { Assert::AreEqual(e.GetReason(), WBFL_COGO_E_DIRECTIONSTRING); }
+         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReasonCode() == XCoordGeom::Reason::BadDirectionString); }
 
          try { dir.FromString(_T("N 45     15 22.5 E")); Assert::Fail(); }
-         catch (XCoordGeom& e) { Assert::AreEqual(e.GetReason(), WBFL_COGO_E_DIRECTIONSTRING); }
+         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReasonCode() == XCoordGeom::Reason::BadDirectionString); }
 
          try { dir.FromString(_T("N 45 15     22.5 E")); Assert::Fail(); }
-         catch (XCoordGeom& e) { Assert::AreEqual(e.GetReason(), WBFL_COGO_E_DIRECTIONSTRING); }
+         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReasonCode() == XCoordGeom::Reason::BadDirectionString); }
 
          try { dir.FromString(_T("N 45 15 22.5     E")); Assert::Fail(); }
-         catch (XCoordGeom& e) { Assert::AreEqual(e.GetReason(), WBFL_COGO_E_DIRECTIONSTRING); }
+         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReasonCode() == XCoordGeom::Reason::BadDirectionString); }
 
          // these ones are good
          try { dir.FromString(_T("      N 45 15 22.5 E")); }
@@ -352,34 +352,34 @@ namespace CoordGeomUnitTests
       {
          Direction dir;
          try { dir.SetAzimuth(370, 15, 22.5); }
-         catch (XCoordGeom& e) { Assert::AreEqual(e.GetReason(), WBFL_COGO_E_AZIMUTH); }
+         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReasonCode() == XCoordGeom::Reason::InvalidAzimuth); }
 
          try { dir.SetAzimuth(360, 15, 22.5); }
-         catch (XCoordGeom& e) { Assert::AreEqual(e.GetReason(), WBFL_COGO_E_AZIMUTH); }
+         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReasonCode() == XCoordGeom::Reason::InvalidAzimuth); }
 
          try { dir.SetAzimuth(-360, 15, 22.5); }
-         catch (XCoordGeom& e) { Assert::AreEqual(e.GetReason(), WBFL_COGO_E_AZIMUTH); }
+         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReasonCode() == XCoordGeom::Reason::InvalidAzimuth); }
 
          try { dir.SetAzimuth(-370, 15, 22.5); }
-         catch (XCoordGeom& e) { Assert::AreEqual(e.GetReason(), WBFL_COGO_E_AZIMUTH); }
+         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReasonCode() == XCoordGeom::Reason::InvalidAzimuth); }
 
          try { dir.SetAzimuth(45, 60, 22.5); }
-         catch (XCoordGeom& e) { Assert::AreEqual(e.GetReason(), WBFL_COGO_E_AZIMUTH); }
+         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReasonCode() == XCoordGeom::Reason::InvalidAzimuth); }
 
          try { dir.SetAzimuth(45, 90, 22.5); }
-         catch (XCoordGeom& e) { Assert::AreEqual(e.GetReason(), WBFL_COGO_E_AZIMUTH); }
+         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReasonCode() == XCoordGeom::Reason::InvalidAzimuth); }
 
          try { dir.SetAzimuth(45, -15, 22.5); }
-         catch (XCoordGeom& e) { Assert::AreEqual(e.GetReason(), WBFL_COGO_E_AZIMUTH); }
+         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReasonCode() == XCoordGeom::Reason::InvalidAzimuth); }
 
          try { dir.SetAzimuth(45, 15, 60.0); }
-         catch (XCoordGeom& e) { Assert::AreEqual(e.GetReason(), WBFL_COGO_E_AZIMUTH); }
+         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReasonCode() == XCoordGeom::Reason::InvalidAzimuth); }
 
          try { dir.SetAzimuth(45, 15, 90.5); }
-         catch (XCoordGeom& e) { Assert::AreEqual(e.GetReason(), WBFL_COGO_E_AZIMUTH); }
+         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReasonCode() == XCoordGeom::Reason::InvalidAzimuth); }
 
          try { dir.SetAzimuth(45, 15, -22.5); }
-         catch (XCoordGeom& e) { Assert::AreEqual(e.GetReason(), WBFL_COGO_E_AZIMUTH); }
+         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReasonCode() == XCoordGeom::Reason::InvalidAzimuth); }
 
 
          try { dir.SetAzimuth(45, 15, 22.5); }

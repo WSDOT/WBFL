@@ -735,7 +735,7 @@ void VerticalCurve::UpdateCurve() const
    if (m_bIsDirty)
    {
       if (!IsValid())
-         THROW_COGO(WBFL_COGO_E_VERTCURVEPOINTS);
+         THROW_COGO(VerticalCurvePoints);
 
       auto alignment = GetAlignment();
 

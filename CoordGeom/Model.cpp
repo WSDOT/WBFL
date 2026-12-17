@@ -96,7 +96,7 @@ WBFL::Geometry::Point2d Model::GetPoint(IDType id)
 {
    auto found = m_Points.find(id);
    if (found == m_Points.end())
-      THROW_COGO(WBFL_COGO_E_INVALIDARG);
+      THROW_COGO(InvalidArgument);
 
    return found->second;
 }
@@ -105,7 +105,7 @@ const WBFL::Geometry::Point2d& Model::GetPoint(IDType id) const
 {
    auto found = m_Points.find(id);
    if (found == m_Points.end())
-      THROW_COGO(WBFL_COGO_E_INVALIDARG);
+      THROW_COGO(InvalidArgument);
 
    return found->second;
 }
@@ -142,7 +142,7 @@ const Model::PathSegmentDefinition& Model::GetPathSegment(IDType id) const
    auto found = m_Segments.find(id);
    if (found == m_Segments.end())
    {
-      THROW_COGO(WBFL_COGO_E_INVALIDARG);
+      THROW_COGO(InvalidArgument);
    }
 
    return found->second;
@@ -153,7 +153,7 @@ std::shared_ptr<PathSegment> Model::CreatePathSegment(IDType id) const
    auto found = m_Segments.find(id);
    if (found == m_Segments.end())
    {
-      THROW_COGO(WBFL_COGO_E_INVALIDARG);
+      THROW_COGO(InvalidArgument);
    }
     
    const auto& p1 = GetPoint(found->second.startID);
@@ -192,7 +192,7 @@ const Model::CompoundCurveDefinition& Model::GetCompoundCurve(IDType id) const
 {
    auto found = m_CompoundCurves.find(id);
    if (found == m_CompoundCurves.end())
-      THROW_COGO(WBFL_COGO_E_INVALIDARG);
+      THROW_COGO(InvalidArgument);
 
    return found->second;
 }
@@ -201,7 +201,7 @@ std::shared_ptr<CompoundCurve> Model::CreateCompoundCurve(IDType id) const
 {
    auto found = m_CompoundCurves.find(id);
    if (found == m_CompoundCurves.end())
-      THROW_COGO(WBFL_COGO_E_INVALIDARG);
+      THROW_COGO(InvalidArgument);
 
    CompoundCurveDefinition definition = found->second;
    const auto& pbt = GetPoint(definition.pbtID);
@@ -241,7 +241,7 @@ const Model::CircularCurveDefinition& Model::GetCircularCurve(IDType id) const
 {
    auto found = m_CircularCurves.find(id);
    if (found == m_CircularCurves.end())
-      THROW_COGO(WBFL_COGO_E_INVALIDARG);
+      THROW_COGO(InvalidArgument);
 
    return found->second;
 }
@@ -250,7 +250,7 @@ std::shared_ptr<CircularCurve> Model::CreateCircularCurve(IDType id) const
 {
    auto found = m_CircularCurves.find(id);
    if (found == m_CircularCurves.end())
-      THROW_COGO(WBFL_COGO_E_INVALIDARG);
+      THROW_COGO(InvalidArgument);
 
    CircularCurveDefinition definition = found->second;
    const auto& pbt = GetPoint(definition.pbtID);
@@ -290,7 +290,7 @@ const Model::TransitionCurveDefinition& Model::GetTransitionCurve(IDType id) con
 {
    auto found = m_TransitionCurves.find(id);
    if (found == m_TransitionCurves.end())
-      THROW_COGO(WBFL_COGO_E_INVALIDARG);
+      THROW_COGO(InvalidArgument);
 
    return found->second;
 }
@@ -299,7 +299,7 @@ std::shared_ptr<TransitionCurve> Model::CreateTransitionCurve(IDType id) const
 {
    auto found = m_TransitionCurves.find(id);
    if (found == m_TransitionCurves.end())
-      THROW_COGO(WBFL_COGO_E_INVALIDARG);
+      THROW_COGO(InvalidArgument);
 
    TransitionCurveDefinition definition = found->second;
    const auto& pntStart = GetPoint(definition.startID);
@@ -331,7 +331,7 @@ const std::vector<IDType>& Model::GetCubicSpline(IDType id) const
 {
    auto found = m_CubicSplines.find(id);
    if (found == m_CubicSplines.end())
-      THROW_COGO(WBFL_COGO_E_INVALIDARG);
+      THROW_COGO(InvalidArgument);
 
    return found->second;
 }
@@ -340,7 +340,7 @@ std::shared_ptr<CubicSpline> Model::CreateCubicSpline(IDType id) const
 {
    auto found = m_CubicSplines.find(id);
    if (found == m_CubicSplines.end())
-      THROW_COGO(WBFL_COGO_E_INVALIDARG);
+      THROW_COGO(InvalidArgument);
 
    auto spline = CubicSpline::Create();
    for (const auto& pntID : found->second)
@@ -397,7 +397,7 @@ const std::vector<Model::PathElementDefinition>& Model::GetAlignment(IDType alig
 {
    auto found = m_Alignments.find(alignmentID);
    if (found == m_Alignments.end())
-      THROW_COGO(WBFL_COGO_E_INVALIDARG);
+      THROW_COGO(InvalidArgument);
 
    return found->second;
 }
@@ -463,7 +463,7 @@ const Station& Model::GetAlignmentReferenceStation(IDType alignmentID) const
 {
    auto found = m_AlignmentReferenceStations.find(alignmentID);
    if (found == m_AlignmentReferenceStations.end())
-      THROW_COGO(WBFL_COGO_E_INVALIDARG);
+      THROW_COGO(InvalidArgument);
 
    return found->second;
 }
@@ -479,7 +479,7 @@ bool Model::AddStationEquation(IDType alignmentID, const StationEquationDefiniti
    if (found == m_StationEquations.end())
    {
       auto [iter,bSuccess] = m_StationEquations.emplace(alignmentID, std::vector<StationEquationDefinition>());
-      if (bSuccess == false) THROW_COGO(WBFL_COGO_E_INVALIDARG);
+      if (bSuccess == false) THROW_COGO(InvalidArgument);
 
       found = iter;
    }
@@ -493,7 +493,7 @@ const std::vector<Model::StationEquationDefinition>& Model::GetStationEquations(
    auto found = m_StationEquations.find(alignmentID);
    if (found == m_StationEquations.end())
    {
-      THROW_COGO(WBFL_COGO_E_INVALIDARG);
+      THROW_COGO(InvalidArgument);
    }
 
    return found->second;
@@ -511,7 +511,7 @@ void Model::ClearStationEquations(IDType alignmentID)
       auto found = m_StationEquations.find(alignmentID);
       if (found == m_StationEquations.end())
       {
-         THROW_COGO(WBFL_COGO_E_INVALIDARG);
+         THROW_COGO(InvalidArgument);
       }
 
       found->second.clear();
@@ -553,7 +553,7 @@ const std::vector<Model::PathElementDefinition>& Model::GetPath(IDType id) const
 {
    auto found = m_Paths.find(id);
    if (found == m_Paths.end())
-      THROW_COGO(WBFL_COGO_E_INVALIDARG);
+      THROW_COGO(InvalidArgument);
 
    return found->second;
 }
@@ -612,7 +612,7 @@ ProfilePoint Model::GetProfilePoint(IDType id)
 {
    auto found = m_ProfilePoints.find(id);
    if (found == m_ProfilePoints.end())
-      THROW_COGO(WBFL_COGO_E_INVALIDARG);
+      THROW_COGO(InvalidArgument);
 
    return found->second;
 }
@@ -621,7 +621,7 @@ const ProfilePoint& Model::GetProfilePoint(IDType id) const
 {
    auto found = m_ProfilePoints.find(id);
    if (found == m_ProfilePoints.end())
-      THROW_COGO(WBFL_COGO_E_INVALIDARG);
+      THROW_COGO(InvalidArgument);
 
    return found->second;
 }
@@ -663,7 +663,7 @@ const Model::ProfileSegmentDefinition& Model::GetProfileSegment(IDType id) const
    auto found = m_ProfileSegments.find(id);
    if (found == m_ProfileSegments.end())
    {
-      THROW_COGO(WBFL_COGO_E_INVALIDARG);
+      THROW_COGO(InvalidArgument);
    }
 
    return found->second;
@@ -714,7 +714,7 @@ const Model::VerticalCurveDefinition& Model::GetVerticalCurve(IDType id) const
    auto found = m_VerticalCurves.find(id);
    if (found == m_VerticalCurves.end())
    {
-      THROW_COGO(WBFL_COGO_E_INVALIDARG);
+      THROW_COGO(InvalidArgument);
    }
 
    return found->second;
@@ -790,7 +790,7 @@ const std::vector<std::pair<Model::ProfileElementType, IDType>>& Model::GetProfi
    auto found = m_Profiles.find(id);
    if (found == m_Profiles.end())
    {
-      THROW_COGO(WBFL_COGO_E_INVALIDARG);
+      THROW_COGO(InvalidArgument);
    }
 
    return found->second;
@@ -832,7 +832,7 @@ const Model::SurfaceDefinition& Model::GetSurface(IDType surfaceID) const
 {
    auto found = m_Surfaces.find(surfaceID);
    if (found == m_Surfaces.end())
-      THROW_COGO(WBFL_COGO_E_INVALIDARG);
+      THROW_COGO(InvalidArgument);
 
    return found->second;
 }
@@ -914,11 +914,11 @@ const Station& Model::GetSurfaceTemplateLocation(IDType surfaceID, IndexType tem
 {
    auto found = m_SurfaceTemplates.find(surfaceID);
    if (found == m_SurfaceTemplates.end())
-      THROW_COGO(WBFL_COGO_E_INVALIDARG);
+      THROW_COGO(InvalidArgument);
 
    auto& [ID, surface_templates] = *found;
    if(surface_templates.size() <= templateIdx)
-      THROW_COGO(WBFL_COGO_E_INVALIDARG);
+      THROW_COGO(InvalidArgument);
 
    return surface_templates[templateIdx].first;
 }
@@ -927,11 +927,11 @@ const Model::SurfaceTemplateDefinition& Model::GetSurfaceTemplate(IDType surface
 {
    auto found = m_SurfaceTemplates.find(surfaceID);
    if (found == m_SurfaceTemplates.end())
-      THROW_COGO(WBFL_COGO_E_INVALIDARG);
+      THROW_COGO(InvalidArgument);
 
    auto& [ID, surface_templates] = *found;
    if (surface_templates.size() <= templateIdx)
-      THROW_COGO(WBFL_COGO_E_INVALIDARG);
+      THROW_COGO(InvalidArgument);
 
    return surface_templates[templateIdx];
 }
@@ -945,15 +945,15 @@ bool Model::UpdateSurfaceTemplateSegment(IDType surfaceID, IndexType templateIdx
 {
    auto found = m_SurfaceTemplates.find(surfaceID);
    if (found == m_SurfaceTemplates.end())
-      THROW_COGO(WBFL_COGO_E_INVALIDARG);
+      THROW_COGO(InvalidArgument);
 
    auto& [ID, surface_templates] = *found;
    if (surface_templates.size() <= templateIdx)
-      THROW_COGO(WBFL_COGO_E_INVALIDARG);
+      THROW_COGO(InvalidArgument);
 
    auto [nSegments, alignmentPointIdx, profilePointIdx] = GetSurface(surfaceID); // throws on bad ID
    if (nSegments <= segmentIdx)
-      THROW_COGO(WBFL_COGO_E_INVALIDARG);
+      THROW_COGO(InvalidArgument);
 
    surface_templates[templateIdx].second[segmentIdx] = surfaceTemplateSegment;
    return true;
@@ -993,7 +993,7 @@ const std::vector<Model::SuperelevationDefinition>& Model::GetSuperelevations(ID
 {
    auto found = m_Superelevations.find(surfaceID);
    if (found == m_Superelevations.end())
-      THROW_COGO(WBFL_COGO_E_INVALIDARG);
+      THROW_COGO(InvalidArgument);
 
    const auto& [id, definitions] = *found;
    return definitions;
@@ -1050,7 +1050,7 @@ const std::vector<Model::WideningDefinition>& Model::GetWidenings(IDType surface
 {
    auto found = m_Widenings.find(surfaceID);
    if (found == m_Widenings.end())
-      THROW_COGO(WBFL_COGO_E_INVALIDARG);
+      THROW_COGO(InvalidArgument);
 
    return found->second;
 }
@@ -1762,7 +1762,7 @@ std::shared_ptr<Profile> Model::CreateProfile(IDType profileID, std::shared_ptr<
             {
                if(p2.GetStation().GetStationZoneIndex() != INVALID_INDEX)
                {
-                  THROW_COGO(WBFL_COGO_E_STATION); // if no alignment, station must be normalized
+                  THROW_COGO(BadStation); // if no alignment, station must be normalized
                }
                else
                {
@@ -1991,7 +1991,7 @@ template <class C, class P>
 void Model::CreatePath(IDType id,const C& container, std::shared_ptr<P> path) const
 {
    auto found = container.find(id);
-   if (found == container.end()) THROW_COGO(WBFL_COGO_E_INVALIDARG);
+   if (found == container.end()) THROW_COGO(InvalidArgument);
    const auto& elements = found->second;
    auto begin = elements.begin();
    auto iter = begin;

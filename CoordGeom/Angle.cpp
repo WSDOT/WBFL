@@ -87,7 +87,7 @@ void Angle::FromString(const std::_tstring& strAngle)
 
    WBFL::System::Tokenizer::size_type nParts = tokizer.size();
    if (nParts < 1 || 4 < nParts)
-      THROW_COGO(WBFL_COGO_E_ANGLESTRING);  // string is empty or has too many parts
+      THROW_COGO(BadAngleString);  // string is empty or has too many parts
 
    if (nParts == 1)
    {
@@ -101,7 +101,7 @@ void Angle::FromString(const std::_tstring& strAngle)
       {
          // can't begin with a - or + sign and have L/R
          if (stmp[0] == _T('+') || stmp[0] == _T('-'))
-            THROW_COGO(WBFL_COGO_E_ANGLESTRING);
+            THROW_COGO(BadAngleString);
 
          if (end == _T('R') || end == _T('r'))
             rlfactor = -1;
@@ -111,7 +111,7 @@ void Angle::FromString(const std::_tstring& strAngle)
 
       Float64 angle;
       if (!WBFL::System::Tokenizer::ParseDouble(stmp.c_str(), &angle))
-         THROW_COGO(WBFL_COGO_E_ANGLESTRING);
+         THROW_COGO(BadAngleString);
 
       angle *= rlfactor;
 
@@ -125,21 +125,21 @@ void Angle::FromString(const std::_tstring& strAngle)
 
       Float64 angle;
       if (!WBFL::System::Tokenizer::ParseDouble(stmp.c_str(), &angle))
-         THROW_COGO(WBFL_COGO_E_ANGLESTRING);
+         THROW_COGO(BadAngleString);
 
       std::_tstring rl = tokizer[1];
       if (rl == _T("L") || rl == _T("l") || rl == _T("R") || rl == _T("r"))
       {
          // can't begin with a - or + sign
          if (stmp[0] == _T('+') || stmp[0] == _T('-'))
-            THROW_COGO(WBFL_COGO_E_ANGLESTRING);
+            THROW_COGO(BadAngleString);
 
          if (rl == _T("R") || rl == _T("r"))
             angle *= -1;
       }
       else
       {
-         THROW_COGO(WBFL_COGO_E_ANGLESTRING);
+         THROW_COGO(BadAngleString);
       }
 
       m_Angle = ToRadians(angle);
@@ -157,14 +157,14 @@ void Angle::FromString(const std::_tstring& strAngle)
       {
          // can't begin with a - or + sign
          if (stmp[0] == _T('+') || stmp[0] == _T('-'))
-            THROW_COGO(WBFL_COGO_E_ANGLESTRING);
+            THROW_COGO(BadAngleString);
 
          rlfactor = (rl == _T("R") || rl == _T("r")) ? -1 : 1;
       }
       else if (nParts == 4)
       {
          // we are expecting L|R
-         THROW_COGO(WBFL_COGO_E_ANGLESTRING);
+         THROW_COGO(BadAngleString);
       }
 
       // ddd
@@ -179,7 +179,7 @@ void Angle::FromString(const std::_tstring& strAngle)
       }
 
       if (!WBFL::System::Tokenizer::ParseShort(lpszDeg, &deg))
-         THROW_COGO(WBFL_COGO_E_ANGLESTRING);
+         THROW_COGO(BadAngleString);
 
       deg = abs(deg); // make sure deg is unsigned because we will be multiplying it by "sign" below
 
@@ -187,7 +187,7 @@ void Angle::FromString(const std::_tstring& strAngle)
       unsigned short min;
       stmp = tokizer[1];
       if (!WBFL::System::Tokenizer::ParseUShort(stmp.c_str(), &min))
-         THROW_COGO(WBFL_COGO_E_ANGLESTRING);
+         THROW_COGO(BadAngleString);
 
       // sss.s
       Float64 sec = 0.0;
@@ -196,7 +196,7 @@ void Angle::FromString(const std::_tstring& strAngle)
       {
          stmp = tokizer[2];
          if (!WBFL::System::Tokenizer::ParseDouble(stmp.c_str(), &sec))
-            THROW_COGO(WBFL_COGO_E_ANGLESTRING);
+            THROW_COGO(BadAngleString);
       }
 
 
@@ -206,7 +206,7 @@ void Angle::FromString(const std::_tstring& strAngle)
       }
       catch (...)
       {
-         THROW_COGO(WBFL_COGO_E_ANGLESTRING);
+         THROW_COGO(BadAngleString);
       }
 
       m_Angle *= sign;

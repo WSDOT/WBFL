@@ -354,15 +354,15 @@ Angle Direction::AngleBetween(const Direction& dir) const
 
 void Direction::BadDirectionString()
 {
-   THROW_COGO(WBFL_COGO_E_DIRECTIONSTRING);
+   THROW_COGO(BadDirectionString);
 }
 
 void Direction::BadAzimuth()
 {
-   THROW_COGO(WBFL_COGO_E_AZIMUTH);
+   THROW_COGO(InvalidAzimuth);
 }
 
 void Direction::BadDirection()
 {
-   THROW_COGO(WBFL_COGO_E_DIRECTION);
+   THROW_COGO(InvalidDirection);
 }

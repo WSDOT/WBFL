@@ -26,13 +26,29 @@
 
 using namespace WBFL::COGO;
 
-XCoordGeom::XCoordGeom(Int32 reason, const std::_tstring& file, Uint32 line) :
-   WBFL::System::XBase(file, line), m_Reason(reason)
+std::_tstring XCoordGeom::GetReasonText() const
 {
-}
+   const auto reason = GetReasonCode();
+   if (reason == Reason::BadDirectionString)       return _T("The text isn't a direction");
+   if (reason == Reason::InvalidDirection)         return _T("The direction is out of range");
+   if (reason == Reason::InvalidAzimuth)           return _T("The azimuth is out of range");
+   if (reason == Reason::InvalidAngle)             return _T("The angle's minutes or seconds are out of range");
+   if (reason == Reason::BadAngleString)           return _T("The text isn't an angle");
+   if (reason == Reason::BadStation)               return _T("The station isn't valid");
+   if (reason == Reason::InvalidIndex)             return _T("The index is out of range");
+   if (reason == Reason::PointProjection)          return _T("The point can't be projected onto the curve");
+   if (reason == Reason::InvalidArgument)          return _T("An argument is out of range");
+   if (reason == Reason::CubicSplinePoints)        return _T("The cubic spline's points aren't in order");
+   if (reason == Reason::SpiralsOverlap)           return _T("The curve's spirals overlap");
+   if (reason == Reason::SuperelevationTransition) return _T("The superelevation transitions overlap");
+   if (reason == Reason::StationEquationBack)      return _T("The back station isn't after the previous station equation");
+   if (reason == Reason::StationEquationAhead)     return _T("The ahead station of the station equation isn't valid");
+   if (reason == Reason::StationRange)             return _T("The station is outside its station equation zone");
+   if (reason == Reason::VerticalCurvePoints)      return _T("The vertical curve isn't valid");
+   if (reason == Reason::SurfaceSlopeMismatch)     return _T("The surface slopes can't be interpolated");
+   if (reason == Reason::NoIntersection)           return _T("There is no intersection");
+   if (reason == Reason::CoincidentPoints)         return _T("The points are at the same place");
+   if (reason == Reason::PointInCircle)            return _T("The point is inside the circle");
 
-Int32 XCoordGeom::GetReason() const noexcept
-{
-   return m_Reason;
+   return XBaseT::GetReasonText();
 }
-

@@ -947,7 +947,7 @@ namespace CoordGeomUnitTests
          Assert::IsTrue(IsEqual(profile->Elevation(INVALID_ID, 100.0, -10.0), profile->Elevation(100.0))); // INVALID_ID is the profile grade line
 
          auto e = ExpectThrow<XCoordGeom>([&] { profile->Elevation(99, 100.0, -10.0); });
-         Assert::IsTrue(e.GetReason() == WBFL_COGO_E_INVALIDARG);
+         Assert::IsTrue(e.GetReasonCode() == XCoordGeom::Reason::InvalidArgument);
       }
 
       TEST_METHOD(CrossSlope_UnknownSurfaceID_Throws)
@@ -958,7 +958,7 @@ namespace CoordGeomUnitTests
          profile->CrossSlope(INVALID_ID, 100.0, -10.0); // INVALID_ID is the profile grade line
 
          auto e = ExpectThrow<XCoordGeom>([&] { profile->CrossSlope(99, 100.0, -10.0); });
-         Assert::IsTrue(e.GetReason() == WBFL_COGO_E_INVALIDARG);
+         Assert::IsTrue(e.GetReasonCode() == XCoordGeom::Reason::InvalidArgument);
       }
 
       TEST_METHOD(SurfaceTemplateSegmentSlope_UnknownSurfaceID_Throws)
@@ -967,7 +967,7 @@ namespace CoordGeomUnitTests
          auto profile = CreateProfileWithSurface0(alignment);
 
          auto e = ExpectThrow<XCoordGeom>([&] { profile->SurfaceTemplateSegmentSlope(99, 100.0, 0); });
-         Assert::IsTrue(e.GetReason() == WBFL_COGO_E_INVALIDARG);
+         Assert::IsTrue(e.GetReasonCode() == XCoordGeom::Reason::InvalidArgument);
       }
 
       TEST_METHOD(CreateSurfaceTemplateSectionCut_UnknownSurfaceID_Throws)
@@ -976,7 +976,7 @@ namespace CoordGeomUnitTests
          auto profile = CreateProfileWithSurface0(alignment);
 
          auto e = ExpectThrow<XCoordGeom>([&] { profile->CreateSurfaceTemplateSectionCut(99, 100.0, true); });
-         Assert::IsTrue(e.GetReason() == WBFL_COGO_E_INVALIDARG);
+         Assert::IsTrue(e.GetReasonCode() == XCoordGeom::Reason::InvalidArgument);
       }
 
       TEST_METHOD(Test9)
@@ -1465,7 +1465,7 @@ namespace CoordGeomUnitTests
          // Also test case where L3 < 0 (L1+L2 is too big for transition)
          superelevation->SetBeginTransitionParameters(150.0, 150.0);
          auto e = ExpectThrow<XCoordGeom>([&] { profile->Elevation(0, 525, 0.0); }); // surface 0, station 525
-         Assert::IsTrue(e.GetReason() == WBFL_COGO_E_SUPERTRANSITIONERROR);
+         Assert::IsTrue(e.GetReasonCode() == XCoordGeom::Reason::SuperelevationTransition);
       }
 
       TEST_METHOD(Test16)

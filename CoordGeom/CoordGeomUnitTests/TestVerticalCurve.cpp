@@ -129,7 +129,7 @@ namespace CoordGeomUnitTests
          vc->SetPVI(pvi);
          vc->SetPFG(pbg);
          try { vc->GetLength(); }
-         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReason() == WBFL_COGO_E_VERTCURVEPOINTS); }
+         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReasonCode() == XCoordGeom::Reason::VerticalCurvePoints); }
       }
 
       TEST_METHOD(Test2)
