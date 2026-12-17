@@ -109,6 +109,7 @@
     </ClCompile>
     <ClCompile Include="TestAnnotatedDisplayUnitFormatter.cpp" />
     <ClCompile Include="TestAutoSystem.cpp" />
+    <ClCompile Include="TestCompoundUnits.cpp" />
     <ClCompile Include="TestConvert.cpp" />
     <ClCompile Include="TestDynamicPhysical.cpp" />
     <ClCompile Include="TestDynamicUnitTypeManager.cpp" />

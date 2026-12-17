@@ -162,6 +162,16 @@ namespace WBFL
             return value;
          }
 
+         // A unit with an offset (ConvertFrom(0) isn't 0), such as a temperature or a gauge pressure, applies it to its own
+         // value, so it converts to SI before the system units are applied. Other units are scaled to the system units
+         // first and to SI last: the order the established results (unit tests, regression data) are computed in, to
+         // the last bit.
+         const bool bOffset = (from.ConvertFrom(0.0) != 0.0);
+         if (bOffset)
+         {
+            value = from.ConvertFrom(value);
+         }
+
          const Mass& um = System::GetMassUnit();
          convert_to(&value,
             um.GetConvFactor(),
@@ -192,7 +202,7 @@ namespace WBFL
             ua.GetConvFactor(),
             from.AngleDim());
 
-         return from.ConvertFrom(value);
+         return bOffset ? value : from.ConvertFrom(value);
       }
    };
 };
