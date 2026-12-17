@@ -27,6 +27,7 @@
 #include <GeomModel/Vector2d.h>
 #include <GeomModel/Line2d.h>
 #include <GeomModel/Primitives3d.h>
+#include <GeomModel/XGeometry.h>
 
 using namespace WBFL::EngTools;
 using namespace WBFL::Geometry;
@@ -70,8 +71,9 @@ std::pair<Float64,bool> BiaxialBeamStrain::GetXStrainLocation(Float64 strain, Fl
    {
       return { m_Plane.GetX(Y, strain), true };
    }
-   catch(...)
+   catch (const WBFL::Geometry::XGeometry&)
    {
+      // the strain plane doesn't vary with X, so no X has this strain
       return { -99999999, false };
    }
 }
@@ -82,8 +84,9 @@ std::pair<Float64, bool> BiaxialBeamStrain::GetYStrainLocation(Float64 strain, F
    {
       return { m_Plane.GetY(X, strain), true };
    }
-   catch (...)
+   catch (const WBFL::Geometry::XGeometry&)
    {
+      // the strain plane doesn't vary with Y, so no Y has this strain
       return { -999999999, false };
    }
 }
