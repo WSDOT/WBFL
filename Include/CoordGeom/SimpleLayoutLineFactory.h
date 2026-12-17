@@ -34,9 +34,6 @@ namespace WBFL
       {
       public:
          SimpleLayoutLineFactory() = default;
-         SimpleLayoutLineFactory(const SimpleLayoutLineFactory&) = default;
-         ~SimpleLayoutLineFactory() = default;
-         SimpleLayoutLineFactory& operator=(const SimpleLayoutLineFactory&) = default;
 
          /// @brief Adds a path to be used as a layout line
          /// @param id 

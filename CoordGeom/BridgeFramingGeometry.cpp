@@ -78,17 +78,16 @@ std::shared_ptr<BridgeFramingGeometry> BridgeFramingGeometry::Create(IDType brid
 
 void BridgeFramingGeometry::AddAlignment(IDType alignmentID, std::shared_ptr<const Alignment> alignment)
 {
-   m_Alignments.emplace(alignmentID, alignment);
+   PRECONDITION_NOT_NULL(alignment);
+   auto result = m_Alignments.emplace(alignmentID, alignment);
+   PRECONDITIONX(result.second, _T("The bridge already has an alignment with this ID"));
    InvalidateState(All); // all of the geometry depends on alignments so it must all be recomputed
 }
 
 std::shared_ptr<const Alignment> BridgeFramingGeometry::GetAlignment(IDType alignmentID) const
 {
    auto found = m_Alignments.find(alignmentID);
-   if (found == m_Alignments.end())
-   {
-      THROW_COGO(WBFL_COGO_E_INVALIDARG);
-   }
+   if (found == m_Alignments.end()) THROW_COGO(NotFound, {{_T("alignment"), alignmentID}});
 
    return found->second;
 }
@@ -111,6 +110,8 @@ std::shared_ptr<const Path> BridgeFramingGeometry::GetBridgeLine() const
 void BridgeFramingGeometry::SetBridgeAlignmentID(IDType bridgeAlignemntID)
 {
    m_BridgeAlignmentID = bridgeAlignemntID;
+   m_BridgeLine.reset(); // this invalidates the bridge line
+   InvalidateState(All); // all of the geometry depends on the bridge alignment so it must all be recomputed
 }
 
 IDType BridgeFramingGeometry::GetBridgeAlignmentID() const
@@ -223,7 +224,7 @@ void BridgeFramingGeometry::ValidateState(Int8 state) const
 
    if (m_CurrentState < DeckBoundaryState)
    {
-      if (m_DeckBoundaryFactory) m_DeckBoundary = m_DeckBoundaryFactory->Create(shared_from_this());
+      m_DeckBoundary = m_DeckBoundaryFactory ? m_DeckBoundaryFactory->Create(shared_from_this()) : nullptr;
       m_CurrentState = DeckBoundaryState;
    }
 }
@@ -252,6 +253,7 @@ std::shared_ptr<const Path> BridgeFramingGeometry::GetLayoutLine(IndexType idx) 
 {
    ValidateState(LayoutLineState);
 
+   PRECONDITION_INDEX(idx, m_LayoutLines.size());
    return m_LayoutLines[idx].second;
 }
 
@@ -265,6 +267,7 @@ std::shared_ptr<const PierLine> BridgeFramingGeometry::GetPierLine(PierIndexType
 {
    ValidateState(PierLineState);
 
+   PRECONDITION_INDEX(idx, m_PierLines.size());
    return m_PierLines[idx];
 }
 
@@ -305,6 +308,7 @@ std::shared_ptr<const GirderLine> BridgeFramingGeometry::GetGirderLine(IndexType
 {
    ValidateState(GirderLineState);
 
+   PRECONDITION_INDEX(idx, m_GirderLines.size());
    return m_GirderLines[idx];
 }
 
@@ -332,6 +336,7 @@ std::shared_ptr<const DiaphragmLine> BridgeFramingGeometry::GetDiaphragmLine(Ind
 {
    ValidateState(DiaphragmLineState);
 
+   PRECONDITION_INDEX(idx, m_DiaphragmLines.size());
    return m_DiaphragmLines[idx];
 }
 

@@ -56,5 +56,34 @@ namespace CoordGeomUnitTests
 			Assert::AreEqual(1.0, girder_line->GetEndDistance(EndType::Start), 0.00001);
 			Assert::AreEqual(1.0, girder_line->GetEndDistance(EndType::End), 0.00001);
 		}
+
+      TEST_METHOD(Properties)
+      {
+         SingleGirderLineFactory factory;
+         factory.SetGirderLineID(1);
+         factory.SetLayoutLineID(2);
+         factory.SetGirderLineType(GirderLineType::Path);
+         factory.SetPierID(EndType::Start, 11);
+         factory.SetPierID(EndType::End, 12);
+         factory.SetMeasurementType(EndType::Start, MeasurementType::NormalToItem);
+         factory.SetMeasurementType(EndType::End, MeasurementType::AlongItem);
+         factory.SetMeasurementLocation(EndType::Start, MeasurementLocation::CenterlineBearing);
+         factory.SetMeasurementLocation(EndType::End, MeasurementLocation::PierLine);
+         SingleGirderLineFactory copy(factory);
+         SingleGirderLineFactory assigned;
+         assigned = copy;
+         for (auto f : { &factory, &copy, &assigned })
+         {
+            Assert::IsTrue(f->GetGirderLineID() == 1);
+            Assert::IsTrue(f->GetLayoutLineID() == 2);
+            Assert::IsTrue(f->GetGirderLineType() == GirderLineType::Path);
+            Assert::IsTrue(f->GetPierID(EndType::Start) == 11);
+            Assert::IsTrue(f->GetPierID(EndType::End) == 12);
+            Assert::IsTrue(f->GetMeasurementType(EndType::Start) == MeasurementType::NormalToItem);
+            Assert::IsTrue(f->GetMeasurementType(EndType::End) == MeasurementType::AlongItem);
+            Assert::IsTrue(f->GetMeasurementLocation(EndType::Start) == MeasurementLocation::CenterlineBearing);
+            Assert::IsTrue(f->GetMeasurementLocation(EndType::End) == MeasurementLocation::PierLine);
+         }
+      }
 	};
 }

@@ -94,5 +94,36 @@ namespace CoordGeomUnitTests
 			Assert::IsTrue(Point2d(100, -10.0) == layout_line.second->GetStartPoint());
 			Assert::IsTrue(Point2d(200, -10.0) == layout_line.second->GetEndPoint());
 		}
+
+      TEST_METHOD(Properties)
+      {
+         UniformSpacingLayoutLineFactory factory;
+         factory.SetAlignmentID(1);
+         factory.SetStartPierLineID(2);
+         factory.SetEndPierLineID(3);
+         factory.SetPierLineIDIncrement(4);
+         factory.SetLayoutLineID(5);
+         factory.SetLayoutLineIDIncrement(6);
+         factory.SetStartSpacingOffset(7.0);
+         factory.SetEndSpacingOffset(8.0);
+         factory.SetStartSpacing(std::vector<Float64>({ 1.0, 2.0 }));
+         factory.SetEndSpacing(std::vector<Float64>({ 3.0, 4.0 }));
+         UniformSpacingLayoutLineFactory copy(factory);
+         UniformSpacingLayoutLineFactory assigned;
+         assigned = copy;
+         for (auto f : { &factory, &copy, &assigned })
+         {
+            Assert::IsTrue(f->GetAlignmentID() == 1);
+            Assert::IsTrue(f->GetStartPierLineID() == 2);
+            Assert::IsTrue(f->GetEndPierLineID() == 3);
+            Assert::IsTrue(f->GetPierLineIDIncrement() == 4);
+            Assert::IsTrue(f->GetLayoutLineID() == 5);
+            Assert::IsTrue(f->GetLayoutLineIDIncrement() == 6);
+            Assert::IsTrue(f->GetStartSpacingOffset() == 7.0);
+            Assert::IsTrue(f->GetEndSpacingOffset() == 8.0);
+            Assert::IsTrue(f->GetStartSpacing() == std::vector<Float64>({ 1.0, 2.0 }));
+            Assert::IsTrue(f->GetEndSpacing() == std::vector<Float64>({ 3.0, 4.0 }));
+         }
+      }
 	};
 }

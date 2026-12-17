@@ -28,6 +28,7 @@
 #include <CoordGeom/Surface.h>
 #include <CoordGeom/ProfileSegment.h>
 #include <CoordGeom/ProfileElement.h>
+#include <CoordGeom/COGO.h>
 #include <CoordGeom/XCoordGeom.h>
 
 using namespace WBFL::COGO;
@@ -40,7 +41,7 @@ public:
    {
       const auto& prev_element_end_point = pX->GetEndPoint();
       const auto& next_element_start_point = pY->GetStartPoint();
-      return 0 < m_Alignment->CompareStations(prev_element_end_point.GetStation(), next_element_start_point.GetStation());
+      return 0 < COGO::CompareStations(m_Alignment, prev_element_end_point.GetStation(), next_element_start_point.GetStation());
    }
 
 private:
@@ -49,19 +50,6 @@ private:
 
 ProfileImpl::ProfileImpl()
 {
-}
-
-ProfileImpl::ProfileImpl(const ProfileImpl& profileImpl)
-{
-   for (const auto& profile_element : profileImpl.m_Elements)
-   {
-      AddProfileElement(profile_element->Clone());
-   }
-
-   for (const auto& [id,surface] : m_Surfaces)
-   {
-      AddSurface(id,Surface::Create(*surface));
-   }
 }
 
 void ProfileImpl::OnProfileChanged()
@@ -99,7 +87,7 @@ std::shared_ptr<const Surface> ProfileImpl::FindSurface(IDType id) const
 std::shared_ptr<const Surface> ProfileImpl::GetSurface(IDType id) const
 {
    auto surface = FindSurface(id);
-   if (surface == nullptr) THROW_COGO(WBFL_COGO_E_INVALIDARG);
+   if (surface == nullptr) THROW_COGO(NotFound, {{_T("surface"), id}});
    return surface;
 }
 
@@ -142,11 +130,7 @@ void ProfileImpl::AddProfileElement(std::shared_ptr<ProfileElement> profileEleme
 
 std::shared_ptr<ProfileElement> ProfileImpl::GetProfileElement(IndexType idx)
 {
-   return m_Elements[idx];
-}
-
-std::shared_ptr<const ProfileElement> ProfileImpl::GetProfileElement(IndexType idx) const
-{
+   PRECONDITION_INDEX(idx, m_Elements.size());
    return m_Elements[idx];
 }
 
@@ -214,8 +198,8 @@ Float64 ProfileImpl::CrossSlope(std::shared_ptr<const Surface> surface, const St
 
 Float64 ProfileImpl::GetRidgePointOffset(IDType surfaceID, const Station& station, IndexType ridgePoint1Idx, IndexType ridgePoint2Idx) const
 {
-   auto surface = FindSurface(surfaceID);
-   if (surface == nullptr || surface->ContainsStation(station) == false) THROW_COGO(WBFL_COGO_E_INVALIDARG);
+   auto surface = GetSurface(surfaceID);
+   if (!surface->ContainsStation(station)) THROW_COGO(StationRange);
 
    auto surface_template = surface->CreateSurfaceTemplateSectionCut(station, true);
    return surface_template->GetRidgePointOffset(ridgePoint1Idx, ridgePoint2Idx);
@@ -223,16 +207,16 @@ Float64 ProfileImpl::GetRidgePointOffset(IDType surfaceID, const Station& statio
 
 Float64 ProfileImpl::GetRidgePointElevation(IDType surfaceID, const Station& station, IndexType ridgePointIdx) const
 {
-   auto surface = FindSurface(surfaceID);
-   if (surface == nullptr || surface->ContainsStation(station) == false) THROW_COGO(WBFL_COGO_E_INVALIDARG);
+   auto surface = GetSurface(surfaceID);
+   if (!surface->ContainsStation(station)) THROW_COGO(StationRange);
    auto surface_template = surface->CreateSurfaceTemplateSectionCut(station, true);
    return surface_template->GetRidgePointElevation(ridgePointIdx);
 }
 
 std::pair<Float64, Float64> ProfileImpl::GetRidgePointOffsetAndElevation(IDType surfaceID, const Station& station, IndexType ridgePoint1Idx, IndexType ridgePoint2Idx) const
 {
-   auto surface = FindSurface(surfaceID);
-   if (surface == nullptr || surface->ContainsStation(station) == false) THROW_COGO(WBFL_COGO_E_INVALIDARG);
+   auto surface = GetSurface(surfaceID);
+   if (!surface->ContainsStation(station)) THROW_COGO(StationRange);
 
    auto surface_template = surface->CreateSurfaceTemplateSectionCut(station, true);
    return surface_template->GetRidgePointOffsetAndElevation(ridgePoint1Idx, ridgePoint2Idx);
@@ -250,13 +234,13 @@ std::tuple<Float64, Float64, Float64> ProfileImpl::GradeAndElevation(std::shared
    else
    {
       auto alignment = GetAlignment();
-      if (0 < alignment->CompareStations(station, m_Elements.front()->GetStartPoint().GetStation()))
+      if (0 < COGO::CompareStations(alignment, station, m_Elements.front()->GetStartPoint().GetStation()))
       {
          // Station is before the first station defined for the alignment
          std::tie(grade,elevation) = BeforeProfileGradeAndElevation(station);
          std::tie(elevation,slope) = AdjustForOffset(surface, station, offset, elevation);
       }
-      else if(0 < alignment->CompareStations(m_Elements.back()->GetEndPoint().GetStation(), station))
+      else if(0 < COGO::CompareStations(alignment, m_Elements.back()->GetEndPoint().GetStation(), station))
       {
          // Station is after the last station defined for the alignment
          std::tie(grade,elevation) = AfterProfileGradeAndElevation(station);
@@ -275,34 +259,20 @@ std::tuple<Float64, Float64, Float64> ProfileImpl::GradeAndElevation(std::shared
 
 std::pair<Float64, Float64> ProfileImpl::BeforeProfileGradeAndElevation(const Station& station) const
 {
-   Float64 grade = 0;
-   Float64 elevation = 0;
-   if (!m_Elements.empty())
-   {
-      const auto& profile_element = m_Elements.front();
-      std::tie(grade,elevation) = profile_element->ComputeGradeAndElevation(station);
-   }
-   return std::make_pair(grade, elevation);
+   return m_Elements.front()->ComputeGradeAndElevation(station);
 }
 
 std::pair<Float64,Float64> ProfileImpl::ProfileGradeAndElevation(const Station& station) const
 {
    auto alignment = GetAlignment();
-   auto ns = alignment->ConvertToNormalizedStation(station).GetValue();
+   auto ns = COGO::ConvertToNormalizedStation(alignment, station);
    auto [element,distFromStart] = FindElement(ns);
    return element->ComputeGradeAndElevation(station);
 }
 
 std::pair<Float64, Float64> ProfileImpl::AfterProfileGradeAndElevation(const Station& station) const
 {
-   Float64 grade = 0;
-   Float64 elevation = 0;
-   if (!m_Elements.empty())
-   {
-      const auto& profile_element = m_Elements.back();
-      std::tie(grade,elevation) = profile_element->ComputeGradeAndElevation(station);
-   }
-   return std::make_pair(grade, elevation);
+   return m_Elements.back()->ComputeGradeAndElevation(station);
 }
 
 std::pair<Float64, Float64> ProfileImpl::AdjustForOffset(std::shared_ptr<const Surface> surface, const Station& station, Float64 offset, Float64 profileElevation) const
@@ -369,24 +339,21 @@ const std::vector<ProfileImpl::Element>& ProfileImpl::GetConnectedProfileElement
    if (m_ProfileElements.size() == 0)
    {
       // container has been requested before... initialized
-      if (m_Elements.size() == 0)
-      {
-         // There are no profile elements defined
-      }
-      else if (m_Elements.size() == 1)
+      PRECONDITION(!m_Elements.empty());
+      if (m_Elements.size() == 1)
       {
          // There is exactly one element defining the profile
          //
          // The first profile element is projected
          // to define the profile
          Float64 length = m_Elements.front()->GetLength();
-         Float64 start_station = GetAlignment()->ConvertToNormalizedStation(m_Elements.front()->GetStartPoint().GetStation()).GetValue();
+         Float64 start_station = COGO::ConvertToNormalizedStation(GetAlignment(), m_Elements.front()->GetStartPoint().GetStation());
          m_ProfileElements.emplace_back(start_station, start_station + length, m_Elements.front());
       }
       else
       {
          // There are multiple profile elements
-         Float64 start_station = GetAlignment()->ConvertToNormalizedStation(m_Elements.front()->GetStartPoint().GetStation()).GetValue();
+         Float64 start_station = COGO::ConvertToNormalizedStation(GetAlignment(), m_Elements.front()->GetStartPoint().GetStation());
          auto begin = m_Elements.begin();
          auto iter = begin;
          auto endIter = m_Elements.end();
@@ -435,19 +402,7 @@ std::pair<std::shared_ptr<ProfileElement>,Float64> ProfileImpl::FindElement(Floa
    auto lowerBound = std::lower_bound(vElements.begin(), vElements.end(), testElement, [](const auto& v1, const auto& v2) {return IsLE(v1.end_station, v2.start_station); });
    if (lowerBound == vElements.end())
    {
-      if (IsLE(normalizedStation, vElements.front().start_station))
-      {
-         lowerBound = vElements.begin();
-      }
-      else if (IsLE(vElements.back().end_station, normalizedStation))
-      {
-         lowerBound = std::prev(vElements.end());
-      }
-      else
-      {
-         CHECK(vElements.size() == 1);
-         lowerBound = vElements.begin();
-      }
+      lowerBound = std::prev(vElements.end()); // at the end of the profile
    }
 
    const auto& element(*lowerBound);

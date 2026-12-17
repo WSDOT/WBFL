@@ -103,5 +103,34 @@ namespace CoordGeomUnitTests
 			Assert::IsNotNull(deck_boundary->GetEdgePath(SideType::Right, true).get());
 			Assert::IsNotNull(deck_boundary->GetEdgePath(SideType::Right, false).get());
 		}
+
+      TEST_METHOD(Properties)
+      {
+         SimpleDeckBoundaryFactory factory;
+         factory.SetTransverseEdgeID(EndType::Start, 11);
+         factory.SetTransverseEdgeID(EndType::End, 12);
+         factory.SetTransverseEdgeType(EndType::Start, TransverseEdgeType::LayoutLine);
+         factory.SetTransverseEdgeType(EndType::End, TransverseEdgeType::Pier);
+         factory.SetEdgeID(SideType::Left, 21);
+         factory.SetEdgeID(SideType::Right, 22);
+         factory.SetEdgeBreakID(SideType::Left, 31);
+         factory.SetEdgeBreakID(SideType::Right, 32);
+         factory.SetBreakEdge(EndType::Start, SideType::Right, true);
+         SimpleDeckBoundaryFactory copy(factory);
+         SimpleDeckBoundaryFactory assigned;
+         assigned = copy;
+         for (auto f : { &factory, &copy, &assigned })
+         {
+            Assert::IsTrue(f->GetTransverseEdgeID(EndType::Start) == 11);
+            Assert::IsTrue(f->GetTransverseEdgeID(EndType::End) == 12);
+            Assert::IsTrue(f->GetTransverseEdgeType(EndType::Start) == TransverseEdgeType::LayoutLine);
+            Assert::IsTrue(f->GetTransverseEdgeType(EndType::End) == TransverseEdgeType::Pier);
+            Assert::IsTrue(f->GetEdgeID(SideType::Left) == 21);
+            Assert::IsTrue(f->GetEdgeID(SideType::Right) == 22);
+            Assert::IsTrue(f->GetEdgeBreakID(SideType::Left) == 31);
+            Assert::IsTrue(f->GetEdgeBreakID(SideType::Right) == 32);
+            Assert::IsTrue(f->GetBreakEdge(EndType::Start, SideType::Right) == true);
+         }
+      }
 	};
 }

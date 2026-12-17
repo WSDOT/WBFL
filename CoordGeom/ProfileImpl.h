@@ -38,7 +38,7 @@ namespace WBFL
       {
       public:
          ProfileImpl();
-         ProfileImpl(const ProfileImpl& profileImpl);
+         ProfileImpl(const ProfileImpl&) = delete;
          ProfileImpl& operator=(const ProfileImpl& profileImpl) = delete;
          ~ProfileImpl() = default;
 
@@ -54,7 +54,6 @@ namespace WBFL
          /// @brief Returns the specified ProfileElement
          /// @param idx Index of the element to return
          /// @return 
-         std::shared_ptr<const ProfileElement> GetProfileElement(IndexType idx) const;
          std::shared_ptr<ProfileElement> GetProfileElement(IndexType idx);
 
          /// @brief Returns the number of ProfileElements
@@ -84,7 +83,7 @@ namespace WBFL
          std::shared_ptr<const Surface> FindSurface(IDType id) const;
 
          /// @brief Returns the surface with the specified ID
-         /// @throws XCoordGeom WBFL_COGO_E_INVALIDARG if the profile has no surface with this ID
+         /// @throws XCoordGeom InvalidArgument if the profile has no surface with this ID
          std::shared_ptr<const Surface> GetSurface(IDType id) const;
 
          /// @brief Returns the surfaces along with their IDs

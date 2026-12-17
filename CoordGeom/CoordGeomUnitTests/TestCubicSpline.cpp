@@ -1,9 +1,13 @@
 #include "pch.h"
 #include "CppUnitTest.h"
+#include <System/ExpectThrow.h>
 
 
 using namespace Microsoft::VisualStudio::CppUnitTestFramework;
 using namespace WBFL::COGO;
+
+using WBFL::System::ExpectThrow;
+using WBFL::System::XProgrammingError;
 
 namespace CoordGeomUnitTests
 {
@@ -213,6 +217,112 @@ namespace CoordGeomUnitTests
 
          p = spline->PointOnCurve(spline->GetLength());
          Assert::IsTrue(p == WBFL::Geometry::Point2d(148.83656, 196.75139));
+      }
+
+      TEST_METHOD(MoveCopyAndMeasure)
+      {
+         using namespace WBFL::Geometry;
+         auto spline = CubicSpline::Create();
+         spline->AddPoints({ Point2d(0,0), Point2d(100,20), Point2d(200,0), Point2d(300,20) });
+         spline->SetStartDirection(Direction(0.4));
+         spline->SetEndDirection(Direction(0.4));
+         auto copy = CubicSpline::Create(*spline);
+         Assert::AreEqual((size_t)4, copy->GetPoints().size());
+         Assert::AreEqual((size_t)4, copy->GetKeyPoints().size());
+
+         Assert::AreEqual(0.0, spline->DistanceFromStartAtPoint(0), 1e-9);
+         Assert::AreEqual(spline->GetLength(), spline->DistanceFromStartAtPoint(3), 1e-9);
+         for (IndexType i = 0; i < 4; i++)
+         {
+            Assert::IsTrue(Direction(spline->GetBearingAtPoint(i).GetValue() - M_PI / 2) == spline->GetNormalAtPoint(i));
+            Assert::IsTrue(spline->PointOnCurve(spline->DistanceFromStartAtPoint(i)) == spline->GetPoint(i));
+         }
+
+         spline->Offset(10, 20);
+         Assert::IsTrue(spline->GetStartPoint() == Point2d(10, 20));
+         spline->Move(10, Direction(M_PI));
+         Assert::IsTrue(spline->GetStartPoint() == Point2d(0, 20));
+         Assert::IsTrue(copy->GetStartPoint() == Point2d(0, 0));
+
+         auto L = copy->GetLength();
+         auto normal = copy->GetNormal(L / 2);
+         Assert::AreEqual(5.0, copy->LocatePoint(L / 2, OffsetType::AlongDirection, 5.0, normal).Distance(copy->PointOnCurve(L / 2)), 1e-9);
+      }
+
+      TEST_METHOD(ProjectOntoLaterSegment)
+      {
+         // the point projects onto more than one segment. The distance is to the nearest one.
+         using namespace WBFL::Geometry;
+         auto spline = CubicSpline::Create();
+         spline->AddPoints({ Point2d(0,0), Point2d(100,60), Point2d(200,0), Point2d(300,60), Point2d(400,0) });
+         spline->SetStartDirection(Direction(1.0));
+         spline->SetEndDirection(Direction(2 * M_PI - 1.0));
+         auto L = spline->GetLength();
+         for (int i = 1; i < 40; i++)
+         {
+            auto expected = spline->PointOnCurve(i * L / 40);
+            auto [point, distance, bOnProjection] = spline->ProjectPoint(expected);
+            Assert::AreEqual(0.0, point.Distance(expected), 1e-3);
+            Assert::AreEqual(i * L / 40, distance, 1e-3);
+         }
+      }
+
+      TEST_METHOD(IntersectAtOriginAndVerticalLine)
+      {
+         using namespace WBFL::Geometry;
+         auto spline = CubicSpline::Create();
+         spline->AddPoints({ Point2d(-100,0), Point2d(0,0), Point2d(100,0) }); // passes through the origin
+         spline->SetStartDirection(Direction(0.0));
+         spline->SetEndDirection(Direction(0.0));
+         auto points = spline->Intersect(Line2d(Point2d(0, -10), Point2d(0, 10)), false, false);
+         Assert::AreEqual((size_t)1, points.size()); // once, even though the point is on two segments
+         Assert::IsTrue(points.front() == Point2d(0, 0));
+         points = spline->Intersect(Line2d(Point2d(50, -10), Point2d(50, 10)), false, false);
+         Assert::AreEqual((size_t)1, points.size());
+         Assert::IsTrue(points.front() == Point2d(50, 0));
+      }
+
+      TEST_METHOD(Subpaths)
+      {
+         using namespace WBFL::Geometry;
+         auto spline = CubicSpline::Create();
+         spline->AddPoints({ Point2d(0,0), Point2d(100,20), Point2d(200,0) });
+         spline->SetStartDirection(Direction(0.4));
+         spline->SetEndDirection(Direction(2 * M_PI - 0.4));
+         auto L = spline->GetLength();
+         Assert::IsTrue(spline->CreateSubpath(-10, 0).empty());
+         Assert::IsTrue(spline->CreateSubpath(L, L + 1).empty());
+         Assert::AreEqual(L, spline->CreateSubpath(0, L).front()->GetLength(), 1e-9);
+         auto part = spline->CreateSubpath(-10, 0.75 * L).front();
+         Assert::IsTrue(part->GetStartPoint() == Point2d(0, 0));
+         Assert::AreEqual(0.75 * L, part->GetLength(), 0.05);
+      }
+
+      TEST_METHOD(InvalidSplines)
+      {
+         using namespace WBFL::Geometry;
+         auto reason = [](std::shared_ptr<CubicSpline> spline) {return ExpectThrow<XCoordGeom>([&] {spline->GetLength(); }).GetReasonCode(); };
+         auto spline = CubicSpline::Create();
+         spline->AddPoint(0, 0);
+         Assert::IsTrue(reason(spline) == XCoordGeom::Reason::CubicSplinePoints); // not enough points
+         spline->AddPoint(100, 0);
+         spline->AddPoint(50, 10);
+         spline->AddPoint(200, 0);
+         Assert::IsTrue(reason(spline) == XCoordGeom::Reason::CubicSplinePoints); // the points go backwards
+      }
+
+      TEST_METHOD(TangentPerpendicularToChord)
+      {
+         // the slope of the tangent is infinite in a coordinate system with its X-axis along the chord
+         using namespace WBFL::Geometry;
+         std::vector<Point2d> points{ Point2d(0,0), Point2d(50,40), Point2d(100,0) };
+         auto spline = CubicSpline::Create();
+         spline->AddPoints(points);
+         spline->SetStartDirection(Direction(M_PI / 2));
+         spline->SetEndDirection(Direction(2 * M_PI - 0.5));
+         Assert::AreEqual(M_PI / 2, spline->GetBearingAtPoint(0).GetValue(), 1e-6);
+         Assert::AreEqual(2 * M_PI - 0.5, spline->GetBearingAtPoint(2).GetValue(), 1e-6);
+         for (const auto& point : points) Assert::IsTrue(std::get<0>(spline->ProjectPoint(point)) == point);
       }
 	};
 }

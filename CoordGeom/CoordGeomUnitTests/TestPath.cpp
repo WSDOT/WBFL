@@ -1,9 +1,13 @@
 #include "pch.h"
 #include "CppUnitTest.h"
+#include <System/ExpectThrow.h>
 
 
 using namespace Microsoft::VisualStudio::CppUnitTestFramework;
 using namespace WBFL::COGO;
+
+using WBFL::System::ExpectThrow;
+using WBFL::System::XProgrammingError;
 
 namespace CoordGeomUnitTests
 {
@@ -1470,5 +1474,84 @@ namespace CoordGeomUnitTests
          Assert::IsTrue(WBFL::Geometry::Point2d(55.318489796944029, -69.161576730828671) == offset_path_elements[1]->GetEndPoint());
          Assert::IsTrue(WBFL::Geometry::Point2d(72.246647982336114, -92.649632898003276) == offset_path_elements[2]->GetEndPoint());
       };
+
+      TEST_METHOD(EditElements)
+      {
+         using namespace WBFL::Geometry;
+         auto path = Path::Create();
+         path->AddPathElement(PathSegment::Create(100, 0, 100, 100));
+         path->InsertPathElement(0, PathSegment::Create(0, 0, 100, 0));
+         Assert::AreEqual(200.0, path->GetLength(), 1e-9);
+         Assert::AreEqual((size_t)2, path->GetPathElements().size());
+
+         std::shared_ptr<const WBFL::COGO::Path> const_path = path;
+         Assert::AreEqual((size_t)2, const_path->GetPathElements().size());
+         Assert::IsTrue(const_path->GetPathElement(0)->GetStartPoint() == Point2d(0, 0));
+         Assert::IsTrue(const_path->GetPathElement(0)->GetPath() == const_path);
+         ExpectThrow<XProgrammingError>([&] {const_path->GetPathElement(2); });
+         ExpectThrow<XProgrammingError>([&] {path->InsertPathElement(3, PathSegment::Create(0, 0, 100, 0)); });
+
+         auto key_points = path->GetKeyPoints();
+         Assert::AreEqual((size_t)4, key_points.size());
+         Assert::IsTrue(key_points[1] == Point2d(100, 0));
+
+         auto points = path->Divide(4);
+         Assert::AreEqual((size_t)5, points.size());
+         Assert::IsTrue(points[1] == Point2d(50, 0));
+         Assert::IsTrue(points[3] == Point2d(100, 50));
+
+         path->Offset(10, 20);
+         Assert::IsTrue(path->GetStartPoint() == Point2d(10, 20));
+         path->Move(10, Direction(M_PI));
+         Assert::IsTrue(path->GetStartPoint() == Point2d(0, 20));
+         Assert::IsTrue(path->GetEndPoint() == Point2d(100, 120));
+
+         // on the outside of the angle point, the angle point is the nearest point
+         auto [point, distance, bOnProjection] = path->ProjectPoint(Point2d(120, 0));
+         Assert::IsTrue(point == Point2d(100, 20));
+         Assert::AreEqual(100.0, distance, 1e-9);
+         Assert::IsFalse(bOnProjection);
+      }
+
+      TEST_METHOD(NestedPath)
+      {
+         using namespace WBFL::Geometry;
+         auto inner = Path::Create();
+         inner->AddPathElement(PathSegment::Create(100, 0, 200, 0));
+         auto outer = Path::Create();
+         outer->AddPathElement(PathSegment::Create(0, 0, 100, 0));
+         outer->AddPathElement(inner);
+         Assert::AreEqual(200.0, outer->GetLength(), 1e-9);
+         inner->AddPathElement(PathSegment::Create(200, 0, 250, 0)); // the outer path has to know about this
+         Assert::AreEqual(250.0, outer->GetLength(), 1e-9);
+      }
+
+      TEST_METHOD(ProjectPointNearASpline)
+      {
+         // the spline is an internal element
+         using namespace WBFL::Geometry;
+         auto spline = CubicSpline::Create();
+         spline->AddPoints({ Point2d(100,0), Point2d(150,10), Point2d(200,0) });
+         spline->SetStartDirection(Direction(0.5));
+         spline->SetEndDirection(Direction(-0.5));
+         auto path = Path::Create();
+         path->AddPathElement(PathSegment::Create(0, 0, 100, 0));
+         path->AddPathElement(spline);
+         path->AddPathElement(PathSegment::Create(200, 0, 300, 0));
+         for (auto x : { 25.0, 95.0, 99.0, 101.0, 150.0, 199.0, 275.0 })
+         {
+            for (auto y : { -40.0, 40.0 })
+            {
+               Point2d target(x, y);
+               auto [point, distance, bOnProjection] = path->ProjectPoint(target);
+               // nothing on the path is nearer
+               for (int i = 0; i <= 300; i++)
+               {
+                  Assert::IsTrue(target.Distance(point) <= target.Distance(path->PointOnCurve(i * path->GetLength() / 300)) + 1e-3);
+               }
+               Assert::IsTrue(point == path->PointOnCurve(distance));
+            }
+         }
+      }
    };
 }

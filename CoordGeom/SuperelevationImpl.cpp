@@ -32,12 +32,6 @@
 
 using namespace WBFL::COGO;
 
-SuperelevationImpl::SuperelevationImpl(const Station& beginTrasitionStation, const Station& beginFullSuperStation, const Station& endFullSuperStation, const Station& endTransitionStation,
-   Float64 rate, IndexType pivotPointIdx, Superelevation::TransitionType beginTransitionType, Float64 beginL1, Float64 beginL2, Superelevation::TransitionType endTransitionType, Float64 endL1, Float64 endL2)
-{
-   Init(beginTrasitionStation, beginFullSuperStation, endFullSuperStation, endTransitionStation, rate, pivotPointIdx, beginTransitionType, beginL1, beginL2, endTransitionType, endL1, endL2);
-}
-
 void SuperelevationImpl::SetSurface(std::weak_ptr<const Surface> surface)
 {
    m_Surface = surface;
@@ -235,33 +229,31 @@ Float64 SuperelevationImpl::ComputeSlopeInTransition(const Station& station, con
       L3 = IsZero(L3) ? 0 : L3;
       if (L3 < 0)
       {
-         THROW_COGO(WBFL_COGO_E_SUPERTRANSITIONERROR);
+         THROW_COGO(SuperelevationTransition);
       }
 
       Float64 x = sta - start; // distance into transition zone
-      Float64 K = IsZero(L1) && IsZero(L2) ? 0 : (endSlope - startSlope) / (L1 * L1 + 2 * L1 * L3 + L1 * L2);
+      Float64 m = 2 * (endSlope - startSlope) / (L1 + 2 * L3 + L2); // rate of change of the slope in the linear section (L1 or L2 may be zero)
       if (x < L1)
       {
          // first parabola
-         slope = K * x * x + startSlope;
+         slope = m * x * x / (2 * L1) + startSlope;
       }
-      else if (x < (L1 + L3))
+      else if (x < (L1 + L3) || IsZero(L2))
       {
          // linear section
-         Float64 Ya = K * L1 * L1 + startSlope; // slope at end of first parabola
-         Float64 Yb = -L1 * L2 * K + endSlope;  // slope at start of second parabola
-         slope = ::LinInterp(x - L1, Ya, Yb, L3);
+         slope = m * (x - L1 / 2) + startSlope;
       }
       else
       {
          // second parabola
-         Float64 x2 = x - L1 - L3;
-         slope = -L1 * K * x2 * x2 / L2 + 2 * L1 * K * x2 - L1 * L2 * K + endSlope;
+         Float64 x2 = end - sta; // distance from the end of the transition zone
+         slope = endSlope - m * x2 * x2 / (2 * L2);
       }
    }
    else
    {
-      CHECK(false); // is there a new transition type?
+      CHECK(false); // coverage: unreachable, every transition type is handled
    }
 
    return slope;

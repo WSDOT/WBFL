@@ -69,7 +69,8 @@ HRESULT CreateBridgeGeometry(const std::vector<std::tuple<IDType,Float64,BSTR>>&
          CComPtr<IBridgeGeometry> bridge;
          ASSERT_EQ(bridge.CoCreateInstance(CLSID_BridgeGeometry), S_OK);
 
-         bridge->AddAlignment(g_AlignmentID, alignment);
+         ASSERT_EQ(bridge->AddAlignment(g_AlignmentID, alignment), S_OK);
+         ASSERT_EQ(bridge->AddAlignment(g_AlignmentID, alignment), E_INVALIDARG); // the ID is in use
          bridge->put_BridgeAlignmentID(g_AlignmentID);
 
          Float64 pier_length = 20;

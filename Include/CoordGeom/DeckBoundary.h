@@ -52,7 +52,7 @@ namespace WBFL
             const std::array<std::array<bool, 2>, 2>& bBreakEdge);
 
          DeckBoundary(const DeckBoundary&) = default;
-         DeckBoundary& operator=(const DeckBoundary&) = default;
+         DeckBoundary& operator=(const DeckBoundary&) = delete;
 
       public:
          ~DeckBoundary() = default;

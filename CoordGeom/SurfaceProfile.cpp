@@ -31,11 +31,6 @@ std::shared_ptr<SurfaceProfile> SurfaceProfile::Create()
    return std::shared_ptr<SurfaceProfile>(new SurfaceProfile);
 }
 
-SurfaceProfile::SurfaceProfile(const Station& station)
-{
-   // need better constructors
-}
-
 void SurfaceProfile::SetSurface(std::weak_ptr<const Surface> surface)
 {
    m_Surface = surface;
@@ -91,11 +86,13 @@ IndexType SurfaceProfile::GetSurfacePointCount() const
 
 std::shared_ptr<SurfacePoint> SurfaceProfile::GetSurfacePoint(IndexType surfacePointIdx)
 {
+   PRECONDITION_INDEX(surfacePointIdx, m_SurfacePoints.size());
    return m_SurfacePoints[surfacePointIdx];
 }
 
 std::shared_ptr<const SurfacePoint> SurfaceProfile::GetSurfacePoint(IndexType surfacePointIdx) const
 {
+   PRECONDITION_INDEX(surfacePointIdx, m_SurfacePoints.size());
    return m_SurfacePoints[surfacePointIdx];
 }
 
@@ -110,64 +107,28 @@ Float64 SurfaceProfile::GetSurfacePointElevationChange(IndexType surfacePoint1Id
 Float64 SurfaceProfile::GetElevationChange(IndexType surfacePointIdx, Float64 offset) const
 {
    // Computes the change in elevation between a surface point and an offset measured from the surface point
-   Float64 sign = ::BinarySign(offset);
+   PRECONDITION_INDEX(surfacePointIdx, m_SurfacePoints.size());
 
    Float64 delta = 0;
+   Float64 remaining = fabs(offset); // distance left to go
    if (0 <= offset)
    {
       // working left to right from the specified surface point
-      Float64 running_offset = 0;
-      IndexType nSurfacePoints = m_SurfacePoints.size();
-      for (IndexType idx = surfacePointIdx; idx < nSurfacePoints - 1; idx++)
+      for (IndexType idx = surfacePointIdx; idx < m_SurfacePoints.size() - 1 && 0 < remaining; idx++)
       {
-         const auto& surface_point_1 = GetSurfacePoint(idx);
-         const auto& surface_point_2 = GetSurfacePoint(idx + 1);
-
-         auto dist = surface_point_2->GetLocation().Distance(surface_point_1->GetLocation());
-
-         auto pnt1 = surface_point_1->GetPoint();
-         auto pnt2 = surface_point_2->GetPoint();
-         auto dz = pnt2.Z() - pnt1.Z();
-
-         if (offset < (running_offset + dist))
-         {
-            // the second point is beyond the point we are looking for
-            // get the distance to the point
-            auto z = offset - running_offset;
-            dz = ::LinInterp(z, pnt1.Z(), pnt2.Z(), dist);
-            delta += dz;
-            break; // don't go any further
-         }
-         delta += dz;
-         running_offset += dist;
+         auto dist = Min(remaining, GetSegmentLength(idx)); // the point we are looking for may be in this segment
+         if (0 < dist) delta += dist * GetSegmentSlope(idx);
+         remaining -= dist;
       }
    }
    else
    {
       // working right to left from the specified surface point
-      Float64 running_offset = 0;
-      for (IndexType idx = surfacePointIdx; 0 < idx; idx--)
+      for (IndexType idx = surfacePointIdx; 0 < idx && 0 < remaining; idx--)
       {
-         auto surface_point_1 = GetSurfacePoint(idx - 1);
-         auto surface_point_2 = GetSurfacePoint(idx);
-
-         auto dist = surface_point_2->GetLocation().Distance(surface_point_1->GetLocation());
-
-         auto pnt1 = surface_point_1->GetPoint();
-         auto pnt2 = surface_point_2->GetPoint();
-         auto dz = pnt2.Z() - pnt1.Z();
-
-         if ((running_offset - dist) < offset)
-         {
-            // the first point is before the point we are looking for
-            // get the distance to the point
-            auto z = running_offset - offset;
-            dz = ::LinInterp(z, pnt2.Z(), pnt1.Z(), dist);
-            delta += dz;
-            break; // don't go any further
-         }
-         delta += dz;
-         running_offset -= dist;
+         auto dist = Min(remaining, GetSegmentLength(idx - 1));
+         if (0 < dist) delta -= dist * GetSegmentSlope(idx - 1); // slopes are positive upwards to the right
+         remaining -= dist;
       }
    }
 
@@ -176,60 +137,38 @@ Float64 SurfaceProfile::GetElevationChange(IndexType surfacePointIdx, Float64 of
 
 Float64 SurfaceProfile::GetSlope(IndexType surfacePointIdx, Float64 offset) const
 {
-   Float64 slope = 0.0;
+   PRECONDITION_INDEX(surfacePointIdx, m_SurfacePoints.size());
 
+   // if the offset is beyond the surface boundary the slope is 0
+   Float64 edge = 0; // distance to the near edge of the segment
+   Float64 distance = fabs(offset);
    if (0 <= offset)
    {
       // working left to right from the specified surface point
-      Float64 leftEdge = 0;
-      IndexType nSurfacePoints = m_SurfacePoints.size();
-      for (IndexType idx = surfacePointIdx; idx < nSurfacePoints - 1; idx++)
+      for (IndexType idx = surfacePointIdx; idx < m_SurfacePoints.size() - 1; idx++)
       {
-         const auto& surface_point_1 = GetSurfacePoint(idx);
-         const auto& surface_point_2 = GetSurfacePoint(idx + 1);
-
-         auto dist = surface_point_2->GetLocation().Distance(surface_point_1->GetLocation());
-
-         auto pnt1 = surface_point_1->GetPoint();
-         auto pnt2 = surface_point_2->GetPoint();
-         auto dz = pnt2.Z() - pnt1.Z();
-
-         if (::InRange(leftEdge, offset, leftEdge + dist))
-         {
-            slope = dz / dist;
-            break;
-         }
-
-         leftEdge += dist;
+         auto length = GetSegmentLength(idx);
+         if (::InRange(edge, distance, edge + length)) return GetSegmentSlope(idx);
+         edge += length;
       }
    }
    else
    {
       // working right to left from the specified surface point
-      Float64 rightEdge = 0;
-      for (IndexType idx = surfacePointIdx - 1; 0 < idx; idx--)
+      for (IndexType idx = surfacePointIdx; 0 < idx; idx--)
       {
-         auto surface_point_1 = GetSurfacePoint(idx - 1);
-         auto surface_point_2 = GetSurfacePoint(idx);
-
-         auto dist = surface_point_2->GetLocation().Distance(surface_point_1->GetLocation());
-
-         auto pnt1 = surface_point_1->GetPoint();
-         auto pnt2 = surface_point_2->GetPoint();
-         auto dz = pnt2.Z() - pnt1.Z();
-
-
-         if (::InRange(rightEdge - dist, offset, rightEdge))
-         {
-            slope = dz / dist;
-            break;
-         }
-
-         rightEdge -= dist;
+         auto length = GetSegmentLength(idx - 1);
+         if (::InRange(edge, distance, edge + length)) return GetSegmentSlope(idx - 1);
+         edge += length;
       }
    }
 
-   return slope;
+   return 0.0;
+}
+
+Float64 SurfaceProfile::GetSegmentLength(IndexType segmentIdx) const
+{
+   return GetSurfacePoint(segmentIdx)->GetLocation().Distance(GetSurfacePoint(segmentIdx + 1)->GetLocation());
 }
 
 Float64 SurfaceProfile::GetSegmentSlope(IndexType segmentIdx) const

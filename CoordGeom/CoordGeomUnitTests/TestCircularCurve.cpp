@@ -192,5 +192,94 @@ namespace CoordGeomUnitTests
          path_elements = curve->CreateOffsetPath(-1500);
          Assert::IsTrue(path_elements.empty());
       }
+
+      TEST_METHOD(MoveCopyAndOffset)
+      {
+         using namespace WBFL::Geometry;
+         auto curve = CircularCurve::Create(Point2d(0, 0), Point2d(200, 0), Point2d(200, 200), 100); // left curve, PC (100,0), PT (200,100)
+         Assert::AreEqual(100 * (sqrt(2.0) - 1), curve->GetExternal(), 1e-9);
+         Assert::AreEqual(ToRadians(1.0) / 100, curve->GetDegreeOfCurvature(ToRadians(1.0), DegreeCurvature::Highway).GetValue(), 1e-12);
+         Assert::AreEqual(2 * asin(1.0 / 200), curve->GetDegreeOfCurvature(1.0, DegreeCurvature::Railroad).GetValue(), 1e-12);
+
+         auto copy = CircularCurve::Create(*curve);
+         auto clone = curve->Clone();
+         curve->Offset(10, 20);
+         Assert::IsTrue(curve->GetPC() == Point2d(110, 20));
+         curve->Move(50, Direction(0.0));
+         Assert::IsTrue(curve->GetPC() == Point2d(160, 20));
+         Assert::IsTrue(curve->GetCenter() == Point2d(160, 120));
+         Assert::IsTrue(copy->GetPC() == Point2d(100, 0));
+         Assert::IsTrue(clone->GetStartPoint() == Point2d(100, 0));
+
+         auto key_points = copy->GetKeyPoints();
+         Assert::AreEqual((size_t)2, key_points.size());
+         Assert::IsTrue(key_points[0] == Point2d(100, 0));
+         Assert::IsTrue(key_points[1] == Point2d(200, 100));
+
+         auto [point, distance, bOnProjection] = copy->ProjectPoint(Point2d(200, 100)); // PT
+         Assert::IsTrue(point == Point2d(200, 100));
+         Assert::AreEqual(copy->GetLength(), distance, 1e-6);
+      }
+
+      TEST_METHOD(IntersectLine)
+      {
+         using namespace WBFL::Geometry;
+         for (auto side : { 1.0, -1.0 }) // left and right curves
+         {
+            auto curve = CircularCurve::Create(Point2d(0, 0), Point2d(200, 0), Point2d(200, side * 200), 100); // PC (100,0), PT (200,100), center (100,100)
+            auto cut = [&](Float64 x1, Float64 y1, Float64 x2, Float64 y2) {return Line2d(Point2d(x1, side * y1), Point2d(x2, side * y2)); };
+            auto check = [&](const std::vector<Point2d>& points, std::vector<Point2d> expected)
+            {
+               Assert::AreEqual(expected.size(), points.size());
+               for (size_t i = 0; i < points.size(); i++) Assert::IsTrue(points[i] == Point2d(expected[i].X(), side * expected[i].Y()));
+            };
+
+            // through the center
+            Float64 c = 100 * cos(M_PI / 4);
+            check(curve->Intersect(cut(100, 100, 200, 0), false, false), { Point2d(100 + c, 100 - c) });
+            // through PC and PT, in order whatever the direction of the line. Neither point is repeated.
+            check(curve->Intersect(cut(100, 0, 200, 100), true, true), { Point2d(100, 0), Point2d(200, 100) });
+            check(curve->Intersect(cut(200, 100, 100, 0), true, true), { Point2d(100, 0), Point2d(200, 100) });
+            // both tangents
+            check(curve->Intersect(cut(0, 0, 200, 200), true, true), { Point2d(0, 0), Point2d(200, 200) });
+            check(curve->Intersect(cut(0, 0, 200, 200), false, false), {});
+            // only the back tangent
+            check(curve->Intersect(cut(50, 0, 50, 10), true, true), { Point2d(50, 0) });
+            // only the forward tangent
+            check(curve->Intersect(cut(0, 150, 10, 150), true, true), { Point2d(200, 150) });
+            // the lines cross the tangents between PC, PI, and PT, which isn't on the path
+            check(curve->Intersect(cut(190, 0, 200, 10), true, true), {});
+            // PC and PT by themselves
+            check(curve->Intersect(cut(100, 0, 100, 50), true, true), { Point2d(100, 0) });
+            check(curve->Intersect(cut(200, 100, 100, 100), true, true), { Point2d(200, 100) });
+         }
+      }
+
+      TEST_METHOD(Subpath)
+      {
+         using namespace WBFL::Geometry;
+         auto curve = CircularCurve::Create(Point2d(0, 0), Point2d(200, 0), Point2d(200, 200), 100);
+         auto L = curve->GetLength();
+         Assert::IsTrue(curve->CreateSubpath(-20, 0).empty());
+         Assert::IsTrue(curve->CreateSubpath(L, L + 10).empty());
+         Assert::AreEqual(L, curve->CreateSubpath(0, L).front()->GetLength(), 1e-9);
+
+         auto part = curve->CreateSubpath(L / 4, L / 2);
+         Assert::AreEqual((size_t)1, part.size());
+         Assert::AreEqual(L / 4, part.front()->GetLength(), 1e-6);
+         Assert::IsTrue(part.front()->GetStartPoint() == curve->PointOnCurve(L / 4));
+         Assert::IsTrue(part.front()->GetEndPoint() == curve->PointOnCurve(L / 2));
+      }
+
+      TEST_METHOD(NoDeflection)
+      {
+         // the tangents are in the same direction so the curve has no length
+         using namespace WBFL::Geometry;
+         auto curve = CircularCurve::Create(Point2d(0, 0), Point2d(100, 0), Point2d(200, 0), 50);
+         Assert::AreEqual(0.0, curve->GetLength(), 1e-9);
+         auto offset_path = curve->CreateOffsetPath(10);
+         Assert::AreEqual((size_t)1, offset_path.size());
+         Assert::IsTrue(offset_path.front()->GetStartPoint() == Point2d(100, -10));
+      }
 	};
 }

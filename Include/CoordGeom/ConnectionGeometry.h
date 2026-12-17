@@ -40,9 +40,6 @@ namespace WBFL
             BearingOffset(bearingOffset), BearingOffsetMeasurementType(brgOffsetMeasure), EndDistance(endDistance), EndDistanceMeasurementType(endDistMeasure), EndDistanceMeasurementLocationType(endDistMeasureLocation)
          {
          }
-         ConnectionGeometry(const ConnectionGeometry&) = default;
-         ConnectionGeometry& operator=(const ConnectionGeometry& other) = default;
-         ~ConnectionGeometry() = default;
 
          bool operator==(const ConnectionGeometry& other) const
          {

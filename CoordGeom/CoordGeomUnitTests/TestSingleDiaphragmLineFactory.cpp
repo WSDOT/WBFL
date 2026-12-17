@@ -37,5 +37,30 @@ namespace CoordGeomUnitTests
 			Assert::IsTrue(Point2d(140.0, 10.0) == diaphragm_line->GetPoint(500, EndType::Start));
 			Assert::IsTrue(Point2d(145.0, 5.0) == diaphragm_line->GetPoint(500, EndType::End));
 		}
+
+      TEST_METHOD(Properties)
+      {
+         SingleDiaphragmLineFactory factory;
+         factory.SetAlignmentID(1);
+         factory.SetStation(Station(10.0));
+         factory.SetOrientation(_T("N"));
+         factory.SetDiaphragmLineID(2);
+         factory.IsStaggered(true);
+         factory.SetGirderLineID(SideType::Left, 21);
+         factory.SetGirderLineID(SideType::Right, 22);
+         SingleDiaphragmLineFactory copy(factory);
+         SingleDiaphragmLineFactory assigned;
+         assigned = copy;
+         for (auto f : { &factory, &copy, &assigned })
+         {
+            Assert::IsTrue(f->GetAlignmentID() == 1);
+            Assert::IsTrue(f->GetStation() == Station(10.0));
+            Assert::IsTrue(f->GetOrientation() == _T("N"));
+            Assert::IsTrue(f->GetDiaphragmLineID() == 2);
+            Assert::IsTrue(f->IsStaggered() == true);
+            Assert::IsTrue(f->GetGirderLineID(SideType::Left) == 21);
+            Assert::IsTrue(f->GetGirderLineID(SideType::Right) == 22);
+         }
+      }
 	};
 }

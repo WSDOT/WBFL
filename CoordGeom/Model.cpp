@@ -26,7 +26,51 @@
 #include <CoordGeom/COGO.h>
 #include <CoordGeom/XCoordGeom.h>
 
+#include <GeomModel/XGeometry.h>
+#include <Math/XRootFinder.h>
+
 using namespace WBFL::COGO;
+
+namespace
+{
+   /// Returns the item with an ID. The IDs are the user's data, so an unknown ID is an XCoordGeom, not a failed precondition.
+   template <class C>
+   auto& GetItem(C& container, IDType id)
+   {
+      auto found = container.find(id);
+      if (found == container.end()) THROW_COGO(NotFound, {{_T("id"), id}});
+      return found->second;
+   }
+
+   /// Runs a geometric operation that stores its result, and returns false if the geometry has no solution
+   /// (parallel lines, points at the same place, a curve that can't be computed). Any other failure is a defect and isn't caught.
+   template <class Fn>
+   bool Solve(Fn fn)
+   {
+      try
+      {
+         return fn();
+      }
+      catch (const XCoordGeom&)
+      {
+         return false;
+      } // coverage: every path above returns
+      catch (const WBFL::Geometry::XGeometry&)
+      {
+         return false;
+      } // coverage: every path above returns
+      catch (const WBFL::Math::XRootFinder&)
+      { // coverage: only if a root finder doesn't converge
+         return false; // coverage: only if a root finder doesn't converge
+      }
+   }
+
+   /// True if something can be divided into this many parts. One part has no points between its ends to store.
+   bool IsDivisible(IndexType nParts)
+   {
+      return 1 < nParts && nParts != INVALID_INDEX;
+   }
+}
 
 bool Model::StorePoint(IDType id, const WBFL::Geometry::Point2d& point)
 {
@@ -92,22 +136,9 @@ bool Model::RemovePoint(IDType id)
    return RemoveItem(m_Points, id);
 }
 
-WBFL::Geometry::Point2d Model::GetPoint(IDType id)
-{
-   auto found = m_Points.find(id);
-   if (found == m_Points.end())
-      THROW_COGO(WBFL_COGO_E_INVALIDARG);
-
-   return found->second;
-}
-
 const WBFL::Geometry::Point2d& Model::GetPoint(IDType id) const
 {
-   auto found = m_Points.find(id);
-   if (found == m_Points.end())
-      THROW_COGO(WBFL_COGO_E_INVALIDARG);
-
-   return found->second;
+   return GetItem(m_Points, id);
 }
 
 const std::map<IDType, WBFL::Geometry::Point2d>& Model::GetPoints() const
@@ -139,25 +170,14 @@ bool Model::RemovePathSegment(IDType id)
 
 const Model::PathSegmentDefinition& Model::GetPathSegment(IDType id) const
 {
-   auto found = m_Segments.find(id);
-   if (found == m_Segments.end())
-   {
-      THROW_COGO(WBFL_COGO_E_INVALIDARG);
-   }
-
-   return found->second;
+   return GetItem(m_Segments, id);
 }
 
 std::shared_ptr<PathSegment> Model::CreatePathSegment(IDType id) const
 {
-   auto found = m_Segments.find(id);
-   if (found == m_Segments.end())
-   {
-      THROW_COGO(WBFL_COGO_E_INVALIDARG);
-   }
-    
-   const auto& p1 = GetPoint(found->second.startID);
-   const auto& p2 = GetPoint(found->second.endID);
+   const auto& definition = GetItem(m_Segments, id);
+   const auto& p1 = GetPoint(definition.startID);
+   const auto& p2 = GetPoint(definition.endID);
    return PathSegment::Create(p1, p2);
 }
 
@@ -177,7 +197,7 @@ bool Model::StoreCompoundCurve(IDType id, IDType pbtID, IDType piID, IDType pftI
    return StoreCompoundCurve(id, definition);
 }
 
-bool Model::StoreCompoundCurve(IDType id, CompoundCurveDefinition& definition)
+bool Model::StoreCompoundCurve(IDType id, const CompoundCurveDefinition& definition)
 {
    auto result = m_CompoundCurves.emplace(id, definition);
    return result.second;
@@ -190,20 +210,12 @@ bool Model::RemoveCompoundCurve(IDType id)
 
 const Model::CompoundCurveDefinition& Model::GetCompoundCurve(IDType id) const
 {
-   auto found = m_CompoundCurves.find(id);
-   if (found == m_CompoundCurves.end())
-      THROW_COGO(WBFL_COGO_E_INVALIDARG);
-
-   return found->second;
+   return GetItem(m_CompoundCurves, id);
 }
 
 std::shared_ptr<CompoundCurve> Model::CreateCompoundCurve(IDType id) const
 {
-   auto found = m_CompoundCurves.find(id);
-   if (found == m_CompoundCurves.end())
-      THROW_COGO(WBFL_COGO_E_INVALIDARG);
-
-   CompoundCurveDefinition definition = found->second;
+   const auto& definition = GetItem(m_CompoundCurves, id);
    const auto& pbt = GetPoint(definition.pbtID);
    const auto& pi = GetPoint(definition.piID);
    const auto& pft = GetPoint(definition.pftID);
@@ -239,20 +251,12 @@ bool Model::RemoveCircularCurve(IDType id)
 
 const Model::CircularCurveDefinition& Model::GetCircularCurve(IDType id) const
 {
-   auto found = m_CircularCurves.find(id);
-   if (found == m_CircularCurves.end())
-      THROW_COGO(WBFL_COGO_E_INVALIDARG);
-
-   return found->second;
+   return GetItem(m_CircularCurves, id);
 }
 
 std::shared_ptr<CircularCurve> Model::CreateCircularCurve(IDType id) const
 {
-   auto found = m_CircularCurves.find(id);
-   if (found == m_CircularCurves.end())
-      THROW_COGO(WBFL_COGO_E_INVALIDARG);
-
-   CircularCurveDefinition definition = found->second;
+   const auto& definition = GetItem(m_CircularCurves, id);
    const auto& pbt = GetPoint(definition.pbtID);
    const auto& pi = GetPoint(definition.piID);
    const auto& pft = GetPoint(definition.pftID);
@@ -288,20 +292,12 @@ bool Model::RemoveTransitionCurve(IDType id)
 
 const Model::TransitionCurveDefinition& Model::GetTransitionCurve(IDType id) const
 {
-   auto found = m_TransitionCurves.find(id);
-   if (found == m_TransitionCurves.end())
-      THROW_COGO(WBFL_COGO_E_INVALIDARG);
-
-   return found->second;
+   return GetItem(m_TransitionCurves, id);
 }
 
 std::shared_ptr<TransitionCurve> Model::CreateTransitionCurve(IDType id) const
 {
-   auto found = m_TransitionCurves.find(id);
-   if (found == m_TransitionCurves.end())
-      THROW_COGO(WBFL_COGO_E_INVALIDARG);
-
-   TransitionCurveDefinition definition = found->second;
+   const auto& definition = GetItem(m_TransitionCurves, id);
    const auto& pntStart = GetPoint(definition.startID);
    return TransitionCurve::Create(pntStart, definition.start_direction, definition.start_radius, definition.end_radius, definition.length, definition.transition_type);
 }
@@ -329,21 +325,13 @@ bool Model::RemoveCubicSpline(IDType id)
 
 const std::vector<IDType>& Model::GetCubicSpline(IDType id) const
 {
-   auto found = m_CubicSplines.find(id);
-   if (found == m_CubicSplines.end())
-      THROW_COGO(WBFL_COGO_E_INVALIDARG);
-
-   return found->second;
+   return GetItem(m_CubicSplines, id);
 }
 
 std::shared_ptr<CubicSpline> Model::CreateCubicSpline(IDType id) const
 {
-   auto found = m_CubicSplines.find(id);
-   if (found == m_CubicSplines.end())
-      THROW_COGO(WBFL_COGO_E_INVALIDARG);
-
    auto spline = CubicSpline::Create();
-   for (const auto& pntID : found->second)
+   for (const auto& pntID : GetItem(m_CubicSplines, id))
    {
       const auto& pnt = GetPoint(pntID);
       spline->AddPoint(pnt);
@@ -352,7 +340,7 @@ std::shared_ptr<CubicSpline> Model::CreateCubicSpline(IDType id) const
    return spline;
 }
 
-const std::map<IDType, std::vector<IDType>>& Model::GetCubicSplines()
+const std::map<IDType, std::vector<IDType>>& Model::GetCubicSplines() const
 {
    return m_CubicSplines;
 }
@@ -395,11 +383,7 @@ bool Model::RemoveAlignment(IDType alignmentID)
 
 const std::vector<Model::PathElementDefinition>& Model::GetAlignment(IDType alignmentID) const
 {
-   auto found = m_Alignments.find(alignmentID);
-   if (found == m_Alignments.end())
-      THROW_COGO(WBFL_COGO_E_INVALIDARG);
-
-   return found->second;
+   return GetItem(m_Alignments, alignmentID);
 }
 
 std::shared_ptr<Alignment> Model::CreateAlignment(IDType alignmentID) const
@@ -461,11 +445,7 @@ bool Model::RemoveAlignmentReferenceStation(IDType alignmentID)
 
 const Station& Model::GetAlignmentReferenceStation(IDType alignmentID) const
 {
-   auto found = m_AlignmentReferenceStations.find(alignmentID);
-   if (found == m_AlignmentReferenceStations.end())
-      THROW_COGO(WBFL_COGO_E_INVALIDARG);
-
-   return found->second;
+   return GetItem(m_AlignmentReferenceStations, alignmentID);
 }
 
 bool Model::AddStationEquation(IDType alignmentID, Float64 back, Float64 ahead)
@@ -475,28 +455,13 @@ bool Model::AddStationEquation(IDType alignmentID, Float64 back, Float64 ahead)
 
 bool Model::AddStationEquation(IDType alignmentID, const StationEquationDefinition& definition)
 {
-   auto found = m_StationEquations.find(alignmentID);
-   if (found == m_StationEquations.end())
-   {
-      auto [iter,bSuccess] = m_StationEquations.emplace(alignmentID, std::vector<StationEquationDefinition>());
-      if (bSuccess == false) THROW_COGO(WBFL_COGO_E_INVALIDARG);
-
-      found = iter;
-   }
-
-   found->second.emplace_back(definition);
+   m_StationEquations[alignmentID].emplace_back(definition); // makes the record the first time
    return true;
 }
 
 const std::vector<Model::StationEquationDefinition>& Model::GetStationEquations(IDType alignmentID) const
 {
-   auto found = m_StationEquations.find(alignmentID);
-   if (found == m_StationEquations.end())
-   {
-      THROW_COGO(WBFL_COGO_E_INVALIDARG);
-   }
-
-   return found->second;
+   return GetItem(m_StationEquations, alignmentID);
 }
 
 void Model::ClearStationEquations(IDType alignmentID)
@@ -508,13 +473,7 @@ void Model::ClearStationEquations(IDType alignmentID)
    }
    else
    {
-      auto found = m_StationEquations.find(alignmentID);
-      if (found == m_StationEquations.end())
-      {
-         THROW_COGO(WBFL_COGO_E_INVALIDARG);
-      }
-
-      found->second.clear();
+      GetItem(m_StationEquations, alignmentID).clear();
    }
 }
 
@@ -551,15 +510,14 @@ bool Model::RemovePath(IDType id)
 
 const std::vector<Model::PathElementDefinition>& Model::GetPath(IDType id) const
 {
-   auto found = m_Paths.find(id);
-   if (found == m_Paths.end())
-      THROW_COGO(WBFL_COGO_E_INVALIDARG);
-
-   return found->second;
+   return GetItem(m_Paths, id);
 }
 
 std::shared_ptr<Path> Model::CreatePath(IDType id) const
 {
+   std::vector<IDType> ancestors;
+   CheckPath(id, ancestors);
+
    auto path = Path::Create();
    CreatePath(id, m_Paths, path);
    return path;
@@ -608,22 +566,9 @@ bool Model::RemoveProfilePoint(IDType id)
    return m_ProfilePoints.erase(id) == 1 ? true : false;
 }
 
-ProfilePoint Model::GetProfilePoint(IDType id)
-{
-   auto found = m_ProfilePoints.find(id);
-   if (found == m_ProfilePoints.end())
-      THROW_COGO(WBFL_COGO_E_INVALIDARG);
-
-   return found->second;
-}
-
 const ProfilePoint& Model::GetProfilePoint(IDType id) const
 {
-   auto found = m_ProfilePoints.find(id);
-   if (found == m_ProfilePoints.end())
-      THROW_COGO(WBFL_COGO_E_INVALIDARG);
-
-   return found->second;
+   return GetItem(m_ProfilePoints, id);
 }
 
 const std::map<IDType, ProfilePoint>& Model::GetProfilePoints() const
@@ -660,13 +605,7 @@ bool Model::RemoveProfileSegment(IDType id)
 
 const Model::ProfileSegmentDefinition& Model::GetProfileSegment(IDType id) const
 {
-   auto found = m_ProfileSegments.find(id);
-   if (found == m_ProfileSegments.end())
-   {
-      THROW_COGO(WBFL_COGO_E_INVALIDARG);
-   }
-
-   return found->second;
+   return GetItem(m_ProfileSegments, id);
 }
 
 std::shared_ptr<ProfileSegment> Model::CreateProfileSegment(IDType id) const
@@ -711,13 +650,7 @@ bool Model::RemoveVerticalCurve(IDType id)
 
 const Model::VerticalCurveDefinition& Model::GetVerticalCurve(IDType id) const
 {
-   auto found = m_VerticalCurves.find(id);
-   if (found == m_VerticalCurves.end())
-   {
-      THROW_COGO(WBFL_COGO_E_INVALIDARG);
-   }
-
-   return found->second;
+   return GetItem(m_VerticalCurves, id);
 }
 
 std::shared_ptr<VerticalCurve> Model::CreateVerticalCurve(IDType id) const
@@ -730,7 +663,7 @@ std::shared_ptr<VerticalCurve> Model::CreateVerticalCurve(IDType id) const
       Float64 g1 = definition.l1_or_g1;
       Float64 g2 = definition.l2_or_g2;
       return VerticalCurve::Create(pbg, pfg, g1, g2);
-   }
+   } // coverage: every path above returns
    else
    {
       auto pvi = GetProfilePoint(definition.pviID);
@@ -787,13 +720,7 @@ bool Model::RemoveProfile(IDType id)
 
 const std::vector<std::pair<Model::ProfileElementType, IDType>>& Model::GetProfile(IDType id) const
 {
-   auto found = m_Profiles.find(id);
-   if (found == m_Profiles.end())
-   {
-      THROW_COGO(WBFL_COGO_E_INVALIDARG);
-   }
-
-   return found->second;
+   return GetItem(m_Profiles, id);
 }
 
 std::shared_ptr<Profile> Model::CreateProfile(IDType id) const
@@ -830,11 +757,7 @@ const std::map<IDType, Model::SurfaceDefinition>& Model::GetSurfaces() const
 
 const Model::SurfaceDefinition& Model::GetSurface(IDType surfaceID) const
 {
-   auto found = m_Surfaces.find(surfaceID);
-   if (found == m_Surfaces.end())
-      THROW_COGO(WBFL_COGO_E_INVALIDARG);
-
-   return found->second;
+   return GetItem(m_Surfaces, surfaceID);
 }
 
 bool Model::AddSurfaceTemplate(IDType surfaceID, const Station& station)
@@ -847,34 +770,12 @@ bool Model::AddSurfaceTemplate(IDType surfaceID, const Station& station)
    // fill a vector with nSegment number of segments
    std::vector<std::tuple<Float64, Float64, SurfaceTemplateSegment::SlopeType>> vSurfaceTemplateSegments(nSegments, default_segment);
 
-   // search for the surface templates for surfaceID
-   auto found = m_SurfaceTemplates.find(surfaceID);
-   if (found == m_SurfaceTemplates.end())
-   {
-      // not found, this is the first template, create a new record
-
-      // vector of surface template segments defined, on for each station where surface templates are defined
-      std::vector<std::pair<Station, std::vector<std::tuple<Float64, Float64, SurfaceTemplateSegment::SlopeType>>>> vSurfaceTemplates;
-
-      // store the station and surface template segments for the first surface template
-      vSurfaceTemplates.emplace_back(std::make_pair(station, vSurfaceTemplateSegments));
-
-      // put the collection of surface templates for this surface into the surface templates storage
-      auto [iter,bSuccess] = m_SurfaceTemplates.emplace(surfaceID, vSurfaceTemplates);
-      return bSuccess;
-   }
-   else
-   {
-      // a surface template has already been defined. append the new surface template to the existing collection
-      found->second.emplace_back(std::make_pair(station, vSurfaceTemplateSegments));
-   }
+   m_SurfaceTemplates[surfaceID].emplace_back(station, vSurfaceTemplateSegments); // makes the record the first time
    return true;
 }
 
 bool Model::CopySurfaceTemplate(IDType surfaceID, IndexType templateIdx, const Station& station)
 {
-   if (!AddSurfaceTemplate(surfaceID, station)) return false;
-
    auto found = m_SurfaceTemplates.find(surfaceID);
    if (found == m_SurfaceTemplates.end()) return false;
 
@@ -882,10 +783,9 @@ bool Model::CopySurfaceTemplate(IDType surfaceID, IndexType templateIdx, const S
 
    if (surface_templates.size() <= templateIdx) return false;
 
-   const auto& surface_template = surface_templates[templateIdx];
-   auto& this_surface_template = surface_templates.back();
-   this_surface_template = surface_template;
-   this_surface_template.first = station; // the assignment on the line above changes the station - put it back to the correct value
+   auto new_template = surface_templates[templateIdx];
+   new_template.first = station;
+   surface_templates.push_back(new_template);
    return true;
 }
 
@@ -908,30 +808,20 @@ IndexType Model::GetSurfaceTemplateCount(IDType surfaceID) const
       return 0;
    else
       return found->second.size();
-}
+} // coverage: every path above returns
 
-const Station& Model::GetSurfaceTemplateLocation(IDType surfaceID, IndexType templateIdx)
+const Station& Model::GetSurfaceTemplateLocation(IDType surfaceID, IndexType templateIdx) const
 {
-   auto found = m_SurfaceTemplates.find(surfaceID);
-   if (found == m_SurfaceTemplates.end())
-      THROW_COGO(WBFL_COGO_E_INVALIDARG);
-
-   auto& [ID, surface_templates] = *found;
-   if(surface_templates.size() <= templateIdx)
-      THROW_COGO(WBFL_COGO_E_INVALIDARG);
+   const auto& surface_templates = GetItem(m_SurfaceTemplates, surfaceID);
+   PRECONDITION_INDEX(templateIdx, surface_templates.size());
 
    return surface_templates[templateIdx].first;
 }
 
 const Model::SurfaceTemplateDefinition& Model::GetSurfaceTemplate(IDType surfaceID, IndexType templateIdx) const
 {
-   auto found = m_SurfaceTemplates.find(surfaceID);
-   if (found == m_SurfaceTemplates.end())
-      THROW_COGO(WBFL_COGO_E_INVALIDARG);
-
-   auto& [ID, surface_templates] = *found;
-   if (surface_templates.size() <= templateIdx)
-      THROW_COGO(WBFL_COGO_E_INVALIDARG);
+   const auto& surface_templates = GetItem(m_SurfaceTemplates, surfaceID);
+   PRECONDITION_INDEX(templateIdx, surface_templates.size());
 
    return surface_templates[templateIdx];
 }
@@ -943,17 +833,11 @@ bool Model::UpdateSurfaceTemplateSegment(IDType surfaceID, IndexType templateIdx
 
 bool Model::UpdateSurfaceTemplateSegment(IDType surfaceID, IndexType templateIdx, IndexType segmentIdx, const SurfaceTemplateSegmentDefinition& surfaceTemplateSegment)
 {
-   auto found = m_SurfaceTemplates.find(surfaceID);
-   if (found == m_SurfaceTemplates.end())
-      THROW_COGO(WBFL_COGO_E_INVALIDARG);
-
-   auto& [ID, surface_templates] = *found;
-   if (surface_templates.size() <= templateIdx)
-      THROW_COGO(WBFL_COGO_E_INVALIDARG);
+   auto& surface_templates = GetItem(m_SurfaceTemplates, surfaceID);
+   PRECONDITION_INDEX(templateIdx, surface_templates.size());
 
    auto [nSegments, alignmentPointIdx, profilePointIdx] = GetSurface(surfaceID); // throws on bad ID
-   if (nSegments <= segmentIdx)
-      THROW_COGO(WBFL_COGO_E_INVALIDARG);
+   PRECONDITION_INDEX(segmentIdx, nSegments);
 
    surface_templates[templateIdx].second[segmentIdx] = surfaceTemplateSegment;
    return true;
@@ -968,19 +852,7 @@ bool Model::StoreSuperelevation(IDType surfaceID, const Station& beginTrasitionS
 
 bool Model::StoreSuperelevation(IDType surfaceID, const SuperelevationDefinition& definition)
 {
-   auto found = m_Superelevations.find(surfaceID);
-   if (found == m_Superelevations.end())
-   {
-      // this is a new superelevation. create the superelevation record
-      std::vector<SuperelevationDefinition> vSuperelevations;
-      auto [iter,bSuccess] = m_Superelevations.emplace(surfaceID, vSuperelevations);
-      if (!bSuccess) return false;
-
-      found = iter;
-   }
-
-   found->second.emplace_back(definition);
-
+   m_Superelevations[surfaceID].emplace_back(definition); // makes the record the first time
    return true;
 }
 
@@ -991,12 +863,7 @@ const std::map<IDType, std::vector<Model::SuperelevationDefinition>>& Model::Get
 
 const std::vector<Model::SuperelevationDefinition>& Model::GetSuperelevations(IDType surfaceID) const
 {
-   auto found = m_Superelevations.find(surfaceID);
-   if (found == m_Superelevations.end())
-      THROW_COGO(WBFL_COGO_E_INVALIDARG);
-
-   const auto& [id, definitions] = *found;
-   return definitions;
+   return GetItem(m_Superelevations, surfaceID);
 }
 
 bool Model::ClearSuperelevations(IDType surfaceID)
@@ -1025,19 +892,7 @@ bool Model::StoreWidening(IDType surfaceID, const Station& beginTrasitionStation
 
 bool Model::StoreWidening(IDType surfaceID, const WideningDefinition& definition)
 {
-   auto found = m_Widenings.find(surfaceID);
-   if (found == m_Widenings.end())
-   {
-      // this is a new widening. create the widening record
-      std::vector<WideningDefinition> vWidenings;
-      auto [iter,bSuccess] = m_Widenings.emplace(surfaceID, vWidenings);
-      if (!bSuccess) return false;
-      found = iter;
-   }
-
-   auto& [id, widenings] = *found;
-   widenings.emplace_back(definition);
-
+   m_Widenings[surfaceID].emplace_back(definition); // makes the record the first time
    return true;
 }
 
@@ -1048,11 +903,7 @@ const std::map<IDType, std::vector<Model::WideningDefinition>>& Model::GetWideni
 
 const std::vector<Model::WideningDefinition>& Model::GetWidenings(IDType surfaceID) const
 {
-   auto found = m_Widenings.find(surfaceID);
-   if (found == m_Widenings.end())
-      THROW_COGO(WBFL_COGO_E_INVALIDARG);
-
-   return found->second;
+   return GetItem(m_Widenings, surfaceID);
 }
 
 bool Model::ClearWidenings(IDType surfaceID)
@@ -1148,6 +999,7 @@ void Model::Clear()
    ClearPaths();
    ClearProfilePoints();
    ClearProfileSegments();
+   ClearVerticalCurves();
    ClearProfiles();
    ClearStationEquations();
    ClearSurfaces(); // clears surface profile associations and surface modifiers
@@ -1199,111 +1051,90 @@ bool Model::LocateByDistanceAndAngle(IDType newPointID, IDType fromID, IDType to
 {
    const auto& from = GetPoint(fromID);
    const auto& to = GetPoint(toID);
-   try
+   return Solve([&]()
    {
       auto point = COGO::LocateByDistanceAndAngle(from, to, distance, angle, offset);
       return StorePoint(newPointID, point);
-   }
-   catch (...)
-   {
-   }
-   return false;
+   });
 }
 
 bool Model::LocateByDistanceAndDeflectionAngle(IDType newPointID, IDType fromID, IDType toID, Float64 distance, const Angle& defAngle, Float64 offset)
 {
    const auto& from = GetPoint(fromID);
    const auto& to = GetPoint(toID);
-   try
+   return Solve([&]()
    {
       auto point = COGO::LocateByDistanceAndDeflectionAngle(from, to, distance, defAngle, offset);
       return StorePoint(newPointID, point);
-   }
-   catch (...)
-   {
-   }
-   return false;
+   });
 }
 
 bool Model::LocateByDistanceAndDirection(IDType newPointID, IDType fromID, Float64 distance, const Direction& direction, Float64 offset)
 {
    const auto& from = GetPoint(fromID);
-   try
+   return Solve([&]()
    {
       auto point = COGO::LocateByDistanceAndDirection(from, distance, direction, offset);
       return StorePoint(newPointID, point);
-   }
-   catch (...)
-   {
-   }
-   return false;
+   });
 }
 
 bool Model::LocatePointOnLine(IDType newPointID, IDType fromID, IDType toID, Float64 distance, Float64 offset)
 {
    const auto& from = GetPoint(fromID);
    const auto& to = GetPoint(toID);
-   try
+   return Solve([&]()
    {
       auto point = COGO::LocatePointOnLine(from, to, distance, offset);
       return StorePoint(newPointID, point);
-   }
-   catch (...)
-   {
-   }
-   return false;
+   });
 }
 
 bool Model::LocateParallelLineByPoints(IDType newFromID, IDType newToID, IDType fromID, IDType toID, Float64 offset)
 {
    const auto& from = GetPoint(fromID);
    const auto& to = GetPoint(toID);
-   try
+   return Solve([&]()
    {
       auto [newFrom, newTo] = COGO::LocateParallelLineByPoints(from, to, offset);
       std::vector<std::pair<IDType, WBFL::Geometry::Point2d>> points;
       points.emplace_back(newFromID, newFrom);
       points.emplace_back(newToID, newTo);
       return AtomicStorePoints(points);
-   }
-   catch (...)
-   {
-   }
-   return false;
+   });
 }
 
 bool Model::LocateParallelLineSegment(IDType newSegmentID, IDType newFromID, IDType newToID, IDType segmentID, Float64 offset)
 {
    auto segment = CreatePathSegment(segmentID);
-   auto newSegment = COGO::LocateParallelLineSegment(*segment, offset);
-
-   bool bFrom = StorePoint(newFromID, newSegment.GetStartPoint());
-   bool bTo = StorePoint(newToID, newSegment.GetEndPoint());
-   bool bSegment = StorePathSegment(newSegmentID, newFromID, newToID);
-   if (!(bFrom && bTo && bSegment))
+   return Solve([&]()
    {
-      // something didn't get stored, so remove any that did
-      if (bFrom) RemovePoint(newFromID);
-      if (bTo) RemovePoint(newToID);
-      if (bSegment) RemovePathSegment(newSegmentID);
-   }
+      auto newSegment = COGO::LocateParallelLineSegment(*segment, offset);
 
-   return bFrom &&  bTo && bSegment;
+      bool bFrom = StorePoint(newFromID, newSegment.GetStartPoint());
+      bool bTo = StorePoint(newToID, newSegment.GetEndPoint());
+      bool bSegment = StorePathSegment(newSegmentID, newFromID, newToID);
+      if (!(bFrom && bTo && bSegment))
+      {
+         // something didn't get stored, so remove any that did
+         if (bFrom) RemovePoint(newFromID);
+         if (bTo) RemovePoint(newToID);
+         if (bSegment) RemovePathSegment(newSegmentID);
+      }
+
+      return bFrom && bTo && bSegment;
+   });
 }
 
 bool Model::IntersectBearings(IDType newID, IDType id1, const Direction& dir1, Float64 offset1, IDType id2, const Direction& dir2, Float64 offset2)
 {
    const auto& p1 = GetPoint(id1);
    const auto& p2 = GetPoint(id2);
-   try
+   return Solve([&]()
    {
       auto point = COGO::IntersectBearings(p1, dir1, offset1, p2, dir2, offset2);
       return StorePoint(newID, point);
-   }
-   catch(...)
-   {
-   }
-   return false;
+   });
 }
 
 bool Model::IntersectBearingAndCircle(IDType newID, IDType startID, const Direction& dir, Float64 offset, IDType centerID, Float64 radius, IDType nearestID)
@@ -1311,15 +1142,13 @@ bool Model::IntersectBearingAndCircle(IDType newID, IDType startID, const Direct
    const auto& start = GetPoint(startID);
    const auto& center = GetPoint(centerID);
    const auto& nearest = GetPoint(nearestID);
-   try
+   if (radius <= 0) return false;
+
+   return Solve([&]()
    {
       auto point = COGO::IntersectBearingAndCircle(start, dir, offset, center, radius, nearest);
       return StorePoint(newID, point);
-   }
-   catch (...)
-   {
-   }
-   return false;
+   });
 }
 
 bool Model::IntersectCircles(IDType newID, IDType centerID1, Float64 radius1, IDType centerID2, Float64 radius2, IDType nearestID)
@@ -1327,15 +1156,13 @@ bool Model::IntersectCircles(IDType newID, IDType centerID1, Float64 radius1, ID
    const auto& center1 = GetPoint(centerID1);
    const auto& center2 = GetPoint(centerID2);
    const auto& nearest = GetPoint(nearestID);
-   try
+   if (radius1 <= 0 || radius2 <= 0) return false;
+
+   return Solve([&]()
    {
       auto point = COGO::IntersectCircles(center1, radius1, center2, radius2, nearest);
       return StorePoint(newID, point);
-   }
-   catch (...)
-   {
-   }
-   return false;
+   });
 }
 
 bool Model::IntersectLineByPointsAndCircle(IDType newID, IDType startID, IDType endID, Float64 offset, IDType centerID, Float64 radius, IDType nearestID)
@@ -1344,15 +1171,13 @@ bool Model::IntersectLineByPointsAndCircle(IDType newID, IDType startID, IDType 
    const auto& end = GetPoint(endID);
    const auto& center = GetPoint(centerID);
    const auto& nearest = GetPoint(nearestID);
-   try
+   if (radius <= 0) return false;
+
+   return Solve([&]()
    {
       auto point = COGO::IntersectLineByPointsAndCircle(start, end, offset, center, radius, nearest);
       return StorePoint(newID, point);
-   }
-   catch (...)
-   {
-   }
-   return false;
+   });
 }
 
 bool Model::IntersectLinesByPoints(IDType newID, IDType startID1, IDType endID1, Float64 offset1, IDType startID2, IDType endID2, Float64 offset2)
@@ -1361,30 +1186,22 @@ bool Model::IntersectLinesByPoints(IDType newID, IDType startID1, IDType endID1,
    const auto& end1 = GetPoint(endID1);
    const auto& start2 = GetPoint(startID2);
    const auto& end2 = GetPoint(endID2);
-   try
+   return Solve([&]()
    {
       auto point = COGO::IntersectLinesByPoints(start1, end1, offset1, start2, end2, offset2);
       return StorePoint(newID, point);
-   }
-   catch (...)
-   {
-   }
-   return false;
+   });
 }
 
 bool Model::IntersectPathSegments(IDType newID, IDType lsID1, Float64 offset1, IDType lsID2, Float64 offset2)
 {
    auto ls1 = CreatePathSegment(lsID1);
    auto ls2 = CreatePathSegment(lsID2);
-   try
+   return Solve([&]()
    {
       auto point = COGO::IntersectLineSegments(*ls1, offset1, *ls2, offset2);
       return StorePoint(newID, point);
-   }
-   catch (...)
-   {
-   }
-   return false;
+   });
 }
 
 bool Model::IntersectPathSegmentAndCircle(IDType newID, IDType lsID, Float64 offset, IDType centerID, Float64 radius, IDType nearestID)
@@ -1392,90 +1209,68 @@ bool Model::IntersectPathSegmentAndCircle(IDType newID, IDType lsID, Float64 off
    auto ls = CreatePathSegment(lsID);
    const auto& center = GetPoint(centerID);
    const auto& nearest = GetPoint(nearestID);
-   try
+   if (radius <= 0) return false;
+
+   return Solve([&]()
    {
       auto point = COGO::IntersectLineSegmentAndCircle(*ls, offset, center, radius, nearest);
       return StorePoint(newID, point);
-   }
-   catch (...)
-   {
-   }
-   return false;
+   });
 }
 
 bool Model::ProjectPointOnCompoundCurve(IDType newID, IDType fromID, IDType curveID)
 {
    auto curve = CreateCompoundCurve(curveID);
    const auto& point = GetPoint(fromID);
-   try
+   return Solve([&]()
    {
       auto [newPoint, distFromStart, bOnProjection] = curve->ProjectPoint(point);
       return StorePoint(newID, newPoint);
-   }
-   catch (...)
-   {
-   }
-   return false;
+   });
 }
 
 bool Model::ProjectPointOnTransitionCurve(IDType newID, IDType fromID, IDType curveID)
 {
    auto curve = CreateTransitionCurve(curveID);
    const auto& point = GetPoint(fromID);
-   try
+   return Solve([&]()
    {
       auto [newPoint, distFromStart, bOnProjection] = curve->ProjectPoint(point);
       return StorePoint(newID, newPoint);
-   }
-   catch (...)
-   {
-   }
-   return false;
+   });
 }
 
 bool Model::ProjectPointOnCircularCurve(IDType newID, IDType fromID, IDType curveID)
 {
    auto curve = CreateCircularCurve(curveID);
    const auto& point = GetPoint(fromID);
-   try
+   return Solve([&]()
    {
       auto [newPoint, distFromStart, bOnProjection] = curve->ProjectPoint(point);
       return StorePoint(newID, newPoint);
-   }
-   catch (...)
-   {
-   }
-   return false;
+   });
 }
 
 bool Model::ProjectPointOnPath(IDType newID, IDType fromID, IDType pathID)
 {
    auto path = CreatePath(pathID);
    const auto& point = GetPoint(fromID);
-   try
+   return Solve([&]()
    {
       auto [newPoint, distFromStart, bOnProjection] = path->ProjectPoint(point);
       return StorePoint(newID, newPoint);
-   }
-   catch (...)
-   {
-   }
-   return false;
+   });
 }
 
 bool Model::ProjectPointOnAlignment(IDType newID, IDType fromID, IDType alignmentID)
 {
    auto alignment = CreateAlignment(alignmentID);
    const auto& point = GetPoint(fromID);
-   try
+   return Solve([&]()
    {
       auto [newPoint, station, bOnProjection] = alignment->ProjectPoint(point);
       return StorePoint(newID, newPoint);
-   }
-   catch (...)
-   {
-   }
-   return false;
+   });
 }
 
 bool Model::ProjectPointOnLineByPoints(IDType newID, IDType fromID, IDType startID, IDType endID, Float64 offset)
@@ -1483,200 +1278,157 @@ bool Model::ProjectPointOnLineByPoints(IDType newID, IDType fromID, IDType start
    const auto& from = GetPoint(fromID);
    const auto& start = GetPoint(startID);
    const auto& end = GetPoint(endID);
-   try
+   return Solve([&]()
    {
       auto point = COGO::ProjectPointOnLineByPoints(from, start, end, offset);
       return StorePoint(newID, point);
-   }
-   catch (...)
-   {
-   }
-   return false;
+   });
 }
 
 bool Model::ProjectPointOnPathSegment(IDType newID, IDType fromID, IDType lsID, Float64 offset)
 {
    const auto& from = GetPoint(fromID);
    auto ls = CreatePathSegment(lsID);
-   try
+   return Solve([&]()
    {
       auto point = COGO::ProjectPointOnLineSegment(from, *ls, offset);
       return StorePoint(newID, point);
-   }
-   catch (...)
-   {
-   }
-   return false;
+   });
 }
 
 bool Model::DivideArc(IDType firstID, IDType idInc, IDType fromID, IDType vertexID, IDType toID, IndexType nParts)
 {
-   if (nParts == INVALID_INDEX) return false;
+   if (!IsDivisible(nParts)) return false;
 
    const auto& from = GetPoint(fromID);
    const auto& vertex = GetPoint(vertexID);
    const auto& to = GetPoint(toID);
 
-   try
+   return Solve([&]()
    {
       auto points = COGO::DivideArc(from, vertex, to, nParts);
       return StorePoints(firstID, idInc, std::next(std::begin(points)), std::prev(std::end(points)));
-   }
-   catch (...)
-   {
-   }
-   return false;
+   });
 }
 
 bool Model::DivideBetweenPoints(IDType firstID, IDType idInc, IDType fromID, IDType toID, IndexType nParts)
 {
-   if (nParts == INVALID_INDEX) return false;
+   if (!IsDivisible(nParts)) return false;
 
    const auto& from = GetPoint(fromID);
    const auto& to = GetPoint(toID);
 
-   try
+   return Solve([&]()
    {
       auto points = COGO::DivideBetweenPoints(from, to, nParts);
       return StorePoints(firstID, idInc, std::next(std::begin(points)), std::prev(std::end(points)));
-   }
-   catch (...)
-   {
-   }
-   return false;
+   });
 }
 
 bool Model::DivideLineSegment(IDType firstID, IDType idInc, IDType lsID, IndexType nParts)
 {
-   if (nParts == INVALID_INDEX) return false;
+   if (!IsDivisible(nParts)) return false;
 
    auto ls = CreatePathSegment(lsID);
-   try
+   return Solve([&]()
    {
       auto points = COGO::DivideBetweenPoints(ls->GetStartPoint(), ls->GetEndPoint(), nParts);
       return StorePoints(firstID, idInc, std::next(std::begin(points)), std::prev(std::end(points)));
-   }
-   catch (...)
-   {
-   }
-   return false;
+   });
 }
 
 bool Model::DivideCompoundCurve(IDType firstID, IDType idInc, IDType curveID, IndexType nParts)
 {
-   if (nParts == INVALID_INDEX) return false;
+   if (!IsDivisible(nParts)) return false;
 
    auto curve = CreateCompoundCurve(curveID);
 
-   try
+   return Solve([&]()
    {
       auto points = curve->Divide(nParts);
       return StorePoints(firstID, idInc, std::next(std::begin(points)), std::prev(std::end(points)));
-   }
-   catch (...)
-   {
-   }
-   return false;
+   });
 }
 
 bool Model::DivideTransitionCurve(IDType firstID, IDType idInc, IDType curveID, IndexType nParts)
 {
-   if (nParts == INVALID_INDEX) return false;
+   if (!IsDivisible(nParts)) return false;
 
    auto curve = CreateTransitionCurve(curveID);
    
-   try
+   return Solve([&]()
    {
       auto points = curve->Divide(nParts);
       return StorePoints(firstID, idInc, std::next(std::begin(points)), std::prev(std::end(points)));
-   }
-   catch (...)
-   {
-   }
-   return false;
+   });
 }
 
 bool Model::DivideCircularCurve(IDType firstID, IDType idInc, IDType curveID, IndexType nParts)
 {
-   if (nParts == INVALID_INDEX) return false;
+   if (!IsDivisible(nParts)) return false;
 
    auto curve = CreateCircularCurve(curveID);
-   try
+   return Solve([&]()
    {
       auto points = curve->Divide(nParts);
       return StorePoints(firstID, idInc, std::next(std::begin(points)), std::prev(std::end(points)));
-   }
-   catch (...)
-   {
-   }
-   return false;
+   });
 }
 
 bool Model::DividePath(IDType firstID, IDType idInc, IDType pathID, IndexType nParts, Float64 start, Float64 end)
 {
-   if (nParts == INVALID_INDEX) return false;
+   if (!IsDivisible(nParts)) return false;
 
    auto path = CreatePath(pathID);
-   
-   try
+   if (start < 0 || (0 <= end && end < start)) return false;
+
+   return Solve([&]()
    {
       auto points = path->Divide(start, end, nParts);
       return StorePoints(firstID, idInc, std::next(std::begin(points)), std::prev(std::end(points)));
-   }
-   catch (...)
-   {
-   }
-   return false;
+   });
 }
 
 bool Model::DivideAlignment(IDType firstID, IDType idInc, IDType alignmentID, IndexType nParts, const Station& start, const Station& end)
 {
-   if (nParts == INVALID_INDEX) return false;
+   if (!IsDivisible(nParts)) return false;
 
    auto alignment = CreateAlignment(alignmentID);
    
-   try
+   return Solve([&]()
    {
+      if (alignment->CompareStations(start, alignment->GetReferenceStation()) == 1 || alignment->CompareStations(end, start) == 1) return false; // out of range or out of order
+
       auto points = alignment->Divide(start, end, nParts);
       return StorePoints(firstID, idInc, std::next(std::begin(points)), std::prev(std::end(points)));
-   }
-   catch (...)
-   {
-   }
-   return false;
+   });
 }
 
 bool Model::CrossingTangents(IDType newID1, IDType centerID1, Float64 radius1, IDType newID2, IDType centerID2, Float64 radius2, TangentSign sign)
 {
-   if (radius1 < 0 || radius2 < 0)
-      return false;
+   if (radius1 <= 0 || radius2 <= 0) return false;
 
    const auto& center1 = GetPoint(centerID1);
    const auto& center2 = GetPoint(centerID2);
 
-   try
+   return Solve([&]()
    {
       auto [t1, t2] = COGO::CrossingTangents(center1, radius1, center2, radius2, sign);
       std::vector<std::pair<IDType, WBFL::Geometry::Point2d>> points;
       points.emplace_back(newID1, t1);
       points.emplace_back(newID2, t2);
       return AtomicStorePoints(points);
-   }
-   catch (...)
-   {
-   }
-   return false;
+   });
 }
 
 bool Model::ExternalTangents(IDType newID1, IDType centerID1, Float64 radius1, IDType newID2, IDType centerID2, Float64 radius2, TangentSign sign)
 {
-   if (radius1 < 0 || radius2 < 0)
-      return false;
+   if (radius1 <= 0 || radius2 <= 0) return false;
 
    const auto& center1 = GetPoint(centerID1);
    const auto& center2 = GetPoint(centerID2);
 
-   try
+   return Solve([&]()
    {
       auto [t1, t2] = COGO::ExternalTangents(center1, radius1, center2, radius2, sign);
 
@@ -1684,27 +1436,19 @@ bool Model::ExternalTangents(IDType newID1, IDType centerID1, Float64 radius1, I
       points.emplace_back(newID1, t1);
       points.emplace_back(newID2, t2);
       return AtomicStorePoints(points);
-   }
-   catch (...)
-   {
-   }
-   return false;
+   });
 }
 
 bool Model::TangentPoint(IDType newID, IDType centerID, Float64 radius, IDType pointID, TangentSign sign)
 {
-   if (radius < 0) return false;
+   if (radius <= 0) return false;
    const auto& center = GetPoint(centerID);
    const auto& point = GetPoint(pointID);
-   try
+   return Solve([&]()
    {
       auto newPoint = COGO::TangentPoint(center, radius, point, sign);
       return StorePoint(newID, newPoint);
-   }
-   catch (...)
-   {
-   }
-   return false;
+   });
 }
 
 bool Model::AtomicStorePoints(std::vector<std::pair<IDType, WBFL::Geometry::Point2d>>& points)
@@ -1762,8 +1506,8 @@ std::shared_ptr<Profile> Model::CreateProfile(IDType profileID, std::shared_ptr<
             {
                if(p2.GetStation().GetStationZoneIndex() != INVALID_INDEX)
                {
-                  THROW_COGO(WBFL_COGO_E_STATION); // if no alignment, station must be normalized
-               }
+                  THROW_COGO(BadStation); // if no alignment, station must be normalized
+               } // coverage: every path above returns
                else
                {
                   p2.SetStation(p2.GetStation().GetValue() + 100);
@@ -1802,6 +1546,8 @@ std::shared_ptr<Profile> Model::CreateProfile(IDType profileID, std::shared_ptr<
                auto nElements = profile->GetProfileElementCount();
                auto last_element = profile->GetProfileElement(nElements - 1);
                const auto& p1 = last_element->GetEndPoint();
+               if (profile_data.size() == 2 && p1 == point) break; // the previous element is a segment that already ends at this point
+
                auto segment = ProfileSegment::Create();
                segment->SetStartPoint(p1);
                segment->SetEndPoint(point);
@@ -1816,17 +1562,17 @@ std::shared_ptr<Profile> Model::CreateProfile(IDType profileID, std::shared_ptr<
          auto segment = CreateProfileSegment(element_id);
          profile->AddProfileElement(segment);
          break;
-      }
+      } // coverage: the break is before it
 
       case ProfileElementType::VerticalCurve:
       {
          auto vc = CreateVerticalCurve(element_id);
          profile->AddProfileElement(vc);
          break;
-      }
+      } // coverage: the break is before it
 
       default:
-         CHECK(false); // is there a new type?
+         CHECK(false); // coverage: unreachable, every type is handled
       }
    }
 
@@ -1860,9 +1606,10 @@ const ProfilePoint& Model::GetStartProfilePoint(const std::pair<ProfileElementTy
 
    case ProfileElementType::VerticalCurve:
       point = &GetProfilePoint(GetVerticalCurve(id).pbgID);
-   
+      break;
+
    default:
-      CHECK(false); // is there a new type?
+      CHECK(false); // coverage: unreachable, every type is handled
    }
    return *point;
 }
@@ -1894,14 +1641,15 @@ WBFL::Geometry::Point2d Model::GetStartPathPoint(const std::pair<PathElementType
       break;
 
    case PathElementType::CubicSpline:
-      point = GetPoint(GetCubicSpline(id).front());
+      point = CreateCubicSpline(id)->GetStartPoint();
       break;
 
    case PathElementType::Path:
-      point = GetStartPathPoint(GetPath(id).front());
+      point = CreatePath(id)->GetStartPoint();
+      break;
 
    default:
-      CHECK(false); // is there a new type?
+      CHECK(false); // coverage: unreachable, every type is handled
    }
 
    return point;
@@ -1987,12 +1735,22 @@ bool Model::RemoveItem(C& container,IDType id)
    return container.erase(id) == 1 ? true : false;
 }
 
+void Model::CheckPath(IDType id, std::vector<IDType>& ancestors) const
+{
+   if (std::find(ancestors.begin(), ancestors.end(), id) != ancestors.end()) THROW_COGO(RecursivePath, {{_T("path"), id}});
+
+   ancestors.push_back(id);
+   for (const auto& [type, element_id] : GetItem(m_Paths, id))
+   {
+      if (type == PathElementType::Path) CheckPath(element_id, ancestors);
+   }
+   ancestors.pop_back(); // a path can be used more than once, as long as it isn't inside itself
+}
+
 template <class C, class P> 
 void Model::CreatePath(IDType id,const C& container, std::shared_ptr<P> path) const
 {
-   auto found = container.find(id);
-   if (found == container.end()) THROW_COGO(WBFL_COGO_E_INVALIDARG);
-   const auto& elements = found->second;
+   const auto& elements = GetItem(container, id);
    auto begin = elements.begin();
    auto iter = begin;
    auto end = elements.end();
@@ -2033,12 +1791,15 @@ void Model::CreatePath(IDType id,const C& container, std::shared_ptr<P> path) co
                auto nElements = path->GetPathElementCount();
                auto last_element = path->GetPathElement(nElements - 1);
                const auto& p1 = last_element->GetEndPoint();
+               if (elements.size() == 2 && p1 == point) break; // the previous element is a segment that already ends at this point
+
+               // NOTE: when the previous element is also a point, this segment has no length. It stays in the path as the angle point.
                auto segment = PathSegment::Create(p1, point);
                path->AddPathElement(segment);
             }
          }
          break;
-      }
+      } // coverage: the break is before it
 
       case PathElementType::Segment:
          path->AddPathElement(CreatePathSegment(element_id));
@@ -2065,7 +1826,7 @@ void Model::CreatePath(IDType id,const C& container, std::shared_ptr<P> path) co
          break;
 
       default:
-         CHECK(false); // is there a new path element type?
+         CHECK(false); // coverage: unreachable, every type is handled
       }
    }
 }

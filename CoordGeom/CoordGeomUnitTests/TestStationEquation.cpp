@@ -28,5 +28,15 @@ namespace CoordGeomUnitTests
 			Assert::AreEqual(400.0, ahead);
 			Assert::AreEqual(200.0, normalized);
 		}
+
+      TEST_METHOD(Copy)
+      {
+         StationEquation a(100, 200, 50), b(300, 400, 150);
+         StationEquation copy(a);
+         Assert::AreEqual(100.0, copy.GetBack());
+         copy = b;
+         Assert::AreEqual(400.0, copy.GetAhead());
+         Assert::AreEqual(150.0, copy.GetNormalizedStation());
+      }
 	};
 }

@@ -24,6 +24,7 @@
 #include <CoordGeom/CoordGeomLib.h>
 #include <CoordGeom/Path.h>
 #include <CoordGeom/PathSegment.h>
+#include <CoordGeom/XCoordGeom.h>
 
 #include <GeomModel/GeomOp2d.h>
 #include <CoordGeom/COGO.h>
@@ -39,7 +40,12 @@ std::shared_ptr<Path> Path::Create()
 
 std::shared_ptr<Path> Path::Create(const Path& path)
 {
-   return std::shared_ptr<Path>(new Path(path));
+   auto copy = std::shared_ptr<Path>(new Path(path));
+   for (auto& element : copy->m_Elements)
+   {
+      element->SetPath(copy); // can't be done in the constructor
+   }
+   return copy;
 }
 
 std::shared_ptr<Path> Path::Create(const std::vector<std::shared_ptr<PathElement>>& vElements)
@@ -70,6 +76,7 @@ void Path::AddPathElement(std::shared_ptr<PathElement> pathElement)
 
 void Path::InsertPathElement(IndexType idx, std::shared_ptr<PathElement> pathElement)
 {
+   PRECONDITION_INDEX(idx, m_Elements.size() + 1); // the new element goes before the one at idx, or at the end
    PRECONDITION(pathElement->GetPath() == nullptr);
    pathElement->SetPath(weak_from_this());
    m_Elements.insert(m_Elements.begin() + idx, pathElement);
@@ -83,11 +90,13 @@ IndexType Path::GetPathElementCount() const
 
 std::shared_ptr<PathElement> Path::GetPathElement(IndexType idx)
 {
+   PRECONDITION_INDEX(idx, m_Elements.size());
    return m_Elements[idx];
 }
 
 std::shared_ptr<const PathElement> Path::GetPathElement(IndexType idx) const
 {
+   PRECONDITION_INDEX(idx, m_Elements.size());
    return m_Elements[idx];
 }
 
@@ -157,21 +166,7 @@ std::vector<WBFL::Geometry::Point2d> Path::Divide(Float64 start, Float64 end, In
 
 std::pair<bool,WBFL::Geometry::Point2d> Path::Intersect(const WBFL::Geometry::Line2d& line, const WBFL::Geometry::Point2d& nearest, bool bProjectBack, bool bProjectAhead) const
 {
-   std::vector<WBFL::Geometry::Point2d> vPoints;
-
-   const auto& vElements = GetConnectedPathElements();
-   auto begin = vElements.begin();
-   auto iter = begin;
-   auto end = vElements.end();
-   for (; iter != end; iter++)
-   {
-      const auto& path_element(*iter);
-      bool bProjectBackThisElement = (bProjectBack == false ? false : (iter == begin ? true : false));
-      bool bProjectAheadThisElement = (bProjectAhead == false ? false : (iter == std::prev(end) ? true : false));
-
-      auto points = path_element.element->Intersect(line, bProjectBackThisElement, bProjectAheadThisElement);
-      vPoints.insert(vPoints.end(), points.begin(), points.end());
-   }
+   auto vPoints = Intersect(line, bProjectBack, bProjectAhead);
 
    std::pair<bool, WBFL::Geometry::Point2d> result{ false,WBFL::Geometry::Point2d() };
    if (!vPoints.empty())
@@ -221,12 +216,6 @@ WBFL::Geometry::Point2d Path::PointOnCurve(Float64 distFromStart) const
 
 void Path::Move(Float64 distance, const Direction& direction)
 {
-   auto dx = distance * cos(direction);
-   auto dy = distance * sin(direction);
-
-   dx = ::IsZero(dx) ? 0 : dx;
-   dy = ::IsZero(dy) ? 0 : dy;
-
    for (auto& element : m_Elements)
    {
       element->Move(distance, direction);
@@ -293,16 +282,7 @@ std::tuple<WBFL::Geometry::Point2d, Float64, bool> Path::ProjectPoint(const WBFL
    {
       auto path_element(*iter);
 
-      WBFL::Geometry::Point2d prjPoint;
-      Float64 dist_from_start_of_element;
-      bool bOnProjection;
-      try
-      {
-         std::tie(prjPoint, dist_from_start_of_element, bOnProjection) = path_element.element->ProjectPoint(point);
-      }
-      catch (...)
-      {
-      }
+      auto [prjPoint, dist_from_start_of_element, bOnProjection] = path_element.element->ProjectPoint(point);
 
       bool bValidProjection = true;
       if (
@@ -329,8 +309,20 @@ std::tuple<WBFL::Geometry::Point2d, Float64, bool> Path::ProjectPoint(const WBFL
       }
    }
 
-   CHECK(the_distance != -99999.); // if this is true, there was not a valid projection.
-   // there should always be a valid projection.
+   // On the outside of an angle point, the point projects past the end of one element and before the start of the next, so
+   // neither is a valid projection. The nearest point is the angle point: see if any joint between elements is nearer.
+   for (iter = std::next(first); iter != end; iter++)
+   {
+      const auto& joint = iter->element->GetStartPoint();
+      Float64 dist_from_joint_to_point = point.Distance(joint);
+      if (IsLT(dist_from_joint_to_point, shortestDistance))
+      {
+         shortestDistance = dist_from_joint_to_point;
+         the_point = joint;
+         the_distance = iter->start;
+         the_projection = false;
+      }
+   }
 
    return std::make_tuple(the_point, the_distance, the_projection);
 }
@@ -338,15 +330,12 @@ std::tuple<WBFL::Geometry::Point2d, Float64, bool> Path::ProjectPoint(const WBFL
 std::vector<WBFL::Geometry::Point2d> Path::Intersect(const WBFL::Geometry::Line2d& line, bool bProjectBack, bool bProjectAhead) const
 {
    std::vector<WBFL::Geometry::Point2d> vPoints;
-   auto begin = m_Elements.begin();
-   auto iter = begin;
-   auto end = m_Elements.end();
-   auto last = std::prev(end);
-   for ( ; iter != end; iter++)
+   const auto& vElements = GetConnectedPathElements(); // there is always at least one
+   for (auto iter = vElements.begin(); iter != vElements.end(); iter++)
    {
-      const auto& element(*iter);
-      std::vector<WBFL::Geometry::Point2d> vPointsThisElement = element->Intersect(line, iter == begin ? bProjectBack : false, iter == last ? bProjectAhead : false);
-      vPoints.insert(vPoints.end(), vPointsThisElement.begin(), vPointsThisElement.end());
+      // only the ends of the path are projected
+      auto points = iter->element->Intersect(line, bProjectBack && iter == vElements.begin(), bProjectAhead && iter == std::prev(vElements.end()));
+      vPoints.insert(vPoints.end(), points.begin(), points.end());
    }
    return vPoints;
 }
@@ -473,19 +462,7 @@ std::pair<std::shared_ptr<const PathElement>,Float64> Path::FindElement(Float64 
    auto lowerBound = std::lower_bound(vElements.begin(), vElements.end(), testElement, [](const auto& v1, const auto& v2) {return IsLE(v1.end, v2.start); });
    if (lowerBound == vElements.end())
    {
-      if (IsLE(distFromStart, vElements.front().start))
-      {
-         lowerBound = vElements.begin();
-      }
-      else if (IsLE(vElements.back().end, distFromStart))
-      {
-         lowerBound = vElements.end() - 1;
-      }
-      else
-      {
-         CHECK(vElements.size() == 1);
-         lowerBound = vElements.begin();
-      }
+      lowerBound = std::prev(vElements.end()); // beyond the end of the path
    }
 
    const auto& element(*lowerBound);
@@ -613,4 +590,5 @@ void Path::OnPathChanged()
 {
    // the path was changed so clear out the cached data
    m_ConnectedPathElements.clear();
+   OnPathElementChanged(); // this path could be an element of another path
 }

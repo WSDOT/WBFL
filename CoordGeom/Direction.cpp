@@ -79,7 +79,7 @@ Float64 Direction::GetValue() const
 void Direction::SetAzimuth(Float64 azimuth)
 {
    if (::IsLE(azimuth, -TWO_PI) || ::IsLE(TWO_PI, azimuth))
-      BadAzimuth();
+      THROW_COGO(InvalidAzimuth);
 
    m_Direction = COGO::NormalizeAngle(PI_OVER_2 - azimuth);
 }
@@ -87,7 +87,7 @@ void Direction::SetAzimuth(Float64 azimuth)
 void Direction::SetAzimuth(short deg, unsigned short min, Float64 sec)
 {
    if ( (deg <= -360 || 360 <= deg) || (min < 0 || 60 <= min) || (sec < 0.0 || 60.0 <= sec))
-      BadAzimuth();
+      THROW_COGO(InvalidAzimuth);
 
    Float64 azimuth = COGO::FromDMS(deg, min, sec);
    CHECK(-TWO_PI < azimuth && azimuth < TWO_PI);
@@ -103,41 +103,14 @@ Float64 Direction::GetAzimuth() const
 void Direction::SetDMS(NSDirection ns, unsigned short deg, unsigned short min, Float64 sec, EWDirection ew)
 {
    if ((deg < 0 || 90 < deg) || (min < 0 || 60 <= min) || (sec < 0 || 60.0 <= sec))
-      BadDirection();
-
-   Float64 angle;
-   Float64 sign;
+      THROW_COGO(InvalidDirection);
 
    if (90. < (deg + min / 60. + sec / 3600.))
-      BadDirection();
+      THROW_COGO(InvalidDirection);
 
-   // Convert component parts to a decimal angle (radians)
-   if (ns == NSDirection::North && ew == EWDirection::East)
-   {
-      angle = PI_OVER_2;
-      sign = -1.0;
-   }
-   else if (ns == NSDirection::South && ew == EWDirection::West)
-   {
-      angle = 1.5 * M_PI;
-      sign = -1.0;
-   }
-   else if (ns == NSDirection::South && ew == EWDirection::East)
-   {
-      angle = 1.5 * M_PI;
-      sign = 1.0;
-   }
-   else if (ns == NSDirection::North && ew == EWDirection::West)
-   {
-      angle = PI_OVER_2;
-      sign = 1.0;
-   }
-   else
-   {
-      // Should never get here
-      CHECK(false);
-   }
-
+   // Convert component parts to a decimal angle (radians), measured from north or south towards east or west
+   Float64 angle = (ns == NSDirection::North ? PI_OVER_2 : 1.5 * M_PI);
+   Float64 sign = ((ns == NSDirection::North) == (ew == EWDirection::East) ? -1.0 : 1.0);
    angle += sign * COGO::FromDMS(deg, min, sec);
 
    if (::IsEqual(angle, TWO_PI))
@@ -189,7 +162,7 @@ void Direction::FromString(const std::_tstring& strDirection)
    // Trim the whitespace off both ends
    std::_tstring::size_type last_leading_space = strDir.find_first_not_of(_T(" "));
    if (last_leading_space == std::_tstring::npos)
-      BadDirectionString();
+      THROW_COGO(BadDirectionString);
 
    std::_tstring::size_type cChar;
    cChar = last_leading_space;  // number of characters to remove
@@ -207,7 +180,7 @@ void Direction::FromString(const std::_tstring& strDirection)
    IndexType nParts = std::count(strDir.begin(), strDir.end(), _T(' ')) + 1;
    CHECK(0 < nParts);
    if (nParts < 3 || 5 < nParts)
-      BadDirectionString();
+      THROW_COGO(BadDirectionString);
 
    //
    // Lets start breaking apart the string
@@ -217,7 +190,7 @@ void Direction::FromString(const std::_tstring& strDirection)
    // is a space following it.
    cY = toupper(strDir[0]);
    if (cY != _T('N') && cY != _T('S') || strDir[1] != _T(' '))
-      BadDirectionString();
+      THROW_COGO(BadDirectionString);
 
    NSDirection nsDir = (cY == _T('N') ? NSDirection::North : NSDirection::South);
 
@@ -225,7 +198,7 @@ void Direction::FromString(const std::_tstring& strDirection)
    // is a space following it.
    cX = toupper(strDir[strDir.size() - 1]);
    if (cX != _T('E') && cX != _T('W') || strDir[strDir.size() - 2] != _T(' '))
-      BadDirectionString();
+      THROW_COGO(BadDirectionString);
 
    EWDirection ewDir = (cX == _T('E') ? EWDirection::East : EWDirection::West);
 
@@ -243,10 +216,10 @@ void Direction::FromString(const std::_tstring& strDirection)
    // If the value of deg is zero, make sure that "0" or "00" were
    // in the string and not some other value that _ttoi evaluates to zero
    if (deg == 0 && (strDeg != _T("0") && strDeg != _T("00")))
-      BadDirectionString();
+      THROW_COGO(BadDirectionString);
 
    if (90 < deg)
-      BadDirectionString();
+      THROW_COGO(BadDirectionString);
 
    min = 0;
    sec = 0;
@@ -260,10 +233,10 @@ void Direction::FromString(const std::_tstring& strDirection)
       min = _ttoi(strMin.c_str());
 
       if (min == 0 && (strMin != _T("0") && strMin != _T("00")))
-         BadDirectionString();
+         THROW_COGO(BadDirectionString);
 
       if (59 < min)
-         BadDirectionString();
+         THROW_COGO(BadDirectionString);
 
       if (nParts == 5)
       {
@@ -273,10 +246,10 @@ void Direction::FromString(const std::_tstring& strDirection)
          sec = _tstof(strSec.c_str());
 
          if (IsZero(sec) && strSec[0] != _T('0'))
-            BadDirectionString();
+            THROW_COGO(BadDirectionString);
 
          if (60.0 <= sec)
-            BadDirectionString();
+            THROW_COGO(BadDirectionString);
       }
    }
 
@@ -350,19 +323,4 @@ Angle Direction::AngleBetween(const Direction& dir) const
    Angle a(angle);
    a.Normalize();
    return a;
-}
-
-void Direction::BadDirectionString()
-{
-   THROW_COGO(WBFL_COGO_E_DIRECTIONSTRING);
-}
-
-void Direction::BadAzimuth()
-{
-   THROW_COGO(WBFL_COGO_E_AZIMUTH);
-}
-
-void Direction::BadDirection()
-{
-   THROW_COGO(WBFL_COGO_E_DIRECTION);
 }

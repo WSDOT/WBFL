@@ -41,9 +41,6 @@ namespace WBFL
          Station(ZoneIndexType zoneIdx, Float64 station);
          Station(const std::_tstring& strStation, const WBFL::Units::StationFormat& format);
          Station(const std::_tstring& strStation);
-         Station(const Station&) = default;
-         ~Station() = default;
-         Station& operator=(const Station&) = default;
 
          bool operator==(const Station& other) const;
          bool operator!=(const Station& other) const;

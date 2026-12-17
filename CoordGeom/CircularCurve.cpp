@@ -176,47 +176,9 @@ Float64 CircularCurve::GetExternal() const
 
 WBFL::Geometry::Point2d CircularCurve::GetCenter() const
 {
-   auto PC = GetPC();
-   auto PT = GetPT();
-
-   if (m_Radius == 0.0)
-   {
-      // this curve is really just a point... CC is going to be at the same location
-      // creating lines t1 and t2 will fail below.... just use the PI for the CC and return
-      return m_PI;
-   }
-
-   WBFL::Geometry::Line2d t1(m_PI, PC); // bk tangent (reversed)
-   WBFL::Geometry::Line2d t2(m_PI, PT); // fwd tangent (reversed);
-
-   auto n1 = WBFL::Geometry::GeometricOperations::CreateNormalLineThroughPoint(t1, PC);
-   auto n2 = WBFL::Geometry::GeometricOperations::CreateNormalLineThroughPoint(t2, PT);
-
-   WBFL::Geometry::Point2d center;
-   auto result = WBFL::Geometry::GeometricOperations::Intersect(n1, n2, &center);
-   CHECK(result == 1);
-
-#if defined _DEBUG
-   // intersect tangents... should intersect at PI
-   WBFL::Geometry::Point2d testPoint;
-   result = WBFL::Geometry::GeometricOperations::Intersect(t1, t2,&testPoint);
-   CHECK(result == 1);
-   CHECK(testPoint == m_PI);
-
-   // intersect forward tangent and its normal
-   // should intersect at PC
-   result = WBFL::Geometry::GeometricOperations::Intersect(t1, n1, &testPoint);
-   CHECK(result == 1);
-   CHECK(testPoint == PC);
-
-   // intersect back tangent and its normal
-   // should intersect at PT
-   result = WBFL::Geometry::GeometricOperations::Intersect(t2, n2, &testPoint);
-   CHECK(result == 1);
-   CHECK(testPoint == PT);
-#endif // _DEBUG
-
-   return center;
+   // the center is on the normal to the back tangent at PC
+   auto normal = GetBackTangentBearing().IncrementBy(GetCurveDirection() == CurveDirection::Left ? PI_OVER_2 : -PI_OVER_2);
+   return COGO::LocateByDistanceAndDirection(GetPC(), m_Radius, normal, 0.0);
 }
 
 CurveDirection CircularCurve::GetCurveDirection() const
@@ -253,14 +215,14 @@ WBFL::Geometry::Point2d CircularCurve::PointOnCurve(Float64 distFromStart) const
       auto bkTangentBrg = GetBackTangentBearing();
       auto pc = GetPC();
       return COGO::LocateByDistanceAndDirection(pc, distFromStart, bkTangentBrg, 0.0);
-   }
+   } // coverage: every path above returns
    else if (l <= distFromStart)
    {
       // After curve
       auto fwdTangentBrg = GetForwardTangentBearing();
       auto pt = GetPT();
       return COGO::LocateByDistanceAndDirection(pt, distFromStart - l, fwdTangentBrg, 0.0);
-   }
+   } // coverage: every path above returns
    else
    {
       // On curve
@@ -366,12 +328,12 @@ Direction CircularCurve::GetBearing(Float64 distFromStart) const
    {
       // before curve
       return GetBackTangentBearing();
-   }
+   } // coverage: every path above returns
    else if (l <= distFromStart)
    {
       // after curve
       return GetForwardTangentBearing();
-   }
+   } // coverage: every path above returns
    else
    {
       // on curve
@@ -420,14 +382,16 @@ std::tuple<WBFL::Geometry::Point2d, Float64, bool>  CircularCurve::ProjectPoint(
       // Intersect this line with the circular arc, finding the
       // point that is nearest PC.
       auto center = GetCenter();
-
-      WBFL::Geometry::Line2d line(center, point);
-      WBFL::Geometry::Circle2d circle(center, m_Radius);
-
       auto PC = GetPC();
 
-      WBFL::Geometry::Point2d i1 = COGO::IntersectLineAndCircle(line, circle, point);
-      curvePoint = std::make_unique<WBFL::Geometry::Point2d>(i1);
+      // every point on the curve is the same distance from its center... use the start of the curve
+      curvePoint = std::make_unique<WBFL::Geometry::Point2d>(PC);
+      if (point != center && !IsZero(m_Radius))
+      {
+         WBFL::Geometry::Line2d line(center, point);
+         WBFL::Geometry::Circle2d circle(center, m_Radius);
+         *curvePoint = COGO::IntersectLineAndCircle(line, circle, point);
+      }
 
       auto dir = GetCurveDirection();
       Float64 angle;
@@ -521,71 +485,26 @@ std::vector<WBFL::Geometry::Point2d> CircularCurve::Intersect(const WBFL::Geomet
    WBFL::Geometry::Point2d pnt1, pnt2;
    auto nIntersections = WBFL::Geometry::GeometricOperations::Intersect(line, circle, &pnt1, &pnt2);
 
+   // keep the points that are on the circular curve, in order from PC
    auto direction = GetCurveDirection();
-
-   Float64 delta;
-   if (direction == CurveDirection::Left)
-      delta = WBFL::Geometry::GeometricOperations::Angle(pc, center, pt);
-   else
-      delta = WBFL::Geometry::GeometricOperations::Angle(pt, center, pc);
-
-#if defined _DEBUG
-   CHECK(IsEqual(delta, GetAngle().GetValue()));
-#endif
-
-   std::unique_ptr<WBFL::Geometry::Point2d> pntCurve1, pntCurve2;
-   if (1 <= nIntersections)
+   Float64 delta = GetAngle().GetValue();
+   std::vector<std::pair<Float64, WBFL::Geometry::Point2d>> curvePoints;
+   for (int i = 0; i < nIntersections; i++)
    {
-      Float64 angle;
-      if (direction == CurveDirection::Left)
-         angle = WBFL::Geometry::GeometricOperations::Angle(pc, center, pnt1);
-      else
-         angle = WBFL::Geometry::GeometricOperations::Angle(pnt1, center, pc);
-
-      if (0 <= angle && angle <= delta)
-         pntCurve1 = std::make_unique<WBFL::Geometry::Point2d>(pnt1);
+      const auto& pnt = (i == 0 ? pnt1 : pnt2);
+      Float64 angle = (direction == CurveDirection::Left ? WBFL::Geometry::GeometricOperations::Angle(pc, center, pnt) : WBFL::Geometry::GeometricOperations::Angle(pnt, center, pc));
+      if (IsEqual(angle, TWO_PI, 1e-9)) angle = 0; // the point is at PC
+      if (IsLE(angle, delta, 1e-9)) curvePoints.emplace_back(angle, pnt);
+   }
+   std::sort(curvePoints.begin(), curvePoints.end(), [](const auto& a, const auto& b) {return a.first < b.first; });
+   for (const auto& [angle, pnt] : curvePoints)
+   {
+      vPoints.emplace_back(pnt);
    }
 
-   if (nIntersections == 2)
+   // a line crosses the curve and its tangents in two places at most
+   if (vPoints.size() < 2)
    {
-      Float64 angle;
-      if (direction == CurveDirection::Left)
-         angle = WBFL::Geometry::GeometricOperations::Angle(pc, center, pnt2);
-      else
-         angle = WBFL::Geometry::GeometricOperations::Angle(pnt2, center, pc);
-
-      if (0 <= angle && angle <= delta)
-         pntCurve2 = std::make_unique<WBFL::Geometry::Point2d>(pnt2);
-   }
-
-   if (pntCurve1 == nullptr && pntCurve2 != nullptr)
-   {
-      pntCurve1.swap(pntCurve2);
-   }
-
-   // both intersection points are in the circular curve, we are done
-   if (pntCurve1 && pntCurve2)
-   {
-      CHECK(nIntersections == 2);
-      // make the point that is nearest the beginning of the curve the first point
-      auto dist1 = pc.Distance(*pntCurve1);
-      auto dist2 = pc.Distance(*pntCurve2);
-      if (dist1 < dist2)
-      {
-         vPoints.emplace_back(*pntCurve1);
-         vPoints.emplace_back(*pntCurve2);
-      }
-      else
-      {
-         vPoints.emplace_back(*pntCurve2);
-         vPoints.emplace_back(*pntCurve1);
-      }
-   }
-   else
-   {
-      // If we get here, the line doesn't intersect the circular curve 
-      // or it only intersects it in one place
-
       // check intersection with back tangent
       std::unique_ptr<WBFL::Geometry::Point2d> bkTangentPoint;
       if (bProjectBack == true)
@@ -616,33 +535,10 @@ std::vector<WBFL::Geometry::Point2d> CircularCurve::Intersect(const WBFL::Geomet
             fwdTangentPoint = nullptr;
       }
 
-#if defined _DEBUG
-      int nPoints = 0;
-
-      if (bkTangentPoint)
-         nPoints++;
-
-      if (pntCurve1)
-         nPoints++;
-
-      if (pntCurve2)
-         nPoints++;
-
-      if (fwdTangentPoint)
-         nPoints++;
-
-      // This method assumes there is never more than 2 intersection points
-      CHECK(nPoints <= 2);
-#endif
-
-      if(bkTangentPoint) vPoints.emplace_back(*bkTangentPoint);
-      if (pntCurve1) vPoints.emplace_back(*pntCurve1);
-      if (pntCurve2) vPoints.emplace_back(*pntCurve2);
-      if (fwdTangentPoint) vPoints.emplace_back(*fwdTangentPoint);
-
-#if defined _DEBUG
-      CHECK(vPoints.size() == nPoints);
-#endif
+      // a crossing at PC or PT is on both the curve and the tangent
+      if (bkTangentPoint && (vPoints.empty() || vPoints.front() != *bkTangentPoint)) vPoints.insert(vPoints.begin(), *bkTangentPoint);
+      if (fwdTangentPoint && (vPoints.empty() || vPoints.back() != *fwdTangentPoint)) vPoints.emplace_back(*fwdTangentPoint);
+      CHECK(vPoints.size() <= 2);
    }
 
    return vPoints;
@@ -674,11 +570,15 @@ std::vector<std::shared_ptr<PathElement>> CircularCurve::CreateOffsetPath(Float6
       auto fwdTangent = WBFL::Geometry::GeometricOperations::CreateParallelLine(l2, offset);
 
       WBFL::Geometry::Point2d newPI;
-      auto nIntersections = WBFL::Geometry::GeometricOperations::Intersect(bkTangent, fwdTangent, &newPI);
-      CHECK(nIntersections == 1);
-
       auto newPBT = WBFL::Geometry::GeometricOperations::PointOnLineNearest(bkTangent, PC);
       auto newPFT = WBFL::Geometry::GeometricOperations::PointOnLineNearest(fwdTangent, PT);
+      if (WBFL::Geometry::GeometricOperations::Intersect(bkTangent, fwdTangent, &newPI) != 1)
+      {
+         // the tangents are in the same direction, so the curve has no length and PC and PT are at PI
+         newPBT = WBFL::Geometry::GeometricOperations::PointOnLineNearest(bkTangent, PBT);
+         newPI = WBFL::Geometry::GeometricOperations::PointOnLineNearest(bkTangent, PI);
+         newPFT = WBFL::Geometry::GeometricOperations::PointOnLineNearest(fwdTangent, PFT);
+      }
 
       // compute new circular curve radius
       Float64 newRadius = (curve_direction == CurveDirection::Right ? m_Radius - offset : m_Radius + offset);
@@ -701,7 +601,7 @@ std::vector<std::shared_ptr<PathElement>> CircularCurve::CreateSubpath(Float64 s
    std::vector<std::shared_ptr<PathElement>> vElements;
 
    auto length = GetLength();
-   if (end < 0 || length < start)
+   if (IsLE(end, 0.0) || IsLE(length, start))
    {
       // sub-path ends before the start of this element or the sub-path begins after
       // the start of this element - there isn't a sub-path for this element

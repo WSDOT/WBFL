@@ -36,6 +36,7 @@ namespace WBFL
          ProfileSegment() = default;
          ProfileSegment(const ProfileSegment&) = default;
          ProfileSegment& operator=(const ProfileSegment&) = delete;
+         std::shared_ptr<const Alignment> GetAlignment() const;
 
       public:
          /// @brief Creates a default ProfileSegment

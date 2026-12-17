@@ -130,9 +130,6 @@ void CreateBasicBridge(IGenericBridge** ppBridge)
    //geometry->put_ProfileID(PROFILE_ID);
    //geometry->put_SurfaceID(SURFACE_ID);
 
-   geometry->AddAlignment(alignmentID, alignment);
-   geometry->put_BridgeAlignmentID(alignmentID);
-
    bridge.CopyTo(ppBridge);
 }
 

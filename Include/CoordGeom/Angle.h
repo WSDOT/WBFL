@@ -33,7 +33,6 @@ namespace WBFL
       {
       public:
          Angle() = default;
-         Angle(const Angle&) = default;
          Angle(Float64 angle);
          /// @brief Creates an angle using degree-minute-second
          /// @param deg Degree
@@ -41,8 +40,6 @@ namespace WBFL
          /// @param sec Second
          Angle(short deg, unsigned short min, Float64 sec);
          Angle(const std::_tstring& strAngle);
-         ~Angle() = default;
-         Angle& operator=(const Angle&) = default;
 
          bool operator==(const Angle& other) const;
          bool operator!=(const Angle& other) const;

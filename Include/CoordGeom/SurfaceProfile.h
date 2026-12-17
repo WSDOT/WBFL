@@ -44,7 +44,6 @@ namespace WBFL
       {
       private:
          SurfaceProfile() = default;
-         SurfaceProfile(const Station& station);
          SurfaceProfile(const SurfaceProfile&) = delete;
          SurfaceProfile& operator=(const SurfaceProfile&) = delete;
 
@@ -93,7 +92,7 @@ namespace WBFL
          /// @return 
          Float64 GetSurfacePointElevationChange(IndexType surfacePoint1Idx, IndexType surfacePoint2Idx) const;
 
-         /// @brief Returns the elevation of the Surface at the specified offset from a SurfacePoint.
+         /// @brief Returns the change in elevation between a SurfacePoint and the specified offset from it.
          /// @param surfacePointIdx Index of the SurfacePoint from which the offset is measured
          /// @param offset Offset measured from the specified SurfacePoint in the plane of the SurfaceProfile
          /// @return 
@@ -121,6 +120,7 @@ namespace WBFL
          std::pair<Float64,Float64> GetSurfacePointOffsetAndElevation(IndexType surfacePointIdx) const;
 
       private:
+         Float64 GetSegmentLength(IndexType segmentIdx) const;
          std::weak_ptr<const Surface> m_Surface;
          Station m_Station;
          Direction m_Direction;

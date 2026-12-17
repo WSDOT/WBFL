@@ -38,7 +38,9 @@ std::shared_ptr<Alignment> Alignment::Create()
 
 std::shared_ptr<Alignment> Alignment::Create(const Alignment& alignment)
 {
-   return std::shared_ptr<Alignment>(new Alignment(alignment));
+   auto copy = std::shared_ptr<Alignment>(new Alignment(alignment));
+   copy->CopyProfiles(alignment); // can't be done in the constructor
+   return copy;
 }
 
 Alignment::Alignment()
@@ -51,10 +53,16 @@ Alignment::Alignment(const Alignment& alignment)
    m_ReferenceStation = alignment.m_ReferenceStation;
    m_Path = Path::Create(*alignment.m_Path);
    m_StationEquations = alignment.m_StationEquations;
+}
 
-   for (const auto& [id,profile] : alignment.m_Profiles)
+void Alignment::CopyProfiles(const Alignment& alignment)
+{
+   for (const auto& [id, profile] : alignment.m_Profiles)
    {
-      AddProfile(id, Profile::Create(*profile));
+      // add the new profile first so that it has the alignment when its stations are compared
+      auto copy = Profile::Create();
+      AddProfile(id, copy);
+      copy->CopyFrom(*profile);
    }
 }
 
@@ -76,7 +84,7 @@ const StationEquation& Alignment::AddStationEquation(Float64 back, Float64 ahead
       auto prev_ahead_station = m_StationEquations.back().GetAhead();
       if (back <= prev_ahead_station)
       {
-         BackStationError();
+         THROW_COGO(StationEquationBack);
       }
    }
 
@@ -129,7 +137,7 @@ Station Alignment::ConvertToNormalizedStation(const Station& station) const
    IndexType nEquations = m_StationEquations.size();
    if (nEquations < zoneIdx)
    {
-      THROW_COGO(WBFL_COGO_E_INVALIDINDEX); // the zone index is invalid (must be between 0 and nEquations+1
+      THROW_COGO(InvalidIndex); // the zone index is invalid (must be between 0 and nEquations+1
    }
 
    if (zoneIdx == 0)
@@ -141,7 +149,7 @@ Station Alignment::ConvertToNormalizedStation(const Station& station) const
          Float64 nextBack = m_StationEquations.front().GetBack();
          if (nextBack < value)
          {
-            StationEquationError();
+            THROW_COGO(StationRange);
          }
       }
       return value;
@@ -154,7 +162,7 @@ Station Alignment::ConvertToNormalizedStation(const Station& station) const
       Float64 nextAhead = m_StationEquations.back().GetAhead();
       if (value < nextAhead)
       {
-         StationEquationError();
+         THROW_COGO(StationRange);
       }
 
       Float64 normalizedStation = m_StationEquations.back().GetNormalizedStation();
@@ -168,7 +176,7 @@ Station Alignment::ConvertToNormalizedStation(const Station& station) const
    auto nextBack = m_StationEquations[eqIdx + 1].GetBack();
    if (!InRange(prevAhead, value, nextBack))
    {
-      StationEquationError();
+      THROW_COGO(StationRange);
    }
 
    Float64 normalizedStation = m_StationEquations[eqIdx].GetNormalizedStation();
@@ -217,15 +225,15 @@ Station Alignment::ConvertFromNormalizedStation(Float64 normalizedStation) const
       }
    }
 
-   CHECK(false); // should not get here
-   return Station(INVALID_INDEX - 1, -9999999.999); // obviously bad station
-}
+   CHECK(false); // coverage: the zones cover every station, so one of them was found
+   return Station(INVALID_INDEX - 1, -9999999.999); // coverage: obviously bad station
+} // coverage: not reached
 
 Station Alignment::ConvertFromNormalizedStation(const Station& station) const
 {
    if (station.GetStationZoneIndex() != INVALID_INDEX)
    {
-      StationEquationError();
+      THROW_COGO(StationRange);
    }
    return ConvertFromNormalizedStation(station.GetValue());
 }
@@ -240,9 +248,9 @@ Int8 Alignment::CompareStations(const Station& s1, const Station& s2) const
 void Alignment::AddProfile(IDType id,std::shared_ptr<Profile> profile)
 {
    PRECONDITION(profile->GetAlignment() == nullptr); // profile can't be associated with multiple alignments
-   auto [iter,bSuccess] = m_Profiles.emplace(id, profile);
-   CHECK(bSuccess);
-   iter->second->SetAlignment(weak_from_this());
+   PRECONDITIONX(FindProfile(id) == nullptr, _T("The alignment already has a profile with this ID"));
+   m_Profiles.emplace(id, profile);
+   profile->SetAlignment(weak_from_this());
 }
 
 std::shared_ptr<Profile> Alignment::FindProfile(IDType id)
@@ -264,6 +272,7 @@ const std::map<IDType, std::shared_ptr<Profile>>& Alignment::GetProfiles() const
 
 IDType Alignment::GetProfileID(IndexType idx) const
 {
+   PRECONDITION_INDEX(idx, m_Profiles.size());
    auto iter = m_Profiles.begin();
    std::advance(iter, idx);
    return iter->first;
@@ -347,7 +356,6 @@ std::vector<WBFL::Geometry::Point2d> Alignment::Divide(const Station& start, con
    auto end_distance = StationToPathDistance(end);
    return m_Path->Divide(start_distance, end_distance, nParts);
 }
-
 
 std::tuple<WBFL::Geometry::Point2d, Station, bool> Alignment::ProjectPoint(const WBFL::Geometry::Point2d& point) const
 {
@@ -461,45 +469,24 @@ std::shared_ptr<Alignment> Alignment::CreateSubAlignment(const Station& start, c
    auto subpath_elements = m_Path->CreateSubpath(start_distance, end_distance);
 
    auto subalignment = Alignment::Create();
-   subalignment->SetReferenceStation(start);
-   if (!subpath_elements.empty())
+   subalignment->SetReferenceStation(ConvertToNormalizedStation(start));
+   for (auto& subpath_element : subpath_elements)
    {
-      subalignment->m_Path->Clear();
-      for (auto& subpath_element : subpath_elements)
-      {
-         subalignment->m_Path->AddPathElement(subpath_element);
-      }
+      subalignment->m_Path->AddPathElement(subpath_element);
    }
 
-   // clone profile here if needed
-   for (const auto& [ID,profile] : m_Profiles)
-   {
-      // copy the profiles and all of it's surfaces and modifiers (superelevation and widenings)
-      // and add to offset_alignment
-      auto offset_alignment_profile = Profile::Create();
-
-      // copy the profile elements
-      auto nElements = profile->GetProfileElementCount();
-      for (auto idx = 0; idx < nElements; idx++)
-      {
-         auto profile_element = profile->GetProfileElement(idx);
-
-         // COPY SURFACES HERE ???
-
-         offset_alignment_profile->AddProfileElement(profile_element->Clone());
-      }
-
-      subalignment->AddProfile(ID, offset_alignment_profile);
-   }
-
-   // Copy station equations that are within the station range
+   // Copy the station equations before the end of the sub-alignment. The ones before its start are needed too: they
+   // define the station zones, so every station means the same thing on the sub-alignment as it does on this alignment.
+   auto normalized_end = ConvertToNormalizedStation(end).GetValue();
    for (const auto& equation : m_StationEquations)
    {
-      if (InRange(ConvertToNormalizedStation(start).GetValue(), equation.GetNormalizedStation(), ConvertToNormalizedStation(end).GetValue()))
+      if (IsLE(equation.GetNormalizedStation(), normalized_end))
       {
          subalignment->AddStationEquation(equation.GetBack(), equation.GetAhead());
       }
    }
+
+   subalignment->CopyProfiles(*this); // with their surfaces, superelevations and widenings
 
    return subalignment;
 }
@@ -545,28 +532,8 @@ Float64 Alignment::ComputeNormalizedStation(Float64 back)
    return prevNormalizedStation + dist;
 }
 
-void Alignment::BackStationError() const
-{
-   THROW_COGO(WBFL_COGO_E_STATIONEQUATIONBACK);
-}
-
-void Alignment::AheadStationError() const
-{
-   THROW_COGO(WBFL_COGO_E_STATIONEQUATIONAHEAD);
-}
-
-void Alignment::StationEquationError() const
-{
-   THROW_COGO(WBFL_COGO_E_STATIONRANGEERROR);
-}
-
 Float64 Alignment::StationToPathDistance(const Station& station) const
 {
    auto normalized_station = ConvertToNormalizedStation(station);
    return normalized_station.GetValue() - m_ReferenceStation;
-}
-
-Station Alignment::CreateStation(Float64 normalizedStation) const
-{
-   return ConvertFromNormalizedStation(normalizedStation);
 }

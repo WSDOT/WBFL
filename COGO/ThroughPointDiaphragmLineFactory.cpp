@@ -56,7 +56,7 @@ STDMETHODIMP CThroughPointDiaphragmLineFactory::put_Direction(VARIANT varDirecti
 STDMETHODIMP CThroughPointDiaphragmLineFactory::get_Direction(IDirection** direction)
 {
    CHECK_RETOBJ(direction);
-   return cogoUtil::CreateDirection(m_Factory->GetDireciton(), direction);
+   return cogoUtil::CreateDirection(m_Factory->GetDirection(), direction);
 }
 
 STDMETHODIMP CThroughPointDiaphragmLineFactory::get_DiaphragmLineID(IDType* pVal)

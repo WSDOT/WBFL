@@ -43,6 +43,7 @@ namespace WBFL
       private:
          Alignment();
          Alignment(const Alignment&);
+         void CopyProfiles(const Alignment& alignment);
          Alignment& operator=(const Alignment& other) = delete;
 
       public:
@@ -198,7 +199,7 @@ namespace WBFL
          /// @return 
          std::shared_ptr<Alignment> CreateOffsetAlignment(Float64 offset) const;
 
-         /// @brief Creates a new Alignment that is a subset of this Alignment.
+         /// @brief Creates a new Alignment that is a subset of this Alignment. Stations have the same meaning on both. Profiles, and their surfaces, are copied.
          /// @param start Station of the start of the sub-alignment
          /// @param end Station of the end of the sub-alignment
          /// @return A new Alignment object
@@ -275,12 +276,8 @@ namespace WBFL
          std::map<IDType, std::shared_ptr<Profile>> m_Profiles;
 
          Float64 ComputeNormalizedStation(Float64 back);
-         void BackStationError() const;
-         void AheadStationError() const;
-         void StationEquationError() const;
 
          Float64 StationToPathDistance(const Station& station) const;
-         Station CreateStation(Float64 normalizedStation) const;
       };
    };
 };

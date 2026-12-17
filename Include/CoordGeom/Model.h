@@ -243,10 +243,6 @@ namespace WBFL
 
          /// @brief Returns a previously stored point
          /// @param id ID of the point
-         WBFL::Geometry::Point2d GetPoint(IDType id);
-
-         /// @brief Returns a previously stored point
-         /// @param id ID of the point
          const WBFL::Geometry::Point2d& GetPoint(IDType id) const;
 
          /// @brief Returns the collection of points and their associated IDs
@@ -306,7 +302,7 @@ namespace WBFL
          /// @param id ID of the curve
          /// @param definition Curve definition parameters
          /// @return true if successful
-         bool StoreCompoundCurve(IDType id, CompoundCurveDefinition& definition);
+         bool StoreCompoundCurve(IDType id, const CompoundCurveDefinition& definition);
 
          /// @brief Removes a previously stored compound curve definition
          /// @param id ID of the curve
@@ -425,7 +421,7 @@ namespace WBFL
          std::shared_ptr<CubicSpline> CreateCubicSpline(IDType id) const;
 
          /// @brief Returns the cubic spline definitions
-         const std::map<IDType, std::vector<IDType>>& GetCubicSplines();
+         const std::map<IDType, std::vector<IDType>>& GetCubicSplines() const;
 
          /// @brief Removes all cubic spline definitions
          void ClearCubicSplines();
@@ -552,6 +548,7 @@ namespace WBFL
          /// @brief Create a Path from a previously stored path definition
          /// @param pathID ID of the path
          /// @return Pointer to a Path object
+         /// Throws XCoordGeom (RecursivePath) if the path contains itself, directly or through its other paths.
          std::shared_ptr<Path> CreatePath(IDType pathID) const;
 
          /// @brief Returns the path definitions
@@ -590,10 +587,6 @@ namespace WBFL
          /// @param id ID of the point
          /// @return true if successful
          bool RemoveProfilePoint(IDType id);
-
-         /// @brief Returns a previously stored profile point
-         /// @param id ID of the point
-         ProfilePoint GetProfilePoint(IDType id);
 
          /// @brief Returns a previously stored profile point
          /// @param id ID of the point
@@ -770,7 +763,7 @@ namespace WBFL
          /// @param surfaceID ID of the surface
          /// @param templateIdx Index of the surface template
          /// @return Location of the surface template
-         const Station& GetSurfaceTemplateLocation(IDType surfaceID, IndexType templateIdx);
+         const Station& GetSurfaceTemplateLocation(IDType surfaceID, IndexType templateIdx) const;
 
          /// @brief Returns a previously defined surface template
          /// @param surfaceID ID of the surface
@@ -1236,6 +1229,8 @@ namespace WBFL
          
          /// @brief Locates points tangent to two circles where the tangent lines cross between circles.
          /// If sign is CW then the points indicated in the figure are located. If sign is CCW, then the tangent points on the opposite tangent are located.
+         /// CW means that traveling along the tangent line, starting at the first circle, is a clockwise move around the first circle. The first tangent point is on
+         /// the left side of the line that starts at the center of the first circle and goes to the center of the second circle. This is true whichever radius is larger.
          /// @image html Images/Cross.gif
          /// @param newID1 ID of the new point on the first circle
          /// @param centerID1 ID of the second circle center point
@@ -1249,6 +1244,8 @@ namespace WBFL
 
          /// @brief Locates points tangent to two circles where the tangent lines are external to the circles.
          /// If sign is CW then the points indicated in the figure are located. If sign is CCW, then the tangent points on the opposite tangent are located.
+         /// CW means that traveling along the tangent line, starting at the first circle, is a clockwise move around the first circle. The first tangent point is on
+         /// the left side of the line that starts at the center of the first circle and goes to the center of the second circle. This is true whichever radius is larger.
          /// @image html Images/External.gif
          /// @param newID1 ID of the new point on the first circle
          /// @param centerID1 ID of the second circle center point
@@ -1313,6 +1310,7 @@ namespace WBFL
          std::shared_ptr<Surface> CreateSurface(IDType surfaceID, std::shared_ptr<Profile> profile) const;
 
          template <class C> bool RemoveItem(C& container,IDType id);
+         void CheckPath(IDType id, std::vector<IDType>& ancestors) const; // throws if a path contains itself
          template <class C, class P> void CreatePath(IDType id, const C& container, std::shared_ptr<P> path) const;
       };
    };

@@ -37,7 +37,7 @@ SurfaceTemplateImpl::SurfaceTemplateImpl(const Station& station) :
 void SurfaceTemplateImpl::SetSurface(std::weak_ptr<const Surface> surface)
 {
    m_Surface = surface;
-   m_SegmentTemplates.resize(m_Surface.lock()->GetSurfaceTemplateSegmentCount());
+   if (auto s = m_Surface.lock()) m_SegmentTemplates.resize(s->GetSurfaceTemplateSegmentCount()); // a copy has no surface yet, and keeps its segments
 }
 
 std::shared_ptr<const Surface> SurfaceTemplateImpl::GetSurface() const
@@ -52,11 +52,13 @@ const Station& SurfaceTemplateImpl::GetStation() const
 
 std::tuple<Float64, Float64, SurfaceTemplateSegment::SlopeType> SurfaceTemplateImpl::GetSegmentParameters(IndexType segmentIdx)
 {
+   PRECONDITION_INDEX(segmentIdx, m_SegmentTemplates.size());
    return m_SegmentTemplates[segmentIdx].GetParameters();
 }
 
 void SurfaceTemplateImpl::UpdateSegmentParameters(IndexType segmentIdx, Float64 width, Float64 slope, SurfaceTemplateSegment::SlopeType slopeType)
 {
+   PRECONDITION_INDEX(segmentIdx, m_SegmentTemplates.size());
    m_SegmentTemplates[segmentIdx].SetParameters(width, slope, slopeType);
 }
 
@@ -67,11 +69,7 @@ IndexType SurfaceTemplateImpl::GetCount() const
 
 SurfaceTemplateSegment& SurfaceTemplateImpl::GetSegment(IndexType idx)
 {
-   return m_SegmentTemplates[idx];
-}
-
-const SurfaceTemplateSegment& SurfaceTemplateImpl::GetSegment(IndexType idx) const
-{
+   PRECONDITION_INDEX(idx, m_SegmentTemplates.size());
    return m_SegmentTemplates[idx];
 }
 
@@ -92,8 +90,7 @@ Float64 SurfaceTemplateImpl::GetRidgePointElevationChange(IndexType ridgePoint1I
    IndexType endIdx = max(ridgePoint1Idx, ridgePoint2Idx);
    for (IndexType idx = startIdx; idx < endIdx; idx++)
    {
-      auto [width,slope,slopeType] = m_SegmentTemplates[idx].GetParameters();
-      delta += sign * width * slope;
+      delta += sign * m_SegmentTemplates[idx].GetWidth() * GetSegmentSlope(idx);
    }
 
    return delta;
@@ -114,7 +111,8 @@ Float64 SurfaceTemplateImpl::GetElevationChange(IndexType ridgePointIdx, Float64
       Float64 running_offset = 0;
       for (IndexType idx = ridgePointIdx; idx < nSegments; idx++)
       {
-         auto [width,slope,slopeType] = m_SegmentTemplates[idx].GetParameters();
+         auto width = m_SegmentTemplates[idx].GetWidth();
+         auto slope = GetSegmentSlope(idx);
 
          if (offset < running_offset + width)
          {
@@ -136,7 +134,8 @@ Float64 SurfaceTemplateImpl::GetElevationChange(IndexType ridgePointIdx, Float64
       Float64 running_offset = 0;
       for (IndexType idx = ridgePointIdx - 1; idx != INVALID_INDEX; idx--)
       {
-         auto [width,slope,slopeType] = m_SegmentTemplates[idx].GetParameters();
+         auto width = m_SegmentTemplates[idx].GetWidth();
+         auto slope = GetSegmentSlope(idx);
 
          if (running_offset - width < offset)
          {
@@ -165,18 +164,11 @@ Float64 SurfaceTemplateImpl::GetSlope(IndexType ridgePointIdx, Float64 offset) c
       SegmentIndexType nSegments = m_SegmentTemplates.size();
       for (IndexType idx = ridgePointIdx; idx < nSegments; idx++)
       {
-         auto [width,slope,slopeType] = m_SegmentTemplates[idx].GetParameters();
+         auto width = m_SegmentTemplates[idx].GetWidth();
 
          if (::InRange(leftEdge, offset, leftEdge + width))
          {
-            if (slopeType == SurfaceTemplateSegment::SlopeType::FixedVertical)
-            {
-               surface_slope = (IsZero(slope, 0.00001) ? ::BinarySign(slope) * DBL_MAX : 1 / slope);
-            }
-            else
-            {
-               surface_slope = slope;
-            }
+            surface_slope = GetSegmentSlope(idx);
             break; // we have the slope, break out of the loop
          }
 
@@ -189,18 +181,11 @@ Float64 SurfaceTemplateImpl::GetSlope(IndexType ridgePointIdx, Float64 offset) c
       Float64 rightEdge = 0;
       for (IndexType idx = ridgePointIdx - 1; idx != INVALID_INDEX; idx--)
       {
-         auto [width,slope,slopeType] = m_SegmentTemplates[idx].GetParameters();
+         auto width = m_SegmentTemplates[idx].GetWidth();
 
          if (::InRange(rightEdge - width, offset, rightEdge))
          {
-            if (slopeType == SurfaceTemplateSegment::SlopeType::FixedVertical)
-            {
-               surface_slope = (IsZero(slope, 0.00001) ? ::BinarySign(slope) * DBL_MAX : 1 / slope);
-            }
-            else
-            {
-               surface_slope = slope;
-            }
+            surface_slope = GetSegmentSlope(idx);
 
             break; // we have the slope, break out of the loop
          }
@@ -214,6 +199,7 @@ Float64 SurfaceTemplateImpl::GetSlope(IndexType ridgePointIdx, Float64 offset) c
 
 Float64 SurfaceTemplateImpl::GetSegmentSlope(IndexType idx) const
 {
+   PRECONDITION_INDEX(idx, m_SegmentTemplates.size());
    auto [width,slope,slopeType] = m_SegmentTemplates[idx].GetParameters();
 
    Float64 segment_slope = slope;

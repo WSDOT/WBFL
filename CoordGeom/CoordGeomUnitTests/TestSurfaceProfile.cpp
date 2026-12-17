@@ -1,9 +1,13 @@
 #include "pch.h"
 #include "CppUnitTest.h"
+#include <System/ExpectThrow.h>
 
 
 using namespace Microsoft::VisualStudio::CppUnitTestFramework;
 using namespace WBFL::COGO;
+
+using WBFL::System::ExpectThrow;
+using WBFL::System::XProgrammingError;
 
 namespace CoordGeomUnitTests
 {
@@ -122,6 +126,86 @@ namespace CoordGeomUnitTests
                }
             }
          }
+      }
+
+      // flat profile at elevation 100, 40 ft wide surface with a crown at the alignment
+      static std::shared_ptr<Surface> AddSurface(std::shared_ptr<Alignment> alignment, const std::vector<Float64>& stations)
+      {
+         auto profile = Profile::Create();
+         alignment->AddProfile(0, profile);
+         profile->AddProfileElement(ProfileSegment::Create(ProfilePoint(0.0, 100.0), ProfilePoint(300.0, 100.0)));
+         auto surface = Surface::Create(4, 2, 2);
+         profile->AddSurface(5, surface);
+         for (auto station : stations)
+         {
+            auto surface_template = surface->CreateSurfaceTemplate(station);
+            surface_template->UpdateSegmentParameters(0, 10, 0.04, SurfaceTemplateSegment::SlopeType::Horizontal);
+            surface_template->UpdateSegmentParameters(1, 10, 0.02, SurfaceTemplateSegment::SlopeType::Horizontal);
+            surface_template->UpdateSegmentParameters(2, 10, -0.02, SurfaceTemplateSegment::SlopeType::Horizontal);
+            surface_template->UpdateSegmentParameters(3, 10, -0.04, SurfaceTemplateSegment::SlopeType::Horizontal);
+         }
+         return surface;
+      }
+
+      static std::shared_ptr<Alignment> CreateAlignment()
+      {
+         auto alignment = Alignment::Create();
+         alignment->AddPathElement(PathSegment::Create(0, 0, 300, 0));
+         return alignment;
+      }
+
+      TEST_METHOD(ElevationsAndSlopes)
+      {
+         auto alignment = CreateAlignment();
+         auto surface = AddSurface(alignment, { 0, 100, 200 });
+         auto profile = surface->CreateSurfaceProfileSectionCut(50.0, 0.0, false);
+         Assert::IsTrue(profile->GetStation() == Station(50.0));
+         Assert::AreEqual((IndexType)5, profile->GetSurfacePointCount());
+         std::shared_ptr<const SurfaceProfile> const_profile = profile;
+         Assert::IsTrue(const_profile->GetSurfacePoint(0)->GetLocation() == WBFL::Geometry::Point2d(50, 20));
+         Assert::AreEqual(99.4, const_profile->GetSurfacePoint(0)->GetElevation(), 1e-9);
+
+         Assert::AreEqual(0.6, profile->GetSurfacePointElevationChange(0, 2), 1e-9);
+         Assert::AreEqual(-0.4, profile->GetSurfacePointElevationChange(3, 4), 1e-9);
+         Assert::AreEqual(0.0, profile->GetElevationChange(2, 0), 1e-9);
+         Assert::AreEqual(-0.4, profile->GetElevationChange(2, 15), 1e-9);
+         Assert::AreEqual(-0.4, profile->GetElevationChange(2, -15), 1e-9);
+         Assert::AreEqual(-0.6, profile->GetElevationChange(2, 100), 1e-9); // beyond the edge
+         Assert::AreEqual(-0.02, profile->GetSlope(2, 5), 1e-9);
+         Assert::AreEqual(-0.04, profile->GetSlope(2, 15), 1e-9);
+         Assert::AreEqual(0.04, profile->GetSlope(2, -15), 1e-9);
+         Assert::AreEqual(0.0, profile->GetSlope(2, 25), 1e-9);
+         Assert::AreEqual(0.0, profile->GetSlope(2, -25), 1e-9);
+         Assert::AreEqual(0.04, profile->GetSegmentSlope(0), 1e-9);
+         Assert::AreEqual(-20.0, profile->GetSurfacePointOffset(0), 1e-9);
+         auto [offset, elevation] = profile->GetSurfacePointOffsetAndElevation(3);
+         Assert::AreEqual(10.0, offset, 1e-9);
+         Assert::AreEqual(99.8, elevation, 1e-9);
+         ExpectThrow<XProgrammingError>([&] {profile->GetSurfacePoint(5); });
+      }
+
+      TEST_METHOD(CutAlongTheAlignment)
+      {
+         // the cut line is parallel to the ridge lines, so the points are at the ends of the surface
+         using namespace WBFL::Geometry;
+         auto alignment = CreateAlignment();
+         auto surface = AddSurface(alignment, { 0, 100, 200 });
+         auto profile = surface->CreateSurfaceProfileSectionCut(50.0, M_PI / 2, false);
+         Assert::AreEqual((IndexType)5, profile->GetSurfacePointCount());
+         Assert::IsTrue(profile->GetSurfacePoint(0)->GetLocation() == Point2d(0, 0));
+         Assert::IsTrue(profile->GetSegmentSlope(0) == Float64_Max); // the points are at the same place
+
+         auto bent = Alignment::Create();
+         bent->AddPathElement(PathSegment::Create(0, 0, 100, 0));
+         bent->AddPathElement(PathSegment::Create(100, 0, 100, 100));
+         surface = AddSurface(bent, { 0, 75, 200 });
+         profile = surface->CreateSurfaceProfileSectionCut(150.0, M_PI / 2, false);
+         Assert::IsTrue(profile->GetSurfacePoint(0)->GetLocation() == Point2d(100, 100));
+
+         // one template doesn't make a surface
+         surface->ClearSurfaceTemplates();
+         surface->CreateSurfaceTemplate(0.0);
+         Assert::AreEqual((IndexType)0, surface->CreateSurfaceProfileSectionCut(50.0, 0.0, false)->GetSurfacePointCount());
       }
 	};
 }

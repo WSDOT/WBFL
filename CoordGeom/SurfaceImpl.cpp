@@ -33,29 +33,6 @@
 
 using namespace WBFL::COGO;
 
-SurfaceImpl::SurfaceImpl(const SurfaceImpl& surfaceImpl)
-{
-   m_SurfaceTemplateSegmentCount = surfaceImpl.m_SurfaceTemplateSegmentCount;
-
-   m_AlignmentPoint = surfaceImpl.m_AlignmentPoint;
-   m_ProfileGradePoint = surfaceImpl.m_ProfileGradePoint;
-
-   for (const auto& surface_template : m_SurfaceTemplates)
-   {
-      AddSurfaceTemplate(SurfaceTemplate::Create(*surface_template));
-   }
-
-   for (const auto& superelevation : m_Superelevations)
-   {
-      AddSuperelevation(Superelevation::Create(*superelevation));
-   }
-
-   for (const auto& widening : m_Widenings)
-   {
-      AddWidening(Widening::Create(*widening));
-   }
-}
-
 void SurfaceImpl::SetSurface(std::weak_ptr<const Surface> surface)
 {
    m_Surface = surface;
@@ -131,7 +108,7 @@ void SurfaceImpl::AddSurfaceTemplate(std::shared_ptr<SurfaceTemplate> surfaceTem
    SortSurfaceTemplates();
 }
 
-const std::vector<std::shared_ptr<SurfaceTemplate>>& SurfaceImpl::GetSurfaceTemplates()
+const std::vector<std::shared_ptr<SurfaceTemplate>>& SurfaceImpl::GetSurfaceTemplates() const
 {
    return m_SurfaceTemplates;
 }
@@ -146,24 +123,24 @@ std::pair<std::shared_ptr<SurfaceTemplate>, std::shared_ptr<SurfaceTemplate>> Su
    {
       // only one template. It bounds all
       return std::make_pair(m_SurfaceTemplates.front(), m_SurfaceTemplates.back());
-   }
+   } // coverage: every path above returns
    else
    {
       // Check if station is before or after all templates
-      auto alignment = GetProfile()->GetAlignment();
+      auto alignment = GetAlignment();
       const auto& station_front = m_SurfaceTemplates.front()->GetStation();
-      if (alignment->CompareStations(m_SurfaceTemplates.front()->GetStation(), station) <= 0)
+      if (COGO::CompareStations(alignment, m_SurfaceTemplates.front()->GetStation(), station) <= 0)
       {
          // station is before the start of the templates. use the front template for the bracket
          return std::make_pair(m_SurfaceTemplates.front(), m_SurfaceTemplates.front());
-      }
+      } // coverage: every path above returns
       else
       {
-         if(0 <= alignment->CompareStations(m_SurfaceTemplates.back()->GetStation(),station))
+         if(0 <= COGO::CompareStations(alignment, m_SurfaceTemplates.back()->GetStation(),station))
          {
             // station is after end of templates. use back template for bracket
             return std::make_pair(m_SurfaceTemplates.back(), m_SurfaceTemplates.back());
-         }
+         } // coverage: every path above returns
          else
          {
             // station is in between two templates - find bracketing templates
@@ -175,20 +152,20 @@ std::pair<std::shared_ptr<SurfaceTemplate>, std::shared_ptr<SurfaceTemplate>> Su
                const auto& template1(*iter1);
                const auto& template2(*iter2);
 
-               if (0 <= alignment->CompareStations(template1->GetStation(),station) && // station is at or after station1
-                   0 <= alignment->CompareStations(station,template2->GetStation()))  // station is at or before station2
+               if (0 <= COGO::CompareStations(alignment, template1->GetStation(),station) && // station is at or after station1
+                   0 <= COGO::CompareStations(alignment, station,template2->GetStation()))  // station is at or before station2
                {
                   // station is between station1 and station2... these are the templates that we want
                   return std::make_pair(template1, template2);
                }
             }
-         }
+         } // coverage: every path above returns
       }
-   }
+   } // coverage: every path above returns
 
    // if we get here, something went wrong
-   CHECK(false);
-   return std::make_pair(nullptr, nullptr);
+   CHECK(false); // coverage: unreachable, the templates are in order so two of them are on either side of the station
+   return std::make_pair(nullptr, nullptr); // coverage: unreachable
 }
 
 void SurfaceImpl::ClearSurfaceTemplates()
@@ -219,19 +196,19 @@ std::pair<Station, Station> SurfaceImpl::GetStationRange() const
 bool SurfaceImpl::ContainsStation(const Station& station) const
 {
    auto [start_station,end_station] = GetStationRange();
-   auto alignment = GetProfile()->GetAlignment();
-   auto result1 = alignment->CompareStations(start_station, station);
-   auto result2 = alignment->CompareStations(station, end_station);
+   auto alignment = GetAlignment();
+   auto result1 = COGO::CompareStations(alignment, start_station, station);
+   auto result2 = COGO::CompareStations(alignment, station, end_station);
    if (0 <= result1 && 0 <= result2)
    {
       // station is between surface boundary stations
       return true;
-   }
+   } // coverage: every path above returns
    else
    {
       return false;
    }
-}
+} // coverage: every path above returns
 
 void SurfaceImpl::ConfigureSurfaceTemplate(std::shared_ptr<SurfaceTemplate> surfaceTemplate, bool bApplySuperelevations) const
 {
@@ -253,10 +230,10 @@ void SurfaceImpl::ConfigureSurfaceTemplate(std::shared_ptr<SurfaceTemplate> surf
 
    // interpolation factor
 
-   auto alignment = GetProfile()->GetAlignment();
-   Float64 sta = alignment->ConvertToNormalizedStation(station).GetValue();
-   Float64 sta1 = alignment->ConvertToNormalizedStation(template1->GetStation()).GetValue();
-   Float64 sta2 = alignment->ConvertToNormalizedStation(template2->GetStation()).GetValue();
+   auto alignment = GetAlignment();
+   Float64 sta = COGO::ConvertToNormalizedStation(alignment, station);
+   Float64 sta1 = COGO::ConvertToNormalizedStation(alignment, template1->GetStation());
+   Float64 sta2 = COGO::ConvertToNormalizedStation(alignment, template2->GetStation());
 
    Float64 factor = IsZero(sta2 - sta1) ? 0 : (sta - sta1) / (sta2 - sta1);
    // interpolated value = (factor)(value2-value1) + value1
@@ -274,8 +251,7 @@ void SurfaceImpl::ConfigureSurfaceTemplate(std::shared_ptr<SurfaceTemplate> surf
       {
          // cannot interpolate between slopes if one is fixed and one is not
          // (what is the resulting slope? fixed/not fixed???)
-         CHECK(false);
-         THROW_COGO(WBFL_COGO_E_SURFACESLOPEMISMATCHERROR);
+         THROW_COGO(SurfaceSlopeMismatch);
       }
 
       // Interpolate slope
@@ -317,12 +293,15 @@ void SurfaceImpl::ConfigureSurfaceTemplate(std::shared_ptr<SurfaceTemplate> surf
 void SurfaceImpl::ConfigureSurfaceProfile(std::shared_ptr<SurfaceProfile> surfaceProfile, const Station& station, const Angle& skewAngle, bool bApplySuperelevations) const
 {
    // create the cut line
-   auto alignment = GetProfile()->GetAlignment();
+   PRECONDITION(!m_SurfaceTemplates.empty());
+   auto alignment = GetAlignment();
+   PRECONDITION_NOT_NULL(alignment);
    auto normal = alignment->GetNormal(station); // this is the normal to the right, we need to increment the normal to the left by the skew angle
    normal.Increment(M_PI);
    auto direction = normal.IncrementBy(-skewAngle); // increment with the skew angle to get the direction of the cutting line. positive skews to the right so use the negative of the skew angle
    auto point_on_alignment = alignment->LocatePoint(station, OffsetType::AlongDirection, 0.0, direction);
 
+   surfaceProfile->SetStation(station);
    surfaceProfile->SetSkewAngle(skewAngle);
    surfaceProfile->SetDirection(direction);
 
@@ -375,8 +354,8 @@ void SurfaceImpl::ConfigureSurfaceProfile(std::shared_ptr<SurfaceProfile> surfac
          auto [station, normal_offset] = alignment->StationAndOffset(point);
 
          // the crossing is in this sub-surface if it's between its templates, or beyond the end of the surface
-         bool bAfterStart = (subSurfaceIdx == 0 || 0 <= alignment->CompareStations(m_SurfaceTemplates[subSurfaceIdx]->GetStation(), station));
-         bool bBeforeEnd = (subSurfaceIdx == nSubSurfaces - 1 || 0 <= alignment->CompareStations(station, m_SurfaceTemplates[subSurfaceIdx + 1]->GetStation()));
+         bool bAfterStart = (subSurfaceIdx == 0 || 0 <= COGO::CompareStations(alignment, m_SurfaceTemplates[subSurfaceIdx]->GetStation(), station));
+         bool bBeforeEnd = (subSurfaceIdx == nSubSurfaces - 1 || 0 <= COGO::CompareStations(alignment, station, m_SurfaceTemplates[subSurfaceIdx + 1]->GetStation()));
          if (!bAfterStart || !bBeforeEnd)
             continue;
 
@@ -387,7 +366,7 @@ void SurfaceImpl::ConfigureSurfaceProfile(std::shared_ptr<SurfaceProfile> surfac
 
          surfaceProfile->CreateSurfacePoint(station, normal_offset, cut_line_offset, elev, point);
          break;
-      }
+      } // coverage: the break is before it
    }
 }
 
@@ -396,29 +375,34 @@ void SurfaceImpl::AddSuperelevation(std::shared_ptr<Superelevation> superelevati
    PRECONDITION(superelevation->GetSurface() == GetSurface());
 
    m_Superelevations.emplace_back(superelevation);
-   auto alignment = GetProfile()->GetAlignment();
+   auto alignment = GetAlignment();
    std::sort(m_Superelevations.begin(), m_Superelevations.end(), 
       [&alignment](const auto& se1, const auto& se2) 
       {
-         return 0 < (alignment ? alignment->CompareStations(se1->GetBeginTransition(), se2->GetBeginTransition()) : COGO::CompareNormalizedStations(se1->GetBeginTransition(), se2->GetBeginTransition()));
+         return 0 < COGO::CompareStations(alignment, se1->GetBeginTransition(), se2->GetBeginTransition());
       }
    );
 }
 
 std::shared_ptr<Superelevation> SurfaceImpl::FindSuperelevation(const Station& station) const
 {
-   auto alignment = GetProfile()->GetAlignment();
-   auto normalized_station = alignment->ConvertToNormalizedStation(station).GetValue();
+   auto alignment = GetAlignment();
+   auto normalized_station = COGO::ConvertToNormalizedStation(alignment, station);
    auto iter = std::find_if(m_Superelevations.begin(), m_Superelevations.end(), 
       [&alignment, &normalized_station](const auto& super) 
       {
-         return InRange(alignment->ConvertToNormalizedStation(super->GetBeginTransition()).GetValue(),
+         return InRange(COGO::ConvertToNormalizedStation(alignment, super->GetBeginTransition()),
                         normalized_station,
-                        alignment->ConvertToNormalizedStation(super->GetEndTransition()).GetValue()); 
+                        COGO::ConvertToNormalizedStation(alignment, super->GetEndTransition())); 
       }
    );
 
    return iter == m_Superelevations.end() ? nullptr : *iter;
+}
+
+const std::vector<std::shared_ptr<Superelevation>>& SurfaceImpl::GetSuperelevations() const
+{
+   return m_Superelevations;
 }
 
 void SurfaceImpl::ClearSuperelevations()
@@ -430,29 +414,34 @@ void SurfaceImpl::AddWidening(std::shared_ptr<Widening> widening)
 {
    PRECONDITION(widening->GetSurface() == GetSurface());
    m_Widenings.emplace_back(widening);
-   auto alignment = GetProfile()->GetAlignment();
+   auto alignment = GetAlignment();
    std::sort(m_Widenings.begin(), m_Widenings.end(),
       [&alignment](const auto& se1, const auto& se2)
       {
-         return 0 < (alignment ? alignment->CompareStations(se1->GetBeginTransition(), se2->GetBeginTransition()) : COGO::CompareNormalizedStations(se1->GetBeginTransition(), se2->GetBeginTransition()));
+         return 0 < COGO::CompareStations(alignment, se1->GetBeginTransition(), se2->GetBeginTransition());
       }
    );
 }
 
 std::shared_ptr<Widening> SurfaceImpl::FindWidening(const Station& station) const
 {
-   auto alignment = GetProfile()->GetAlignment();
-   auto normalized_station = alignment->ConvertToNormalizedStation(station).GetValue();
+   auto alignment = GetAlignment();
+   auto normalized_station = COGO::ConvertToNormalizedStation(alignment, station);
    auto iter = std::find_if(m_Widenings.begin(), m_Widenings.end(),
       [&alignment, &normalized_station](const auto& super)
       {
-         return InRange(alignment->ConvertToNormalizedStation(super->GetBeginTransition()).GetValue(),
+         return InRange(COGO::ConvertToNormalizedStation(alignment, super->GetBeginTransition()),
          normalized_station,
-         alignment->ConvertToNormalizedStation(super->GetEndTransition()).GetValue());
+         COGO::ConvertToNormalizedStation(alignment, super->GetEndTransition()));
       }
    );
 
    return iter == m_Widenings.end() ? nullptr : *iter;
+}
+
+const std::vector<std::shared_ptr<Widening>>& SurfaceImpl::GetWidenings() const
+{
+   return m_Widenings;
 }
 
 void SurfaceImpl::ClearWidenings()
@@ -464,14 +453,13 @@ std::shared_ptr<const Widening> SurfaceImpl::GetWidening(const Station& station)
 {
    // searches for the Widening that contains the specified station
 
-   auto alignment = GetProfile()->GetAlignment();
+   auto alignment = GetAlignment();
 
-   auto normalized_station = alignment->ConvertToNormalizedStation(station);
    for (const auto& widening : m_Widenings)
    {
       const auto& startStation = widening->GetBeginTransition();
       const auto& endStation = widening->GetEndTransition();
-      if (0 <= alignment->CompareStations(startStation, station) && 0 <= alignment->CompareStations(station, endStation))
+      if (0 <= COGO::CompareStations(alignment, startStation, station) && 0 <= COGO::CompareStations(alignment, station, endStation))
          return widening;
    }
 
@@ -482,14 +470,13 @@ std::shared_ptr<const Superelevation> SurfaceImpl::GetSuperelevation(const Stati
 {
    // searches for the Superelevation that contains the specified station
 
-   auto alignment = GetProfile()->GetAlignment();
+   auto alignment = GetAlignment();
 
-   auto normalized_station = alignment->ConvertToNormalizedStation(station);
    for (const auto& super : m_Superelevations)
    {
       const auto& startStation = super->GetBeginTransition();
       const auto& endStation = super->GetEndTransition();
-      if (0 <= alignment->CompareStations(startStation, station) && 0 <= alignment->CompareStations(station, endStation))
+      if (0 <= COGO::CompareStations(alignment, startStation, station) && 0 <= COGO::CompareStations(alignment, station, endStation))
          return super;
    }
 
@@ -539,7 +526,8 @@ WBFL::Geometry::LineSegment2d SurfaceImpl::CreateTemplateLine(std::shared_ptr<co
 {
    // creates a plan view line segment that is normal to the alignment at the location of the
    // surface template. the line segment goes between the left and right ridge points
-   auto alignment = GetProfile()->GetAlignment();
+   auto alignment = GetAlignment();
+   PRECONDITION_NOT_NULL(alignment);
 
    const auto& station = surfaceTemplate->GetStation();
    auto normal = alignment->GetNormal(station);
@@ -566,7 +554,7 @@ void SurfaceImpl::UpdateRidgeLines() const
 
    // create line segments that connect the ridge points in consecutive surface templates
    // these are lines in plan view.
-   auto alignment = GetProfile()->GetAlignment();
+   auto alignment = GetAlignment();
 
    IndexType nTemplates = m_SurfaceTemplates.size();
    for (IndexType templateIdx = 0; templateIdx < nTemplates - 1; templateIdx++)
@@ -605,12 +593,12 @@ void SurfaceImpl::SortSurfaceTemplates()
    std::sort(m_SurfaceTemplates.begin(), m_SurfaceTemplates.end(),
       [&alignment](const auto& t1, const auto& t2)
       {
-         return 0 < (alignment ? alignment->CompareStations(t1->GetStation(), t2->GetStation()) : COGO::CompareNormalizedStations(t1->GetStation(), t2->GetStation()));
+         return 0 < COGO::CompareStations(alignment, t1->GetStation(), t2->GetStation());
       }
    );
 }
 
-std::shared_ptr<const Alignment> SurfaceImpl::GetAlignment()
+std::shared_ptr<const Alignment> SurfaceImpl::GetAlignment() const
 {
    auto profile = GetProfile();
    return profile == nullptr ? nullptr : profile->GetAlignment();

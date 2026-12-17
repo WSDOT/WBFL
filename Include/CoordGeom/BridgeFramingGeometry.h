@@ -61,7 +61,7 @@ namespace WBFL
          BridgeFramingGeometry(IDType bridgeAlignmentID, std::shared_ptr<Model> model,
             std::shared_ptr<LayoutLineFactory> layoutLineFactory, std::shared_ptr<PierLineFactory> pierLineFactory, std::shared_ptr<GirderLineFactory> girderLineFactory,
             std::shared_ptr<DiaphragmLineFactory> diaphragmLineFactory, std::shared_ptr<DeckBoundaryFactory> deckBoundaryFactory);
-         BridgeFramingGeometry(const BridgeFramingGeometry&) = default;
+         BridgeFramingGeometry(const BridgeFramingGeometry&) = delete;
          BridgeFramingGeometry& operator=(const BridgeFramingGeometry& other) = default;
 
       public:
@@ -89,7 +89,7 @@ namespace WBFL
          ~BridgeFramingGeometry() = default;
 
          /// @brief Adds an alignment to the bridge geometry model.
-         /// @param alignmentID The alignment identifier
+         /// @param alignmentID The alignment identifier. The bridge can't already have an alignment with this ID.
          /// @param alignment The alignment object
          void AddAlignment(IDType alignmentID, std::shared_ptr<const Alignment> alignment);
          std::shared_ptr<const Alignment> GetAlignment(IDType alignmentID) const;

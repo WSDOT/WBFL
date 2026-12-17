@@ -307,6 +307,8 @@ namespace WBFL
 
          /// @brief Locates points tangent to two circles where the tangent lines cross between circles.
          /// If sign is CW then the points indicated in the figure are located. If sign is CCW, then the tangent points on the opposite tangent are located.
+         /// CW means that traveling along the tangent line, starting at the first circle, is a clockwise move around the first circle. The first tangent point is on
+         /// the left side of the line that starts at the center of the first circle and goes to the center of the second circle. This is true whichever radius is larger.
          /// @image html Images/Cross.gif
          /// @param center1 Center of the first circle
          /// @param radius1 Radius of the first circle
@@ -318,6 +320,8 @@ namespace WBFL
 
          /// @brief  Locates points tangent to two circles where the tangent lines are external to the circles.
          /// If sign is CW then the points indicated in the figure are located. If sign is CCW, then the tangent points on the opposite tangent are located.
+         /// CW means that traveling along the tangent line, starting at the first circle, is a clockwise move around the first circle. The first tangent point is on
+         /// the left side of the line that starts at the center of the first circle and goes to the center of the second circle. This is true whichever radius is larger.
          /// @image html Images/External.gif
          /// @param center1 Center of the first circle
          /// @param radius1 Radius of the first circle
@@ -329,6 +333,8 @@ namespace WBFL
 
          /// @brief Locates point tangent to a circle.
          /// If sign is CW then the points indicated in the figure are located. If sign is CCW, then the tangent points on the opposite tangent are located.
+         /// CW means that traveling along the tangent line, starting at the circle, is a clockwise move around the circle. The tangent point is on
+         /// the left side of the line that starts at the center of the circle and goes to the point.
          /// @image html Images/Point.gif
          /// @param center Center of the circle
          /// @param radius Circle radius

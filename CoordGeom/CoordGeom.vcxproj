@@ -299,6 +299,7 @@
     <ClInclude Include="..\Include\CoordGeom\XCoordGeom.h" />
     <ClInclude Include="ProfileImpl.h" />
     <ClInclude Include="SuperelevationImpl.h" />
+    <ClInclude Include="IntersectSpiral.h" />
     <ClInclude Include="SurfaceImpl.h" />
     <ClInclude Include="SurfaceTemplateImpl.h" />
   </ItemGroup>

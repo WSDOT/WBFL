@@ -151,7 +151,6 @@ namespace WBFL
          void CreateSplineSegments() const; // builds the m_SplineSegments vector
          void UpdateSpline() const; // computes the spline coefficients (A,B,C,D) for the SplineSegment objects in m_SplineSegments
 
-         Float64 Slope(Float64 distFromStart, bool bProjectBack, bool bProjectAhead) const; // computes the tangent slope
          std::pair<SplineSegment*,Float64> FindSplineSegment(Float64 distFromStart) const;
 
          void CheckValid() const; // checks to make sure a spline is valid before any spline function
@@ -163,7 +162,6 @@ namespace WBFL
          class SplineSegment
          {
          public:
-            SplineSegment();
             SplineSegment(const WBFL::Geometry::Point2d& pntA, const WBFL::Geometry::Point2d& pntB);
             void Init(Float64 A, Float64 B, Float64 C, Float64 D);
             Float64 Length() const;
@@ -172,7 +170,6 @@ namespace WBFL
             Float64 Slope(Float64 x) const;
             std::pair<Float64,Float64> GetPoint(Float64 distance) const;
             Float64 Bearing(Float64 distance) const;
-            Float64 Normal(Float64 distance) const;
             std::vector<WBFL::Geometry::Point2d> Intersect(const WBFL::Geometry::Line2d& line) const;
 
             WBFL::Geometry::Point2d pntA; // point at start of segment
@@ -210,19 +207,6 @@ namespace WBFL
             Float64 m_Distance; // distance along segment where solution is sought
             Float64 m_X0; // x0
             const SplineSegment& m_SplineSegment;
-         };
-
-
-         class SplineSegmentProjectPointFunction : public WBFL::Math::Function
-         {
-         public:
-            SplineSegmentProjectPointFunction(const SplineSegment& splineSegment, const WBFL::Geometry::Point2d& tp);
-            Float64 Evaluate(Float64 x) const;
-            virtual std::unique_ptr<WBFL::Math::Function> Clone() const override;
-
-         private:
-            const SplineSegment& m_SplineSegment;
-            const WBFL::Geometry::Point2d& m_TargetPoint;
          };
       };
    };

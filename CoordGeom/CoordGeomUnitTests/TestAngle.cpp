@@ -1,9 +1,13 @@
 #include "pch.h"
 #include "CppUnitTest.h"
+#include <System/ExpectThrow.h>
 
 
 using namespace Microsoft::VisualStudio::CppUnitTestFramework;
 using namespace WBFL::COGO;
+
+using WBFL::System::ExpectThrow;
+using WBFL::System::XProgrammingError;
 
 namespace CoordGeomUnitTests
 {
@@ -28,19 +32,19 @@ namespace CoordGeomUnitTests
          Angle angle;
 
          try { angle.SetDMS(-14, 60, 13.5); } // Invalid minutes
-         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReason() == WBFL_COGO_E_ANGLE); }
+         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReasonCode() == XCoordGeom::Reason::InvalidAngle); }
 
          try { angle.SetDMS(-14, 65, 13.5); } // Invalid minutes
-         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReason() == WBFL_COGO_E_ANGLE); }
+         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReasonCode() == XCoordGeom::Reason::InvalidAngle); }
 
          //try { angle.SetDMS(-14, -10, 13.5); } // Invalid minutes (generates compiler warning C4244)
-         //catch (XCoordGeom& e) { Assert::IsTrue(e.GetReason() == WBFL_COGO_E_ANGLE); }
+         //catch (XCoordGeom& e) { Assert::IsTrue(e.GetReasonCode() == XCoordGeom::Reason::InvalidAngle); }
 
          try { angle.SetDMS(-14, 25, 60.0); } // Invalid seconds
-         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReason() == WBFL_COGO_E_ANGLE); }
+         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReasonCode() == XCoordGeom::Reason::InvalidAngle); }
 
          try { angle.SetDMS(-14, 25, -10.0); } // Invalid seconds
-         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReason() == WBFL_COGO_E_ANGLE); }
+         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReasonCode() == XCoordGeom::Reason::InvalidAngle); }
 
          try { angle.SetDMS(-14, 25, 13.5); } // Valid angle
          catch (XCoordGeom&) { Assert::IsTrue(false); } // should not get here
@@ -90,79 +94,79 @@ namespace CoordGeomUnitTests
          Angle angle;
 
          try { angle.FromString(_T("")); }
-         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReason() == WBFL_COGO_E_ANGLESTRING); }
+         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReasonCode() == XCoordGeom::Reason::BadAngleString); }
 
          try { angle.FromString(_T("                 ")); }
-         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReason() == WBFL_COGO_E_ANGLESTRING); }
+         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReasonCode() == XCoordGeom::Reason::BadAngleString); }
 
          try { angle.FromString(_T("A")); }
-         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReason() == WBFL_COGO_E_ANGLESTRING); }
+         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReasonCode() == XCoordGeom::Reason::BadAngleString); }
 
          try { angle.FromString(_T("+12.5 L")); }
-         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReason() == WBFL_COGO_E_ANGLESTRING); }
+         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReasonCode() == XCoordGeom::Reason::BadAngleString); }
 
          try { angle.FromString(_T("-12.5 L")); }
-         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReason() == WBFL_COGO_E_ANGLESTRING); }
+         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReasonCode() == XCoordGeom::Reason::BadAngleString); }
 
          try { angle.FromString(_T("+12.5 R")); }
-         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReason() == WBFL_COGO_E_ANGLESTRING); }
+         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReasonCode() == XCoordGeom::Reason::BadAngleString); }
 
          try { angle.FromString(_T("-12.5 R")); }
-         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReason() == WBFL_COGO_E_ANGLESTRING); }
+         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReasonCode() == XCoordGeom::Reason::BadAngleString); }
 
          try { angle.FromString(_T("x12.5 L")); }
-         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReason() == WBFL_COGO_E_ANGLESTRING); }
+         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReasonCode() == XCoordGeom::Reason::BadAngleString); }
 
          try { angle.FromString(_T("12.5 LR")); }
-         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReason() == WBFL_COGO_E_ANGLESTRING); }
+         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReasonCode() == XCoordGeom::Reason::BadAngleString); }
 
          try { angle.FromString(_T("12.5 x")); }
-         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReason() == WBFL_COGO_E_ANGLESTRING); }
+         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReasonCode() == XCoordGeom::Reason::BadAngleString); }
 
          try { angle.FromString(_T("DD 13 14.15")); }
-         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReason() == WBFL_COGO_E_ANGLESTRING); }
+         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReasonCode() == XCoordGeom::Reason::BadAngleString); }
 
          try { angle.FromString(_T("12 MM 14.15")); }
-         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReason() == WBFL_COGO_E_ANGLESTRING); }
+         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReasonCode() == XCoordGeom::Reason::BadAngleString); }
 
          try { angle.FromString(_T("12 13 SS.ss")); }
-         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReason() == WBFL_COGO_E_ANGLESTRING); }
+         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReasonCode() == XCoordGeom::Reason::BadAngleString); }
 
          try { angle.FromString(_T("12 -10 14.15")); }
-         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReason() == WBFL_COGO_E_ANGLESTRING); }
+         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReasonCode() == XCoordGeom::Reason::BadAngleString); }
 
          try { angle.FromString(_T("12 60 14.15")); }
-         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReason() == WBFL_COGO_E_ANGLESTRING); }
+         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReasonCode() == XCoordGeom::Reason::BadAngleString); }
 
          try { angle.FromString(_T("12 65 14.15")); }
-         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReason() == WBFL_COGO_E_ANGLESTRING); }
+         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReasonCode() == XCoordGeom::Reason::BadAngleString); }
 
          try { angle.FromString(_T("12 13 -14.15")); }
-         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReason() == WBFL_COGO_E_ANGLESTRING); }
+         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReasonCode() == XCoordGeom::Reason::BadAngleString); }
 
          try { angle.FromString(_T("12 13 60.00")); }
-         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReason() == WBFL_COGO_E_ANGLESTRING); }
+         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReasonCode() == XCoordGeom::Reason::BadAngleString); }
 
          try { angle.FromString(_T("12 13 65.00")); }
-         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReason() == WBFL_COGO_E_ANGLESTRING); }
+         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReasonCode() == XCoordGeom::Reason::BadAngleString); }
 
          try { angle.FromString(_T("12 13 14.15 LR")); }
-         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReason() == WBFL_COGO_E_ANGLESTRING); }
+         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReasonCode() == XCoordGeom::Reason::BadAngleString); }
 
          try { angle.FromString(_T("12 13 14.15 x")); }
-         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReason() == WBFL_COGO_E_ANGLESTRING); }
+         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReasonCode() == XCoordGeom::Reason::BadAngleString); }
 
          try { angle.FromString(_T("-12 13 14.15 L")); }
-         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReason() == WBFL_COGO_E_ANGLESTRING); }
+         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReasonCode() == XCoordGeom::Reason::BadAngleString); }
 
          try { angle.FromString(_T("+12 13 14.15 L")); }
-         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReason() == WBFL_COGO_E_ANGLESTRING); }
+         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReasonCode() == XCoordGeom::Reason::BadAngleString); }
 
          try { angle.FromString(_T("-12 13 14.15 R")); }
-         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReason() == WBFL_COGO_E_ANGLESTRING); }
+         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReasonCode() == XCoordGeom::Reason::BadAngleString); }
 
          try { angle.FromString(_T("+12 13 14.15 R")); }
-         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReason() == WBFL_COGO_E_ANGLESTRING); }
+         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReasonCode() == XCoordGeom::Reason::BadAngleString); }
 
          // these should work
          try { angle.FromString(_T("12 13 R")); }
@@ -309,6 +313,26 @@ namespace CoordGeomUnitTests
          auto str = angle.AsString(_T("d,m,s"));
          Assert::IsTrue(str.find(_T('\0')) == std::_tstring::npos);
          Assert::IsTrue(str == std::_tstring(_T("14d 25m 13.50s L")));
+      }
+
+      TEST_METHOD(OnePartString)
+      {
+         Angle angle;
+         angle.FromString(_T("10R"));
+         Assert::AreEqual(ToRadians(-10.0), angle.GetValue(), 1e-12);
+         angle.FromString(_T("12.5l"));
+         Assert::AreEqual(ToRadians(12.5), angle.GetValue(), 1e-12);
+         for (auto text : { _T("-10R"),_T("+10L"),_T("L"),_T("10X") })
+         {
+            Assert::IsTrue(ExpectThrow<XCoordGeom>([&] {angle.FromString(text); }).GetReasonCode() == XCoordGeom::Reason::BadAngleString);
+         }
+
+         Angle copy(angle);
+         Assert::IsFalse(copy != angle);
+         angle.SetValue(1.0);
+         Assert::IsTrue(copy != angle);
+         copy = angle;
+         Assert::IsTrue(copy == angle);
       }
 	};
 }

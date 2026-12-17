@@ -42,9 +42,6 @@ namespace WBFL
 
          SurfaceTemplateSegment() = default;
          SurfaceTemplateSegment(Float64 width, Float64 slope, SlopeType slopeType);
-         SurfaceTemplateSegment(const SurfaceTemplateSegment&) = default;
-         ~SurfaceTemplateSegment() = default;
-         SurfaceTemplateSegment& operator=(const SurfaceTemplateSegment&) = default;
 
          /// @brief SetParameters the SurfaceTemplateSegment
          /// @param width Width of the segment

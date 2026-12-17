@@ -56,8 +56,7 @@ IDType DiaphragmLine::GetID() const
 Float64 DiaphragmLine::Length(IDType girderLineID) const
 {
    auto found = m_EndPoints.find(girderLineID);
-   if (found == m_EndPoints.end())
-      THROW_COGO(WBFL_COGO_E_INVALIDARG);
+   PRECONDITION_FOUND(found != m_EndPoints.end(), girderLineID);
 
    const auto& p1 = found->second[+SideType::Left];
    const auto& p2 = found->second[+SideType::Right];
@@ -69,8 +68,7 @@ const WBFL::Geometry::Point2d& DiaphragmLine::GetPoint(IDType girderLineID, EndT
    // gdrLineID identifies the girder bay where the diaphragm is located.
    // gdrLineID identifies the girder line on the left hand side of the bay.
    auto found = m_EndPoints.find(girderLineID);
-   if (found == m_EndPoints.end())
-      THROW_COGO(WBFL_COGO_E_INVALIDARG);
+   PRECONDITION_FOUND(found != m_EndPoints.end(), girderLineID);
 
    return found->second[+endType];
 }

@@ -6,6 +6,7 @@
 using namespace Microsoft::VisualStudio::CppUnitTestFramework;
 using namespace WBFL::COGO;
 using WBFL::System::ExpectThrow;
+using WBFL::System::XProgrammingError;
 
 namespace CoordGeomUnitTests
 {
@@ -947,7 +948,7 @@ namespace CoordGeomUnitTests
          Assert::IsTrue(IsEqual(profile->Elevation(INVALID_ID, 100.0, -10.0), profile->Elevation(100.0))); // INVALID_ID is the profile grade line
 
          auto e = ExpectThrow<XCoordGeom>([&] { profile->Elevation(99, 100.0, -10.0); });
-         Assert::IsTrue(e.GetReason() == WBFL_COGO_E_INVALIDARG);
+         Assert::IsTrue(e.GetReasonCode() == XCoordGeom::Reason::NotFound);
       }
 
       TEST_METHOD(CrossSlope_UnknownSurfaceID_Throws)
@@ -958,7 +959,7 @@ namespace CoordGeomUnitTests
          profile->CrossSlope(INVALID_ID, 100.0, -10.0); // INVALID_ID is the profile grade line
 
          auto e = ExpectThrow<XCoordGeom>([&] { profile->CrossSlope(99, 100.0, -10.0); });
-         Assert::IsTrue(e.GetReason() == WBFL_COGO_E_INVALIDARG);
+         Assert::IsTrue(e.GetReasonCode() == XCoordGeom::Reason::NotFound);
       }
 
       TEST_METHOD(SurfaceTemplateSegmentSlope_UnknownSurfaceID_Throws)
@@ -967,7 +968,7 @@ namespace CoordGeomUnitTests
          auto profile = CreateProfileWithSurface0(alignment);
 
          auto e = ExpectThrow<XCoordGeom>([&] { profile->SurfaceTemplateSegmentSlope(99, 100.0, 0); });
-         Assert::IsTrue(e.GetReason() == WBFL_COGO_E_INVALIDARG);
+         Assert::IsTrue(e.GetReasonCode() == XCoordGeom::Reason::NotFound);
       }
 
       TEST_METHOD(CreateSurfaceTemplateSectionCut_UnknownSurfaceID_Throws)
@@ -976,7 +977,7 @@ namespace CoordGeomUnitTests
          auto profile = CreateProfileWithSurface0(alignment);
 
          auto e = ExpectThrow<XCoordGeom>([&] { profile->CreateSurfaceTemplateSectionCut(99, 100.0, true); });
-         Assert::IsTrue(e.GetReason() == WBFL_COGO_E_INVALIDARG);
+         Assert::IsTrue(e.GetReasonCode() == XCoordGeom::Reason::NotFound);
       }
 
       TEST_METHOD(Test9)
@@ -1465,7 +1466,7 @@ namespace CoordGeomUnitTests
          // Also test case where L3 < 0 (L1+L2 is too big for transition)
          superelevation->SetBeginTransitionParameters(150.0, 150.0);
          auto e = ExpectThrow<XCoordGeom>([&] { profile->Elevation(0, 525, 0.0); }); // surface 0, station 525
-         Assert::IsTrue(e.GetReason() == WBFL_COGO_E_SUPERTRANSITIONERROR);
+         Assert::IsTrue(e.GetReasonCode() == XCoordGeom::Reason::SuperelevationTransition);
       }
 
       TEST_METHOD(Test16)
@@ -1703,6 +1704,55 @@ namespace CoordGeomUnitTests
             Assert::IsTrue(IsEqual(std::get<2>(vResults3[i]), elevP));
             Assert::IsTrue(IsEqual(std::get<3>(vResults3[i]), elevR));
          }
+      }
+
+      TEST_METHOD(SurfaceQueries)
+      {
+         auto alignment = Alignment::Create();
+         auto profile = Profile::Create();
+         alignment->AddProfile(0, profile);
+         Assert::AreEqual(0.0, profile->Elevation(100.0), 1e-9); // there aren't any elements yet
+         profile->AddProfileElement(ProfileSegment::Create(ProfilePoint(0.0, 100.0), ProfilePoint(100.0, 100.0)));
+         auto surface = Surface::Create(2, 1, 1);
+         profile->AddSurface(7, surface);
+         for (auto station : { 0.0, 100.0 })
+         {
+            auto surface_template = surface->CreateSurfaceTemplate(station);
+            surface_template->UpdateSegmentParameters(0, 10, 0.02, SurfaceTemplateSegment::SlopeType::Horizontal);
+            surface_template->UpdateSegmentParameters(1, 20, -0.03, SurfaceTemplateSegment::SlopeType::Horizontal);
+         }
+
+         std::shared_ptr<const Profile> const_profile = profile;
+         Assert::AreEqual((size_t)1, const_profile->GetProfileElements().size());
+         Assert::AreEqual(100.0, const_profile->GetProfileElement(0)->GetLength(), 1e-9);
+         Assert::AreEqual((size_t)1, const_profile->GetSurfaces().size());
+         ExpectThrow<XProgrammingError>([&] {const_profile->GetProfileElement(1); });
+         ExpectThrow<XProgrammingError>([&] {profile->AddSurface(7, Surface::Create()); }); // the ID is in use
+
+         auto [id, found] = profile->GetSurfaceContainingStation(50.0);
+         Assert::AreEqual((IDType)7, id);
+         Assert::IsTrue(found == surface);
+         Assert::IsNull(profile->GetSurfaceContainingStation(150.0).second.get());
+
+         Assert::AreEqual(-0.03, profile->SurfaceTemplateSegmentSlope(7, 50.0, 1), 1e-9);
+         Assert::AreEqual(-0.03, profile->SurfaceTemplateSegmentSlope(surface, 50.0, 1), 1e-9);
+         Assert::AreEqual(20.0, profile->GetRidgePointOffset(7, 50.0, 1, 2), 1e-9);
+         Assert::AreEqual(99.8, profile->GetRidgePointElevation(7, 50.0, 0), 1e-9);
+         auto [offset, elevation] = profile->GetRidgePointOffsetAndElevation(7, 50.0, 1, 2);
+         Assert::AreEqual(20.0, offset, 1e-9);
+         Assert::AreEqual(99.4, elevation, 1e-9);
+         for (const auto& fn : std::vector<std::function<void()>>{
+            [&] {profile->GetRidgePointOffset(7, 150.0, 1, 2); },
+            [&] {profile->GetRidgePointElevation(7, 150.0, 0); },
+            [&] {profile->GetRidgePointOffsetAndElevation(7, 150.0, 1, 2); } })
+         {
+            Assert::IsTrue(ExpectThrow<XCoordGeom>(fn).GetReasonCode() == XCoordGeom::Reason::StationRange);
+         }
+
+         profile->ClearSurfaces();
+         Assert::IsTrue(profile->GetSurfaces().empty());
+         profile->Clear();
+         Assert::AreEqual((IndexType)0, profile->GetProfileElementCount());
       }
    };
 }

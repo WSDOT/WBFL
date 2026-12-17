@@ -1,8 +1,10 @@
 #include "pch.h"
 #include "CppUnitTest.h"
+#include <System/ExpectThrow.h>
 
 using namespace Microsoft::VisualStudio::CppUnitTestFramework;
 using namespace WBFL::COGO;
+using WBFL::System::ExpectThrow;
 
 namespace CoordGeomUnitTests
 {
@@ -129,7 +131,7 @@ namespace CoordGeomUnitTests
          vc->SetPVI(pvi);
          vc->SetPFG(pbg);
          try { vc->GetLength(); }
-         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReason() == WBFL_COGO_E_VERTCURVEPOINTS); }
+         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReasonCode() == XCoordGeom::Reason::VerticalCurvePoints); }
       }
 
       TEST_METHOD(Test2)
@@ -244,13 +246,135 @@ namespace CoordGeomUnitTests
          // adjust the curve so the high point is at the end
          pfg.SetElevation(200);
          vc->SetPFG(pfg);
-         Assert::IsTrue(vc->GetHighPoint() == ProfilePoint(400, 200)); // high point at end
-
-         // high point at end
-         pfg.SetElevation(200);
-         vc->SetPFG(pfg);
+         Assert::IsTrue(ExpectThrow<XCoordGeom>([&] {vc->GetHighPoint(); }).GetReasonCode() == XCoordGeom::Reason::VerticalCurvePoints); // the grades meet before the BVC
          vc->SetExitGrade(0.75);
          Assert::IsTrue(vc->GetHighPoint() == ProfilePoint(400, 200)); // high point at end
+      }
+
+      TEST_METHOD(SymmetricCurve)
+      {
+         // when L2 is zero, the curve is symmetric and L1 is its total length
+         ProfilePoint pbg(0, 100), pvi(200, 104), pfg(400, 116); // grades 2% and 6%
+         auto vc = VerticalCurve::Create(pbg, pvi, pfg, 200, 0);
+         auto same = VerticalCurve::Create(pbg, pvi, pfg, 100, 100);
+         Assert::IsTrue(vc->GetPBG() == pbg);
+         Assert::IsTrue(vc->GetPFG() == pfg);
+         Assert::AreEqual(100.0, vc->GetL1(), 1e-9);
+         Assert::AreEqual(100.0, vc->GetL2(), 1e-9);
+         Assert::AreEqual(200.0, vc->GetLength(), 1e-9);
+         Assert::IsTrue(vc->GetBVC() == ProfilePoint(100, 102));
+         Assert::IsTrue(vc->GetEVC() == ProfilePoint(300, 110));
+         Assert::AreEqual(1.0, vc->GetH(), 1e-9); // L1*L2*A/(2L)
+         Assert::AreEqual(0.0002, vc->GetK1(), 1e-9); // A/L
+         Assert::AreEqual(0.0002, vc->GetK2(), 1e-9);
+         Assert::AreEqual(102 + 0.02 * 50 + 0.0001 * 2500, vc->GetElevation(150), 1e-9);
+         Assert::AreEqual(0.04, vc->GetGrade(200), 1e-9);
+         for (auto station : { 50.0, 100.0, 150.0, 200.0, 250.0, 300.0, 350.0 })
+         {
+            Assert::AreEqual(same->GetElevation(station), vc->GetElevation(station), 1e-9);
+            Assert::AreEqual(same->GetGrade(station), vc->GetGrade(station), 1e-9);
+         }
+
+         // the lengths can be changed one at a time
+         vc->SetL2(200);
+         vc->SetL1(100);
+         Assert::AreEqual(100.0, vc->GetL1(), 1e-9);
+         Assert::AreEqual(200.0, vc->GetL2(), 1e-9);
+         Assert::AreEqual(vc->GetA() * 200 / 300 / 100, vc->GetK1(), 1e-9); // unsymmetrical, so K isn't the same on both sides
+         Assert::AreEqual(vc->GetA() * 100 / 300 / 200, vc->GetK2(), 1e-9);
+         vc->SetL2(0); // symmetric again
+         Assert::AreEqual(50.0, vc->GetL1(), 1e-9);
+
+         // a symmetric curve defined by its grades
+         auto from_grades = VerticalCurve::Create(ProfilePoint(100, 102), ProfilePoint(300, 110), 0.02, 0.06);
+         Assert::IsTrue(from_grades->GetPVI() == pvi);
+         Assert::AreEqual(100.0, from_grades->GetL1(), 1e-9);
+         Assert::AreEqual(same->GetElevation(150), from_grades->GetElevation(150), 1e-9);
+         Assert::AreEqual(same->GetGrade(250), from_grades->GetGrade(250), 1e-9);
+      }
+
+      TEST_METHOD(CrestCurve)
+      {
+         // the high point is in the second half: transition grade = 0.06 - 0.08*100/200 = 0.02
+         auto vc = VerticalCurve::Create(ProfilePoint(0, 100), ProfilePoint(100, 106), ProfilePoint(200, 104), 100, 100);
+         auto high = vc->GetHighPoint();
+         Assert::AreEqual(150.0, high.GetStation().GetValue(), 1e-6);
+         Assert::AreEqual(104.5, high.GetElevation(), 1e-6);
+         Assert::IsTrue(vc->GetLowPoint() == ProfilePoint(0, 100));
+      }
+
+      TEST_METHOD(ZeroLengthCurve)
+      {
+         // a grade break
+         auto vc = VerticalCurve::Create(ProfilePoint(0, 100), ProfilePoint(100, 102), ProfilePoint(200, 101), 0, 0);
+         ProfilePoint pvi(100, 102);
+         Assert::IsTrue(vc->GetHighPoint() == pvi);
+         Assert::IsTrue(vc->GetLowPoint() == pvi);
+         Assert::AreEqual(0.02, vc->GetGrade(50), 1e-9);
+         Assert::AreEqual(0.02, vc->GetGrade(100), 1e-9);
+         Assert::AreEqual(-0.01, vc->GetGrade(150), 1e-9);
+         Assert::AreEqual(101.0, vc->GetElevation(50), 1e-9);
+         Assert::AreEqual(102.0, vc->GetElevation(100), 1e-9);
+         Assert::AreEqual(101.5, vc->GetElevation(150), 1e-9);
+         Assert::AreEqual(0.0, vc->GetE(0), 1e-9);
+         Assert::AreEqual(0.0, vc->GetH(), 1e-9);
+         Assert::IsTrue(vc->GetK1() == Float64_Max);
+         Assert::IsTrue(vc->GetK2() == Float64_Max);
+      }
+
+      TEST_METHOD(PviAtTheEndOfTheCurve)
+      {
+         // the grades meet at the EVC so there isn't a second half
+         auto vc = VerticalCurve::Create(ProfilePoint(0, 100), ProfilePoint(100, 102), 0.02, 0.05);
+         Assert::AreEqual(100.0, vc->GetL1(), 1e-9);
+         Assert::AreEqual(0.0, vc->GetL2(), 1e-9);
+         Assert::AreEqual(101.0, vc->GetElevation(50), 1e-9);
+         Assert::AreEqual(102.0, vc->GetElevation(100), 1e-9);
+         Assert::AreEqual(0.05, vc->GetGrade(100), 1e-9);
+
+         // and at the BVC
+         vc->Init(ProfilePoint(0, 100), ProfilePoint(100, 105), 0.02, 0.05);
+         Assert::AreEqual(0.0, vc->GetL1(), 1e-9);
+         Assert::AreEqual(102.5, vc->GetElevation(50), 1e-9);
+         Assert::AreEqual(0.05, vc->GetGrade(50), 1e-9);
+      }
+
+      TEST_METHOD(EqualGrades)
+      {
+         auto vc = VerticalCurve::Create(ProfilePoint(0, 100), ProfilePoint(100, 102), 0.02, 0.02);
+         Assert::IsTrue(vc->GetPVI() == ProfilePoint(50, 101));
+         Assert::AreEqual(101.5, vc->GetElevation(75), 1e-9);
+         Assert::AreEqual(0.02, vc->GetGrade(75), 1e-9);
+         Assert::IsTrue(vc->GetHighPoint() == ProfilePoint(100, 102));
+         Assert::IsTrue(vc->GetLowPoint() == ProfilePoint(0, 100));
+      }
+
+      TEST_METHOD(InvalidCurves)
+      {
+         auto check = [](std::shared_ptr<VerticalCurve> vc)
+         {
+            Assert::IsTrue(ExpectThrow<XCoordGeom>([&] {vc->GetLength(); }).GetReasonCode() == XCoordGeom::Reason::VerticalCurvePoints);
+         };
+         ProfilePoint pbg(0, 100), pvi(100, 102), pfg(200, 101);
+         check(VerticalCurve::Create(pbg, pvi, pfg, 0, 100)); // L1 can't be zero if L2 isn't
+         check(VerticalCurve::Create(pbg, pvi, pfg, -100, 100));
+         check(VerticalCurve::Create(pbg, pvi, pfg, 100, -100));
+         check(VerticalCurve::Create(pbg, pfg, 0.02, 0.02)); // parallel grade lines
+         check(VerticalCurve::Create(pbg, pfg, 0.02, 0.05)); // the grade lines meet beyond the EVC
+
+         // without an alignment, there aren't any station equations
+         ProfilePoint zone(Station(1, 200), 104);
+         check(VerticalCurve::Create(pbg, pvi, zone, 100, 100));
+         check(VerticalCurve::Create(pbg, zone, 0.02, 0.02));
+      }
+
+      TEST_METHOD(Clone)
+      {
+         auto vc = VerticalCurve::Create(ProfilePoint(0, 100), ProfilePoint(100, 102), ProfilePoint(200, 101), 100, 100);
+         auto clone = std::dynamic_pointer_cast<VerticalCurve>(vc->Clone());
+         vc->SetL1(50);
+         Assert::AreEqual(200.0, clone->GetLength(), 1e-9);
+         Assert::IsNull(clone->GetProfile().get());
       }
    };
 }

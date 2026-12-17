@@ -167,19 +167,18 @@ void GirderLine::CreatePath()
    auto bridge = GetBridge();
 
    auto layout_path = bridge->FindLayoutLine(m_LayoutLineID);
+   PRECONDITION_FOUND(layout_path, m_LayoutLineID);
 
    // Get the pier lines that this girder line intersects with
    m_PierLine[+EndType::Start] = bridge->FindPierLine(m_PierID[+EndType::Start]);
    m_PierLine[+EndType::End] = bridge->FindPierLine(m_PierID[+EndType::End]);
 
+   PRECONDITION_FOUND(m_PierLine[+EndType::Start], m_PierID[+EndType::Start]);
+   PRECONDITION_FOUND(m_PierLine[+EndType::End], m_PierID[+EndType::End]);
+
    // Get CL Pier - Alignment intersection points
    m_PierPoint[+EndType::Start] = m_PierLine[+EndType::Start]->GetAlignmentPoint();
    m_PierPoint[+EndType::End] = m_PierLine[+EndType::End]->GetAlignmentPoint();
-
-   // Get centerlines of the piers
-   std::array<WBFL::Geometry::Line2d, 2> cl_pier;
-   cl_pier[+EndType::Start] = m_PierLine[+EndType::Start]->GetCenterLine();
-   cl_pier[+EndType::End] = m_PierLine[+EndType::End]->GetCenterLine();
 
    if (m_Type == GirderLineType::Chord)
    {
@@ -189,10 +188,10 @@ void GirderLine::CreatePath()
 
       // intersect the spacing layout lines with the girder path
       auto [bSuccess1,pnt1] = layout_path->Intersect(start_line, m_PierPoint[+EndType::Start], true, true);
-      CHECK(bSuccess1 == true);
+      if (!bSuccess1) THROW_COGO(NoIntersection);
 
       auto [bSuccess2,pnt2] = layout_path->Intersect(end_line, m_PierPoint[+EndType::End], true, true);
-      CHECK(bSuccess2 == true);
+      if (!bSuccess2) THROW_COGO(NoIntersection);
 
       // create a work line through the points on the girder spacing measurement line
       WBFL::Geometry::Line2d line(pnt1, pnt2);
@@ -210,11 +209,15 @@ void GirderLine::CreatePath()
    {
       // girder line is a sub-path of the layout path
 
-      // determine where the girder path starts and end
+      // determine where the girder path starts and ends... it goes between the points where the layout path crosses the CL piers
+      for (auto endType : { EndType::Start, EndType::End })
+      {
+         auto [bSuccess, pnt] = layout_path->Intersect(m_PierLine[+endType]->GetCenterLine(), m_PierPoint[+endType], true, true);
+         if (!bSuccess) THROW_COGO(NoIntersection);
+         m_PierPoint[+endType] = pnt;
+      }
       auto [start_distance, start_offset] = layout_path->DistanceAndOffset(m_PierPoint[+EndType::Start]);
-      CHECK(IsZero(start_offset));
       auto [end_distance, end_offset] = layout_path->DistanceAndOffset(m_PierPoint[+EndType::End]);
-      CHECK(IsZero(end_offset));
 
       auto subpath_elements = layout_path->CreateSubpath(start_distance, end_distance);
       m_Path = Path::Create();
@@ -230,162 +233,38 @@ void GirderLine::CreatePath()
 
 void GirderLine::LocatePoints()
 {
-   //
-   // Locate intersection of girder line and centerline bearing
-   //
-   const auto& ahead_connection_geometry = m_PierLine[+EndType::Start]->GetConnectionGeometry(PierFaceType::Ahead);
-   const auto& back_connection_geometry = m_PierLine[+EndType::End]->GetConnectionGeometry(PierFaceType::Back);
-   std::array<Float64, 2> brgOffset;
-   brgOffset[+EndType::Start] = ahead_connection_geometry.BearingOffset;
-   brgOffset[+EndType::End] = back_connection_geometry.BearingOffset;
-
-   std::array<MeasurementType, 2> brgMeasureType;
-   brgMeasureType[+EndType::Start] = ahead_connection_geometry.BearingOffsetMeasurementType;
-   brgMeasureType[+EndType::End] = back_connection_geometry.BearingOffsetMeasurementType;
-
-   for (int i = 0; i < 2; i++)
+   // Bearings and girder ends are located by their distance from the pier, along the girder line
+   std::array<Float64, 2> bearing; // distance from the CL pier to the CL bearing
+   std::array<Float64, 2> end; // distance from the CL pier to the end of the girder
+   for (auto endType : { EndType::Start, EndType::End })
    {
-      EndType endType = (EndType)i;
-      if (brgMeasureType[+endType] == MeasurementType::NormalToItem)
-      {
-         // convert to distance along girder centerline
-         const auto& pier_direction = m_PierLine[+endType]->GetDirection();
-         auto pier_normal = pier_direction.IncrementBy(-PI_OVER_2);
-         auto skew_angle = pier_normal.AngleBetween(m_Direction);
-         brgOffset[+endType] /= cos(skew_angle);
-      }
+      const auto& connection_geometry = m_PierLine[+endType]->GetConnectionGeometry(endType == EndType::Start ? PierFaceType::Ahead : PierFaceType::Back);
+
+      // converts a distance that is normal to the pier to a distance along the girder line
+      auto girder_direction = m_Path->GetBearing(endType == EndType::Start ? 0.0 : m_LayoutLength);
+      auto pier_normal = m_PierLine[+endType]->GetDirection().IncrementBy(-PI_OVER_2);
+      Float64 cos_skew = cos(pier_normal.AngleBetween(girder_direction));
+      auto along_girder = [cos_skew](Float64 distance, MeasurementType type) {return type == MeasurementType::NormalToItem ? distance / cos_skew : distance; };
+
+      bearing[+endType] = along_girder(connection_geometry.BearingOffset, connection_geometry.BearingOffsetMeasurementType);
+
+      Float64 end_distance = along_girder(connection_geometry.EndDistance, connection_geometry.EndDistanceMeasurementType);
+      end[+endType] = (connection_geometry.EndDistanceMeasurementLocationType == MeasurementLocation::PierLine ? end_distance : bearing[+endType] - end_distance);
+
+      // locate a point at a distance from the pier
+      auto locate = [this, endType](Float64 distance) {return m_Path->PointOnCurve(endType == EndType::Start ? distance : m_LayoutLength - distance); };
+      m_BearingPoint[+endType] = locate(bearing[+endType]);
+      m_EndPoint[+endType] = locate(end[+endType]);
+
+      m_BearingOffset[+endType] = bearing[+endType];
+      m_EndDistance[+endType] = fabs(bearing[+endType] - end[+endType]); // using fabs because distances are always positive values
    }
 
-   m_BearingPoint[+EndType::Start] = COGO::LocatePointOnLine(m_PierPoint[+EndType::Start], m_PierPoint[+EndType::End], brgOffset[+EndType::Start], 0.0);
-   m_BearingPoint[+EndType::End] = COGO::LocatePointOnLine(m_PierPoint[+EndType::End], m_PierPoint[+EndType::Start], brgOffset[+EndType::End], 0.0);
-
-   //
-   // Locate ends of girder
-   //
-
-   std::array<Float64, 2> endDistance;
-   endDistance[+EndType::Start] = ahead_connection_geometry.EndDistance;
-   endDistance[+EndType::End] = back_connection_geometry.EndDistance;
-
-   std::array<MeasurementType, 2> measureType;
-   measureType[+EndType::Start] = ahead_connection_geometry.EndDistanceMeasurementType;
-   measureType[+EndType::End] = back_connection_geometry.EndDistanceMeasurementType;
-
-   std::array<MeasurementLocation, 2> measureLocation;
-   measureLocation[+EndType::Start] = ahead_connection_geometry.EndDistanceMeasurementLocationType;
-   measureLocation[+EndType::End] = back_connection_geometry.EndDistanceMeasurementLocationType;
-
-   for (int i = 0; i < 2; i++)
-   {
-      EndType endType = EndType(i);
-      if (measureType[+endType] == MeasurementType::NormalToItem)
-      {
-         // convert to distance along girder centerline
-         const auto& pier_direction = m_PierLine[+endType]->GetDirection();
-         auto pier_normal = pier_direction.IncrementBy(-PI_OVER_2);
-         auto skew_angle = pier_normal.AngleBetween(m_Direction);
-         endDistance[+endType] /= cos(skew_angle);
-      }
-   }
-
-   if (measureLocation[+EndType::Start] == MeasurementLocation::PierLine)
-   {
-      m_EndPoint[+EndType::Start] = COGO::LocatePointOnLine(m_PierPoint[+EndType::Start], m_PierPoint[+EndType::End], endDistance[+EndType::Start], 0.0);
-   }
-   else
-   {
-      CHECK(measureLocation[+EndType::Start] == MeasurementLocation::CenterlineBearing);
-      m_EndPoint[+EndType::Start] = COGO::LocatePointOnLine(m_BearingPoint[+EndType::Start], m_BearingPoint[+EndType::End], -endDistance[+EndType::Start], 0.0);
-   }
-
-   if (measureLocation[+EndType::End] == MeasurementLocation::PierLine)
-   {
-      m_EndPoint[+EndType::End] = COGO::LocatePointOnLine(m_PierPoint[+EndType::End], m_PierPoint[+EndType::Start], endDistance[+EndType::End], 0.0);
-   }
-   else
-   {
-      CHECK(measureLocation[+EndType::End] == MeasurementLocation::CenterlineBearing);
-      m_EndPoint[+EndType::End] = COGO::LocatePointOnLine(m_BearingPoint[+EndType::End], m_BearingPoint[+EndType::Start], -endDistance[+EndType::End], 0.0);
-   }
-
-   Float64 dist1, dist2, offset;
-   std::tie(dist1, offset) = m_Path->DistanceAndOffset(m_BearingPoint[+EndType::Start]);
-   CHECK(IsZero(offset));
-   std::tie(dist2, offset) = m_Path->DistanceAndOffset(m_BearingPoint[+EndType::End]);
-   CHECK(IsZero(offset));
-   m_SpanLength = dist2 - dist1;
-   
-   std::tie(dist1, offset) = m_Path->DistanceAndOffset(m_EndPoint[+EndType::Start]);
-   CHECK(IsZero(offset));
-   std::tie(dist2, offset) = m_Path->DistanceAndOffset(m_EndPoint[+EndType::End]);
-   CHECK(IsZero(offset));
-   m_GirderLength = dist2 - dist1;
-
-   std::tie(dist1, offset) = m_Path->DistanceAndOffset(m_EndPoint[+EndType::Start]);
-   CHECK(IsZero(offset));
-   std::tie(dist2, offset) = m_Path->DistanceAndOffset(m_BearingPoint[+EndType::Start]);
-   CHECK(IsZero(offset));
-   m_EndDistance[+EndType::Start] = fabs(dist2 - dist1); // using fabs because distance are always positive values
-
-   std::tie(dist1, offset) = m_Path->DistanceAndOffset(m_BearingPoint[+EndType::End]);
-   CHECK(IsZero(offset));
-   std::tie(dist2, offset) = m_Path->DistanceAndOffset(m_EndPoint[+EndType::End]);
-   CHECK(IsZero(offset));
-   m_EndDistance[+EndType::End] = fabs(dist2 - dist1);
-
-   std::tie(dist1, offset) = m_Path->DistanceAndOffset(m_PierPoint[+EndType::Start]);
-   CHECK(IsZero(offset));
-   std::tie(dist2, offset) = m_Path->DistanceAndOffset(m_BearingPoint[+EndType::Start]);
-   CHECK(IsZero(offset));
-   m_BearingOffset[+EndType::Start] = fabs(dist2 - dist1);
-
-   std::tie(dist1, offset) = m_Path->DistanceAndOffset(m_BearingPoint[+EndType::End]);
-   CHECK(IsZero(offset));
-   std::tie(dist2, offset) = m_Path->DistanceAndOffset(m_PierPoint[+EndType::End]);
-   CHECK(IsZero(offset));
-   m_BearingOffset[+EndType::End] = fabs(dist2 - dist1);
+   m_SpanLength = m_LayoutLength - bearing[+EndType::Start] - bearing[+EndType::End];
+   m_GirderLength = m_LayoutLength - end[+EndType::Start] - end[+EndType::End];
 
    // The end distance is longer than the girder... something is messed up with the bridge geometry
    CHECK(m_EndDistance[+EndType::Start] + m_EndDistance[+EndType::End] < m_GirderLength);
-
-#if defined _DEBUG
-   const auto& elements = m_Path->GetPathElements();
-   if (elements.size() == 1 && std::dynamic_pointer_cast<PathSegment>(elements.front()) != nullptr)
-   {
-      // The path consists of only one element and it is a straight segment... validate
-      // the above calculations using simple point-distance calculations
-      std::array<Float64, 2> endDistance, bearingOffset;
-      Float64 spanLength = m_BearingPoint[+EndType::End].Distance(m_BearingPoint[+EndType::Start]);
-      Float64 girderLength = m_EndPoint[+EndType::End].Distance(m_EndPoint[+EndType::Start]);
-      endDistance[+EndType::Start] = m_BearingPoint[+EndType::Start].Distance(m_EndPoint[+EndType::Start]);
-      endDistance[+EndType::End] = m_BearingPoint[+EndType::End].Distance(m_EndPoint[+EndType::End]);
-      bearingOffset[+EndType::Start] = m_PierPoint[+EndType::Start].Distance(m_BearingPoint[+EndType::Start]);
-      bearingOffset[+EndType::End] = m_PierPoint[+EndType::End].Distance(m_BearingPoint[+EndType::End]);
-      CHECK(IsEqual(m_SpanLength, spanLength));
-      CHECK(IsEqual(m_GirderLength, girderLength));
-      CHECK(IsEqual(endDistance[+EndType::Start], m_EndDistance[+EndType::Start]));
-      CHECK(IsEqual(endDistance[+EndType::End], m_EndDistance[+EndType::End]));
-      CHECK(IsEqual(bearingOffset[+EndType::Start], m_BearingOffset[+EndType::Start]));
-      CHECK(IsEqual(bearingOffset[+EndType::End], m_BearingOffset[+EndType::End]));
-   }
-#endif
-
-
-   Direction direction; // direction from end to pier point
-   std::tie(offset, direction) = COGO::ComputeInverse(m_PierPoint[+EndType::Start], m_BearingPoint[+EndType::Start]);
-   if (!IsZero(offset) && m_Direction != direction)
-   {
-      m_BearingOffset[+EndType::Start] *= -1;
-   }
-
-   std::tie(offset, direction) = COGO::ComputeInverse(m_BearingPoint[+EndType::End], m_PierPoint[+EndType::End]);
-   if (!IsZero(offset) && m_Direction != direction)
-   {
-      m_BearingOffset[+EndType::End] *= -1;
-   }
-
-   CHECK(::BinarySign(m_BearingOffset[+EndType::Start]) == ::BinarySign(brgOffset[+EndType::Start]));
-   CHECK(::BinarySign(m_BearingOffset[+EndType::End]) == ::BinarySign(brgOffset[+EndType::End]));
 }
 
 WBFL::Geometry::Line2d GirderLine::GetGirderSpacingLine(EndType endType)
@@ -431,8 +310,7 @@ WBFL::Geometry::Line2d GirderLine::GetGirderSpacingLine(EndType endType)
             // The CL Bearing line is parallel to the CL Pier line.
 
             // This input combination is not supported
-            CHECK(false);
-            THROW_COGO(WBFL_COGO_E_INVALIDARG);
+            THROW_COGO(InvalidArgument);
          }
       }
    }
@@ -480,9 +358,6 @@ WBFL::Geometry::Line2d GirderLine::GetGirderSpacingLine(EndType endType)
 
             // offset to make it the CL Bearing line
             auto cl_bearing = centerline.OffsetBy(pierFace == PierFaceType::Ahead ? -brgOffset : brgOffset);
-            //hr = centerline->Offset(pierFace == pfAhead ? -brgOffset : brgOffset);
-            //if (FAILED(hr))
-            //   return hr;
 
             // get alignment
             auto alignment = GetBridge()->GetBridgeAlignment();
@@ -490,10 +365,7 @@ WBFL::Geometry::Line2d GirderLine::GetGirderSpacingLine(EndType endType)
             // intersect CL bearing with alignment
             const auto& pier_point = m_PierLine[+endType]->GetAlignmentPoint();
             auto [bSuccess, brg_point] = alignment->Intersect(cl_bearing, pier_point, true, true);
-            CHECK(bSuccess);
-            //CComPtr<IPoint2d> pntPier, pntBrg;
-            //pPierLine->get_AlignmentPoint(&pntPier);
-            //alignment->Intersect(centerline, pntPier, &pntBrg);
+            if (!bSuccess) THROW_COGO(NoIntersection);
 
             // get station and offset of CL Bearing/Alignment intersection point
             auto [cl_bearing_station,offset] = alignment->StationAndOffset(brg_point);
@@ -512,8 +384,7 @@ WBFL::Geometry::Line2d GirderLine::GetGirderSpacingLine(EndType endType)
             // The CL Bearing line is parallel to the CL Pier line
 
             // This input combination is not supported
-            CHECK(false);
-            THROW_COGO(WBFL_COGO_E_INVALIDARG);
+            THROW_COGO(InvalidArgument);
          }
       }
    }

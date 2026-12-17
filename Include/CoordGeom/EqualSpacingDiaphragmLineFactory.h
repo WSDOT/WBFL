@@ -55,7 +55,7 @@ namespace WBFL
 
          /// @brief Returns the station range for diaphragm line creation
          /// @return Pair in the form (Start Station, End Station)
-         std::pair<const Station&, const Station&> GetStationRange() const;
+         std::pair<Station, Station> GetStationRange() const;
 
          /// @brief The ID of the first diaphragm line
          /// @param id 

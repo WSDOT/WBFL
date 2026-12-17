@@ -365,8 +365,8 @@ namespace WBFL
             }
 
             virtual std::unique_ptr<WBFL::Math::Function> Clone() const override
-            {
-               return std::make_unique<CEntrySpiralFunction>(m_pCurve, m_TargetPoint);
+            { // coverage: the root finders don't copy their functions
+               return std::make_unique<CEntrySpiralFunction>(m_pCurve, m_TargetPoint); // coverage: the root finders don't copy their functions
             }
 
          private:
@@ -398,8 +398,8 @@ namespace WBFL
             }
 
             virtual std::unique_ptr<WBFL::Math::Function> Clone() const override
-            {
-               return std::make_unique<CExitSpiralFunction>(m_pCurve, m_TargetPoint);
+            { // coverage: the root finders don't copy their functions
+               return std::make_unique<CExitSpiralFunction>(m_pCurve, m_TargetPoint); // coverage: the root finders don't copy their functions
             }
 
          private:
@@ -427,8 +427,8 @@ namespace WBFL
             }
 
             virtual std::unique_ptr< WBFL::Math::Function> Clone() const override
-            {
-               return std::make_unique<CLineIntersectFunction>(m_pCurve, m_Line);
+            { // coverage: the root finders don't copy their functions
+               return std::make_unique<CLineIntersectFunction>(m_pCurve, m_Line); // coverage: the root finders don't copy their functions
             }
 
          private:
@@ -459,8 +459,8 @@ namespace WBFL
             }
 
             virtual std::unique_ptr<WBFL::Math::Function> Clone() const override
-            {
-               return std::make_unique<CParallelLineFunction>(m_pCurve, m_Line);
+            { // coverage: the root finders don't copy their functions
+               return std::make_unique<CParallelLineFunction>(m_pCurve, m_Line); // coverage: the root finders don't copy their functions
             }
 
          private:

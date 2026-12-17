@@ -41,6 +41,7 @@ std::shared_ptr<Widening> Widening::Create()
 std::shared_ptr<Widening> Widening::Create(const Widening& widening)
 {
    std::shared_ptr<Widening> w(new Widening(widening));
+   w->m_Surface.reset(); // a new widening isn't associated with a surface
    return w;
 }
 

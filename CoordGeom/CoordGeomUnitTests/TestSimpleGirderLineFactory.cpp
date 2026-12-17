@@ -111,5 +111,44 @@ namespace CoordGeomUnitTests
 			Assert::AreEqual(1.0, girder_line->GetEndDistance(EndType::Start), 0.00001);
 			Assert::AreEqual(1.0, girder_line->GetEndDistance(EndType::End), 0.00001);
 		}
+
+      TEST_METHOD(Properties)
+      {
+         SimpleGirderLineFactory factory;
+         factory.SetGirderLineID(1);
+         factory.SetGirderLineIDIncrement(2);
+         factory.SetLayoutLineID(SideType::Left, 21);
+         factory.SetLayoutLineID(SideType::Right, 22);
+         factory.SetLayoutLineIDIncrement(3);
+         factory.SetGirderLineType(GirderLineType::Path);
+         factory.SetPierID(EndType::Start, 11);
+         factory.SetPierID(EndType::End, 12);
+         factory.SetPierIDIncrement(4);
+         factory.IsContinuous(true);
+         factory.SetMeasurementType(EndType::Start, MeasurementType::NormalToItem);
+         factory.SetMeasurementType(EndType::End, MeasurementType::AlongItem);
+         factory.SetMeasurementLocation(EndType::Start, MeasurementLocation::CenterlineBearing);
+         factory.SetMeasurementLocation(EndType::End, MeasurementLocation::PierLine);
+         SimpleGirderLineFactory copy(factory);
+         SimpleGirderLineFactory assigned;
+         assigned = copy;
+         for (auto f : { &factory, &copy, &assigned })
+         {
+            Assert::IsTrue(f->GetGirderLineID() == 1);
+            Assert::IsTrue(f->GetGirderLineIDIncrement() == 2);
+            Assert::IsTrue(f->GetLayoutLineID(SideType::Left) == 21);
+            Assert::IsTrue(f->GetLayoutLineID(SideType::Right) == 22);
+            Assert::IsTrue(f->GetLayoutLineIDIncrement() == 3);
+            Assert::IsTrue(f->GetGirderLineType() == GirderLineType::Path);
+            Assert::IsTrue(f->GetPierID(EndType::Start) == 11);
+            Assert::IsTrue(f->GetPierID(EndType::End) == 12);
+            Assert::IsTrue(f->GetPierIDIncrement() == 4);
+            Assert::IsTrue(f->IsContinuous() == true);
+            Assert::IsTrue(f->GetMeasurementType(EndType::Start) == MeasurementType::NormalToItem);
+            Assert::IsTrue(f->GetMeasurementType(EndType::End) == MeasurementType::AlongItem);
+            Assert::IsTrue(f->GetMeasurementLocation(EndType::Start) == MeasurementLocation::CenterlineBearing);
+            Assert::IsTrue(f->GetMeasurementLocation(EndType::End) == MeasurementLocation::PierLine);
+         }
+      }
 	};
 }

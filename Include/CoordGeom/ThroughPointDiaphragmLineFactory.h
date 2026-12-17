@@ -50,7 +50,7 @@ namespace WBFL
          /// @brief The direction of the diaphragm line
          /// @param direction 
          void SetDirection(const Direction& direction);
-         const Direction& GetDireciton() const;
+         const Direction& GetDirection() const;
 
          /// @brief The diaphragm line identifier
          /// @param id 

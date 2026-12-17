@@ -36,9 +36,6 @@ namespace WBFL
       public:
          ProfilePoint() = default;
          ProfilePoint(const Station& station, Float64 elevation);
-         ProfilePoint(const ProfilePoint&) = default;
-         ~ProfilePoint() = default;
-         ProfilePoint& operator=(const ProfilePoint&) = default;
 
          bool operator==(const ProfilePoint& other) const;
          bool operator!=(const ProfilePoint& other) const;

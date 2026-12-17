@@ -1,9 +1,13 @@
 #include "pch.h"
 #include "CppUnitTest.h"
+#include <System/ExpectThrow.h>
 
 
 using namespace Microsoft::VisualStudio::CppUnitTestFramework;
 using namespace WBFL::COGO;
+
+using WBFL::System::ExpectThrow;
+using WBFL::System::XProgrammingError;
 
 namespace CoordGeomUnitTests
 {
@@ -319,7 +323,7 @@ namespace CoordGeomUnitTests
          Assert::IsTrue(IsEqual(equation.GetAhead(), 3200.0));
 
          try { alignment->AddStationEquation(200.00, 50.0); }
-         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReason() == WBFL_COGO_E_STATIONEQUATIONBACK); }
+         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReasonCode() == XCoordGeom::Reason::StationEquationBack); }
 
          equation = alignment->AddStationEquation(4200, 500.0);
          Assert::IsTrue(alignment->GetStationEquations().size() == 2);
@@ -345,7 +349,7 @@ namespace CoordGeomUnitTests
          // before first equation
          station.SetStation(0, 11700);
          try { alignment->ConvertToNormalizedStation(station); }
-         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReason() == WBFL_COGO_E_STATIONRANGEERROR); }
+         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReasonCode() == XCoordGeom::Reason::StationRange); }
 
          station.SetStation(0, 1200);
          Assert::IsTrue(IsEqual(alignment->ConvertToNormalizedStation(station).GetValue(), 1200.0));
@@ -353,22 +357,22 @@ namespace CoordGeomUnitTests
          // after last equation
          station.SetStation(25, 11700); // bad zone index
          try { alignment->ConvertToNormalizedStation(station); }
-         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReason() == WBFL_COGO_E_INVALIDINDEX); }
+         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReasonCode() == XCoordGeom::Reason::InvalidIndex); }
 
          station.SetStation(4, -600);
          try { alignment->ConvertToNormalizedStation(station); }
-         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReason() == WBFL_COGO_E_STATIONRANGEERROR); }
+         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReasonCode() == XCoordGeom::Reason::StationRange); }
 
          station.SetStation(4, 1200);
          Assert::IsTrue(IsEqual(alignment->ConvertToNormalizedStation(station).GetValue(), 5200.0));
 
          station.SetStation(1, 11700);
          try { alignment->ConvertToNormalizedStation(station); }
-         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReason() == WBFL_COGO_E_STATIONRANGEERROR); }
+         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReasonCode() == XCoordGeom::Reason::StationRange); }
 
          station.SetStation(1, 1250);
          try { alignment->ConvertToNormalizedStation(station); }
-         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReason() == WBFL_COGO_E_STATIONRANGEERROR); }
+         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReasonCode() == XCoordGeom::Reason::StationRange); }
 
          station.SetStation(1, 1700);
          Assert::IsTrue(IsEqual(alignment->ConvertToNormalizedStation(station).GetValue(), 1850.0));
@@ -407,7 +411,7 @@ namespace CoordGeomUnitTests
 
          station.SetStation(1, 1360);
          try { alignment->ConvertFromNormalizedStation(station); }
-         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReason() == WBFL_COGO_E_STATIONRANGEERROR); }
+         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReasonCode() == XCoordGeom::Reason::StationRange); }
 
          station.SetStation(INVALID_INDEX, 1360);
          station = alignment->ConvertFromNormalizedStation(station);
@@ -1099,6 +1103,61 @@ namespace CoordGeomUnitTests
          std::tie(station, offset) = alignment->StationAndOffset(pnt);
          Assert::IsTrue(IsEqual(offset, 3.0));
          Assert::IsTrue(station == 115.0);
+      }
+
+      TEST_METHOD(EditCopyAndMove)
+      {
+         using namespace WBFL::Geometry;
+         auto alignment = Alignment::Create();
+         alignment->SetReferenceStation(100.0);
+         alignment->AddPathElement(PathSegment::Create(100, 0, 300, 0));
+         alignment->InsertPathElement(0, PathSegment::Create(0, 0, 100, 0));
+         Assert::AreEqual(300.0, alignment->GetLength(), 1e-9);
+         alignment->AddStationEquation(200, 500); // at x = 100
+         auto profile = Profile::Create();
+         profile->AddProfileElement(ProfileSegment::Create(ProfilePoint(0.0, 100.0), ProfilePoint(100.0, 100.0)));
+         alignment->AddProfile(3, profile);
+         ExpectThrow<XProgrammingError>([&] {alignment->AddProfile(3, Profile::Create()); }); // the ID is in use
+
+         std::shared_ptr<const WBFL::COGO::Alignment> const_alignment = alignment;
+         Assert::AreEqual((size_t)2, const_alignment->GetPathElements().size());
+         Assert::AreEqual((size_t)2, alignment->GetPathElements().size());
+         Assert::IsTrue(alignment->GetPathElement(1)->GetEndPoint() == Point2d(300, 0));
+         Assert::IsTrue(const_alignment->FindProfile(3) == profile);
+         Assert::IsTrue(const_alignment->GetPathElement(1)->GetEndPoint() == Point2d(300, 0));
+         Assert::IsNull(const_alignment->FindProfile(4).get());
+         Assert::AreEqual((size_t)1, alignment->GetProfiles().size());
+         Assert::AreEqual((IDType)3, alignment->GetProfileID(0));
+         ExpectThrow<XProgrammingError>([&] {alignment->GetProfileID(1); });
+
+         auto points = alignment->Divide(3);
+         Assert::AreEqual((size_t)4, points.size());
+         Assert::IsTrue(points[2] == Point2d(200, 0));
+
+         auto copy = Alignment::Create(*alignment);
+         alignment->Move(10, Direction(M_PI / 2));
+         alignment->ClearProfiles();
+         Assert::AreEqual((IndexType)0, alignment->GetProfileCount());
+         Assert::IsTrue(copy->GetPathElement(0)->GetStartPoint() == Point2d(0, 0));
+         Assert::IsTrue(copy->GetReferenceStation() == Station(100.0));
+         Assert::AreEqual((IndexType)1, copy->GetProfileCount());
+         Assert::IsTrue(copy->FindProfile(3) != profile);
+         Assert::IsTrue(copy->LocatePoint(Station(1, 550.0), OffsetType::Normal, 0, 0.0) == Point2d(150, 0));
+
+         auto offset_alignment = copy->CreateOffsetAlignment(10);
+         Assert::IsTrue(offset_alignment->LocatePoint(Station(1, 550.0), OffsetType::Normal, 0, 0.0) == Point2d(150, -10));
+
+         // the station zones mean the same thing on part of the alignment
+         auto sub_alignment = copy->CreateSubAlignment(150.0, Station(1, 600.0));
+         Assert::AreEqual(150.0, sub_alignment->GetLength(), 1e-9);
+         Assert::IsTrue(sub_alignment->LocatePoint(Station(1, 550.0), OffsetType::Normal, 0, 0.0) == Point2d(150, 0));
+         Assert::AreEqual((IndexType)1, sub_alignment->GetProfileCount());
+         sub_alignment = copy->CreateSubAlignment(110.0, 150.0); // ends before the equation
+         Assert::AreEqual((size_t)0, sub_alignment->GetStationEquations().size());
+
+         auto path = copy->CreateSubpath(150.0, Station(1, 550.0));
+         Assert::AreEqual(100.0, path->GetLength(), 1e-9);
+         Assert::IsTrue(path->GetStartPoint() == Point2d(50, 0));
       }
    };
 }

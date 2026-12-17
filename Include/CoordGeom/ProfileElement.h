@@ -44,7 +44,7 @@ namespace WBFL
 
       protected:
          ProfileElement() = default;
-         ProfileElement(const ProfileElement&) = default;
+         ProfileElement(const ProfileElement&) {} // a copy isn't associated with a profile
          ProfileElement& operator=(const ProfileElement&) = delete;
 
       public:

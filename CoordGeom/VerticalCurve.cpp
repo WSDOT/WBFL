@@ -72,11 +72,6 @@ void VerticalCurve::ComputeFromGradePoints(bool bCompute)
    MakeDirty();
 }
 
-bool VerticalCurve::ComputeFromGradePoints() const
-{
-   return m_bComputeFromGrades;
-}
-
 void VerticalCurve::SetPBG(const ProfilePoint& pbg)
 {
    m_PBG = pbg;
@@ -136,19 +131,19 @@ void VerticalCurve::SetL2(Float64 l2)
 std::tuple<Float64, Float64, Float64> VerticalCurve::GetCurveLengths() const
 {
    UpdateCurve();
-   return std::make_tuple(m_L1 + m_L2, m_L1, m_L2);
+   return std::make_tuple(m_BackLength + m_ForwardLength, m_BackLength, m_ForwardLength);
 }
 
 Float64 VerticalCurve::GetL1() const
 {
    UpdateCurve();
-   return m_L1;
+   return m_BackLength;
 }
 
 Float64 VerticalCurve::GetL2() const
 {
    UpdateCurve();
-   return m_L2;
+   return m_ForwardLength;
 }
 
 void VerticalCurve::SetEntryGrade(Float64 g1)
@@ -192,7 +187,7 @@ ProfilePoint VerticalCurve::GetHighPoint() const
    UpdateCurve();
 
    ProfilePoint high_point;
-   if (IsZero(m_L1) && IsZero(m_L2))
+   if (IsZero(m_BackLength) && IsZero(m_ForwardLength))
    {
       // this curve is has no length so it is just a profile point
       high_point = m_PVI;
@@ -212,7 +207,7 @@ ProfilePoint VerticalCurve::GetHighPoint() const
       // High point on left curve
       Float64 bvcValue   = COGO::ConvertToNormalizedStation(alignment,bvc.GetStation());
       Float64 transValue = COGO::ConvertToNormalizedStation(alignment,staTrans);
-      Float64 xLeft = -g1 * m_L1 / (gTrans - g1) + bvcValue;
+      Float64 xLeft = -g1 * m_BackLength / (gTrans - g1) + bvcValue;
       Float64 yLeft;
       if (bvcValue < xLeft && xLeft < transValue)
       {
@@ -236,7 +231,7 @@ ProfilePoint VerticalCurve::GetHighPoint() const
 
       // High point on right curve
       Float64 evcValue = COGO::ConvertToNormalizedStation(alignment, evc.GetStation());
-      Float64 xRight = -gTrans * m_L2 / (g2 - gTrans) + transValue;
+      Float64 xRight = -gTrans * m_ForwardLength / (g2 - gTrans) + transValue;
       Float64 yRight;
       if (transValue < xRight && xRight < evcValue)
       {
@@ -279,7 +274,7 @@ ProfilePoint VerticalCurve::GetLowPoint() const
 
    ProfilePoint low_point;
 
-   if (IsZero(m_L1) && IsZero(m_L2))
+   if (IsZero(m_BackLength) && IsZero(m_ForwardLength))
    {
       // this curve is has no length so it is just a profile point
       low_point = m_PVI;
@@ -299,7 +294,7 @@ ProfilePoint VerticalCurve::GetLowPoint() const
       // Low point on left curve
       Float64 bvcValue = COGO::ConvertToNormalizedStation(alignment, bvc.GetStation());
       Float64 transValue = COGO::ConvertToNormalizedStation(alignment,staTrans);
-      Float64 xLeft = -g1 * m_L1 / (gTrans - g1) + bvcValue;
+      Float64 xLeft = -g1 * m_BackLength / (gTrans - g1) + bvcValue;
       Float64 yLeft;
       if (bvcValue < xLeft && xLeft < transValue)
       {
@@ -323,7 +318,7 @@ ProfilePoint VerticalCurve::GetLowPoint() const
 
       // Low point on right curve
       Float64 evcValue = COGO::ConvertToNormalizedStation(alignment,evc.GetStation());
-      Float64 xRight = -gTrans * m_L2 / (g2 - gTrans) + transValue;
+      Float64 xRight = -gTrans * m_ForwardLength / (g2 - gTrans) + transValue;
       Float64 yRight;
       if (transValue < xRight && xRight < evcValue)
       {
@@ -371,25 +366,11 @@ Float64 VerticalCurve::GetGrade(const Station& station) const
 
    auto alignment = GetAlignment();
 
-   if (IsZero(m_L1) && IsZero(m_L2))
+   if (IsZero(m_BackLength) && IsZero(m_ForwardLength))
    {
       // this curve is has no length so it is just a profile point
       auto result = COGO::CompareStations(alignment,station, m_PVI.GetStation());
-      if (0 < result)
-      {
-         // Before curve
-         grade = g1;
-      }
-      else if (result < 0)
-      {
-         // After curve
-         grade = g2;
-      }
-      else
-      {
-         // exactly at PVI
-         grade = g1;
-      }
+      grade = (result < 0) ? g2 : g1; // the entry grade is used at the PVI
    }
    else
    {
@@ -425,7 +406,7 @@ Float64 VerticalCurve::GetGrade(const Station& station) const
             // station is right of PVI
             Float64 x = COGO::DistanceBetweenStations(alignment,staTrans, station);
             Float64 L = COGO::DistanceBetweenStations(alignment,staTrans, evc.GetStation());
-            Float64 g = (g2 - gTrans) * x / L + gTrans;
+            Float64 g = IsZero(L) ? g2 : (g2 - gTrans) * x / L + gTrans;
             grade = g;
          }
       }
@@ -444,31 +425,14 @@ Float64 VerticalCurve::GetElevation(const Station& station) const
 
    Float64 elev = 0.0;
 
-   if (IsZero(m_L1) && IsZero(m_L2))
+   if (IsZero(m_BackLength) && IsZero(m_ForwardLength))
    {
       // this curve is has no length so it is just a profile point
       auto [staPVI,elevPVI] = m_PVI.GetLocation();
 
       Float64 pviValue = COGO::ConvertToNormalizedStation(GetAlignment(),staPVI);
 
-      if (IsEqual(pviValue, staValue))
-      {
-         elev = elevPVI;
-      }
-      else if (staValue < pviValue)
-      {
-         // Before curve
-         elev = elevPVI - g1 * (pviValue - staValue);
-      }
-      else if (pviValue < staValue)
-      {
-         // After curve
-         elev = elevPVI + g2 * (staValue - pviValue);
-      }
-      else
-      {
-         CHECK(false); // should not get here
-      }
+      elev = elevPVI + (staValue < pviValue ? g1 : g2) * (staValue - pviValue);
    }
    else
    {
@@ -503,33 +467,14 @@ Float64 VerticalCurve::GetElevation(const Station& station) const
             // station is left of PVI
             Float64 x = staValue - bvcValue;
             Float64 L = transValue - bvcValue;
-            Float64 y;
-            if (IsZero(L))
-            {
-               y = elevBVC;
-            }
-            else
-            {
-               y = (gradeTrans - g1) * pow(x, 2) / (2 * L) + g1 * x + elevBVC;
-            }
-            elev = y;
+            elev = (gradeTrans - g1) * pow(x, 2) / (2 * L) + g1 * x + elevBVC;
          }
          else
          {
             // station is right of PVI
             Float64 x = staValue - transValue;
             Float64 L = evcValue - transValue;
-            Float64 y;
-            if (IsZero(L))
-            {
-               y = elevTrans;
-            }
-            else
-            {
-               y = (g2 - gradeTrans) * pow(x, 2) / (2 * L) + gradeTrans * x + elevTrans;
-            }
-
-            elev = y;
+            elev = IsZero(L) ? elevTrans : (g2 - gradeTrans) * pow(x, 2) / (2 * L) + gradeTrans * x + elevTrans;
          }
       }
    }
@@ -545,7 +490,7 @@ Float64 VerticalCurve::GetE(Float64 t) const
    Float64 e = 0;
    if (IsZero(h))
    {
-      e = 0;
+      e = 0; // there is no curve, or the grade doesn't change
    }
    else if (t < L1)
    {
@@ -577,49 +522,15 @@ Float64 VerticalCurve::GetH() const
 Float64 VerticalCurve::GetK1() const
 {
    auto [L, L1, L2] = GetCurveLengths();
-
-   Float64 k = 0;
-   if (IsZero(L2) || IsEqual(L1, L2))
-   {
-      // curve is symmetric
-      Float64 a = GetA();
-      Float64 L = L1 + L2;
-      k = IsZero(L) ? Float64_Max : a / L;
-   }
-   else
-   {
-      // curve is unsymmetrical
-      auto [station,elev,grade] = TransitionPoint();
-
-      Float64 entry_grade = GetEntryGrade();
-
-      Float64 a = grade - entry_grade;
-      k = a / L1;
-   }
-
-   return k;
+   auto [station, elev, grade] = TransitionPoint();
+   return IsZero(L1) ? Float64_Max : (grade - GetEntryGrade()) / L1;
 }
 
 Float64 VerticalCurve::GetK2() const
 {
    auto [L, L1, L2] = GetCurveLengths();
-
-   Float64 k = 0;
-   if (IsZero(L2) || IsEqual(L1, L2))
-   {
-      // curve is symmetric
-      k = GetK1();
-   }
-   else
-   {
-      auto [station,elev,grade] = TransitionPoint();
-
-      Float64 exit_grade = GetExitGrade();
-
-      Float64 a = exit_grade - grade;
-      k = a / L1;
-   }
-   return k;
+   auto [station, elev, grade] = TransitionPoint();
+   return IsZero(L2) ? Float64_Max : (GetExitGrade() - grade) / L2;
 }
 
 Float64 VerticalCurve::GetA() const
@@ -653,7 +564,7 @@ const ProfilePoint& VerticalCurve::GetEndPoint() const
 Float64 VerticalCurve::GetLength() const
 {
    UpdateCurve();
-   return m_L1 + m_L2;
+   return m_BackLength + m_ForwardLength;
 }
 
 //
@@ -681,11 +592,11 @@ bool VerticalCurve::IsValid() const
             pbg = COGO::ConvertToNormalizedStation(alignment, m_PBG.GetStation());
             pfg = COGO::ConvertToNormalizedStation(alignment, m_PFG.GetStation());
          }
-         catch (...)
+         catch (const XCoordGeom&)
          {
             // if this curve is not associated with a profile and alignment, stations must be normalized
             return false;
-         }
+         } // coverage: every path above returns
 
          Float64 elevPBG = m_PBG.GetElevation();
          Float64 elevPFG = m_PFG.GetElevation();
@@ -702,6 +613,11 @@ bool VerticalCurve::IsValid() const
    }
    else
    {
+      if (m_L1 < 0 || m_L2 < 0)
+      {
+         return false;
+      }
+
       if (IsZero(m_L1) && !IsZero(m_L2))
       {
          // L2 must be zero if L1 is zero
@@ -715,11 +631,11 @@ bool VerticalCurve::IsValid() const
          pvi = COGO::ConvertToNormalizedStation(alignment, m_PVI.GetStation());
          pfg = COGO::ConvertToNormalizedStation(alignment, m_PFG.GetStation());
       }
-      catch (...)
+      catch (const XCoordGeom&)
       {
          // if this curve is not associated with a profile and alignment, stations must be normalized
          return false;
-      }
+      } // coverage: every path above returns
 
       if (pvi < pbg || pfg < pvi)
       {
@@ -735,13 +651,13 @@ void VerticalCurve::UpdateCurve() const
    if (m_bIsDirty)
    {
       if (!IsValid())
-         THROW_COGO(WBFL_COGO_E_VERTCURVEPOINTS);
+         THROW_COGO(VerticalCurvePoints);
 
       auto alignment = GetAlignment();
 
       if (m_bComputeFromGrades)
       {
-         // Need to compute L1, L2, and PVI
+         // Need to compute the lengths and PVI
 
          // BVC = PBG and EVC = PFG
          m_BVC.Move(m_PBG.GetStation(), m_PBG.GetElevation());
@@ -764,25 +680,22 @@ void VerticalCurve::UpdateCurve() const
          {
             staPVI = ((elevBVC - elevEVC) + m_g2 * (staEVC - staBVC)) / (m_g2 - m_g1) + staBVC;
          }
-         m_L1 = staPVI - staBVC;
-         m_L2 = staEVC - staPVI;
+         m_BackLength = staPVI - staBVC;
+         m_ForwardLength = staEVC - staPVI;
+         if (IsZero(m_BackLength)) m_BackLength = 0;
+         if (IsZero(m_ForwardLength)) m_ForwardLength = 0;
+         if (m_BackLength < 0 || m_ForwardLength < 0)
+            THROW_COGO(VerticalCurvePoints); // the grades don't meet between the BVC and the EVC
 
-         // we need to be concerned with station equations so we just can't add m_L1 to
+         // we need to be concerned with station equations so we just can't add the back length to
          // the BVC station... make PVI be a copy of BVC and then use the IncrementStationBy
          // method to compute the station of the PVI taking into account station equations
-         Station pviStation = COGO::IncrementStationBy(alignment, m_BVC.GetStation(), m_L1);
+         Station pviStation = COGO::IncrementStationBy(alignment, m_BVC.GetStation(), m_BackLength);
 
          // compute the PVI elevation
-         Float64 elevPVI = elevBVC + m_L1 * m_g1;
+         Float64 elevPVI = elevBVC + m_BackLength * m_g1;
 
          m_PVI.Move(pviStation, elevPVI);
-
-         if (IsEqual(m_L1, m_L2))
-         {
-            // symmetric curve
-            m_L1 = m_L1 + m_L2;
-            m_L2 = 0;
-         }
       }
       else
       {
@@ -810,21 +723,16 @@ void VerticalCurve::UpdateCurve() const
          // Compute BVC and EVC
          Float64 staPVIValue = COGO::ConvertToNormalizedStation(alignment, staPVI);
 
-         Float64 l1 = m_L1;
-         Float64 l2 = m_L2;
-         if (IsZero(m_L2))
-         {
-            // curve is symmetric with m_L1 being the total length
-            l1 /= 2;
-            l2 = l1;
-         }
+         // the curve is symmetric with m_L1 being the total length if m_L2 is zero
+         m_BackLength = IsZero(m_L2) ? m_L1 / 2 : m_L1;
+         m_ForwardLength = IsZero(m_L2) ? m_L1 / 2 : m_L2;
 
-         Float64 staBVC = staPVIValue - l1;
-         Float64 elevBVC = elevPVI - m_g1 * l1;
+         Float64 staBVC = staPVIValue - m_BackLength;
+         Float64 elevBVC = elevPVI - m_g1 * m_BackLength;
          m_BVC.Move(staBVC, elevBVC);
 
-         Float64 staEVC = staPVIValue + l2;
-         Float64 elevEVC = elevPVI + m_g2 * l2;
+         Float64 staEVC = staPVIValue + m_ForwardLength;
+         Float64 elevEVC = elevPVI + m_g2 * m_ForwardLength;
          m_EVC.Move(staEVC, elevEVC);
       }
 
@@ -849,34 +757,12 @@ std::tuple<Station,Float64,Float64> VerticalCurve::TransitionPoint() const
    // Computes the station, elevation, and grade at the transition point
    // between the two vertical curves - asymmetric vertical curves are actually two symmetric vertical curves
 
-   auto bvc = GetBVC();
-   auto evc = GetEVC();
    auto g1 = GetEntryGrade();
    auto g2 = GetExitGrade();
+   auto [L, L1, L2] = GetCurveLengths();
 
-   Float64 elevPVI1 = bvc.GetElevation() + g1 * m_L1 / 2; // Elevation at intersection of g1 and grade at PVI
+   Float64 elevation = m_PVI.GetElevation() + GetH(); // H is positive if sag curve
+   Float64 grade = IsZero(L) ? g1 : g1 + (g2 - g1) * L2 / L;
 
-   Float64 h; // distance from PVI to curve
-   if (IsZero(m_L1 + m_L2))
-   {
-      h = 0;
-   }
-   else
-   {
-      h = m_L1 * m_L2 * (g2 - g1) / (2 * (m_L1 + m_L2)); // positive if sag curve
-   }
-
-   const auto& station = m_PVI.GetStation();
-   auto elevation = m_PVI.GetElevation() + h;
-   Float64 grade;
-   if (IsZero(m_L1))
-   {
-      grade = g1;
-   }
-   else
-   {
-      grade = (elevation - elevPVI1) * 2 / m_L1;
-   }
-
-   return std::make_tuple(station, elevation, grade);
+   return std::make_tuple(m_PVI.GetStation(), elevation, grade);
 }

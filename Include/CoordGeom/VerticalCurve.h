@@ -106,7 +106,7 @@ namespace WBFL
          const ProfilePoint& GetPFG() const;
 
          /// @brief Sets the curve lengths
-         /// @param l1 Back length from the BVC to the PVI
+         /// @param l1 Back length from the BVC to the PVI, or the total length of a symmetric curve if l2 is zero
          /// @param l2 Forward length from the PVI to the EVC
          void SetLength(Float64 l1, Float64 l2);
 
@@ -204,7 +204,6 @@ namespace WBFL
          // if true, L1, L2, BVC, PVI, and EVC are computed from PBG, PFG, g1, and g2
          // assuming BVC=PBG and EVC=PFG
          void ComputeFromGradePoints(bool bCompute);
-         bool ComputeFromGradePoints() const;
          bool m_bComputeFromGrades{ false };
 
          mutable ProfilePoint m_PBG; // point on back grade
@@ -215,7 +214,8 @@ namespace WBFL
          mutable ProfilePoint m_EVC; // end vertical curve
 
          // These values can either be input or computed depending on m_bComputeFromGrades
-         mutable Float64 m_L1{ 0.0 }, m_L2{ 0.0 }; // Half-length of curve
+         Float64 m_L1{ 0.0 }, m_L2{ 0.0 }; // the lengths given by the user. If m_L2 is zero, the curve is symmetric and m_L1 is its total length
+         mutable Float64 m_BackLength{ 0.0 }, m_ForwardLength{ 0.0 }; // computed lengths from BVC to PVI and PVI to EVC
          mutable Float64 m_g1{ 0.0 }, m_g2{ 0.0 }; // entry and exit grades
 
 

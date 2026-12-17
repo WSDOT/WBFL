@@ -49,5 +49,32 @@ namespace CoordGeomUnitTests
 			Assert::IsTrue(Line2d(-212.13203435596427, Vector2d(Size2d(-0.70710678118654757, 0.70710678118654757))) == pierline->GetCenterLine());
 			Assert::AreEqual(0.0, pierline->GetBearingOffset(PierFaceType::Ahead, M_PI / 4));
 		}
+
+      TEST_METHOD(Properties)
+      {
+         SinglePierLineFactory factory;
+         factory.SetPierLineID(1);
+         factory.SetAlignmentID(2);
+         factory.SetStation(Station(10.0));
+         factory.SetDirection(_T("N"));
+         factory.SetLength(20.0);
+         factory.SetOffset(5.0);
+         factory.SetConnectionGeometry(PierFaceType::Back, ConnectionGeometry(1.0, MeasurementType::AlongItem, 2.0, MeasurementType::AlongItem, MeasurementLocation::PierLine));
+         factory.SetConnectionGeometry(PierFaceType::Ahead, ConnectionGeometry(2.0, MeasurementType::AlongItem, 2.0, MeasurementType::AlongItem, MeasurementLocation::PierLine));
+         SinglePierLineFactory copy(factory);
+         SinglePierLineFactory assigned;
+         assigned = copy;
+         for (auto f : { &factory, &copy, &assigned })
+         {
+            Assert::IsTrue(f->GetPierLineID() == 1);
+            Assert::IsTrue(f->GetAlignmentID() == 2);
+            Assert::IsTrue(f->GetStation() == Station(10.0));
+            Assert::IsTrue(f->GetDirection() == _T("N"));
+            Assert::IsTrue(f->GetLength() == 20.0);
+            Assert::IsTrue(f->GetOffset() == 5.0);
+            Assert::IsTrue(f->GetConnectionGeometry(PierFaceType::Back) == ConnectionGeometry(1.0, MeasurementType::AlongItem, 2.0, MeasurementType::AlongItem, MeasurementLocation::PierLine));
+            Assert::IsTrue(f->GetConnectionGeometry(PierFaceType::Ahead) == ConnectionGeometry(2.0, MeasurementType::AlongItem, 2.0, MeasurementType::AlongItem, MeasurementLocation::PierLine));
+         }
+      }
 	};
 }

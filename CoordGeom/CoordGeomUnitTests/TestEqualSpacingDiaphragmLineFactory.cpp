@@ -53,5 +53,32 @@ namespace CoordGeomUnitTests
 			Assert::IsTrue(Point2d(150, -5.0) == diaphragm_line->GetPoint(503, EndType::Start));
 			Assert::IsTrue(Point2d(150, -10.0) == diaphragm_line->GetPoint(503, EndType::End));
 		}
+
+      TEST_METHOD(Properties)
+      {
+         EqualSpacingDiaphragmLineFactory factory;
+         factory.SetAlignmentID(1);
+         factory.SetStationRange(10.0, 20.0);
+         factory.SetDiaphragmLineID(2);
+         factory.SetDiaphragmLineIDIncrement(3);
+         factory.SetDivisor(4);
+         factory.IsStaggered(true);
+         factory.SetGirderLineID(SideType::Left, 21);
+         factory.SetGirderLineID(SideType::Right, 22);
+         EqualSpacingDiaphragmLineFactory copy(factory);
+         EqualSpacingDiaphragmLineFactory assigned;
+         assigned = copy;
+         for (auto f : { &factory, &copy, &assigned })
+         {
+            Assert::IsTrue(f->GetAlignmentID() == 1);
+            Assert::IsTrue(f->GetStationRange() == std::make_pair(Station(10.0), Station(20.0)));
+            Assert::IsTrue(f->GetDiaphragmLineID() == 2);
+            Assert::IsTrue(f->GetDiaphragmLineIDIncrement() == 3);
+            Assert::IsTrue(f->GetDivisor() == 4);
+            Assert::IsTrue(f->IsStaggered() == true);
+            Assert::IsTrue(f->GetGirderLineID(SideType::Left) == 21);
+            Assert::IsTrue(f->GetGirderLineID(SideType::Right) == 22);
+         }
+      }
 	};
 }

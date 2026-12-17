@@ -1,9 +1,13 @@
 #include "pch.h"
 #include "CppUnitTest.h"
+#include <System/ExpectThrow.h>
 
 
 using namespace Microsoft::VisualStudio::CppUnitTestFramework;
 using namespace WBFL::COGO;
+
+using WBFL::System::ExpectThrow;
+using WBFL::System::XProgrammingError;
 
 namespace CoordGeomUnitTests
 {
@@ -50,6 +54,26 @@ namespace CoordGeomUnitTests
          // after widening
          Assert::IsTrue(IsEqual(widening->GetWidening(700.0, 0), 0.0));
          Assert::IsTrue(IsEqual(widening->GetWidening(700.0, 1), 0.0));
+      }
+
+      TEST_METHOD(CopyAndAbruptWidening)
+      {
+         // no transitions
+         auto widening = Widening::Create(10.0, 10.0, 30.0, 30.0, 5.0, 1, 2);
+         auto copy = Widening::Create(*widening);
+         widening->SetWidening(6.0);
+         Assert::AreEqual(5.0, copy->GetWidening());
+         Assert::IsTrue(copy->GetBeginFullWidening() == Station(10.0));
+         Assert::IsTrue(copy->GetEndFullWidening() == Station(30.0));
+         Assert::AreEqual((IndexType)1, copy->GetSegment(0));
+         Assert::AreEqual((IndexType)2, copy->GetSegment(1));
+         ExpectThrow<XProgrammingError>([&] {copy->GetSegment(2); });
+         Assert::IsNull(copy->GetSurface().get());
+         Assert::AreEqual(0.0, copy->GetWidening(5.0, 1), 1e-9);
+         Assert::AreEqual(5.0, copy->GetWidening(10.0, 1), 1e-9);
+         Assert::AreEqual(5.0, copy->GetWidening(20.0, 2), 1e-9);
+         Assert::AreEqual(5.0, copy->GetWidening(30.0, 1), 1e-9);
+         Assert::AreEqual(0.0, copy->GetWidening(31.0, 1), 1e-9);
       }
 	};
 }

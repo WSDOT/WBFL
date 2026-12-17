@@ -83,17 +83,17 @@ public:
          A->get_X(&x);
          A->get_Y(&y);
          ASSERT_EQ(IsEqual(x,20.0),true);
-         ASSERT_EQ(IsEqual(y,27.3205),true);
+         ASSERT_EQ(IsEqual(y,-7.3205),true);
 
          B.Release();
          ASSERT_EQ(model->GetPointByID(6,&B),S_OK);
          B->get_X(&x);
          B->get_Y(&y);
          ASSERT_EQ(IsEqual(x,42.5),true);
-         ASSERT_EQ(IsEqual(y, 14.33013),true);
+         ASSERT_EQ(IsEqual(y, 5.66987),true);
 
          // define the small circle first
-         ASSERT_EQ(tangent->External(7,2,5.0,8,1,20.0,tsCW),S_OK);
+         ASSERT_EQ(tangent->External(7,2,5.0,8,1,20.0,tsCCW),S_OK);
 
          A.Release();
          ASSERT_EQ(model->GetPointByID(7,&A),S_OK);
@@ -109,21 +109,21 @@ public:
          ASSERT_EQ(IsEqual(x,20.0),true);
          ASSERT_EQ(IsEqual(y,27.3205),true);
 
-         ASSERT_EQ(tangent->External(9,2,5.0,10,1,20.0,tsCCW),S_OK);
+         ASSERT_EQ(tangent->External(9,2,5.0,10,1,20.0,tsCW),S_OK);
 
          A.Release();
          ASSERT_EQ(model->GetPointByID(9,&A),S_OK);
          A->get_X(&x);
          A->get_Y(&y);
          ASSERT_EQ(IsEqual(x,42.5),true);
-         ASSERT_EQ(IsEqual(y, 14.33013),true);
+         ASSERT_EQ(IsEqual(y, 5.66987),true);
 
          B.Release();
          ASSERT_EQ(model->GetPointByID(10,&B),S_OK);
          B->get_X(&x);
          B->get_Y(&y);
          ASSERT_EQ(IsEqual(x,20.0),true);
-         ASSERT_EQ(IsEqual(y,27.3205),true);
+         ASSERT_EQ(IsEqual(y,-7.3205),true);
 
          // rotate both circles 180deg around (0,0)
          // (make x = -x)
@@ -163,17 +163,17 @@ public:
          A->get_X(&x);
          A->get_Y(&y);
          ASSERT_EQ(IsEqual(x,-20.0),true);
-         ASSERT_EQ(IsEqual(y,-7.3205),true);
+         ASSERT_EQ(IsEqual(y,27.3205),true);
 
          B.Release();
          ASSERT_EQ(model->GetPointByID(14,&B),S_OK);
          B->get_X(&x);
          B->get_Y(&y);
          ASSERT_EQ(IsEqual(x,-42.5),true);
-         ASSERT_EQ(IsEqual(y,5.66987),true);
+         ASSERT_EQ(IsEqual(y,14.33013),true);
 
          // small circle first
-         ASSERT_EQ(tangent->External(15,2,5.0,16,1,20.0,tsCW),S_OK);
+         ASSERT_EQ(tangent->External(15,2,5.0,16,1,20.0,tsCCW),S_OK);
 
          A.Release();
          ASSERT_EQ(model->GetPointByID(15,&A),S_OK);
@@ -189,21 +189,21 @@ public:
          ASSERT_EQ(IsEqual(x,-20.0),true);
          ASSERT_EQ(IsEqual(y,-7.3205),true);
 
-         ASSERT_EQ(tangent->External(17,2,5.0,18,1,20.0,tsCCW),S_OK);
+         ASSERT_EQ(tangent->External(17,2,5.0,18,1,20.0,tsCW),S_OK);
 
          A.Release();
          ASSERT_EQ(model->GetPointByID(17,&A),S_OK);
          A->get_X(&x);
          A->get_Y(&y);
          ASSERT_EQ(IsEqual(x,-42.5),true);
-         ASSERT_EQ(IsEqual(y,5.66987),true);
+         ASSERT_EQ(IsEqual(y,14.33013),true);
 
          B.Release();
          ASSERT_EQ(model->GetPointByID(18,&B),S_OK);
          B->get_X(&x);
          B->get_Y(&y);
          ASSERT_EQ(IsEqual(x,-20.0),true);
-         ASSERT_EQ(IsEqual(y,-7.3205),true);
+         ASSERT_EQ(IsEqual(y,27.3205),true);
 
          // rotate both (original) circles 90deg around (0,0)
          // (make Y = x, X = -Y)
@@ -242,18 +242,18 @@ public:
          ASSERT_EQ(model->GetPointByID(21,&A),S_OK);
          A->get_X(&x);
          A->get_Y(&y);
-         ASSERT_EQ(IsEqual(x,-27.3205),true);
+         ASSERT_EQ(IsEqual(x,7.3205),true);
          ASSERT_EQ(IsEqual(y,20.0),true);
 
          B.Release();
          ASSERT_EQ(model->GetPointByID(22,&B),S_OK);
          B->get_X(&x);
          B->get_Y(&y);
-         ASSERT_EQ(IsEqual(x,-14.33013),true);
+         ASSERT_EQ(IsEqual(x,-5.66987),true);
          ASSERT_EQ(IsEqual(y,42.5),true);
 
          // small circle first
-         ASSERT_EQ(tangent->External(23,2,5.0,24,1,20.0,tsCW),S_OK);
+         ASSERT_EQ(tangent->External(23,2,5.0,24,1,20.0,tsCCW),S_OK);
 
          A.Release();
          ASSERT_EQ(model->GetPointByID(23,&A),S_OK);
@@ -269,20 +269,20 @@ public:
          ASSERT_EQ(IsEqual(x,-14.33013),true);
          ASSERT_EQ(IsEqual(y, 42.5),true);
 
-         ASSERT_EQ(tangent->External(25,2,5.0,26,1,20.0,tsCCW),S_OK);
+         ASSERT_EQ(tangent->External(25,2,5.0,26,1,20.0,tsCW),S_OK);
 
          A.Release();
          ASSERT_EQ(model->GetPointByID(25,&A),S_OK);
          A->get_X(&x);
          A->get_Y(&y);
-         ASSERT_EQ(IsEqual(x,-14.33013),true);
+         ASSERT_EQ(IsEqual(x,-5.66987),true);
          ASSERT_EQ(IsEqual(y, 42.5),true);
 
          B.Release();
          ASSERT_EQ(model->GetPointByID(26,&B),S_OK);
          B->get_X(&x);
          B->get_Y(&y);
-         ASSERT_EQ(IsEqual(x,-27.3205),true);
+         ASSERT_EQ(IsEqual(x,7.3205),true);
          ASSERT_EQ(IsEqual(y,20.0),true);
 
          /////////////////////////////////////////////////////////////////////////////////////////
@@ -331,15 +331,15 @@ public:
          ASSERT_EQ(model->GetPointByID(29,&A),S_OK);
          A->get_X(&x);
          A->get_Y(&y);
-         ASSERT_EQ(IsEqual(x,-3.5355,0.001),true);
-         ASSERT_EQ(IsEqual(y, 3.5355,0.001),true);
+         ASSERT_EQ(IsEqual(x,3.53553,0.001),true);
+         ASSERT_EQ(IsEqual(y, -3.53553,0.001),true);
 
          B.Release();
          ASSERT_EQ(model->GetPointByID(30,&B),S_OK);
          B->get_X(&x);
          B->get_Y(&y);
-         ASSERT_EQ(IsEqual(x,6.46447,0.001),true);
-         ASSERT_EQ(IsEqual(y,13.5355,0.001), true);
+         ASSERT_EQ(IsEqual(x,13.53553,0.001),true);
+         ASSERT_EQ(IsEqual(y,6.46447,0.001), true);
 
          // 2 Equal radius circles, one centered at the origin, one at 45deg in quadrant 2
          A.Release();
@@ -375,15 +375,15 @@ public:
          ASSERT_EQ(model->GetPointByID(33,&A),S_OK);
          A->get_X(&x);
          A->get_Y(&y);
-         ASSERT_EQ(IsEqual(x,-3.5355,0.001),true);
-         ASSERT_EQ(IsEqual(y,-3.5355,0.001),true);
+         ASSERT_EQ(IsEqual(x,3.53553,0.001),true);
+         ASSERT_EQ(IsEqual(y,3.53553,0.001),true);
 
          B.Release();
          ASSERT_EQ(model->GetPointByID(34,&B),S_OK);
          B->get_X(&x);
          B->get_Y(&y);
-         ASSERT_EQ(IsEqual(x,-13.5355,0.001),true);
-         ASSERT_EQ(IsEqual(y, 6.46447,0.001),true);
+         ASSERT_EQ(IsEqual(x,-6.46447,0.001),true);
+         ASSERT_EQ(IsEqual(y, 13.53553,0.001),true);
 
          // 2 Equal radius circles, one centered at the origin, one at 45deg in quadrant 3
          A.Release();
@@ -419,15 +419,15 @@ public:
          ASSERT_EQ(model->GetPointByID(37,&A),S_OK);
          A->get_X(&x);
          A->get_Y(&y);
-         ASSERT_EQ(IsEqual(x, 3.5355,0.001),true);
-         ASSERT_EQ(IsEqual(y,-3.5355,0.001),true);
+         ASSERT_EQ(IsEqual(x, -3.53553,0.001),true);
+         ASSERT_EQ(IsEqual(y,3.53553,0.001),true);
 
          B.Release();
          ASSERT_EQ(model->GetPointByID(38,&B),S_OK);
          B->get_X(&x);
          B->get_Y(&y);
-         ASSERT_EQ(IsEqual(x,-6.46447,0.001),true);
-         ASSERT_EQ(IsEqual(y,-13.5355,0.001),true);
+         ASSERT_EQ(IsEqual(x,-13.53553,0.001),true);
+         ASSERT_EQ(IsEqual(y,-6.46447,0.001),true);
 
          // 2 Equal radius circles, one centered at the origin, one at 45deg in quadrant 4
          A.Release();
@@ -463,15 +463,15 @@ public:
          ASSERT_EQ(model->GetPointByID(41,&A),S_OK);
          A->get_X(&x);
          A->get_Y(&y);
-         ASSERT_EQ(IsEqual(x, 3.5355,0.001),true);
-         ASSERT_EQ(IsEqual(y, 3.5355,0.001),true);
+         ASSERT_EQ(IsEqual(x, -3.53553,0.001),true);
+         ASSERT_EQ(IsEqual(y, -3.53553,0.001),true);
 
          B.Release();
          ASSERT_EQ(model->GetPointByID(42,&B),S_OK);
          B->get_X(&x);
          B->get_Y(&y);
-         ASSERT_EQ(IsEqual(x, 13.5355,0.001),true);
-         ASSERT_EQ(IsEqual(y,-6.46447,0.001),true);
+         ASSERT_EQ(IsEqual(x, 6.46447,0.001),true);
+         ASSERT_EQ(IsEqual(y,-13.53553,0.001),true);
    }
 
    TEST_METHOD(TestCross)
@@ -498,7 +498,7 @@ public:
          Float64 x,y;
 
          // define the big circle first
-         ASSERT_EQ(tangent->Cross(3,1,20.0,4,2,5.0,tsCW),S_OK);
+         ASSERT_EQ(tangent->Cross(3,1,20.0,4,2,5.0,tsCCW),S_OK);
 
          A.Release();
          ASSERT_EQ(model->GetPointByID(3,&A),S_OK);
@@ -511,10 +511,10 @@ public:
          ASSERT_EQ(model->GetPointByID(4,&B),S_OK);
          B->get_X(&x);
          B->get_Y(&y);
-         ASSERT_EQ(IsEqual(x,44.16667),true);
+         ASSERT_EQ(IsEqual(x,35.83333),true);
          ASSERT_EQ(IsEqual(y,12.76385),true);
 
-         ASSERT_EQ(tangent->Cross(5,1,20.0,6,2,5.0,tsCCW),S_OK);
+         ASSERT_EQ(tangent->Cross(5,1,20.0,6,2,5.0,tsCW),S_OK);
 
          A.Release();
          ASSERT_EQ(model->GetPointByID(5,&A),S_OK);
@@ -527,7 +527,7 @@ public:
          ASSERT_EQ(model->GetPointByID(6,&B),S_OK);
          B->get_X(&x);
          B->get_Y(&y);
-         ASSERT_EQ(IsEqual(x,44.16667),true);
+         ASSERT_EQ(IsEqual(x,35.83333),true);
          ASSERT_EQ(IsEqual(y, 7.23615),true);
    }
 
@@ -557,7 +557,7 @@ public:
          CComPtr<IPoint2d> A, B;
          Float64 x,y;
 
-         ASSERT_EQ(tangent->Point(4,1,radius,2,tsCW),S_OK);
+         ASSERT_EQ(tangent->Point(4,1,radius,2,tsCCW),S_OK);
 
          A.Release();
          ASSERT_EQ(model->GetPointByID(4,&A),S_OK);
@@ -566,7 +566,7 @@ public:
          ASSERT_EQ(IsEqual(x,24.14214),true);
          ASSERT_EQ(IsEqual(y,-4.14214),true);
 
-         ASSERT_EQ(tangent->Point(5,1,radius,2,tsCCW),S_OK);
+         ASSERT_EQ(tangent->Point(5,1,radius,2,tsCW),S_OK);
 
          A.Release();
          ASSERT_EQ(model->GetPointByID(5,&A),S_OK);
@@ -575,7 +575,7 @@ public:
          ASSERT_EQ(IsEqual(x,24.14214),true);
          ASSERT_EQ(IsEqual(y,24.14214),true);
 
-         ASSERT_EQ(tangent->Point(6,1,radius,3,tsCW),S_OK);
+         ASSERT_EQ(tangent->Point(6,1,radius,3,tsCCW),S_OK);
 
          A.Release();
          ASSERT_EQ(model->GetPointByID(6,&A),S_OK);
@@ -584,7 +584,7 @@ public:
          ASSERT_EQ(IsEqual(x, 30.),true);
          ASSERT_EQ(IsEqual(y, 10.),true);
 
-         ASSERT_EQ(tangent->Point(7,1,radius,3,tsCCW),S_OK);
+         ASSERT_EQ(tangent->Point(7,1,radius,3,tsCW),S_OK);
 
          A.Release();
          ASSERT_EQ(model->GetPointByID(7,&A),S_OK);

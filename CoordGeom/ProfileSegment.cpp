@@ -25,6 +25,7 @@
 #include <CoordGeom/ProfileSegment.h>
 #include <CoordGeom/Profile.h>
 #include <CoordGeom/Alignment.h>
+#include <CoordGeom/COGO.h>
 
 using namespace WBFL::COGO;
 
@@ -85,20 +86,26 @@ const ProfilePoint& ProfileSegment::GetEndPoint() const
 
 Float64 ProfileSegment::GetLength() const
 {
-   return GetProfile()->GetAlignment()->DistanceBetweenStations(m_Start.GetStation(), m_End.GetStation());
+   return COGO::DistanceBetweenStations(GetAlignment(), m_Start.GetStation(), m_End.GetStation());
 }
 
 std::pair<Float64, Float64> ProfileSegment::ComputeGradeAndElevation(const Station& station) const
 {
-   auto s1 = GetProfile()->GetAlignment()->ConvertToNormalizedStation(m_Start.GetStation()).GetValue();
-   auto s2 = GetProfile()->GetAlignment()->ConvertToNormalizedStation(m_End.GetStation()).GetValue();
+   auto s1 = COGO::ConvertToNormalizedStation(GetAlignment(), m_Start.GetStation());
+   auto s2 = COGO::ConvertToNormalizedStation(GetAlignment(), m_End.GetStation());
    auto dx = s2 - s1;
    auto dy = m_End.GetElevation() - m_Start.GetElevation();
    auto grade = IsZero(dx) ? Float64_Max : dy / dx;
    
-   auto s = GetProfile()->GetAlignment()->ConvertToNormalizedStation(station).GetValue();
+   auto s = COGO::ConvertToNormalizedStation(GetAlignment(), station);
    auto d = s - s1;
    auto elevation = m_Start.GetElevation() + d * (grade);
 
    return std::make_pair(grade, elevation);
+}
+
+std::shared_ptr<const Alignment> ProfileSegment::GetAlignment() const
+{
+   auto profile = GetProfile();
+   return profile ? profile->GetAlignment() : nullptr; // there aren't any station equations if the segment isn't part of a profile
 }

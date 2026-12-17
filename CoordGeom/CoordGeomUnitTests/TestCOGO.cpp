@@ -1,9 +1,13 @@
 #include "pch.h"
 #include "CppUnitTest.h"
+#include <System/ExpectThrow.h>
 
 
 using namespace Microsoft::VisualStudio::CppUnitTestFramework;
 using namespace WBFL::COGO;
+
+using WBFL::System::ExpectThrow;
+using WBFL::System::XProgrammingError;
 
 namespace CoordGeomUnitTests
 {
@@ -94,7 +98,7 @@ namespace CoordGeomUnitTests
          Assert::IsTrue(COGO::IntersectBearings(p1, M_PI / 4, 0.0, p2, 3 * M_PI / 4, 0.0) == WBFL::Geometry::Point2d(5.0, 5.0));
          Assert::IsTrue(COGO::IntersectBearings(p1, M_PI / 4, 5.0, p2, 3 * M_PI / 4, 5.0) == WBFL::Geometry::Point2d(12.0710678119, 5.0));
          try { COGO::IntersectBearings(p1, M_PI / 4, 0.0, p2, M_PI / 4, 0.0); }
-         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReason() == WBFL_COGO_E_NOINTERSECTION); }
+         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReasonCode() == XCoordGeom::Reason::NoIntersection); }
 
 
          p1.Move(0, 0);
@@ -104,7 +108,7 @@ namespace CoordGeomUnitTests
          Assert::IsTrue(COGO::IntersectBearingAndCircle(p1, M_PI / 4, 0.0, center, 5.0, p1) == WBFL::Geometry::Point2d(6.46446609406, 6.46446609406));
          Assert::IsTrue(COGO::IntersectBearingAndCircle(p1, PI_OVER_2, 5.0, center, 5.0, p1) == WBFL::Geometry::Point2d(5.0, 10.0));
          try { COGO::IntersectBearingAndCircle(p1, PI_OVER_2, 0.0, center, 5.0, p1); }
-         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReason() == WBFL_COGO_E_NOINTERSECTION); }
+         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReasonCode() == XCoordGeom::Reason::NoIntersection); }
 
 
          p1.Move(10, 10);
@@ -114,7 +118,7 @@ namespace CoordGeomUnitTests
          Assert::IsTrue(COGO::IntersectCircles(p1, 20.0, WBFL::Geometry::Point2d(20, 10), 10.0, nearest) == WBFL::Geometry::Point2d(30, 10));
          Assert::IsTrue(COGO::IntersectCircles(p1, 20.0, WBFL::Geometry::Point2d(20, 10), 20.0, WBFL::Geometry::Point2d(0, 20)) == WBFL::Geometry::Point2d(15.0, 29.3649167));
          try { COGO::IntersectCircles(p1, 2.0, p2, 2.0, nearest); }
-         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReason() == WBFL_COGO_E_NOINTERSECTION); }
+         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReasonCode() == XCoordGeom::Reason::NoIntersection); }
 
          p1.Move(0, 0);
          p2.Move(15, 15);
@@ -123,7 +127,7 @@ namespace CoordGeomUnitTests
          Assert::IsTrue(COGO::IntersectLineByPointsAndCircle(p1, p2, 0.0, center, 5.0, p1) == WBFL::Geometry::Point2d(6.46446609406, 6.46446609406));
          Assert::IsTrue(COGO::IntersectLineByPointsAndCircle(p1, WBFL::Geometry::Point2d(0, 20), 5.0, center, 5.0, p1) == WBFL::Geometry::Point2d(5, 10));
          try { COGO::IntersectLineByPointsAndCircle(p1, WBFL::Geometry::Point2d(0, 20), 0.0, center, 5.0, p1); }
-         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReason() == WBFL_COGO_E_NOINTERSECTION); }
+         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReasonCode() == XCoordGeom::Reason::NoIntersection); }
 
          p1.Move(0, 0);
          p2.Move(10, 0);
@@ -133,12 +137,12 @@ namespace CoordGeomUnitTests
          Assert::IsTrue(COGO::IntersectLinesByPoints(p1, p3, 0.0, p2, p4, 0.0) == WBFL::Geometry::Point2d(5, 5));
          Assert::IsTrue(COGO::IntersectLinesByPoints(p1, p3, 5.0, p2, p4, 5.0) == WBFL::Geometry::Point2d(12.0710678119, 5));
          try { COGO::IntersectLinesByPoints(p1, p2, 0.0, p3, p4, 0.0); }
-         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReason() == WBFL_COGO_E_NOINTERSECTION); }
+         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReasonCode() == XCoordGeom::Reason::NoIntersection); }
 
          Assert::IsTrue(COGO::IntersectLineSegments(WBFL::Geometry::LineSegment2d(p1, p3), 0.0, WBFL::Geometry::LineSegment2d(p2, p4), 0.0) == WBFL::Geometry::Point2d(5, 5));
          Assert::IsTrue(COGO::IntersectLineSegments(WBFL::Geometry::LineSegment2d(p1, p3), 5.0, WBFL::Geometry::LineSegment2d(p2, p4), 5.0) == WBFL::Geometry::Point2d(12.0710678119, 5));
          try { COGO::IntersectLineSegments(WBFL::Geometry::LineSegment2d(p1, p2), 0.0, WBFL::Geometry::LineSegment2d(p3, p4), 0.0); }
-         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReason() == WBFL_COGO_E_NOINTERSECTION); }
+         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReasonCode() == XCoordGeom::Reason::NoIntersection); }
 
          p1.Move(0, 0);
          p2.Move(10, 10);
@@ -148,7 +152,7 @@ namespace CoordGeomUnitTests
          Assert::IsTrue(COGO::IntersectLineSegmentAndCircle(WBFL::Geometry::LineSegment2d(p1, p3), 0.0, p2, 5.0, p1) == WBFL::Geometry::Point2d(6.46446609406, 6.46446609406));
          Assert::IsTrue(COGO::IntersectLineSegmentAndCircle(WBFL::Geometry::LineSegment2d(p1, p4), 5.0, p2, 5.0, p1) == WBFL::Geometry::Point2d(5, 10));
          try { COGO::IntersectLineSegmentAndCircle(WBFL::Geometry::LineSegment2d(p1, p4), 0.0, p2, 5.0, p1); }
-         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReason() == WBFL_COGO_E_NOINTERSECTION); }
+         catch (XCoordGeom& e) { Assert::IsTrue(e.GetReasonCode() == XCoordGeom::Reason::NoIntersection); }
 
       }
 
@@ -208,17 +212,17 @@ namespace CoordGeomUnitTests
          Assert::IsTrue(t2 == WBFL::Geometry::Point2d(42.5, 14.33013));
 
          std::tie(t1, t2) = COGO::ExternalTangents(p1, 20, p2, 5, TangentSign::CCW);
-         Assert::IsTrue(t1 == WBFL::Geometry::Point2d(20.0, 27.3205));
-         Assert::IsTrue(t2 == WBFL::Geometry::Point2d(42.5, 14.33013));
+         Assert::IsTrue(t1 == WBFL::Geometry::Point2d(20.0, -7.3205));
+         Assert::IsTrue(t2 == WBFL::Geometry::Point2d(42.5, 5.66987));
 
          // define the small circle first
-         std::tie(t1, t2) = COGO::ExternalTangents(p2, 5, p1, 20, TangentSign::CW);
-         Assert::IsTrue(t1 == WBFL::Geometry::Point2d(42.5, 14.33013));
-         Assert::IsTrue(t2 == WBFL::Geometry::Point2d(20.0, 27.3205));
-
          std::tie(t1, t2) = COGO::ExternalTangents(p2, 5, p1, 20, TangentSign::CCW);
          Assert::IsTrue(t1 == WBFL::Geometry::Point2d(42.5, 14.33013));
          Assert::IsTrue(t2 == WBFL::Geometry::Point2d(20.0, 27.3205));
+
+         std::tie(t1, t2) = COGO::ExternalTangents(p2, 5, p1, 20, TangentSign::CW);
+         Assert::IsTrue(t1 == WBFL::Geometry::Point2d(42.5, 5.66987));
+         Assert::IsTrue(t2 == WBFL::Geometry::Point2d(20.0, -7.3205));
 
          // rotate both circles 180 deg around (0,0) (make x = -x)
          p1.X() *= -1;
@@ -230,17 +234,17 @@ namespace CoordGeomUnitTests
          Assert::IsTrue(t2 == WBFL::Geometry::Point2d(-42.5, 5.66987));
 
          std::tie(t1, t2) = COGO::ExternalTangents(p1, 20, p2, 5, TangentSign::CCW);
-         Assert::IsTrue(t1 == WBFL::Geometry::Point2d(-20.0, -7.3205));
-         Assert::IsTrue(t2 == WBFL::Geometry::Point2d(-42.5, 5.66987));
+         Assert::IsTrue(t1 == WBFL::Geometry::Point2d(-20.0, 27.3205));
+         Assert::IsTrue(t2 == WBFL::Geometry::Point2d(-42.5, 14.33013));
 
          // small circle first
-         std::tie(t1, t2) = COGO::ExternalTangents(p2, 5, p1, 20, TangentSign::CW);
-         Assert::IsTrue(t1 == WBFL::Geometry::Point2d(-42.5, 5.66987));
-         Assert::IsTrue(t2 == WBFL::Geometry::Point2d(-20.0, -7.3205));
-
          std::tie(t1, t2) = COGO::ExternalTangents(p2, 5, p1, 20, TangentSign::CCW);
          Assert::IsTrue(t1 == WBFL::Geometry::Point2d(-42.5, 5.66987));
          Assert::IsTrue(t2 == WBFL::Geometry::Point2d(-20.0, -7.3205));
+
+         std::tie(t1, t2) = COGO::ExternalTangents(p2, 5, p1, 20, TangentSign::CW);
+         Assert::IsTrue(t1 == WBFL::Geometry::Point2d(-42.5, 14.33013));
+         Assert::IsTrue(t2 == WBFL::Geometry::Point2d(-20.0, 27.3205));
 
          // make Y = x and X = -Y
          p1.Move(-10, 10);
@@ -252,17 +256,17 @@ namespace CoordGeomUnitTests
          Assert::IsTrue(t2 == WBFL::Geometry::Point2d(-14.33013, 42.5));
 
          std::tie(t1, t2) = COGO::ExternalTangents(p1, 20, p2, 5, TangentSign::CCW);
-         Assert::IsTrue(t1 == WBFL::Geometry::Point2d(-27.3205, 20));
-         Assert::IsTrue(t2 == WBFL::Geometry::Point2d(-14.33013, 42.5));
+         Assert::IsTrue(t1 == WBFL::Geometry::Point2d(7.3205, 20.0));
+         Assert::IsTrue(t2 == WBFL::Geometry::Point2d(-5.66987, 42.5));
 
          // small circle first
-         std::tie(t1, t2) = COGO::ExternalTangents(p2, 5, p1, 20, TangentSign::CW);
-         Assert::IsTrue(t1 == WBFL::Geometry::Point2d(-14.33013, 42.5));
-         Assert::IsTrue(t2 == WBFL::Geometry::Point2d(-27.3205, 20.0));
-
          std::tie(t1, t2) = COGO::ExternalTangents(p2, 5, p1, 20, TangentSign::CCW);
          Assert::IsTrue(t1 == WBFL::Geometry::Point2d(-14.33013, 42.5));
          Assert::IsTrue(t2 == WBFL::Geometry::Point2d(-27.3205, 20.0));
+
+         std::tie(t1, t2) = COGO::ExternalTangents(p2, 5, p1, 20, TangentSign::CW);
+         Assert::IsTrue(t1 == WBFL::Geometry::Point2d(-5.66987, 42.5));
+         Assert::IsTrue(t2 == WBFL::Geometry::Point2d(7.3205, 20.0));
 
          // Quadrants   ^
          //             |
@@ -281,8 +285,8 @@ namespace CoordGeomUnitTests
          Assert::IsTrue(t2 == WBFL::Geometry::Point2d(6.46447, 13.53553));
 
          std::tie(t1, t2) = COGO::ExternalTangents(p1, 5.0, p2, 5.0, TangentSign::CCW);
-         Assert::IsTrue(t1 == WBFL::Geometry::Point2d(-3.53553, 3.53553));
-         Assert::IsTrue(t2 == WBFL::Geometry::Point2d(6.46447, 13.53553));
+         Assert::IsTrue(t1 == WBFL::Geometry::Point2d(3.53553, -3.53553));
+         Assert::IsTrue(t2 == WBFL::Geometry::Point2d(13.53553, 6.46447));
 
          // 2 Equal radius circles, one centered at the origin, one at 45deg in quadrant 2
          p1.Move(0, 0);
@@ -292,8 +296,8 @@ namespace CoordGeomUnitTests
          Assert::IsTrue(t2 == WBFL::Geometry::Point2d(-13.53553, 6.46447));
 
          std::tie(t1, t2) = COGO::ExternalTangents(p1, 5.0, p2, 5.0, TangentSign::CCW);
-         Assert::IsTrue(t1 == WBFL::Geometry::Point2d(-3.53553, -3.53553));
-         Assert::IsTrue(t2 == WBFL::Geometry::Point2d(-13.53553, 6.46447));
+         Assert::IsTrue(t1 == WBFL::Geometry::Point2d(3.53553, 3.53553));
+         Assert::IsTrue(t2 == WBFL::Geometry::Point2d(-6.46447, 13.53553));
 
          // 2 Equal radius circles, one centered at the origin, one at 45deg in quadrant 3
          p1.Move(0, 0);
@@ -303,8 +307,8 @@ namespace CoordGeomUnitTests
          Assert::IsTrue(t2 == WBFL::Geometry::Point2d(-6.46447, -13.53553));
 
          std::tie(t1, t2) = COGO::ExternalTangents(p1, 5.0, p2, 5.0, TangentSign::CCW);
-         Assert::IsTrue(t1 == WBFL::Geometry::Point2d(3.53553, -3.53553));
-         Assert::IsTrue(t2 == WBFL::Geometry::Point2d(-6.46447, -13.53553));
+         Assert::IsTrue(t1 == WBFL::Geometry::Point2d(-3.53553, 3.53553));
+         Assert::IsTrue(t2 == WBFL::Geometry::Point2d(-13.53553, -6.46447));
 
          // 2 Equal radius circles, one centered at the origin, one at 45deg in quadrant 4
          p1.Move(0, 0);
@@ -314,29 +318,101 @@ namespace CoordGeomUnitTests
          Assert::IsTrue(t2 == WBFL::Geometry::Point2d(13.53553, -6.46447));
 
          std::tie(t1, t2) = COGO::ExternalTangents(p1, 5.0, p2, 5.0, TangentSign::CCW);
-         Assert::IsTrue(t1 == WBFL::Geometry::Point2d(3.53553, 3.53553));
-         Assert::IsTrue(t2 == WBFL::Geometry::Point2d(13.53553, -6.46447));
+         Assert::IsTrue(t1 == WBFL::Geometry::Point2d(-3.53553, -3.53553));
+         Assert::IsTrue(t2 == WBFL::Geometry::Point2d(6.46447, -13.53553));
 
          // CrossingTangents
          p1.Move(10, 10);
          p2.Move(40, 10);
-         std::tie(t1, t2) = COGO::CrossingTangents(p1, 20.0, p2, 5.0, TangentSign::CW);
-         Assert::IsTrue(t1 == WBFL::Geometry::Point2d(26.66666, -1.05541));
-         Assert::IsTrue(t2 == WBFL::Geometry::Point2d(44.16667, 12.76385));
-
          std::tie(t1, t2) = COGO::CrossingTangents(p1, 20.0, p2, 5.0, TangentSign::CCW);
+         Assert::IsTrue(t1 == WBFL::Geometry::Point2d(26.66666, -1.05541));
+         Assert::IsTrue(t2 == WBFL::Geometry::Point2d(35.83333, 12.76385));
+
+         std::tie(t1, t2) = COGO::CrossingTangents(p1, 20.0, p2, 5.0, TangentSign::CW);
          Assert::IsTrue(t1 == WBFL::Geometry::Point2d(26.66666, 21.055415));
-         Assert::IsTrue(t2 == WBFL::Geometry::Point2d(44.16667, 7.23615));
+         Assert::IsTrue(t2 == WBFL::Geometry::Point2d(35.83333, 7.23615));
 
          // TangentPoint
          Float64 radius = 20.;
          p1.Move(10, 10);
          p2.Move(10 + radius * sqrt(2.), 10);
 
-         Assert::IsTrue(COGO::TangentPoint(p1, radius, p2, TangentSign::CW) == WBFL::Geometry::Point2d(24.14214, -4.14214));
-         Assert::IsTrue(COGO::TangentPoint(p1, radius, p2, TangentSign::CCW) == WBFL::Geometry::Point2d(24.14214, 24.14214));
-         Assert::IsTrue(COGO::TangentPoint(p1, radius, WBFL::Geometry::Point2d(10 + radius, 10 + radius), TangentSign::CW) == WBFL::Geometry::Point2d(30, 10));
-         Assert::IsTrue(COGO::TangentPoint(p1, radius, WBFL::Geometry::Point2d(10 + radius, 10 + radius), TangentSign::CCW) == WBFL::Geometry::Point2d(10, 30));
+         Assert::IsTrue(COGO::TangentPoint(p1, radius, p2, TangentSign::CCW) == WBFL::Geometry::Point2d(24.14214, -4.14214));
+         Assert::IsTrue(COGO::TangentPoint(p1, radius, p2, TangentSign::CW) == WBFL::Geometry::Point2d(24.14214, 24.14214));
+         Assert::IsTrue(COGO::TangentPoint(p1, radius, WBFL::Geometry::Point2d(10 + radius, 10 + radius), TangentSign::CCW) == WBFL::Geometry::Point2d(30, 10));
+         Assert::IsTrue(COGO::TangentPoint(p1, radius, WBFL::Geometry::Point2d(10 + radius, 10 + radius), TangentSign::CW) == WBFL::Geometry::Point2d(10, 30));
+      }
+
+      TEST_METHOD(StationsWithoutAlignment)
+      {
+         Station normalized(100.0), zone(1, 100.0);
+         Assert::IsTrue(COGO::ConvertFromNormalizedStation(nullptr, normalized) == normalized);
+         Assert::AreEqual(100.0, COGO::ConvertToNormalizedStation(nullptr, normalized));
+         Assert::AreEqual(25.0, COGO::DistanceBetweenStations(nullptr, normalized, 125.0));
+         Assert::IsTrue(COGO::IncrementStationBy(nullptr, normalized, 25.0) == Station(125.0));
+         auto station = normalized;
+         Assert::IsTrue(COGO::IncrementStation(nullptr, station, 10.0) == Station(110.0));
+         Assert::IsTrue(station == Station(110.0));
+
+         // a station zone doesn't mean anything without an alignment
+         for (const auto& fn : std::vector<std::function<void()>>{
+            [&] {COGO::ConvertFromNormalizedStation(nullptr, zone); },
+            [&] {COGO::ConvertToNormalizedStation(nullptr, zone); },
+            [&] {COGO::CompareStations(nullptr, normalized, zone); },
+            [&] {COGO::DistanceBetweenStations(nullptr, zone, normalized); },
+            [&] {COGO::IncrementStation(nullptr, zone, 1.0); },
+            [&] {COGO::IncrementStationBy(nullptr, zone, 1.0); } })
+         {
+            Assert::IsTrue(ExpectThrow<XCoordGeom>(fn).GetReasonCode() == XCoordGeom::Reason::BadStation);
+         }
+
+         auto alignment = Alignment::Create();
+         alignment->AddStationEquation(50, 200);
+         Assert::IsTrue(COGO::ConvertFromNormalizedStation(alignment, normalized) == Station(1, 250.0));
+         Station s(1, 210.0);
+         Assert::IsTrue(COGO::IncrementStation(alignment, s, 10.0) == Station(1, 220.0));
+      }
+
+      TEST_METHOD(NoSolution)
+      {
+         using namespace WBFL::Geometry;
+         auto reason = [](std::function<void()> fn) {return ExpectThrow<XCoordGeom>(fn).GetReasonCode(); };
+         Assert::IsTrue(reason([] {COGO::IntersectLines(Line2d(Point2d(0, 0), Point2d(1, 0)), Line2d(Point2d(0, 1), Point2d(1, 1))); }) == XCoordGeom::Reason::NoIntersection);
+         Assert::IsTrue(reason([] {COGO::CrossingTangents(Point2d(0, 0), 10, Point2d(15, 0), 10, TangentSign::CW); }) == XCoordGeom::Reason::NoTangent); // the circles overlap
+         Assert::IsTrue(reason([] {COGO::ExternalTangents(Point2d(0, 0), 20, Point2d(5, 0), 10, TangentSign::CW); }) == XCoordGeom::Reason::NoTangent); // one is inside the other
+
+         // the tangent line is perpendicular to the radii of both circles
+         Point2d c1(3, 4), c2(40, 25);
+         for (auto sign : { TangentSign::CW, TangentSign::CCW })
+         {
+            for (const auto& [p1, p2] : { COGO::CrossingTangents(c1, 10, c2, 15, sign), COGO::ExternalTangents(c1, 10, c2, 15, sign), COGO::ExternalTangents(c1, 15, c2, 10, sign) })
+            {
+               Assert::AreEqual(0.0, (p2 - p1).Dx() * (p1 - c1).Dx() + (p2 - p1).Dy() * (p1 - c1).Dy(), 1e-6);
+               Assert::AreEqual(0.0, (p2 - p1).Dx() * (p2 - c2).Dx() + (p2 - p1).Dy() * (p2 - c2).Dy(), 1e-6);
+            }
+         }
+
+         // circles that touch have the same tangent point
+         auto [t1, t2] = COGO::CrossingTangents(Point2d(0, 0), 10, Point2d(20, 0), 10, TangentSign::CW);
+         Assert::IsTrue(t1 == Point2d(10, 0));
+         Assert::IsTrue(t2 == Point2d(10, 0));
+         std::tie(t1, t2) = COGO::ExternalTangents(Point2d(0, 0), 20, Point2d(10, 0), 10, TangentSign::CW);
+         Assert::IsTrue(t1 == Point2d(20, 0));
+         Assert::IsTrue(t2 == Point2d(20, 0));
+      }
+
+      TEST_METHOD(RoundDMS)
+      {
+         auto [deg, min, sec] = COGO::ToDMS(ToRadians(29 + 59 / 60. + 59.99 / 3600.));
+         Assert::AreEqual((short)30, deg);
+         Assert::AreEqual((unsigned short)0, min);
+         Assert::AreEqual(0.0, sec);
+      }
+
+      TEST_METHOD(UnknownReason)
+      {
+         XCoordGeom e(static_cast<XCoordGeom::Reason>(9999), _T(__FILE__), __LINE__);
+         Assert::IsFalse(e.GetReasonText().empty());
       }
    };
 }

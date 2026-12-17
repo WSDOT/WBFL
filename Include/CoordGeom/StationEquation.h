@@ -43,9 +43,6 @@ namespace WBFL
       public:
          StationEquation() = default;
          StationEquation(Float64 back,Float64 ahead,Float64 normalizedStation);
-         StationEquation(const StationEquation&) = default;
-         ~StationEquation() = default;
-         StationEquation& operator=(const StationEquation&) = default;
 
          /// @brief Returns the station equation parameters
          /// @return Returns a tuple of the form (Back Stat,Ahead Station,NormalizedStation)

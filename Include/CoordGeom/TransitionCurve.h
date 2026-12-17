@@ -135,7 +135,7 @@ namespace WBFL
          /// @return Vector of points at the ends of each equal length segment
          std::vector<WBFL::Geometry::Point2d> Divide(IndexType nParts) const;
 
-         /// @brief Computes the distance along the curve from the start point to a specified point
+         /// @brief Computes the distance along the curve from the start point to where a specified point projects onto the curve or its tangents
          /// @param point 
          /// @return 
          Float64 DistanceFromStart(const WBFL::Geometry::Point2d& point) const;
@@ -159,41 +159,44 @@ namespace WBFL
          virtual std::vector<std::shared_ptr<PathElement>> CreateSubpath(Float64 start, Float64 end) const override;
 
       private:
-         TransitionCurveType m_Type;
+         TransitionCurveType m_Type = TransitionCurveType::Clothoid;
          WBFL::Geometry::Point2d m_StartPoint; // point where transition curve beings
          Direction m_StartDirection;
-         Float64 m_r1; // radius at start of transition curve (use 0.0 for infinite radius) - this is the input value
-         Float64 m_r2; // radius at end of transition curve (use 0.0 for infinite radius) - this is the input value
-         Float64 m_L; // length of transition curve
+         Float64 m_r1 = 0.0; // radius at start of transition curve (use 0.0 for infinite radius) - this is the input value
+         Float64 m_r2 = 0.0; // radius at end of transition curve (use 0.0 for infinite radius) - this is the input value
+         Float64 m_L = 0.0; // length of transition curve
 
-         Float64 m_R1; // radius at start - this is the value where 0.0 is converted to Float64_Max for easier computations
-         Float64 m_R2; // radius at end - this is the value where 0.0 is converted to Float64_Max for easier computations
-         Float64 m_StartDirectionValue; // this is the value in the m_StartDirection object
+         Float64 m_R1 = 0.0; // radius at start - this is the value where 0.0 is converted to Float64_Max for easier computations
+         Float64 m_R2 = 0.0; // radius at end - this is the value where 0.0 is converted to Float64_Max for easier computations
+         Float64 m_StartDirectionValue = 0.0; // this is the value in the m_StartDirection object
 
          WBFL::Geometry::Point2d m_EndPoint;
          Direction m_EndDirection;
          WBFL::Geometry::Point2d m_PI;
 
-         Float64 m_U; // long tangent
-         Float64 m_V; // short tangent
+         Float64 m_U = 0.0; // long tangent
+         Float64 m_V = 0.0; // short tangent
 
-         Float64 m_Rs; // radius at start of transition curve nearest (or at) the point of infinite radius (greatest absolute value of R1 and R2)
-         Float64 m_Re; // radius at end of transition curve opposite the point of infinite radius (least absolute value of R1 and R2)
-         Float64 m_A; // scale factor
-         Float64 m_Ls; // length of curve from the point of infinite radius to the end of the transition curve segment
-         Float64 m_SpiralAngle; // Total angle of the full spiral (from point of infinite radius to terminus of curve)
-         Float64 m_StartDist; // distance from start of full spiral at point of infinite radius to start of actual curve
+         Float64 m_Rs = 0.0; // radius at start of transition curve nearest (or at) the point of infinite radius (greatest absolute value of R1 and R2)
+         Float64 m_Re = 0.0; // radius at end of transition curve opposite the point of infinite radius (least absolute value of R1 and R2)
+         Float64 m_A = 0.0; // scale factor
+         Float64 m_Ls = 0.0; // length of curve from the point of infinite radius to the end of the transition curve segment
+         Float64 m_SpiralAngle = 0.0; // Total angle of the full spiral (from point of infinite radius to terminus of curve)
+         Float64 m_StartDist = 0.0; // distance from start of full spiral at point of infinite radius to start of actual curve
 
-         Float64 m_Sign; // 1 for CCW, -1 for CW curves
-         Float64 m_SignY; // Sign to correct Y values based on direction of local coordinate system
+         Float64 m_Sign = 0.0; // 1 for CCW, -1 for CW curves
+         Float64 m_SignY = 0.0; // Sign to correct Y values based on direction of local coordinate system
 
          WBFL::Geometry::Point2d m_SpiralOrigin;
-         Float64 m_SpiralRotation;
+         Float64 m_SpiralRotation = 0.0;
 
          Float64 SpiralX(Float64 ls, Float64 angle) const;
          Float64 SpiralY(Float64 ls, Float64 angle) const;
 
          Float64 DistanceFromStartOfSpiral(Float64 distance) const;
+         Float64 SweepAngle(Float64 s) const; // angle the full spiral turns through in a distance s from its point of infinite radius
+         Float64 GetTurnAngle() const; // angle this curve turns through, always positive
+         WBFL::Geometry::Point2d GetSharpEnd() const; // end with the smaller radius, relative to the tangent at the other end
 
          std::pair<Float64,WBFL::Geometry::Point2d> DoProjectPoint(const WBFL::Geometry::Point2d& point) const;
 
@@ -229,8 +232,8 @@ namespace WBFL
             }
 
             virtual std::unique_ptr<WBFL::Math::Function> Clone() const override
-            {
-               return std::make_unique<CLineIntersectFunction>(m_pCurve, m_Line);
+            { // coverage: the root finders don't copy their functions
+               return std::make_unique<CLineIntersectFunction>(m_pCurve, m_Line); // coverage: the root finders don't copy their functions
             }
 
          private:
@@ -253,19 +256,12 @@ namespace WBFL
                // trying to find location on curve where line and angle are parallel
                auto dir = m_pCurve->GetBearing(distFromStartOfCurve);
 
-               Float64 angle = dir.GetValue();
-
-               if (IsZero(angle) && 3 * PI_OVER_2 < m_Angle)
-               {
-                  angle = 2 * M_PI;
-               }
-
-               return m_Angle - angle;
+               return sin(m_Angle - dir.GetValue()); // the line may run in either direction
             }
 
             virtual std::unique_ptr<WBFL::Math::Function> Clone() const override
-            {
-               return std::make_unique<CParallelLineFunction>(m_pCurve, m_Line);
+            { // coverage: the root finders don't copy their functions
+               return std::make_unique<CParallelLineFunction>(m_pCurve, m_Line); // coverage: the root finders don't copy their functions
             }
 
          private:
@@ -301,8 +297,8 @@ namespace WBFL
             }
 
             virtual std::unique_ptr<WBFL::Math::Function> Clone() const override
-            {
-               return std::make_unique<CSpiralFunction>(m_pCurve, m_TargetPoint);
+            { // coverage: the root finders don't copy their functions
+               return std::make_unique<CSpiralFunction>(m_pCurve, m_TargetPoint); // coverage: the root finders don't copy their functions
             }
 
          private:

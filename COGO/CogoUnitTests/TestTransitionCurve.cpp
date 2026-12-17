@@ -76,7 +76,7 @@ public:
             std::make_pair(39.8977, 2.12944),
             std::make_pair(59.2271, 7.13362),
             std::make_pair(76.7848, 16.5738),
-            std::make_pair(90.4523, 31.0268)
+            std::make_pair(90.4524, 31.0268)
          };
          Verify(L, curve, values1);
 
@@ -84,11 +84,11 @@ public:
          std::array<std::pair<Float64, Float64>, 6> values2
          {
             std::make_pair(0,0),
-            std::make_pair(19.9312,1.55332),
-            std::make_pair(39.4645,5.73933),
-            std::make_pair(57.7564,13.7137),
-            std::make_pair(73.2775,26.2078),
-            std::make_pair(83.8359,43.0612)
+            std::make_pair(19.97187, 0.88820),
+            std::make_pair(39.63382, 4.42091),
+            std::make_pair(58.18139, 11.78118),
+            std::make_pair(74.11022, 23.75110),
+            std::make_pair(85.22522, 40.24331)
          };
 
          ASSERT_EQ(curve->Init(nullptr, CComVariant(), R1, R2, L, Clothoid), S_OK);
@@ -106,7 +106,7 @@ public:
             std::make_pair(39.8977, -2.12944),
             std::make_pair(59.2271, -7.13362),
             std::make_pair(76.7848, -16.5738),
-            std::make_pair(90.4523, -31.0268)
+            std::make_pair(90.4524, -31.0268)
          };
          Verify(L, curve, values3);
 
@@ -117,11 +117,11 @@ public:
          std::array<std::pair<Float64, Float64>, 6> values4
          {
             std::make_pair(0, 0),
-            std::make_pair(19.5464, -3.69183),
-            std::make_pair(36.9765, -13.3656),
-            std::make_pair(51.6311, -26.9269),
-            std::make_pair(63.9511, -42.6664),
-            std::make_pair(74.9797, -59.3491)
+            std::make_pair(19.54647, -3.69195),
+            std::make_pair(36.97658, -13.36569),
+            std::make_pair(51.63114, -26.92699),
+            std::make_pair(63.95115, -42.66656),
+            std::make_pair(74.97983, -59.34922)
          };
          Verify(L, curve, values4);
 

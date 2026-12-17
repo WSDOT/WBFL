@@ -46,8 +46,8 @@ std::shared_ptr<Surface> Surface::Create()
 
 std::shared_ptr<Surface> Surface::Create(const Surface& surface)
 {
-   auto ptr = std::shared_ptr<Surface>(new Surface(surface));
-   ptr->m_pImpl->SetSurface(ptr.get()->weak_from_this());
+   auto ptr = Surface::Create();
+   ptr->CopyFrom(surface);
    return ptr;
 }
 
@@ -65,9 +65,28 @@ Surface::Surface()
    m_pImpl = std::make_unique<SurfaceImpl>();
 }
 
-Surface::Surface(const Surface& surface)
+void Surface::CopyFrom(const Surface& surface)
 {
-   m_pImpl = std::make_unique<SurfaceImpl>(*surface.m_pImpl);
+   SetSurfaceTemplateSegmentCount(surface.GetSurfaceTemplateSegmentCount());
+   SetAlignmentPoint(surface.GetAlignmentPoint());
+   SetProfileGradePoint(surface.GetProfileGradePoint());
+
+   for (const auto& surface_template : surface.m_pImpl->GetSurfaceTemplates())
+   {
+      auto copy = SurfaceTemplate::Create(*surface_template);
+      copy->SetSurface(weak_from_this());
+      m_pImpl->AddSurfaceTemplate(copy);
+   }
+
+   for (const auto& superelevation : surface.m_pImpl->GetSuperelevations())
+   {
+      AddSuperelevation(Superelevation::Create(*superelevation));
+   }
+
+   for (const auto& widening : surface.m_pImpl->GetWidenings())
+   {
+      AddWidening(Widening::Create(*widening));
+   }
 }
 
 Surface::~Surface() = default; // when using the PIMPL idiom, this is how we have to define the destructor in order to keep the compiler happy

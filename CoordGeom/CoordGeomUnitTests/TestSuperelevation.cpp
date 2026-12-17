@@ -70,5 +70,39 @@ namespace CoordGeomUnitTests
          Assert::IsTrue(IsEqual(super->GetSlope(1580, -0.02), 0.0056)); // 5 after half-way through end transition
          Assert::IsTrue(IsEqual(super->GetSlope(1800, -0.02), -0.02)); // after super
       }
+
+      TEST_METHOD(SettersAndCopy)
+      {
+         auto super = Superelevation::Create();
+         super->SetBeginTransition(10.0);
+         super->SetBeginFullSuperelevation(10.0); // no transition at the start
+         super->SetEndFullSuperelevation(30.0);
+         super->SetEndTransition(50.0);
+         super->SetRate(0.06);
+         auto copy = Superelevation::Create(*super);
+         super->SetRate(0.08);
+         Assert::AreEqual(0.06, copy->GetRate());
+         Assert::IsNull(copy->GetSurface().get());
+         Assert::AreEqual(0.06, copy->GetSlope(10.0, 0.02), 1e-9);
+         Assert::AreEqual(0.06, copy->GetSlope(20.0, 0.02), 1e-9);
+         Assert::AreEqual(0.04, copy->GetSlope(40.0, 0.02), 1e-9);
+         Assert::AreEqual(0.02, copy->GetSlope(60.0, 0.02), 1e-9);
+      }
+
+      TEST_METHOD(ParabolicTransitionWithoutOneOfTheParabolas)
+      {
+         // the slope goes from 0 to 0.06 in 100 ft
+         auto super = Superelevation::Create(0.0, 100.0, 200.0, 300.0, 0.06, 0, Superelevation::TransitionType::Parabolic, 0.0, 50.0);
+         Float64 m = 2 * 0.06 / (2 * 50 + 50);
+         Assert::AreEqual(m * 25, super->GetSlope(25.0, 0.0), 1e-9);
+         Assert::AreEqual(m * 50, super->GetSlope(50.0, 0.0), 1e-9);
+         Assert::AreEqual(0.06 - m * 25 * 25 / 100, super->GetSlope(75.0, 0.0), 1e-9);
+         Assert::AreEqual(0.06, super->GetSlope(100.0, 0.0), 1e-9);
+
+         super->SetBeginTransitionParameters(50.0, 0.0);
+         Assert::AreEqual(m * 25 * 25 / 100, super->GetSlope(25.0, 0.0), 1e-9);
+         Assert::AreEqual(m * 50, super->GetSlope(75.0, 0.0), 1e-9);
+         Assert::AreEqual(0.06, super->GetSlope(100.0, 0.0), 1e-9);
+      }
 	};
 }

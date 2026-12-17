@@ -44,7 +44,7 @@ void EqualSpacingDiaphragmLineFactory::SetStationRange(const Station& startStati
    m_EndStation = endStation;
 }
 
-std::pair<const Station&, const Station&> EqualSpacingDiaphragmLineFactory::GetStationRange() const
+std::pair<Station, Station> EqualSpacingDiaphragmLineFactory::GetStationRange() const
 {
    return std::make_pair(m_StartStation, m_EndStation);
 }

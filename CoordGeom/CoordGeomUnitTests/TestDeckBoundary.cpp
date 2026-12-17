@@ -1,10 +1,14 @@
 #include "pch.h"
 #include "CppUnitTest.h"
+#include <System/ExpectThrow.h>
 #include "TestHelpers.h"
 
 using namespace Microsoft::VisualStudio::CppUnitTestFramework;
 using namespace WBFL::COGO;
 using namespace WBFL::Geometry;
+
+using WBFL::System::ExpectThrow;
+using WBFL::System::XProgrammingError;
 
 namespace CoordGeomUnitTests
 {
@@ -168,5 +172,68 @@ namespace CoordGeomUnitTests
 			Assert::IsTrue(Point2d(190.0, 10.0) == vPoints[i++]);
 			Assert::IsTrue(i == vPoints.size());
 		}
+
+      std::shared_ptr<BridgeFramingGeometry> CreateBridge(const std::_tstring& start = _T("N"), const std::_tstring& end = _T("N"))
+      {
+         // piers at stations 100 and 200 on an alignment along the X-axis. Layout lines 100-104 are at offsets -10, -5, 0, 5, 10
+         ConnectionGeometry connection(2.5, MeasurementType::NormalToItem, 1.0, MeasurementType::NormalToItem, MeasurementLocation::CenterlineBearing);
+         std::vector<std::tuple<IDType, Float64, std::_tstring, ConnectionGeometry, ConnectionGeometry>> piers;
+         piers.emplace_back(100, 100.0, start, ConnectionGeometry(), connection);
+         piers.emplace_back(200, 200.0, end, connection, ConnectionGeometry());
+         return CreateBridgeGeometry(0, 0, 0, 0, piers, true);
+      }
+
+      TEST_METHOD(LayoutLineEdges)
+      {
+         // the ends of the deck are layout lines
+         auto bridge = CreateBridge();
+         auto factory = std::make_shared<SimpleLayoutLineFactory>();
+         for (IDType id : { 1, 2 })
+         {
+            auto path = Path::Create();
+            path->AddPathElement(PathSegment::Create(80. + 40 * id, -50, 80. + 40 * id, 50)); // at x = 120 and 160
+            factory->AddPath(id, path);
+         }
+         auto path = Path::Create();
+         path->AddPathElement(PathSegment::Create(0, 500, 100, 500)); // never crosses the alignment
+         factory->AddPath(3, path);
+         bridge->AddLayoutLineFactory(factory);
+
+         auto create = [&](IDType start, IDType end, IDType left, IDType right)
+         {
+            return DeckBoundary::Create(bridge, { start,end }, { TransverseEdgeType::LayoutLine,TransverseEdgeType::LayoutLine }, { left,right }, { INVALID_ID,INVALID_ID }, { {{false,false},{false,false}} });
+         };
+         auto deck = create(1, 2, 100, 104);
+         auto points = deck->GetPerimeter(2);
+         Assert::AreEqual((size_t)5, points.size());
+         Assert::IsTrue(points[0] == Point2d(120, 10));
+         Assert::IsTrue(points[1] == Point2d(120, -10));
+         Assert::IsTrue(points[2] == Point2d(160, -10));
+         Assert::IsTrue(points[3] == Point2d(160, 10));
+         Assert::AreEqual(points.size(), DeckBoundary::Create(*deck)->GetPerimeter(2).size());
+
+         // between the center of the piers, without the overhangs
+         points = deck->GetPerimeter(1, 100, 25.0, 200, -45.0, true);
+         Assert::IsTrue(points[0] == Point2d(125, 10));
+         Assert::IsTrue(std::any_of(points.begin(), points.end(), [](const auto& p) {return p == Point2d(155, -10); }));
+
+         ExpectThrow<XProgrammingError>([&] {deck->GetPerimeter(2, 9999, 0, 200, 0, true); });
+         ExpectThrow<XProgrammingError>([&] {create(9999, 2, 100, 104); });
+         ExpectThrow<XProgrammingError>([&] {create(1, 2, 9999, 104); });
+         Assert::IsTrue(ExpectThrow<XCoordGeom>([&] {create(3, 2, 100, 104); }).GetReasonCode() == XCoordGeom::Reason::NoIntersection);
+      }
+
+      TEST_METHOD(IntermediatePiers)
+      {
+         // the perimeter between piers that aren't the ends of the bridge
+         std::vector<std::tuple<IDType, Float64, std::_tstring, ConnectionGeometry, ConnectionGeometry>> piers;
+         for (IDType id : { 1, 2, 3, 4 }) piers.emplace_back(id * 100, id * 100.0, _T("N"), ConnectionGeometry(), ConnectionGeometry());
+         auto bridge = CreateBridgeGeometry(0, 0, 0, 0, piers, true);
+         auto deck = DeckBoundary::Create(bridge, { 100,400 }, { TransverseEdgeType::Pier,TransverseEdgeType::Pier }, { 100,104 }, { INVALID_ID,INVALID_ID }, { {{false,false},{false,false}} });
+         auto points = deck->GetPerimeter(2, 200, 0, 300, 0, true);
+         Assert::AreEqual((size_t)5, points.size());
+         Assert::IsTrue(points[0] == Point2d(200, 10));
+         Assert::IsTrue(points[2] == Point2d(300, -10));
+      }
 	};
 }

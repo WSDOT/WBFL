@@ -49,13 +49,6 @@ void CubicSpline::AddPoints(const std::vector<WBFL::Geometry::Point2d>& vPoints)
    m_vPoints.insert(m_vPoints.end(), vPoints.begin(), vPoints.end());
    m_bUpdateSpline = true;
    OnPathElementChanged();
-
-#if defined _DEBUG
-   if (2 <= m_vPoints.size())
-   {
-      UpdateSpline();
-   }
-#endif // _DEBUG}
 }
 
 void CubicSpline::AddPoint(Float64 x, Float64 y)
@@ -69,13 +62,6 @@ void CubicSpline::AddPoint(const WBFL::Geometry::Point2d& p)
 
    m_bUpdateSpline = true;
    OnPathElementChanged();
-
-#if defined _DEBUG
-   if (2 <= m_vPoints.size())
-   {
-      UpdateSpline();
-   }
-#endif // _DEBUG}
 }
 
 
@@ -86,7 +72,7 @@ IndexType CubicSpline::GetPointCount() const
 
 const WBFL::Geometry::Point2d& CubicSpline::GetPoint(IndexType idx) const
 {
-   if (m_vPoints.size() <= idx) THROW_COGO(WBFL_COGO_E_INVALIDINDEX);
+   PRECONDITION_INDEX(idx, m_vPoints.size());
    return m_vPoints[idx];
 }
 
@@ -154,7 +140,7 @@ const Direction& CubicSpline::GetEndDirection() const
 
 Direction CubicSpline::GetBearingAtPoint(IndexType idx) const
 {
-   if (m_vPoints.size() <= idx) THROW_COGO(WBFL_COGO_E_INVALIDINDEX);
+   PRECONDITION_INDEX(idx, m_vPoints.size());
 
    CheckValid();
    UpdateSpline();
@@ -244,7 +230,9 @@ WBFL::Geometry::Point2d CubicSpline::PointOnCurve(Float64 distFromStart) const
 
 Float64 CubicSpline::DistanceFromStartAtPoint(IndexType idx) const
 {
-   if (m_vPoints.size() <= idx) THROW_COGO(WBFL_COGO_E_INVALIDINDEX);
+   PRECONDITION_INDEX(idx, m_vPoints.size());
+   CheckValid();
+   UpdateSpline();
 
    if (idx == 0)
    {
@@ -337,16 +325,12 @@ Direction CubicSpline::GetBearing(Float64 distFromStart) const
       return m_EndDirection;
    }
 
-   // evaluate the slope... convert to a bearing
-   auto point_on_curve = PointOnCurve(distFromStart);
-   m_CoordXform.Xform(point_on_curve, WBFL::Geometry::CoordinateXform2d::Type::OldToNew);
+   auto [pSplineSegment, splineDist] = FindSplineSegment(distFromStart);
+   CHECK(pSplineSegment != nullptr); // the location is between the start and end of the spline
 
-   Float64 x = point_on_curve.X();
-
-   Float64 slope = Slope(x, true, true);
-
-   Float64 direction = atan(slope);
-
+   // the segment's bearing is in the spline's coordinate system
+   Direction direction(pSplineSegment->Bearing(splineDist));
+   direction.Increment(m_RotationAngle);
    return direction;
 }
 
@@ -355,187 +339,84 @@ std::tuple<WBFL::Geometry::Point2d, Float64, bool> CubicSpline::ProjectPoint(con
    CheckValid();
    UpdateSpline();
 
-   WBFL::Geometry::Point2d newPoint;
-   Float64 distFromStart;
-   bool bOnProjection;
-
-   // First we have to determine if the point is before or after the spline
-   // This is accomplished by setting up coordinate systems at the start and end
-   // of the spline. The X axes are the line connecting the start and end points.
-
-   WBFL::Geometry::CoordinateXform2d xfrm; // local coordinate transform
-
-   // Setup the first coordinate system, with origin at p0
+   // The spline and its tangents are one smooth line. A point can have several normals to it, both to the spline
+   // and to the tangents, so find them all and keep the nearest one.
    const auto& p0 = GetStartPoint();
    const auto& pn = GetEndPoint();
+   auto L = GetLength();
 
-   auto dir = COGO::MeasureDirection(p0, pn);
+   WBFL::Geometry::Point2d newPoint = p0;
+   Float64 distFromStart = 0;
+   Float64 shortest_distance = point.Distance(p0);
+   bool bOnProjection = false; // not a projection if at the start or end
 
-   xfrm.SetNewOrigin(p0);
-   xfrm.SetRotationAngle(dir);
-
-   WBFL::Geometry::Point2d xfrmPoint = xfrm.XformBy(point, WBFL::Geometry::CoordinateXform2d::Type::OldToNew);
-   Float64 x1 = xfrmPoint.X(); // X ordinate in coordinate system 1
-   x1 = IsZero(x1) ? 0.00 : x1;
-
-   // Setup the second coordinate system, with origin at pn
-   xfrm.SetNewOrigin(pn);
-   xfrm.SetRotationAngle(dir + M_PI);
-   xfrmPoint = xfrm.XformBy(point, WBFL::Geometry::CoordinateXform2d::Type::OldToNew);
-   Float64 x2 = xfrmPoint.X();
-   x2 = IsZero(x2) ? 0.00 : x2;
-
-   if (x1 < 0 && x2 < 0)
+   auto consider = [&](const WBFL::Geometry::Point2d& candidate, Float64 candidate_distance_from_start, bool bCandidateOnProjection)
    {
-      // Point projects onto both the forward and back tangents
-      // Find the point nearest the spline. If equal distance, take the
-      // point on the forward tangent
-
-      // Create a line object along the back tangent bearing. Locate the point on
-      // that line that is nearest the input point
-      WBFL::Geometry::Line2d line(p0, WBFL::Geometry::Vector2d(1.0, m_StartDirection));
-
-      auto p1 = WBFL::Geometry::GeometricOperations::PointOnLineNearest(line, point);
-
-      // Create a line object along the forward tangent bearing. Locate the point on
-      // that line that is nearest the input point
-      line.SetExplicit(pn, WBFL::Geometry::Vector2d(1.0, m_EndDirection));
-
-      auto p2 = WBFL::Geometry::GeometricOperations::PointOnLineNearest(line, point);
-
-      Float64 d1 = point.Distance(p1);
-      Float64 d2 = point.Distance(p2);
-
-      if (d1 < d2)
+      auto distance = point.Distance(candidate);
+      if (distance < shortest_distance)
       {
-         // Point projects onto the back tangent bearing (it is before the curve)
-         newPoint = p1;
-         distFromStart = p0.Distance(p1);
-         (distFromStart) *= -1;
-         CHECK(distFromStart <= 0); // must be negative because it is before the curve
+         shortest_distance = distance;
+         newPoint = candidate;
+         distFromStart = candidate_distance_from_start;
+         bOnProjection = bCandidateOnProjection;
       }
-      else
-      {
-         // Point projects onto the forward tangent bearing (it is after the curve)
-         newPoint = p2;
-         distFromStart = pn.Distance(p2);
-         auto Lt = GetLength();
-         distFromStart += Lt;
-         CHECK(0 <= distFromStart && Lt <= distFromStart);
-      }
+   };
 
-      bOnProjection = true;
-   }
-   else if (x1 <= 0)
+   consider(pn, L, false);
+
+   // distance along a tangent from a point on the tangent to the projection of the target point
+   auto distance_along = [&point](const WBFL::Geometry::Point2d& p, const Direction& direction)
    {
-      // Point is before the curve
-      // Create a line object along the back tangent bearing. Locate the point on
-      // that line that is nearest the input point
-      WBFL::Geometry::Line2d line(p0, WBFL::Geometry::Vector2d(1.0, m_StartDirection));
+      auto size = point - p;
+      return size.Dx() * cos(direction.GetValue()) + size.Dy() * sin(direction.GetValue());
+   };
 
-      newPoint = WBFL::Geometry::GeometricOperations::PointOnLineNearest(line, point);
-      distFromStart = p0.Distance(newPoint);
-      distFromStart *= -1;
-
-      CHECK(distFromStart <= 0); // must be negative because it is before the curve
-
-      bOnProjection = IsZero(distFromStart) ? false : true; // not a project if at start
-   }
-   else if (0 < x1 && 0 < x2)
+   auto back = distance_along(p0, m_StartDirection);
+   if (back < 0 && !IsZero(back)) // before the start
    {
-      // point is between limits of spline
+      consider(COGO::LocateByDistanceAndDirection(p0, back, m_StartDirection, 0.0), back, true);
+   }
 
-      // we have to work in the rotated coordinate system
-      auto pntRotated = m_CoordXform.XformBy(point, WBFL::Geometry::CoordinateXform2d::Type::OldToNew);
+   auto ahead = distance_along(pn, m_EndDirection);
+   if (0 < ahead && !IsZero(ahead)) // after the end
+   {
+      consider(COGO::LocateByDistanceAndDirection(pn, ahead, m_EndDirection, 0.0), L + ahead, true);
+   }
 
-      auto [px,py] = pntRotated.GetLocation();
+   // the spline segments are defined in the rotated coordinate system
+   auto [px, py] = m_CoordXform.XformBy(point, WBFL::Geometry::CoordinateXform2d::Type::OldToNew).GetLocation();
 
-      // NOTE: when comparing distance from the point to be projected onto the spline and the point on 
-      // the spline where a normal vector passes through the point to be projected, the square of the 
-      // distance will be evaluated. The actual distance between these points doesn't matter so we
-      // can save some CPU cycles by not computing the square root.
+   Float64 dist_from_start = 0;
+   for (const auto& splineSegment : m_SplineSegments)
+   {
+      // A normal at x passes through the target point when the vector from the spline to the point is perpendicular
+      // to the tangent, (1,slope)
+      auto fn = [&splineSegment, px, py](Float64 x) {return (x - px) + (splineSegment.Evaluate(x) - py) * splineSegment.Slope(x); };
 
-      Float64 dist_from_start = 0;
-      Float64 shortest_distance = Float64_Max;
-      Float64 sx{ -99999 }, sy{ -99999 }; // coordinates of point on segment that produced the current "shortest distance"
-
-      bool bFound = false;
-
-      // for each spline, find a point on the spline that a normal vector passes through
-      // and also passes through the target point.
-      //
-      // compute the distance between these two points
-      //
-      // the point associated with the shortest distance is the one we are after
-      for (const auto& splineSegment : m_SplineSegments)
+      // There can be more than one solution, nearest and farthest points, so look for them in short pieces of the segment.
+      constexpr IndexType nPieces = 10;
+      constexpr Float64 tolerance = 0.00001;
+      auto xa = splineSegment.pntA.X();
+      auto dx = (splineSegment.pntB.X() - xa) / nPieces;
+      for (IndexType i = 0; i < nPieces; i++)
       {
-         SplineSegmentProjectPointFunction fn(splineSegment, pntRotated);
+         auto xs = xa + i * dx;
+         auto xe = xs + dx;
+         auto fs = fn(xs);
+         auto fe = fn(xe);
+         if (!IsZero(fs, tolerance) && !IsZero(fe, tolerance) && 0 < fs * fe)
+         {
+            continue; // no solution in this piece
+         }
+
          WBFL::Math::BisectionRootFinder rootfinder;
+         auto x = rootfinder.FindRootInRange(fn, xs, xe, tolerance);
+         auto y = splineSegment.Evaluate(x);
 
-         // find the length along the spline segment where a normal line passes through
-         // point
-         Float64 s; // distance along segment
-         try
-         {
-            s = rootfinder.FindRootInRange(fn, 0, splineSegment.Length(), 0.00001);
-         }
-         catch (...)
-         {
-            // a solution wasn't found... go to the next segment
-            dist_from_start += splineSegment.Length();
-            continue;
-         }
-
-         bFound = true;
-
-         auto [x,y] = splineSegment.GetPoint(s);
-
-         Float64 dist2 = (px - x) * (px - x) + (py - y) * (py - y); // square of the distance
-
-         if (dist2 < shortest_distance)
-         {
-            shortest_distance = dist2;
-            distFromStart = dist_from_start + s;
-            sx = x;
-            sy = y;
-         }
+         consider(m_CoordXform.XformBy(WBFL::Geometry::Point2d(x, y), WBFL::Geometry::CoordinateXform2d::Type::NewToOld), dist_from_start + splineSegment.Length(x - xa), false);
       }
 
-      if (bFound)
-      {
-         CHECK(sx != -99999 && sy != -99999);
-         newPoint.Move(sx, sy);
-
-         // convert back to original coordinate system
-         m_CoordXform.Xform(newPoint, WBFL::Geometry::CoordinateXform2d::Type::NewToOld);
-
-         bOnProjection = false;
-      }
-      else
-      {
-         THROW_COGO(WBFL_COGO_E_POINTPROJECTION);
-      }
-   }
-   else if (x2 <= 0)
-   {
-      // Point is after the curve
-      // Create a line object along the forward tangent bearing. Locate the point on
-      // that line that is nearest the input point
-      WBFL::Geometry::Line2d line(pn, WBFL::Geometry::Vector2d(1.0, m_EndDirection));
-
-      newPoint = WBFL::Geometry::GeometricOperations::PointOnLineNearest(line, point);
-
-      distFromStart = pn.Distance(newPoint);
-      auto Lt = GetLength();
-      distFromStart += Lt;
-
-      bOnProjection = IsEqual(distFromStart, Lt) ? false : true; // not a projection if at the end
-
-      CHECK(0 <= distFromStart && Lt <= distFromStart);
-   }
-   else
-   {
-      CHECK(false); // should never get here
+      dist_from_start += splineSegment.Length();
    }
 
    return std::make_tuple(newPoint, distFromStart, bOnProjection);
@@ -547,8 +428,6 @@ std::vector<WBFL::Geometry::Point2d> CubicSpline::Intersect(const WBFL::Geometry
    UpdateSpline();
 
    std::vector<WBFL::Geometry::Point2d> vPoints;
-
-   WBFL::Geometry::Point2d lastPoint; // last point stored
 
    if (bProjectBack)
    {
@@ -577,7 +456,6 @@ std::vector<WBFL::Geometry::Point2d> CubicSpline::Intersect(const WBFL::Geometry
             // intersection is before the start of the spline so
             // we'll keep that point
             vPoints.emplace_back(bkTangentPoint);
-            lastPoint = bkTangentPoint;
          }
       }
    }
@@ -599,10 +477,9 @@ std::vector<WBFL::Geometry::Point2d> CubicSpline::Intersect(const WBFL::Geometry
       {
          // convert to global coordinates
          m_CoordXform.Xform(ip, WBFL::Geometry::CoordinateXform2d::Type::NewToOld);
-         if (ip != lastPoint)
+         if (vPoints.empty() || ip != vPoints.back()) // a point where two segments meet is on both of them
          {
             vPoints.emplace_back(ip);
-            lastPoint = ip;
          }
       }
    }
@@ -633,10 +510,9 @@ std::vector<WBFL::Geometry::Point2d> CubicSpline::Intersect(const WBFL::Geometry
          {
             // intersection is after the end of the spline so
             // we'll keep that point
-            if (aheadTangentPoint != lastPoint)
+            if (vPoints.empty() || aheadTangentPoint != vPoints.back())
             {
                vPoints.emplace_back(aheadTangentPoint);
-               lastPoint = aheadTangentPoint;
             }
          }
       }
@@ -670,7 +546,7 @@ std::vector<std::shared_ptr<PathElement>> CubicSpline::CreateSubpath(Float64 sta
    std::vector<std::shared_ptr<PathElement>> vElements;
 
    auto length = GetLength();
-   if (end < 0 || length < start)
+   if (IsLE(end, 0.0) || IsLE(length, start))
    {
       // sub-path ends before the start of this element or the sub-path begins after
       // the start of this element - there isn't a sub-path for this element
@@ -798,56 +674,6 @@ std::vector<std::shared_ptr<PathElement>> CubicSpline::CreateSubpath(Float64 sta
 // Private methods
 //
 
-Float64 CubicSpline::Slope(Float64 distFromStart, bool bProjectBack, bool bProjectAhead) const
-{
-   auto p = PointOnCurve(distFromStart);
-
-   // transform point to spline coordinates
-   m_CoordXform.Xform(p, WBFL::Geometry::CoordinateXform2d::Type::OldToNew);
-
-   Float64 xs = p.X(); // x in spline coordinates
-
-   // quick check to see if we even need to worry about evaluating the spline
-   auto xStart = m_SplineSegments.front().pntA.X();
-   auto xEnd = m_SplineSegments.back().pntB.X();
-
-   if ((xs < xStart && !bProjectBack) || (xEnd < xs && !bProjectAhead))
-   {
-      THROW_COGO(WBFL_COGO_E_INVALIDARG); // Distance from start must be between start and end of the spline
-   }
-
-   // check if x is before the start of the spline
-   if (xs < xStart && bProjectBack)
-   {
-      auto slope = tan(m_StartDirection - m_RotationAngle);
-      return slope;
-   }
-
-   // check if x is after the end of the spline
-   if (xEnd < xs && bProjectAhead)
-   {
-      auto slope = tan(m_EndDirection - m_RotationAngle);
-      return slope;
-   }
-
-   // find the spline that contains x
-   for (const auto& splineSegment : m_SplineSegments)
-   {
-      auto xa = splineSegment.pntA.X();
-      auto xb = splineSegment.pntB.X();
-
-      if (InRange(xa, xs, xb))
-      {
-         Float64 slope = splineSegment.Slope(xs);
-         slope += tan(m_RotationAngle);
-         return slope;
-      }
-   }
-
-   CHECK(false); // should never get here
-   return -9999999;
-}
-
 void CubicSpline::CreateSplineSegments() const
 {
    m_SplineSegments.clear();
@@ -899,8 +725,7 @@ void CubicSpline::CreateSplineSegments() const
       // pntB.X() must be after pntA.X()
       if (pntB.X() <= pntA.X())
       {
-         CHECK(false); // did you mean for this to happen?
-         THROW_COGO(WBFL_COGO_E_CUBICSPLINEPOINTS);
+         THROW_COGO(CubicSplinePoints);
       }
 
       m_SplineSegments.emplace_back(pntA,pntB);
@@ -1069,7 +894,7 @@ void CubicSpline::CheckValid() const
 {
    if (m_vPoints.size() < 2)
    {
-      THROW_COGO(WBFL_COGO_E_CUBICSPLINEPOINTS);
+      THROW_COGO(CubicSplinePoints);
    }
 }
 
@@ -1118,10 +943,6 @@ void CubicSpline::ValidateSpline() const
 #endif // _DEBUG
 
 /////////////////////////////////////////////////////////////////////
-
-CubicSpline::SplineSegment::SplineSegment()
-{
-}
 
 CubicSpline::SplineSegment::SplineSegment(const WBFL::Geometry::Point2d& pntA, const WBFL::Geometry::Point2d& pntB) : pntA(pntA), pntB(pntB)
 {
@@ -1201,13 +1022,6 @@ Float64 CubicSpline::SplineSegment::Bearing(Float64 distance) const
    return WBFL::Geometry::GeometricOperations::NormalizeAngle(angle);
 }
 
-Float64 CubicSpline::SplineSegment::Normal(Float64 distance) const
-{
-   Float64 angle = Bearing(distance);
-   angle -= PI_OVER_2;
-   return WBFL::Geometry::GeometricOperations::NormalizeAngle(angle);
-}
-
 std::vector<WBFL::Geometry::Point2d> CubicSpline::SplineSegment::Intersect(const WBFL::Geometry::Line2d& line) const
 {
    std::vector<WBFL::Geometry::Point2d> vPoints;
@@ -1226,7 +1040,7 @@ std::vector<WBFL::Geometry::Point2d> CubicSpline::SplineSegment::Intersect(const
    auto xa = pntA.X();
    auto xb = pntB.X();
 
-   int nRoots = 0;
+   IndexType nRoots = 0;
    std::array<Float64, 3> x;
    if (IsZero(dx))
    {
@@ -1262,7 +1076,7 @@ std::vector<WBFL::Geometry::Point2d> CubicSpline::SplineSegment::Intersect(const
       for (auto r : roots)  x[i++] = r;
 
 #if defined _DEBUG
-      for (int i = 0; i < nRoots; i++)
+      for (IndexType i = 0; i < nRoots; i++)
       {
          Float64 z1 = A + B * x[i] + C * x[i] * x[i] + D * x[i] * x[i] * x[i];
          Float64 z2 = m * x[i] + k;
@@ -1271,7 +1085,7 @@ std::vector<WBFL::Geometry::Point2d> CubicSpline::SplineSegment::Intersect(const
 #endif // _DEBUG
    }
 
-   for (int i = 0; i < nRoots; i++)
+   for (IndexType i = 0; i < nRoots; i++)
    {
       if (InRange(xa, x[i] + xa, xb))
       {
@@ -1297,8 +1111,8 @@ Float64 CubicSpline::SplineSegmentLengthFunction::Evaluate(Float64 x) const
 }
 
 std::unique_ptr<WBFL::Math::Function> CubicSpline::SplineSegmentLengthFunction::Clone() const
-{
-   return std::make_unique<CubicSpline::SplineSegmentLengthFunction>(m_SplineSegment);
+{ // coverage: the root finders don't copy their functions
+   return std::make_unique<CubicSpline::SplineSegmentLengthFunction>(m_SplineSegment); // coverage: the root finders don't copy their functions
 }
 
 ///////////////////////////////////////////////////////
@@ -1324,32 +1138,6 @@ Float64 CubicSpline::SplineSegmentPointFunction::Evaluate(Float64 x) const
 }
 
 std::unique_ptr<WBFL::Math::Function> CubicSpline::SplineSegmentPointFunction::Clone() const
-{
-   return std::make_unique<CubicSpline::SplineSegmentPointFunction>(m_Distance, m_X0, m_SplineSegment);
-}
-
-/////////////////////////////////////////////////////////////
-
-CubicSpline::SplineSegmentProjectPointFunction::SplineSegmentProjectPointFunction(const SplineSegment& splineSegment, const WBFL::Geometry::Point2d& tp) :
-   m_SplineSegment(splineSegment), m_TargetPoint(tp)
-{
-}
-
-Float64 CubicSpline::SplineSegmentProjectPointFunction::Evaluate(Float64 s) const
-{
-   Float64 angle = m_SplineSegment.Normal(s);
-
-   auto [x,y] = m_SplineSegment.GetPoint(s);
-
-   WBFL::Geometry::Line2d line(WBFL::Geometry::Point2d(x,y), WBFL::Geometry::Vector2d(1.0, angle));  // line that is normal to the curve at "s" from the start
-
-   // shortest offset between the target point and the normal line
-   // > 0 if target point is on the right hand side of the normal line
-   auto offset = WBFL::Geometry::GeometricOperations::ShortestOffsetToPoint(line, m_TargetPoint);
-   return offset;
-}
-
-std::unique_ptr<WBFL::Math::Function> CubicSpline::SplineSegmentProjectPointFunction::Clone() const
-{
-   return std::make_unique<CubicSpline::SplineSegmentProjectPointFunction>(m_SplineSegment, m_TargetPoint);
+{ // coverage: the root finders don't copy their functions
+   return std::make_unique<CubicSpline::SplineSegmentPointFunction>(m_Distance, m_X0, m_SplineSegment); // coverage: the root finders don't copy their functions
 }

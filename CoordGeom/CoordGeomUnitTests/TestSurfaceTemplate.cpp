@@ -1,9 +1,13 @@
 #include "pch.h"
 #include "CppUnitTest.h"
+#include <System/ExpectThrow.h>
 
 
 using namespace Microsoft::VisualStudio::CppUnitTestFramework;
 using namespace WBFL::COGO;
+
+using WBFL::System::ExpectThrow;
+using WBFL::System::XProgrammingError;
 
 namespace CoordGeomUnitTests
 {
@@ -78,6 +82,27 @@ namespace CoordGeomUnitTests
          Assert::IsTrue(surface_template->GetRidgePointOffsetAndElevation(4, 2) == std::make_pair(-20.0, elev));
          Assert::IsTrue(surface_template->GetRidgePointOffsetAndElevation(2, 3) == std::make_pair(10.0, elev - 0.2));
          Assert::IsTrue(surface_template->GetRidgePointOffsetAndElevation(3, 4) == std::make_pair(10.0, elev - 0.6));
+      }
+
+      TEST_METHOD(Segments)
+      {
+         auto surface = Surface::Create(2, 1, 1);
+         auto surface_template = surface->CreateSurfaceTemplate(0.0);
+         surface_template->GetSegment(0).SetWidth(12);
+         surface_template->GetSegment(0).SetSlopeType(SurfaceTemplateSegment::SlopeType::FixedHorizontal);
+         std::shared_ptr<const SurfaceTemplate> const_template = surface_template;
+         Assert::AreEqual(12.0, const_template->GetSegment(0).GetWidth());
+         Assert::IsTrue(const_template->GetSegment(0).GetSlopeType() == SurfaceTemplateSegment::SlopeType::FixedHorizontal);
+         ExpectThrow<XProgrammingError>([&] {const_template->GetSegment(2); });
+         surface_template->Clear();
+         Assert::AreEqual((IndexType)0, surface_template->GetCount());
+
+         SurfaceTemplateSegment segment(5, 0.03, SurfaceTemplateSegment::SlopeType::Horizontal);
+         SurfaceTemplateSegment copy(segment);
+         segment.SetWidth(6);
+         Assert::AreEqual(5.0, copy.GetWidth());
+         copy = segment;
+         Assert::AreEqual(6.0, copy.GetWidth());
       }
 	};
 }

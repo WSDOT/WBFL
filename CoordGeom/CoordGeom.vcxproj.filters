@@ -255,6 +255,9 @@
     <ClInclude Include="SuperelevationImpl.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="IntersectSpiral.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="SurfaceImpl.h">
       <Filter>Header Files</Filter>
     </ClInclude>

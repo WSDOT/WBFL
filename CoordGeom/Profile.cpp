@@ -46,8 +46,8 @@ std::shared_ptr<Profile> Profile::Create()
 
 std::shared_ptr<Profile> Profile::Create(const Profile& profile)
 {
-   auto ptr = std::shared_ptr<Profile>(new Profile(profile));
-   ptr->m_pImpl->SetProfile(ptr.get()->weak_from_this());
+   auto ptr = Profile::Create();
+   ptr->CopyFrom(profile);
    return ptr;
 }
 
@@ -56,9 +56,20 @@ Profile::Profile()
    m_pImpl = std::make_unique<ProfileImpl>();
 }
 
-Profile::Profile(const Profile& profile)
+void Profile::CopyFrom(const Profile& profile)
 {
-   m_pImpl = std::make_unique<ProfileImpl>(*profile.m_pImpl);
+   for (const auto& profile_element : profile.GetProfileElements())
+   {
+      AddProfileElement(profile_element->Clone());
+   }
+
+   for (const auto& [id, surface] : profile.GetSurfaces())
+   {
+      // add the new surface first so that it has the alignment when its stations are compared
+      auto copy = Surface::Create();
+      AddSurface(id, copy);
+      copy->CopyFrom(*surface);
+   }
 }
 
 Profile::~Profile() = default; // when using the PIMPL idiom, this is how we have to define the destructor in order to keep the compiler happy
@@ -78,6 +89,7 @@ void Profile::AddSurface(IDType id,std::shared_ptr<Surface> surface)
    PRECONDITION(id != INVALID_ID);
    PRECONDITION(surface);
    PRECONDITION(surface->GetProfile() == nullptr); // surface can't be associated with different profile
+   PRECONDITIONX(FindSurface(id) == nullptr, _T("The profile already has a surface with this ID"));
    surface->SetProfile(weak_from_this());
    m_pImpl->AddSurface(id, surface);
 }

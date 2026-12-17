@@ -1,5 +1,6 @@
 #include "pch.h"
 #include "CppUnitTest.h"
+#include <System/ExpectThrow.h>
 #include "TestHelpers.h"
 
 using namespace Microsoft::VisualStudio::CppUnitTestFramework;
@@ -71,6 +72,9 @@ std::shared_ptr<WBFL::COGO::BridgeFramingGeometry> CreateBridgeGeometry(Float64 
 
    return bridge;
 }
+
+using WBFL::System::ExpectThrow;
+using WBFL::System::XProgrammingError;
 
 namespace CoordGeomUnitTests
 {
@@ -445,6 +449,83 @@ namespace CoordGeomUnitTests
             Assert::IsTrue(point == expected_point);
             //std::_tcout << point.X() << _T(", ") << point.Y() << std::endl;
          }
+      }
+
+      std::shared_ptr<BridgeFramingGeometry> CreateBridge(const std::_tstring& start = _T("N"), const std::_tstring& end = _T("N"))
+      {
+         // piers at stations 100 and 200 on an alignment along the X-axis. Layout lines 100-104 are at offsets -10, -5, 0, 5, 10
+         ConnectionGeometry connection(2.5, MeasurementType::NormalToItem, 1.0, MeasurementType::NormalToItem, MeasurementLocation::CenterlineBearing);
+         std::vector<std::tuple<IDType, Float64, std::_tstring, ConnectionGeometry, ConnectionGeometry>> piers;
+         piers.emplace_back(100, 100.0, start, ConnectionGeometry(), connection);
+         piers.emplace_back(200, 200.0, end, connection, ConnectionGeometry());
+         return CreateBridgeGeometry(0, 0, 0, 0, piers, true);
+      }
+
+      TEST_METHOD(AllFactories)
+      {
+         auto alignment = CreateStraightAlignment(0, 0, 0, 0);
+         auto other_alignment = CreateStraightAlignment(0, 0, 50, 0);
+         auto layout = std::make_shared<AlignmentOffsetLayoutLineFactory>(1, 100, 1, 3, -10.0, 10.0);
+         auto piers = std::make_shared<CompositePierLineFactory>();
+         for (IDType id : { 1, 2 })
+         {
+            piers->AddFactory(std::make_shared<SinglePierLineFactory>(id, 1, id * 100.0, _T("N"), 20.0, 10.0, ConnectionGeometry(), ConnectionGeometry()));
+         }
+         auto girders = std::make_shared<SingleGirderLineFactory>();
+         girders->SetGirderLineID(500);
+         girders->SetLayoutLineID(101);
+         girders->SetPierID(EndType::Start, 1);
+         girders->SetPierID(EndType::End, 2);
+         auto diaphragms = std::make_shared<CompositeDiaphragmLineFactory>();
+         auto deck = std::make_shared<SimpleDeckBoundaryFactory>();
+         deck->SetEdgeID(SideType::Left, 100);
+         deck->SetEdgeID(SideType::Right, 102);
+         deck->SetTransverseEdgeID(EndType::Start, 1);
+         deck->SetTransverseEdgeType(EndType::Start, TransverseEdgeType::Pier);
+         deck->SetTransverseEdgeID(EndType::End, 2);
+         deck->SetTransverseEdgeType(EndType::End, TransverseEdgeType::Pier);
+
+         std::vector<std::pair<IDType, std::shared_ptr<const Alignment>>> alignments{ {1,alignment},{2,other_alignment} };
+         auto bridge = BridgeFramingGeometry::Create(1, alignments, layout, piers, girders, diaphragms, deck);
+         Assert::AreEqual((IDType)1, bridge->GetBridgeAlignmentID());
+         bridge->SetProfileID(10);
+         bridge->SetSurfaceID(20);
+         Assert::AreEqual((IDType)10, bridge->GetProfileID());
+         Assert::AreEqual((IDType)20, bridge->GetSurfaceID());
+         Assert::AreEqual((IndexType)3, bridge->GetLayoutLineCount());
+         Assert::IsTrue(bridge->GetLayoutLine(0) == bridge->FindLayoutLine(100));
+         Assert::AreEqual(100.0, bridge->GetGirderLine(0)->GetSpanLength(), 1e-9);
+         Assert::IsNotNull(bridge->GetDeckBoundary().get());
+
+         // there isn't anything with these IDs
+         Assert::IsNull(bridge->FindLayoutLine(1).get());
+         Assert::IsNull(bridge->FindPierLine(3).get());
+         Assert::IsNull(bridge->FindGirderLine(1).get());
+         Assert::IsNull(bridge->FindDiaphragmLine(1).get());
+         ExpectThrow<XProgrammingError>([&] {bridge->GetLayoutLine(3); });
+         ExpectThrow<XProgrammingError>([&] {bridge->GetPierLine(2); });
+         ExpectThrow<XProgrammingError>([&] {bridge->GetGirderLine(1); });
+         ExpectThrow<XProgrammingError>([&] {bridge->GetDiaphragmLine(0); });
+
+         // everything follows the bridge line
+         Assert::IsTrue(bridge->GetPierLine(0)->GetBridgeLinePoint() == WBFL::Geometry::Point2d(100, 0));
+         bridge->SetBridgeLineOffset(5);
+         Assert::AreEqual(5.0, bridge->GetBridgeLineOffset());
+         Assert::IsTrue(bridge->GetPierLine(0)->GetBridgeLinePoint() == WBFL::Geometry::Point2d(100, -5));
+         bridge->SetBridgeAlignmentID(2);
+         Assert::IsTrue(bridge->GetPierLine(0)->GetBridgeLinePoint() == WBFL::Geometry::Point2d(100, 45));
+
+         bridge->SetDeckBoundaryFactory(nullptr);
+         Assert::IsNull(bridge->GetDeckBoundary().get());
+      }
+
+      TEST_METHOD(DuplicateAlignment)
+      {
+         auto alignment = CreateStraightAlignment(0, 0, 0, 0);
+         auto bridge = BridgeFramingGeometry::Create(1, alignment);
+         ExpectThrow<XProgrammingError>([&] {bridge->AddAlignment(1, CreateStraightAlignment(0, 0, 50, 0)); });
+         ExpectThrow<XProgrammingError>([&] {bridge->AddAlignment(2, nullptr); });
+         Assert::IsTrue(bridge->GetAlignment(1) == alignment);
       }
 	};
 }

@@ -1,11 +1,15 @@
 #include "pch.h"
 #include "CppUnitTest.h"
+#include <System/ExpectThrow.h>
 
 #include <Units/Convert.h>
 #include <Units/AutoSystem.h>
 
 using namespace Microsoft::VisualStudio::CppUnitTestFramework;
 using namespace WBFL::COGO;
+
+using WBFL::System::ExpectThrow;
+using WBFL::System::XProgrammingError;
 
 namespace CoordGeomUnitTests
 {
@@ -129,6 +133,25 @@ namespace CoordGeomUnitTests
 
          try { station.FromString(L"125.00"); } // "+" is required
          catch (...) { Assert::IsTrue(true); }
+      }
+
+      TEST_METHOD(FromText)
+      {
+         auto expected = WBFL::Units::ConvertToSysUnits(12345.67, WBFL::Units::Measure::Feet);
+         Assert::AreEqual(expected, Station(_T("123+45.67")).GetValue(), 1e-9); // the format comes from the digits after the +
+         Assert::AreEqual(123456.7, Station(_T("123+456.7")).GetValue(), 1e-9);
+         Assert::AreEqual(expected, Station(_T("123+45.67"), WBFL::Units::StationFormats::US).GetValue(), 1e-9);
+         for (auto text : { _T("12345"),_T("123+4"),_T("abc+45.67") })
+         {
+            Assert::IsTrue(ExpectThrow<XCoordGeom>([&] {Station s(text); }).GetReasonCode() == XCoordGeom::Reason::BadStation);
+         }
+
+         Station station(1, 100.0);
+         Station copy(station);
+         station.SetValue(200.0);
+         Assert::IsTrue(copy != station);
+         copy = station;
+         Assert::IsFalse(copy != station);
       }
 	};
 }

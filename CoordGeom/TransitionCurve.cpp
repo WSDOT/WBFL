@@ -26,6 +26,7 @@
 #include <CoordGeom/COGO.h>
 #include <CoordGeom/PathSegment.h>
 #include <CoordGeom/CubicSpline.h>
+#include "IntersectSpiral.h"
 
 #include <GeomModel/GeomOp2d.h>
 #include <GeomModel/Circle2d.h>
@@ -41,17 +42,7 @@
 
 using namespace WBFL::COGO;
 
-// Brent's method converges quickly, so ask for roots well beyond the precision that matters: the results then
-// don't depend on where a root finder happens to stop
-static const Float64 ROOT_TOLERANCE = 1.0e-10;
-
-// Determinate of
-// | a b |
-// | c d |
-Float64 Det(Float64 a, Float64 b, Float64 c, Float64 d)
-{
-   return a * d - b * c;
-}
+static const Float64 ROOT_TOLERANCE = 1.0e-10; // well beyond the precision that matters, so results don't depend on where a root finder stops
 
 std::shared_ptr<TransitionCurve> TransitionCurve::Create()
 {
@@ -75,8 +66,9 @@ TransitionCurve::TransitionCurve(const WBFL::Geometry::Point2d& start, const Dir
 
 void TransitionCurve::Init(const WBFL::Geometry::Point2d& start, const Direction& startDirection, Float64 R1, Float64 R2, Float64 L, TransitionCurveType type)
 {
-   PRECONDITION(!IsEqual(R1, R2)); // both can't same number
-   PRECONDITION(!IsZero(L)); // curve must have a length
+   PRECONDITION(!IsEqual(fabs(R1), fabs(R2))); // the radius must change, or it's a line or a circular curve
+   PRECONDITION(0 <= R1 * R2); // the curve can't change direction
+   PRECONDITION((0 < L && !IsZero(L))); // curve must have a length
 
    m_Type = type;
 
@@ -102,75 +94,31 @@ void TransitionCurve::Init(const WBFL::Geometry::Point2d& start, const Direction
 
    m_L = L;
 
-   Float64 a, b, delta;
-   CHECK(!IsZero(m_R1) && !IsZero(m_R2));
-
+   // s is the distance along the spiral from its point of infinite radius, and A*A = s*R everywhere on it (reference 2)
    m_SignY = (m_R1 < m_R2) ? -1.0 : 1.0;
-   m_A = sqrt(L / (1 / m_Re - 1 / m_Rs)); // from reference 2
-
-   Float64 t1 = m_A * m_A / (2 * pow(Min(m_Rs, m_Re), 2));
-   Float64 l1 = 2 * t1 * Min(m_Rs, m_Re);
-   CHECK(IsEqual(l1, sqrt(2 * m_A * m_A * t1)));
-
-   Float64 t2 = m_A * m_A / (2 * pow(Max(m_Rs, m_Re), 2));
-   Float64 l2 = 2 * t2 * Max(m_Rs, m_Re);
-   CHECK(IsEqual(l2, sqrt(2 * m_A * m_A * t2)));
-
-   Float64 x_ = (m_R1 < m_R2) ? SpiralX(l1, t1) : SpiralX(l2, t2);
-   Float64 y_ = (m_R1 < m_R2) ? SpiralY(l1, t1) : SpiralY(l2, t2);
-   y_ *= m_Sign * m_SignY;
-
-   // start of transition curve in global coordinates
-   auto [x,y] = m_StartPoint.GetLocation();
-
-   delta = m_StartDirectionValue;
-   if (m_R1 < m_R2)
-   {
-      Float64 angle = m_Sign * l1 / (2 * m_Re);
-      delta += angle + M_PI;
-   }
-
-
-   // Find origin of curve coordinates in global space
-   // Solve for a and b using Cramer's Rule
-   // The coordinate transformation equations given in the source document (reference #1) is:
-   // x_ = (x - a)cos(delta) - (y - b)sin(delta)
-   // y_ = (x - a)sin(delta) + (y - b)cos(delta)
-   // These equations are incorrect!!!
-   // The correct coordinate transformation equations are:
-   // x_ =  (x - a)cos(delta) + (y - b)sin(delta)
-   // y_ = -(x - a)sin(delta) + (y - b)cos(delta)
-   Float64 cos_delta = cos(delta);
-   Float64 sin_delta = sin(delta);
-   Float64 a1 = -cos_delta;
-   Float64 a2 = sin_delta;
-   Float64 b1 = -sin_delta;
-   Float64 b2 = -cos_delta;
-   Float64 c1 = x_ - (x * cos_delta + y * sin_delta);
-   Float64 c2 = y_ - (-x * sin_delta + y * cos_delta);
-
-
-   Float64 Dx = Det(c1, b1,
-      c2, b2);
-   Float64 Dy = Det(a1, c1,
-      a2, c2);
-   Float64 D = Det(a1, b1,
-      a2, b2);
-   a = Dx / D;
-   b = Dy / D;
-
-   m_StartDist = l2;
-   m_Ls = L + m_StartDist;
-
+   m_A = sqrt(L / (1 / m_Re - 1 / m_Rs));
+   m_StartDist = m_A * m_A / m_Rs;
+   m_Ls = m_StartDist + L;
    m_SpiralAngle = m_Ls / (2 * m_Re);
 
-   // set up the local spiral coordinate system
-   m_SpiralOrigin.Move(a, b);
-   m_SpiralRotation = delta;
+   // Set up the local spiral coordinate system. Its origin is at the point of infinite radius and its X-axis is the tangent there.
+   // Only part of the spiral is used when neither radius is infinite, so the start direction isn't always the direction of the X-axis.
+   auto s = DistanceFromStartOfSpiral(0.0);
+   auto sweepAngle = SweepAngle(s);
+   m_SpiralRotation = m_StartDirectionValue - m_Sign * m_SignY * sweepAngle;
+   if (m_R1 < m_R2)
+   {
+      m_SpiralRotation += M_PI; // the spiral runs from the end of this curve towards its start
+   }
+
+   WBFL::Geometry::Point2d start_of_curve(SpiralX(s, sweepAngle), m_Sign * m_SignY * SpiralY(s, sweepAngle));
+   start_of_curve = WBFL::Geometry::GeometricOperations::LocalToGlobal(WBFL::Geometry::Point2d(0, 0), m_SpiralRotation, start_of_curve);
+   m_SpiralOrigin = m_StartPoint;
+   m_SpiralOrigin.Offset(-start_of_curve.X(), -start_of_curve.Y());
 
    // Get the point and end direction
    m_EndPoint = PointOnCurve(m_L);
-   m_EndDirection = m_StartDirection + m_Sign * m_SpiralAngle;
+   m_EndDirection = m_StartDirection + m_Sign * GetTurnAngle();
 
    m_PI = COGO::IntersectBearings(m_StartPoint, m_StartDirection, 0.0, m_EndPoint, m_EndDirection, 0.0);
 
@@ -211,28 +159,28 @@ Float64 TransitionCurve::GetRadius(Float64 distFromStart) const
    {
       // at start of curve, use original radius
       return m_r1;
-   }
+   } // coverage: every path above returns
    else if (IsEqual(distFromStart, m_L))
    {
       // at end of curve, use original radius
       return m_r2;
-   }
+   } // coverage: every path above returns
    else
    {
       // Compute radius at distance from start
-      // R*L = A^2  --> R = A^2/L
-      return m_A * m_A / distFromStart;
+      // R*s = A^2  --> R = A^2/s, with the sign of the radii at the ends of the curve
+      return m_Sign * m_A * m_A / DistanceFromStartOfSpiral(distFromStart);
    }
 }
 
 Float64 TransitionCurve::GetX() const
 {
-   return SpiralX(m_L, m_SpiralAngle);
+   return fabs(GetSharpEnd().X());
 }
 
 Float64 TransitionCurve::GetY() const
 {
-   return SpiralY(m_L, m_SpiralAngle);
+   return fabs(GetSharpEnd().Y());
 }
 
 Float64 TransitionCurve::GetLongTangent() const
@@ -252,12 +200,12 @@ WBFL::Geometry::Point2d TransitionCurve::GetPI() const
 
 Angle TransitionCurve::GetAngle() const
 {
-   return m_StartDirection.AngleBetween(m_EndDirection);
+   return Angle(GetTurnAngle());
 }
 
 CurveDirection TransitionCurve::GetCurveDirection() const
 {
-   return (M_PI < GetAngle().GetValue() ? CurveDirection::Right : CurveDirection::Left);
+   return (m_Sign < 0 ? CurveDirection::Right : CurveDirection::Left);
 }
 
 WBFL::Geometry::Point2d TransitionCurve::GetEnd() const
@@ -278,15 +226,15 @@ WBFL::Geometry::Point2d TransitionCurve::PointOnCurve(Float64 distFromStart) con
       // want point before curve, so use the back tangent
       pnt = COGO::LocateByDistanceAndDirection(GetStartPoint(), distFromStart, m_StartDirection, 0.0);
    }
-   else if (m_Ls < distFromStart)
+   else if (m_L < distFromStart)
    {
       // want point after curve, so use the ahead tangent
-      pnt = COGO::LocateByDistanceAndDirection(GetEndPoint(), distFromStart - m_Ls, m_EndDirection, 0.0);
+      pnt = COGO::LocateByDistanceAndDirection(GetEndPoint(), distFromStart - m_L, m_EndDirection, 0.0);
    }
    else
    {
       auto s = DistanceFromStartOfSpiral(distFromStart);
-      auto sweepAngle = pow(s / m_Ls, 2) * m_SpiralAngle;
+      auto sweepAngle = SweepAngle(s);
 
       Float64 x_ = SpiralX(s, sweepAngle);
       Float64 y_ = m_Sign * m_SignY * SpiralY(s, sweepAngle);
@@ -318,7 +266,7 @@ std::vector<WBFL::Geometry::Point2d> TransitionCurve::Divide(IndexType nParts) c
 
 Float64 TransitionCurve::DistanceFromStart(const WBFL::Geometry::Point2d& point) const
 {
-   auto [dist,prjPoint] = DoProjectPoint(point);
+   auto [prjPoint, dist, bOnProjection] = ProjectPoint(point);
    return dist;
 }
 
@@ -329,6 +277,7 @@ void TransitionCurve::Offset(Float64 dx, Float64 dy)
 
    m_PI.Offset(dx, dy);
    m_SpiralOrigin.Offset(dx, dy);
+   OnPathElementChanged();
 }
 
 //
@@ -353,8 +302,8 @@ const WBFL::Geometry::Point2d& TransitionCurve::GetEndPoint() const
 void TransitionCurve::Move(Float64 distance, const Direction& direction)
 {
    WBFL::Geometry::Vector2d v(distance, direction);
-   m_StartPoint.Offset(v.GetSize());
-   m_EndPoint.Offset(v.GetSize());
+   auto size = v.GetSize();
+   Offset(size.Dx(), size.Dy());
 }
 
 Float64 TransitionCurve::GetLength() const
@@ -386,18 +335,11 @@ Direction TransitionCurve::GetBearing(Float64 distFromStart) const
    if (IsLE(distFromStart,0.0))
       return m_StartDirection;
 
-   if (IsLE(m_Ls,distFromStart))
+   if (IsLE(m_L,distFromStart))
       return m_EndDirection;
 
-   auto s = DistanceFromStartOfSpiral(distFromStart);
-   auto sweepAngle = pow(s / m_Ls, 2) * m_SpiralAngle;
-
-   if (m_R1 < m_R2)
-   {
-      sweepAngle -= m_SpiralAngle;
-   }
-
-   return m_StartDirectionValue + m_Sign * m_SignY * sweepAngle;
+   auto turn = SweepAngle(DistanceFromStartOfSpiral(distFromStart)) - SweepAngle(DistanceFromStartOfSpiral(0.0));
+   return m_StartDirectionValue + m_Sign * m_SignY * turn;
 }
 
 std::tuple<WBFL::Geometry::Point2d, Float64, bool> TransitionCurve::ProjectPoint(const WBFL::Geometry::Point2d& point) const
@@ -506,97 +448,10 @@ std::vector<WBFL::Geometry::Point2d> TransitionCurve::Intersect(const WBFL::Geom
 {
    std::vector<WBFL::Geometry::Point2d> vPoints;
 
-   // when evaluated, this function returns the distance from the line to the curve
-   // if the curve is to the left of the line the distance is negative
-   CLineIntersectFunction function(this, line);
-   WBFL::Math::BrentsRootFinder rootFinder;
-   Float64 ya = function.Evaluate(m_StartDist);
-   Float64 yb = function.Evaluate(m_Ls);
-   if (0 < ya * yb)
+   for (auto dist : IntersectSpiral(CLineIntersectFunction(this, line), CParallelLineFunction(this, line), 0.0, m_L))
    {
-      // The end points don't bracket the solution....
-      // Either the line doesn't intersect the spiral, it intersects it in two places
-      // or it is tangent to the spiral
-
-      // If the line intersects both the lines that are tangent to the spiral
-      // then there is at least one intersection point
-      auto SPI = GetPI();
-      WBFL::Geometry::LineSegment2d seg1(m_StartPoint, SPI);
-
-      WBFL::Geometry::Point2d pnt1;
-      auto nIntersect1 = WBFL::Geometry::GeometricOperations::Intersect(line, seg1, &pnt1);
-
-      WBFL::Geometry::LineSegment2d seg2(SPI, m_EndPoint);
-      WBFL::Geometry::Point2d pnt2;
-      auto nIntersect2 = WBFL::Geometry::GeometricOperations::Intersect(line, seg2, &pnt2);
-
-      if (0 < nIntersect1 && 0 < nIntersect2)
-      {
-         // there are at least 1 intersection point... 
-         // need to find a distance along the curve that is between the two intersection points
-         // so we have a bracket that works... to do this, search for a point on the spiral where
-         // the tangent to the spiral is parallel to the line
-         CParallelLineFunction parallel_function(this, line);
-         Float64 limit;
-         try
-         {
-            limit = rootFinder.FindRootInRange(parallel_function, m_StartDist, m_Ls, 0.0000001);
-         }
-         catch (WBFL::Math::XRootFinder& /*e*/)
-         {
-            CHECK(false);
-         }
-
-         // if this location is on the intersecting line, the intersecting line
-         // is tangent to the spiral
-         auto POC = PointOnCurve(limit);
-
-         if (line.ContainsPoint(POC, 0.001))
-         {
-            // Line is tangent
-            vPoints.emplace_back(POC);
-            return vPoints; // with tangency, there is only one solution so just leave now
-         }
-         else
-         {
-            // Line is not tangent
-            try
-            {
-               // get first intersection in first segment
-               Float64 dist1 = rootFinder.FindRootInRange(function, m_StartDist, limit, ROOT_TOLERANCE);
-               auto pnt = PointOnCurve(dist1);
-               CHECK(TestIntersection(line, pnt));
-               vPoints.emplace_back(pnt);
-
-               // get second intersection in second segment
-               Float64 dist2 = rootFinder.FindRootInRange(function, limit, m_Ls, ROOT_TOLERANCE);
-               pnt = PointOnCurve(dist2);
-               CHECK(TestIntersection(line, pnt));
-               vPoints.emplace_back(pnt);
-
-               return vPoints; // we got both intersection points... leave now
-            }
-            catch (WBFL::Math::XRootFinder& /*mx*/)
-            {
-               CHECK(false); // should never fire
-            }
-         }
-      }
-   }
-   else
-   {
-      // find the single intersection point
-      try
-      {
-         Float64 dist1 = rootFinder.FindRootInRange(function, m_StartDist, m_Ls, ROOT_TOLERANCE);
-         auto pntOnCurve = PointOnCurve(dist1);
-         CHECK(TestIntersection(line, pntOnCurve));
-         vPoints.emplace_back(pntOnCurve);
-      }
-      catch (WBFL::Math::XRootFinder& /*mx*/)
-      {
-         CHECK(false);
-      }
+      vPoints.emplace_back(PointOnCurve(dist));
+      CHECK(TestIntersection(line, vPoints.back()));
    }
 
    // check intersection with back tangent
@@ -609,7 +464,7 @@ std::vector<WBFL::Geometry::Point2d> TransitionCurve::Intersect(const WBFL::Geom
       // then this is an intersection on the back tangent projection 
       if (0 < WBFL::Geometry::GeometricOperations::Intersect(line, bkTangentLine, &pnt) && COGO::IsPointBeforeStart(m_StartPoint, m_PI, pnt))
       {
-         vPoints.emplace_back(pnt);
+         vPoints.insert(vPoints.begin(), pnt); // points are in order along the curve
       }
    }
 
@@ -663,9 +518,7 @@ std::vector<std::shared_ptr<PathElement>> TransitionCurve::CreateOffsetPath(Floa
 
       Float64 Ls = GetLength();
 
-      auto angle = GetAngle();
-
-      if (PI_OVER_2 < angle)
+      if (PI_OVER_2 < GetTurnAngle())
       {
          // If the angle subtended by the spiral is more than 90deg, it is looping back on itself.
          // The cubic spline object can't handle that, so create two splines and join them into
@@ -702,7 +555,7 @@ std::vector<std::shared_ptr<PathElement>> TransitionCurve::CreateSubpath(Float64
    std::vector<std::shared_ptr<PathElement>> vElements;
 
    auto length = GetLength();
-   if (end < 0 || length < start)
+   if (IsLE(end, 0.0) || IsLE(length, start))
    {
       // sub-path ends before the start of this element or the sub-path begins after
       // the start of this element - there isn't a sub-path for this element
@@ -720,7 +573,7 @@ std::vector<std::shared_ptr<PathElement>> TransitionCurve::CreateSubpath(Float64
 
       // build the sub-path curve
       IndexType nSplinePoints = 7;
-      vElements.emplace_back(CreateSubpathSpline(start, end, nSplinePoints));
+      vElements.emplace_back(CreateSubpathSpline(Max(start, 0.0), Min(end, length), nSplinePoints));
    }
 
    return vElements;
@@ -768,14 +621,32 @@ int TransitionCurve::ProjectionRegion(const WBFL::Geometry::Point2d& point) cons
 
 Float64 TransitionCurve::SpiralX(Float64 ls, Float64 angle) const
 {
-   return ls * (1 - pow(angle, 2) / 10 + pow(angle, 4) / 216 - pow(angle, 6) / 9360);
+   return ls * SpiralSeries(angle, 0);
 }
 
 Float64 TransitionCurve::SpiralY(Float64 ls, Float64 angle) const
 {
-   return ls * (angle / 3 - pow(angle, 3) / 42 + pow(angle, 5) / 1320 - pow(angle, 7) / 75600);
+   return ls * SpiralSeries(angle, 1);
 }
 
+
+Float64 TransitionCurve::SweepAngle(Float64 s) const
+{
+   return pow(s / m_Ls, 2) * m_SpiralAngle;
+}
+
+Float64 TransitionCurve::GetTurnAngle() const
+{
+   return m_SpiralAngle - SweepAngle(m_StartDist);
+}
+
+WBFL::Geometry::Point2d TransitionCurve::GetSharpEnd() const
+{
+   if (m_R1 < m_R2)
+      return WBFL::Geometry::GeometricOperations::GlobalToLocal(m_EndPoint, m_EndDirection.GetValue(), m_StartPoint);
+   else
+      return WBFL::Geometry::GeometricOperations::GlobalToLocal(m_StartPoint, m_StartDirectionValue, m_EndPoint);
+}
 
 Float64 TransitionCurve::DistanceFromStartOfSpiral(Float64 distance) const
 {
@@ -798,7 +669,7 @@ std::pair<Float64,WBFL::Geometry::Point2d> TransitionCurve::DoProjectPoint(const
 {
    CSpiralFunction function(this, point);
    WBFL::Math::BrentsRootFinder rootFinder;
-   Float64 dist = rootFinder.FindRootInRange(function, m_StartDist, m_Ls, ROOT_TOLERANCE); // dist from end
+   Float64 dist = rootFinder.FindRootInRange(function, 0.0, m_L, ROOT_TOLERANCE);
    return std::make_pair(dist, PointOnCurve(dist));
 }
 

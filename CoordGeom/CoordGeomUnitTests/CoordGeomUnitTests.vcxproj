@@ -148,6 +148,7 @@
     <ClCompile Include="TestUniformSpacingLayoutLineFactory.cpp" />
     <ClCompile Include="TestVerticalCurve.cpp" />
     <ClCompile Include="TestWidening.cpp" />
+    <ClCompile Include="TestXCoordGeom.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="pch.h" />

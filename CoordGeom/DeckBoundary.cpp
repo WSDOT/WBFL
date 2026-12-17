@@ -25,6 +25,7 @@
 #include <CoordGeom/DeckBoundary.h>
 #include <CoordGeom/BridgeFramingGeometry.h>
 #include <CoordGeom/Alignment.h>
+#include <CoordGeom/XCoordGeom.h>
 
 using namespace WBFL::COGO;
 
@@ -80,6 +81,8 @@ std::vector<WBFL::Geometry::Point2d> DeckBoundary::GetPerimeter(IndexType nMinPo
 
    auto start_pier_line = bridge->FindPierLine(startPierID); // starting pier line where the perimeter is requested
    auto end_pier_line = bridge->FindPierLine(endPierID); // ending pier line where the perimeter is requested
+   PRECONDITION_FOUND(start_pier_line, startPierID);
+   PRECONDITION_FOUND(end_pier_line, endPierID);
 
    Float64 left_edge_start, right_edge_start; // distance along the edge path to the start of this DeckBoundary segment
 
@@ -146,11 +149,11 @@ std::vector<WBFL::Geometry::Point2d> DeckBoundary::GetPerimeter(IndexType nMinPo
       bool bSuccess;
       WBFL::Geometry::Point2d left_point;
       std::tie(bSuccess, left_point) = m_EdgePath[+SideType::Left]->Intersect(centerline, alignment_point, true, true);
-      CHECK(bSuccess);
+      if (!bSuccess) THROW_COGO(NoIntersection);
 
       WBFL::Geometry::Point2d right_point;
       std::tie(bSuccess, right_point) = m_EdgePath[+SideType::Right]->Intersect(centerline, alignment_point, true, true);
-      CHECK(bSuccess);
+      if (!bSuccess) THROW_COGO(NoIntersection);
 
       boundary_points.emplace_back(left_point);
       boundary_points.emplace_back(right_point);
@@ -206,10 +209,10 @@ std::vector<WBFL::Geometry::Point2d> DeckBoundary::GetPerimeter(IndexType nMinPo
       // these two points define the start edge of the DeckBoundary
       bool bSuccess;
       std::tie(bSuccess,left_end_point) = m_EdgePath[+SideType::Left]->Intersect(centerline, alignment_point, true, true);
-      CHECK(bSuccess);
+      if (!bSuccess) THROW_COGO(NoIntersection);
 
       std::tie(bSuccess,right_end_point) = m_EdgePath[+SideType::Right]->Intersect(centerline, alignment_point, true, true);
-      CHECK(bSuccess);
+      if (!bSuccess) THROW_COGO(NoIntersection);
    }
 
    // determine where to stop dividing the edge paths
@@ -237,7 +240,7 @@ std::vector<WBFL::Geometry::Point2d> DeckBoundary::GetPerimeter(IndexType nMinPo
    Float64 path_length = right_edge_end - right_edge_start;
    for (IndexType idx = 0; idx < nMinPointsPerSide; idx++)
    {
-      Float64 distance_along_path = right_edge_start + path_length * idx / (nMinPointsPerSide - 1);
+      Float64 distance_along_path = right_edge_start + path_length * idx / Max(nMinPointsPerSide - 1, (IndexType)1);
       auto point = m_EdgePath[+SideType::Right]->LocatePoint(distance_along_path, OffsetType::Normal, 0.0, 0.0);
       right_path_points.insert(std::make_pair(distance_along_path, point));
    }
@@ -292,7 +295,7 @@ std::vector<WBFL::Geometry::Point2d> DeckBoundary::GetPerimeter(IndexType nMinPo
    path_length = left_edge_end - left_edge_start;
    for (IndexType idx = 0; idx < nMinPointsPerSide; idx++)
    {
-      Float64 distance_along_path = left_edge_start + path_length * idx / (nMinPointsPerSide - 1);
+      Float64 distance_along_path = left_edge_start + path_length * idx / Max(nMinPointsPerSide - 1, (IndexType)1);
       auto point = m_EdgePath[+SideType::Left]->LocatePoint(distance_along_path, OffsetType::Normal, 0.0, 0.0);
       left_path_points.insert(std::make_pair(distance_along_path, point));
    }
@@ -330,7 +333,7 @@ std::shared_ptr<const Path> DeckBoundary::GetEdgePath(SideType side, bool bRetur
    {
       auto bridge = GetBridge();
       return bridge->FindLayoutLine(m_EdgeID[+side]);
-   }
+   } // coverage: every path above returns
    else
    {
       return m_EdgePath[+side];
@@ -372,6 +375,7 @@ void DeckBoundary::CreateDeckBoundaryEndPoints(EndType endType)
    {
       // edge of deck is the pier line
       auto pier_line = bridge->FindPierLine(m_TransverseEdgeID[+endType]);
+      PRECONDITION_FOUND(pier_line, m_TransverseEdgeID[+endType]);
       end_line = pier_line->GetCenterLine();
       alignment_point = pier_line->GetAlignmentPoint();
    }
@@ -379,7 +383,7 @@ void DeckBoundary::CreateDeckBoundaryEndPoints(EndType endType)
    {
       // edge of deck is a layout line
       auto end_path = bridge->FindLayoutLine(m_TransverseEdgeID[+endType]);
-      CHECK(end_path != nullptr); // layout line m_TransverseEdgeID[+endType] must exist
+      PRECONDITION_FOUND(end_path, m_TransverseEdgeID[+endType]);
       auto nPathElements = end_path->GetPathElementCount();
       CHECK(nPathElements == 1);
       auto path_element = end_path->GetPathElement(0);
@@ -388,17 +392,17 @@ void DeckBoundary::CreateDeckBoundaryEndPoints(EndType endType)
       end_line.ThroughPoints(start_point, end_point);
       bool bSuccess;
       std::tie(bSuccess,alignment_point) = alignment->Intersect(end_line, start_point, true, true);
-      CHECK(bSuccess);
+      if (!bSuccess) THROW_COGO(NoIntersection);
    }
 
    if (m_bBreakEdge[+endType][+SideType::Left])
    {
       // intersect edge path with left break line
       auto left_edge_break_path = bridge->FindLayoutLine(m_EdgeBreakID[+SideType::Left]);
-      CHECK(left_edge_break_path != nullptr); // layout line m_EdgeBreakID[+SideType::Left] must exist
+      PRECONDITION_FOUND(left_edge_break_path, m_EdgeBreakID[+SideType::Left]);
       bool bSuccess;
       std::tie(bSuccess,end_point_2) = left_edge_break_path->Intersect(end_line, alignment_point, true, true);
-      CHECK(bSuccess);
+      if (!bSuccess) THROW_COGO(NoIntersection);
 
       // create a line that is normal to the alignment passing through this intersection point
       auto [point_on_alignment, station, bOnProjection] = alignment->ProjectPoint(end_point_2);
@@ -407,18 +411,18 @@ void DeckBoundary::CreateDeckBoundaryEndPoints(EndType endType)
 
       // intersect break line with left edge path
       auto left_edge_path = bridge->FindLayoutLine(m_EdgeID[+SideType::Left]);
-      CHECK(left_edge_path != nullptr); // layout line m_EdgeID[+SideType::Left] must exist
+      PRECONDITION_FOUND(left_edge_path, m_EdgeID[+SideType::Left]);
       std::tie(bSuccess,end_point_1) = left_edge_path->Intersect(break_line, end_point_2,true,true);
-      CHECK(bSuccess);
+      if (!bSuccess) THROW_COGO(NoIntersection);
    }
    else
    {
       // intersect edge path with left edge path
       auto left_edge_path = bridge->FindLayoutLine(m_EdgeID[+SideType::Left]);
-      CHECK(left_edge_path != nullptr); // layout line m_EdgeID[+SideType::Left] must exist
+      PRECONDITION_FOUND(left_edge_path, m_EdgeID[+SideType::Left]);
       bool bSuccess;
       std::tie(bSuccess,end_point_1) = left_edge_path->Intersect(end_line, alignment_point,true,true);
-      CHECK(bSuccess);
+      if (!bSuccess) THROW_COGO(NoIntersection);
       end_point_2 = end_point_1;
    }
 
@@ -426,10 +430,10 @@ void DeckBoundary::CreateDeckBoundaryEndPoints(EndType endType)
    {
       // intersect edge path with right break line
       auto right_edge_break_path = bridge->FindLayoutLine(m_EdgeBreakID[+SideType::Right]);
-      CHECK(right_edge_break_path != nullptr); // layout line m_EdgeBreakID[+SideType::Right] must exist
+      PRECONDITION_FOUND(right_edge_break_path, m_EdgeBreakID[+SideType::Right]);
       bool bSuccess;
       std::tie(bSuccess,end_point_3) = right_edge_break_path->Intersect(end_line, alignment_point,true,true);
-      CHECK(bSuccess);
+      if (!bSuccess) THROW_COGO(NoIntersection);
 
       // create a line that is normal to the alignment passing through this intersection point
       auto [point_on_alignment, station, bOnProjection] = alignment->ProjectPoint(end_point_3);
@@ -438,18 +442,18 @@ void DeckBoundary::CreateDeckBoundaryEndPoints(EndType endType)
 
       // intersect break line with left edge path
       auto right_edge_path = bridge->FindLayoutLine(m_EdgeID[+SideType::Right]);
-      CHECK(right_edge_path != nullptr); // layout line m_EdgeID[+SideType::Right] must exist
+      PRECONDITION_FOUND(right_edge_path, m_EdgeID[+SideType::Right]);
       std::tie(bSuccess,end_point_4) = right_edge_path->Intersect(break_line, end_point_3,true,true);
-      CHECK(bSuccess);
+      if (!bSuccess) THROW_COGO(NoIntersection);
    }
    else
    {
       // intersect edge path with right edge path
       auto right_edge_path = bridge->FindLayoutLine(m_EdgeID[+SideType::Right]);
-      CHECK(right_edge_path != nullptr); // layout line m_EdgeID[+SideType::Right] must exist
+      PRECONDITION_FOUND(right_edge_path, m_EdgeID[+SideType::Right]);
       bool bSuccess;
       std::tie(bSuccess,end_point_4) = right_edge_path->Intersect(end_line, alignment_point,true,true);
-      CHECK(bSuccess);
+      if (!bSuccess) THROW_COGO(NoIntersection);
       end_point_3 = end_point_4;
    }
 

@@ -29,6 +29,7 @@
 #include <CoordGeom/XCoordGeom.h>
 #include <CoordGeom/PathSegment.h>
 #include <CoordGeom/CubicSpline.h>
+#include "IntersectSpiral.h"
 
 #include <GeomModel/GeomOp2d.h>
 #include <GeomModel/Circle2d.h>
@@ -42,10 +43,6 @@ static Float64 tolerance = 0.1;
 #define FORWARD_TANGENT 0x0010
 
 using namespace WBFL::COGO;
-
-// Brent's method converges quickly, so ask for roots well beyond the precision that matters: the results then
-// don't depend on where a root finder happens to stop
-static const Float64 ROOT_TOLERANCE = 1.0e-10;
 
 std::shared_ptr<CompoundCurve> CompoundCurve::Create()
 {
@@ -179,8 +176,7 @@ CurveDirection CompoundCurve::GetCurveDirection() const
 Angle CompoundCurve::GetSpiralAngle(SpiralLocation location) const
 {
    Float64 Ls = GetSpiralLength(location);
-   Float64 angle = Ls / (2 * m_Radius);
-   return angle;
+   return IsZero(Ls) ? 0.0 : Ls / (2 * m_Radius); // the radius can be zero when there isn't a spiral
 }
 
 Angle CompoundCurve::GetCircularCurveAngle() const
@@ -190,13 +186,12 @@ Angle CompoundCurve::GetCircularCurveAngle() const
    auto exitAngle = GetSpiralAngle(SpiralLocation::Exit);
 
    Float64 angle = totalAngle - entryAngle - exitAngle;
-   if (angle < 0) THROW_COGO(WBFL_COGO_E_SPIRALSOVERLAP);
+   if (angle < 0) THROW_COGO(SpiralsOverlap);
 
 #if defined _DEBUG
    // Back check angle by alternative means
    Float64 chord = GetChord();
-   Float64 val = 2.0 * asin(chord / (2 * m_Radius));
-   CHECK(IsEqual(val, angle, 0.001));
+   CHECK(IsEqual(2 * m_Radius * sin(angle / 2), chord, 0.001 * Max(1.0, m_Radius)));
 #endif // _DEBUG
 
    return angle;
@@ -344,7 +339,7 @@ Direction CompoundCurve::GetCurveForwardTangentBearing() const
    {
       // No Exit Spiral
       return GetForwardTangentBearing();
-   }
+   } // coverage: every path above returns
    else
    {
       // Exit Spiral
@@ -385,6 +380,12 @@ WBFL::Geometry::Point2d CompoundCurve::GetCCC() const
    auto bkNormal = bkBrg + PI_OVER_2; // add 90 deg to get the normal
    WBFL::Geometry::Vector2d v1(1.0, bkNormal);
 
+   if (IsZero(GetCurveLength()))
+   {
+      // the spirals use up the whole curve. SC and CS are the same point, and the center is on the normal there
+      return COGO::LocateByDistanceAndDirection(GetSC(), GetCurveDirection() == CurveDirection::Left ? m_Radius : -m_Radius, bkNormal, 0.0);
+   }
+
    // point on the line
    auto SC = GetSC();
    WBFL::Geometry::Line2d l1(SC, v1);
@@ -408,6 +409,11 @@ WBFL::Geometry::Point2d CompoundCurve::GetCCC() const
 
 WBFL::Geometry::Point2d CompoundCurve::GetPCI() const
 {
+   if (IsZero(GetCurveLength()))
+   {
+      return GetSC(); // the spirals use up the whole curve. SC and CS are the same point, and the tangents there are the same line
+   }
+
    // Get Bk and Fwd Tangent Bearings of the circular curve
    auto bkBrg = GetCurveBackTangentBearing();
    auto fwdBrg = GetCurveForwardTangentBearing();
@@ -481,9 +487,9 @@ WBFL::Geometry::Point2d CompoundCurve::GetCC() const
    auto TS = GetTS();
    auto ST = GetST();
 
-   if (m_Radius == 0.0 && m_LsEntry == 0.0 && m_LsExit == 0.0)
+   if (TS == m_PI || ST == m_PI)
    {
-      // this curve is really just a point... CC is going to be at the same location
+      // this curve is really just a point (the radius is zero or the tangents are in the same direction)... CC is going to be at the same location
       // creating lines t1 and t2 will fail below.... just use the PI for the CC and return
       return m_PI;
    }
@@ -594,6 +600,21 @@ Angle CompoundCurve::GetDE(SpiralLocation location) const
    return GetSpiralAngle(location);
 }
 
+namespace
+{
+   /// Returns true if point is before start, looking in a direction. TS or ST can be at PI, so they can't give the direction.
+   bool IsBefore(const WBFL::Geometry::Point2d& point, const Direction& direction, const WBFL::Geometry::Point2d& start)
+   {
+      return WBFL::Geometry::GeometricOperations::GlobalToLocal(start, direction.GetValue(), point).X() < 0;
+   }
+
+   /// Measures an angle between points of a spiral. The points are at the same place when the spiral has no length; the angle is then zero.
+   Angle MeasureSpiralAngle(const WBFL::Geometry::Point2d& from, const WBFL::Geometry::Point2d& vertex, const WBFL::Geometry::Point2d& to)
+   {
+      return (from == vertex || to == vertex) ? Angle(0.0) : COGO::MeasureAngle(from, vertex, to);
+   }
+}
+
 Angle CompoundCurve::GetDH(SpiralLocation location) const
 {
    WBFL::Geometry::Point2d from, vertex, to;
@@ -631,18 +652,7 @@ Angle CompoundCurve::GetDH(SpiralLocation location) const
       }
    }
 
-   WBFL::COGO::Angle angle;
-   try
-   {
-      angle = COGO::MeasureAngle(from, vertex, to);
-   }
-   catch(...)
-   {
-      // 3 points are the same. This occurs when the spiral lengths are zero
-      angle = 0.0;
-   }
-
-   return angle;
+   return MeasureSpiralAngle(from, vertex, to);
 }
 
 Angle CompoundCurve::GetDF(SpiralLocation location) const
@@ -682,18 +692,7 @@ Angle CompoundCurve::GetDF(SpiralLocation location) const
       }
    }
 
-   WBFL::COGO::Angle angle;
-   try
-   {
-      angle = COGO::MeasureAngle(from, vertex, to);
-   }
-   catch (...)
-   {
-      // 3 points are the same. This occurs when the spiral lengths are zero
-      angle = 0.0;
-   }
-
-   return angle;
+   return MeasureSpiralAngle(from, vertex, to);
 }
 
 Float64 CompoundCurve::GetShortTangent(SpiralLocation location) const
@@ -777,14 +776,14 @@ WBFL::Geometry::Point2d CompoundCurve::PointOnCurve(Float64 distFromStart) const
       auto bkTanBrg = GetBackTangentBearing();
       auto TS = GetTS();
       return COGO::LocateByDistanceAndDirection(TS, distFromStart, bkTanBrg, 0.0);
-   }
+   } // coverage: every path above returns
    else if (Lt <= distFromStart)
    {
       // After curve
       auto fwdTanBrg = GetForwardTangentBearing();
       auto ST = GetST();
       return COGO::LocateByDistanceAndDirection(ST, distFromStart - Lt, fwdTanBrg, 0.0);
-   }
+   } // coverage: every path above returns
    else
    {
       auto dir = GetCurveDirection();
@@ -796,7 +795,7 @@ WBFL::Geometry::Point2d CompoundCurve::PointOnCurve(Float64 distFromStart) const
       {
          // On entry spiral
          return PointOnEntrySpiral(distFromStart);
-      }
+      } // coverage: every path above returns
       else if (m_LsEntry < distFromStart && distFromStart <= (m_LsEntry + Lc))
       {
          // On circular curve
@@ -813,7 +812,7 @@ WBFL::Geometry::Point2d CompoundCurve::PointOnCurve(Float64 distFromStart) const
          SC.Rotate(CCC,sweepAngle);
 
          return SC;
-      }
+      } // coverage: every path above returns
       else
       {
          // On exit spiral
@@ -903,12 +902,12 @@ Direction CompoundCurve::GetBearing(Float64 distFromStart) const
    {
       // Before curve
       return GetBackTangentBearing();
-   }
+   } // coverage: every path above returns
    else if (Lt <= distFromStart)
    {
       // After curve
       return GetForwardTangentBearing();
-   }
+   } // coverage: every path above returns
    else
    {
       auto dir = GetCurveDirection();
@@ -928,7 +927,7 @@ Direction CompoundCurve::GetBearing(Float64 distFromStart) const
          auto bearing = GetBackTangentBearing();
          bearing.Increment(sweepAngle);
          return bearing;
-      }
+      } // coverage: every path above returns
       else if (m_LsEntry < distFromStart && distFromStart <= (m_LsEntry + Lc))
       {
          // On circular curve
@@ -939,7 +938,7 @@ Direction CompoundCurve::GetBearing(Float64 distFromStart) const
          auto bearing = GetCurveBackTangentBearing();
          bearing.Increment(sweepAngle);
          return bearing;
-      }
+      } // coverage: every path above returns
       else
       {
          // On exit spiral
@@ -1007,12 +1006,16 @@ std::tuple<WBFL::Geometry::Point2d, Float64, bool> CompoundCurve::ProjectPoint(c
       // point that is nearest SC.
       auto ccc = GetCCC();
 
-      WBFL::Geometry::Line2d line(ccc, point);
-      WBFL::Geometry::Circle2d circle(ccc, m_Radius);
-
       auto sc = GetSC();
 
-      curvePoint = std::make_unique<WBFL::Geometry::Point2d>(COGO::IntersectLineAndCircle(line, circle, point));
+      // every point on the curve is the same distance from its center... use the start of the curve
+      curvePoint = std::make_unique<WBFL::Geometry::Point2d>(sc);
+      if (point != ccc && !IsZero(m_Radius))
+      {
+         WBFL::Geometry::Line2d line(ccc, point);
+         WBFL::Geometry::Circle2d circle(ccc, m_Radius);
+         *curvePoint = COGO::IntersectLineAndCircle(line, circle, point);
+      }
 
       auto dir = GetCurveDirection();
       Float64 angle;
@@ -1069,11 +1072,7 @@ std::tuple<WBFL::Geometry::Point2d, Float64, bool> CompoundCurve::ProjectPoint(c
 
       Float64 Lt = GetTotalLength(); // Total length of curve
 
-      // deal with case when point is exactly at the end of the curve
-      if (IsZero(fwdTangentDistance))
-         fwdTangentDistance = Lt;
-      else
-         fwdTangentDistance += Lt;
+      fwdTangentDistance += Lt;
    }
 
    // find the projected point that is closest to the curve
@@ -1126,396 +1125,87 @@ std::tuple<WBFL::Geometry::Point2d, Float64, bool> CompoundCurve::ProjectPoint(c
 
 std::vector<WBFL::Geometry::Point2d> CompoundCurve::Intersect(const WBFL::Geometry::Line2d& line, bool bProjectBack, bool bProjectAhead) const
 {
-   std::vector<WBFL::Geometry::Point2d> vPoints;
+   std::vector<WBFL::Geometry::Point2d> vPoints; // in order along the curve
 
-   //
-   // First check to see if the line intersects the circular curve
-   ///
+   // Adds a point. A crossing where two parts of the curve meet is on both of them.
+   auto add_point = [&vPoints](const auto& point)
+   {
+      if (vPoints.empty() || vPoints.back() != point) vPoints.emplace_back(point);
+   };
 
-   // get the key circular curve points
    auto SC = GetSC();
-   auto CS = GetCS();
    auto CCC = GetCCC();
-   auto PI = GetPI();
    auto TS = GetTS();
    auto ST = GetST();
 
-   WBFL::Geometry::Circle2d circle(CCC, m_Radius);
+   // back tangent
+   if (bProjectBack)
+   {
+      WBFL::Geometry::Point2d pnt;
+      if (WBFL::Geometry::GeometricOperations::Intersect(line, GetBackTangentLine(), &pnt) == 1 && IsBefore(pnt, GetBackTangentBearing(), TS))
+      {
+         add_point(pnt);
+      }
+   }
 
+   CLineIntersectFunction distance(this, line);
+   CParallelLineFunction parallel(this, line);
+
+   // entry spiral
+   if (0 < m_LsEntry)
+   {
+      for (auto dist : IntersectSpiral(distance, parallel, 0.0, m_LsEntry))
+      {
+         auto pnt = PointOnCurve(dist);
+         CHECK(TestIntersection(line, pnt));
+         add_point(pnt);
+      }
+   }
+
+   // circular curve
+   WBFL::Geometry::Circle2d circle(CCC, m_Radius);
    WBFL::Geometry::Point2d pnt1, pnt2;
    auto nIntersections = WBFL::Geometry::GeometricOperations::Intersect(line, circle, &pnt1, &pnt2);
 
    auto direction = GetCurveDirection();
-
-   Float64 delta;
-   if (direction == CurveDirection::Left)
-      delta = WBFL::Geometry::GeometricOperations::Angle(SC, CCC, CS);
-   else
-      delta = WBFL::Geometry::GeometricOperations::Angle(CS, CCC, SC);
-
-#if defined _DEBUG
-   CHECK(IsEqual(delta, GetCircularCurveAngle().GetValue()));
-#endif
-
-   std::unique_ptr<WBFL::Geometry::Point2d> pntCurve1, pntCurve2;
-   if (1 <= nIntersections)
+   Float64 delta = GetCircularCurveAngle().GetValue();
+   std::vector<std::pair<Float64, WBFL::Geometry::Point2d>> curvePoints;
+   for (int i = 0; i < nIntersections; i++)
    {
-      Float64 angle;
-      if (direction == CurveDirection::Left)
-         angle = WBFL::Geometry::GeometricOperations::Angle(SC, CCC, pnt1);
-      else
-         angle = WBFL::Geometry::GeometricOperations::Angle(pnt1, CCC, SC);
-
-      if (0 <= angle && angle <= delta)
-         pntCurve1 = std::make_unique<WBFL::Geometry::Point2d>(pnt1);
+      const auto& pnt = (i == 0 ? pnt1 : pnt2);
+      Float64 angle = (direction == CurveDirection::Left ? WBFL::Geometry::GeometricOperations::Angle(SC, CCC, pnt) : WBFL::Geometry::GeometricOperations::Angle(pnt, CCC, SC));
+      if (IsEqual(angle, TWO_PI, 1e-9)) angle = 0; // the point is at SC
+      if (IsLE(angle, delta, 1e-9)) curvePoints.emplace_back(angle, pnt);
+   }
+   std::sort(curvePoints.begin(), curvePoints.end(), [](const auto& a, const auto& b) {return a.first < b.first; });
+   for (const auto& [angle, pnt] : curvePoints)
+   {
+      add_point(pnt);
    }
 
-   if (nIntersections == 2)
+   // exit spiral
+   if (0 < m_LsExit)
    {
-      Float64 angle;
-      if (direction == CurveDirection::Left)
-         angle = WBFL::Geometry::GeometricOperations::Angle(SC, CCC, pnt2);
-      else
-         angle = WBFL::Geometry::GeometricOperations::Angle(pnt2, CCC, SC);
-
-      if (0 <= angle && angle <= delta)
-         pntCurve2 = std::make_unique<WBFL::Geometry::Point2d>(pnt2);
+      Float64 length = GetTotalLength();
+      for (auto dist : IntersectSpiral(distance, parallel, length - m_LsExit, length))
+      {
+         auto pnt = PointOnCurve(dist);
+         CHECK(TestIntersection(line, pnt));
+         add_point(pnt);
+      }
    }
 
-   if (pntCurve1 == nullptr && pntCurve2 != nullptr)
+   // forward tangent
+   if (bProjectAhead)
    {
-      pntCurve1.swap(pntCurve2);
+      WBFL::Geometry::Point2d pnt;
+      if (WBFL::Geometry::GeometricOperations::Intersect(line, GetForwardTangentLine(), &pnt) == 1 && IsBefore(ST, GetForwardTangentBearing(), pnt))
+      {
+         add_point(pnt);
+      }
    }
 
-   // both intersection points are in the circular curve, we are done
-   if (pntCurve1 && pntCurve2)
-   {
-      CHECK(nIntersections == 2);
-      // make the point that is nearest the beginning of the curve the first point
-      auto dist1 = TS.Distance(*pntCurve1);
-      auto dist2 = TS.Distance(*pntCurve2);
-      if (dist1 < dist2)
-      {
-         vPoints.emplace_back(*pntCurve1);
-         vPoints.emplace_back(*pntCurve2);
-      }
-      else
-      {
-         vPoints.emplace_back(*pntCurve2);
-         vPoints.emplace_back(*pntCurve1);
-      }
-   }
-   else
-   {
-      // If we get here, the line doesn't intersect the circular curve 
-      // or it only intersects it in one place
-
-      // Check if it intersects the entry spiral
-      std::unique_ptr<WBFL::Geometry::Point2d> pntEntrySpiral;
-      if (0 < m_LsEntry)
-      {
-         // when evaluated, this function returns the distance from the line to the curve
-         // if the curve is to the left of the line the distance is negative
-         CLineIntersectFunction function(this, line);
-         WBFL::Math::BrentsRootFinder rootFinder;
-         Float64 ya = function.Evaluate(0);
-         Float64 yb = function.Evaluate(m_LsEntry);
-         if (0 < ya * yb)
-         {
-            // The end points don't bracket the solution....
-            // Either the line doesn't intersect the spiral, it intersects it in two places
-            // or it is tangent to the spiral
-
-            // If the line intersects both the lines that are tangent to the spiral
-            // then there is at least one intersection point
-            auto SPI = GetSPI(SpiralLocation::Entry);
-            WBFL::Geometry::LineSegment2d seg1(TS, SPI);
-
-            WBFL::Geometry::Point2d pnt1;
-            auto nIntersections1 = WBFL::Geometry::GeometricOperations::Intersect(line, seg1, &pnt1);
-
-            WBFL::Geometry::Line2d seg2(SPI, SC);
-            WBFL::Geometry::Point2d pnt2;
-            auto nIntersections2 = WBFL::Geometry::GeometricOperations::Intersect(line, seg2, &pnt2);
-
-            if (nIntersections1 == 1 && nIntersections2 == 1)
-            {
-               // need to find a distance along the curve that is between the two intersection points
-               // so we have a bracket that works... to do this, search for a point on the spiral where
-               // the tangent to the spiral is parallel to the line
-               CParallelLineFunction parallel_function(this, line);
-               Float64 limit;
-               try
-               {
-                  limit = rootFinder.FindRootInRange(parallel_function, 0, m_LsEntry, 0.0000001);
-               }
-               catch (WBFL::Math::XRootFinder& /*e*/)
-               {
-                  CHECK(false);
-               }
-
-               // if this location is on the intersecting line, the intersecting line
-               // is tangent to the spiral
-               auto POC = PointOnCurve(limit);
-
-               if (line.ContainsPoint(POC, 0.001))
-               {
-                  // Line is tangent
-                  vPoints.emplace_back(POC);
-                  return vPoints;// with tangency, there is only one solution so just leave now
-               }
-               else
-               {
-                  // Line is not tangent to the curve
-
-                  // Figure out if the line is on the inside or outside of the curve. If on the outside, it doesn't intersect
-
-                  // Compute Offset
-                  auto brg = GetBearing(limit); // bearing at the projected point
-
-                  WBFL::Geometry::Vector2d v(1.0, brg);
-
-                  WBFL::Geometry::Line2d tangent_line(POC, v); // Line through the projected point, forward direction
-
-                  auto normal_line = WBFL::Geometry::GeometricOperations::CreateNormalLineThroughPoint(tangent_line, POC);
-
-                  WBFL::Geometry::Point2d point_on_line;
-                  auto nIntersections = WBFL::Geometry::GeometricOperations::Intersect(line, normal_line, &point_on_line);
-                  CHECK(nIntersections == 1);
-
-                  Float64 offset = tangent_line.DistanceToPoint(point_on_line);
-                  CHECK(!IsZero(offset)); // if offset is zero, the line is tangent and we should have dealt with that above
-
-                  // negative offset means point_on_line is to the left of tangent_line
-
-                  if ((0 < offset && direction == CurveDirection::Left) || (offset < 0 && direction == CurveDirection::Right))
-                  {
-                     // line is on the inside of the curve so there are intersections
-                     try
-                     {
-                        // get first intersection in first segment
-                        Float64 dist1 = rootFinder.FindRootInRange(function, 0, limit, ROOT_TOLERANCE);
-                        vPoints.emplace_back(PointOnCurve(dist1));
-                        CHECK(TestIntersection(line, vPoints.back()));
-
-                        // get second intersection in second segment
-                        Float64 dist2 = rootFinder.FindRootInRange(function, limit, m_LsEntry, ROOT_TOLERANCE);
-                        vPoints.emplace_back(PointOnCurve(dist2));
-                        CHECK(TestIntersection(line, vPoints.back()));
-                        CHECK(vPoints.size() == 2); // got both intersection points, return now
-                        return vPoints;
-                     }
-                     catch (WBFL::Math::XRootFinder& /*mx*/)
-                     {
-                        CHECK(false); // should never fire
-                     }
-                  }
-               }
-            }
-         }
-         else
-         {
-            // find the single intersection point
-            try
-            {
-               Float64 dist1 = rootFinder.FindRootInRange(function, 0, m_LsEntry, ROOT_TOLERANCE);
-               pntEntrySpiral = std::make_unique<WBFL::Geometry::Point2d>(PointOnCurve(dist1));
-               CHECK(TestIntersection(line, *pntEntrySpiral));
-            }
-            catch (WBFL::Math::XRootFinder& /*mx*/)
-            {
-               CHECK(false);
-            }
-         }
-      }
-
-
-      // Check if it intersects the exit spiral
-      std::unique_ptr<WBFL::Geometry::Point2d> pntExitSpiral;
-      if (0 < m_LsExit)
-      {
-         // when evaluated, this function returns the distance from the line to the curve
-         // if the curve is to the left of the line the distance is negative
-         CLineIntersectFunction function(this, line);
-         WBFL::Math::BrentsRootFinder rootFinder;
-         Float64 length = GetTotalLength();
-         Float64 ya = function.Evaluate(length - m_LsExit);
-         Float64 yb = function.Evaluate(length);
-         if (0 < ya * yb)
-         {
-            // The end points don't bracket the solution....
-            // Either the line doesn't intersect the spiral, it intersects it in two places
-            // or it is tangent to the spiral
-
-            // If the line intersects both the lines that are tangent to the spiral
-            // then there is at least one intersection point
-            auto SPI = GetSPI(SpiralLocation::Exit);
-            WBFL::Geometry::LineSegment2d seg1(ST, SPI);
-
-            WBFL::Geometry::Point2d pnt1;
-            auto nIntersections1 = WBFL::Geometry::GeometricOperations::Intersect(line, seg1, &pnt1);
-
-            WBFL::Geometry::Line2d seg2(SPI, CS);
-            WBFL::Geometry::Point2d pnt2;
-            auto nIntersections2 = WBFL::Geometry::GeometricOperations::Intersect(line, seg2, &pnt2);
-
-            if (nIntersections1 == 1 && nIntersections2 == 1)
-            {
-               // need to find a distance along the curve that is between the two intersection points
-               // so we have a bracket that works... to do this, search for a point on the spiral where
-               // the tangent to the spiral is parallel to the line
-               CParallelLineFunction parallel_function(this, line);
-               Float64 limit;
-               try
-               {
-                  limit = rootFinder.FindRootInRange(parallel_function, length - m_LsExit, length, 0.0000001);
-               }
-               catch (WBFL::Math::XRootFinder& /*e*/)
-               {
-                  CHECK(false);
-               }
-
-               // if this location is on the intersecting line, the intersecting line
-               // is tangent to the spiral
-               auto POC = PointOnCurve(limit);
-               if (line.ContainsPoint(POC, 0.001))
-               {
-                  // Line is tangent
-                  vPoints.emplace_back(POC);
-                  return vPoints;// with tangency, there is only one solution so just leave now
-               }
-               else
-               {
-                  // Line is not tangent to the curve
-
-                  // Figure out if the line is on the inside or outside of the curve. If on the outside, it doesn't insersect
-
-                  // Compute Offset
-                  auto brg = GetBearing(limit);
-                  WBFL::Geometry::Vector2d  v(1.0, brg);
-                  WBFL::Geometry::Line2d tangent_line(POC, v); // Line through the projected point, forward direction
-
-                  auto normal_line = WBFL::Geometry::GeometricOperations::CreateNormalLineThroughPoint(tangent_line, POC);
-
-                  WBFL::Geometry::Point2d point_on_line;
-                  auto nIntersections = WBFL::Geometry::GeometricOperations::Intersect(line, normal_line, &point_on_line);
-                  CHECK(nIntersections == 1);
-
-
-                  Float64 offset = tangent_line.DistanceToPoint(point_on_line);
-                  CHECK(!IsZero(offset)); // if offset is zero, the line is tangent and we should have dealt with that above
-
-                  // negative offset means point_on_line is to the left of tangent_line
-
-                  if ((0 < offset && direction == CurveDirection::Left) || (offset < 0 && direction == CurveDirection::Right))
-                  {
-                     // line is on the inside of the curve so there are intersections
-                     try
-                     {
-                        // get first intersection in first segment
-                        Float64 dist1 = rootFinder.FindRootInRange(function, length - m_LsExit, limit, ROOT_TOLERANCE);
-                        vPoints.emplace_back( PointOnCurve(dist1) );
-                        CHECK(TestIntersection(line, vPoints.back()));
-
-                        // get second intersection in second segment
-                        Float64 dist2 = rootFinder.FindRootInRange(function, limit, length, ROOT_TOLERANCE);
-                        vPoints.emplace_back(PointOnCurve(dist2));
-                        CHECK(TestIntersection(line, vPoints.back()));
-                        CHECK(vPoints.size() == 2);// got both intersection points, return now
-                        return vPoints;
-                     }
-                     catch (WBFL::Math::XRootFinder& /*mx*/)
-                     {
-                        CHECK(false); // should never fire
-                     }
-                  }
-               }
-            }
-         }
-         else
-         {
-            // find the single intersection point
-            try
-            {
-               Float64 dist1 = rootFinder.FindRootInRange(function, length - m_LsExit, length, ROOT_TOLERANCE);
-               pntExitSpiral = std::make_unique<WBFL::Geometry::Point2d>(PointOnCurve(dist1));
-               CHECK(TestIntersection(line, *pntExitSpiral));
-            }
-            catch (WBFL::Math::XRootFinder& /*mx*/)
-            {
-               CHECK(false);
-            }
-         }
-      }
-
-      // check intersection with back tangent
-      std::unique_ptr<WBFL::Geometry::Point2d> bkTangentPoint;
-      if (bProjectBack == true)
-      {
-         auto bkTangentLine = GetBackTangentLine();
-         WBFL::Geometry::Point2d pnt;
-         if (WBFL::Geometry::GeometricOperations::Intersect(line, bkTangentLine, &pnt) == 1)
-            bkTangentPoint = std::make_unique<WBFL::Geometry::Point2d>(pnt);
-
-         // if there was an intersection point and the point is not before the start of the TS-PI line
-         // then this isn't an intersection on the back tangent projection 
-         if (bkTangentPoint && !COGO::IsPointBeforeStart(TS, PI, *bkTangentPoint))
-            bkTangentPoint = nullptr;
-      }
-
-      // check intersection with forward tangent
-      std::unique_ptr<WBFL::Geometry::Point2d> fwdTangentPoint;
-      if (bProjectAhead == true)
-      {
-         auto fwdTangentLine = GetForwardTangentLine();
-         WBFL::Geometry::Point2d pnt;
-         if (WBFL::Geometry::GeometricOperations::Intersect(line, fwdTangentLine, &pnt) == 1)
-            fwdTangentPoint = std::make_unique<WBFL::Geometry::Point2d>(pnt);
-
-         // if there was an intersection point and the point is not after the end of the PI-ST line
-         // then this isn't an intersection on the forward tangent projection 
-         if (fwdTangentPoint && !COGO::IsPointAfterEnd(PI, ST, *fwdTangentPoint))
-            fwdTangentPoint = nullptr;
-      }
-
-#if defined _DEBUG
-      int nPoints = 0;
-
-      if (bkTangentPoint)
-         nPoints++;
-
-      if (pntCurve1)
-         nPoints++;
-
-      if (pntCurve2)
-         nPoints++;
-
-      if (pntEntrySpiral)
-         nPoints++;
-
-      if (pntExitSpiral)
-         nPoints++;
-
-      if (fwdTangentPoint)
-         nPoints++;
-
-      // This method assumes there is never more than 2 intersection points
-      CHECK(nPoints <= 2);
-#endif
-
-
-      if (bkTangentPoint) vPoints.emplace_back(*bkTangentPoint);
-      if (pntCurve1) vPoints.emplace_back(*pntCurve1);
-      if (pntCurve2) vPoints.emplace_back(*pntCurve2);
-      if (pntEntrySpiral) vPoints.emplace_back(*pntEntrySpiral);
-      if (pntExitSpiral) vPoints.emplace_back(*pntExitSpiral);
-      if (fwdTangentPoint) vPoints.emplace_back(*fwdTangentPoint);
-
-#if defined _DEBUG
-      CHECK(vPoints.size() == nPoints);
-#endif
-   }
-
+   CHECK(vPoints.size() <= 2); // the curve and its tangents are convex, so a line crosses them in two places at most
    return vPoints;
 }
 
@@ -1589,33 +1279,31 @@ std::vector<std::shared_ptr<PathElement>> CompoundCurve::CreateOffsetPath(Float6
 
       // Create lines parallel to the tangents of the circular curve. The intersection point of these lines is the new PI.
       auto SC = GetSC();
-      auto PCI = GetPCI();
       auto CS = GetCS();
 
-      l1.ThroughPoints(SC, PCI);
-      l2.ThroughPoints(PCI, CS);
-
+      l1.SetExplicit(SC, WBFL::Geometry::Vector2d(1.0, GetCurveBackTangentBearing()));
+      l2.SetExplicit(CS, WBFL::Geometry::Vector2d(1.0, GetCurveForwardTangentBearing()));
 
       auto bkTangent = WBFL::Geometry::GeometricOperations::CreateParallelLine(l1, offset);
       auto fwdTangent = WBFL::Geometry::GeometricOperations::CreateParallelLine(l2, offset);
 
       WBFL::Geometry::Point2d newPI;
-      auto nIntersections = WBFL::Geometry::GeometricOperations::Intersect(bkTangent, fwdTangent, &newPI);
-      CHECK(nIntersections == 1);
+      if (WBFL::Geometry::GeometricOperations::Intersect(bkTangent, fwdTangent, &newPI) == 1) // otherwise the spirals use up the whole curve
+      {
+         auto newPBT = WBFL::Geometry::GeometricOperations::PointOnLineNearest(bkTangent, SC);
+         auto newPFT = WBFL::Geometry::GeometricOperations::PointOnLineNearest(fwdTangent, CS);
 
-      auto newPBT = WBFL::Geometry::GeometricOperations::PointOnLineNearest(bkTangent, SC);
-      auto newPFT = WBFL::Geometry::GeometricOperations::PointOnLineNearest(fwdTangent, CS);
-
-      // compute new circular curve radius
-      Float64 newRadius = (curve_direction == CurveDirection::Right ? m_Radius - offset : m_Radius + offset);
-      auto offset_curve = CircularCurve::Create(newPBT, newPI, newPFT, newRadius);
+         // compute new circular curve radius
+         Float64 newRadius = (curve_direction == CurveDirection::Right ? m_Radius - offset : m_Radius + offset);
+         auto offset_curve = CircularCurve::Create(newPBT, newPI, newPFT, newRadius);
 
 #if defined _DEBUG
-      CHECK(GetCCC() == offset_curve->GetCenter());
-      CHECK(GetCircularCurveAngle() == offset_curve->GetAngle());
+         CHECK(GetCCC() == offset_curve->GetCenter());
+         CHECK(GetCircularCurveAngle() == offset_curve->GetAngle());
 #endif
 
-      vElements.emplace_back(offset_curve);
+         vElements.emplace_back(offset_curve);
+      }
 
       //
       // Exit spiral
@@ -1662,7 +1350,7 @@ std::vector<std::shared_ptr<PathElement>> CompoundCurve::CreateSubpath(Float64 s
    std::vector<std::shared_ptr<PathElement>> vElements;
 
    auto length = GetLength();
-   if (end < 0 || length < start)
+   if (IsLE(end, 0.0) || IsLE(length, start))
    {
       // sub-path ends before the start of this element or the sub-path begins after
       // the start of this element - there isn't a sub-path for this element
@@ -1698,48 +1386,39 @@ std::vector<std::shared_ptr<PathElement>> CompoundCurve::CreateSubpath(Float64 s
       RelativePointLocation StartPoint, EndPoint;
 
       // determine the start point of the sub-path curve
-      if (start < 0)
+      if (start <= 0)
       {
          // sub-path starts before start of HC
          StartPoint = RelativePointLocation::StartBeforeTS;
       }
-      else if (0 <= start && start < Ls1)
+      else if (start < Ls1)
       {
          // sub-path starts in the entry spiral
          StartPoint = RelativePointLocation::StartInEntrySpiral;
       }
-      else if (Ls1 <= start && start < Ls1 + L)
+      else if (start < Ls1 + L)
       {
          // sub-path starts in the circular portion of the curve
          StartPoint = RelativePointLocation::StartInCircularCurve;
       }
-      else if ( Ls1 + L <= start && start < Ls1 + L + Ls2)
+      else
       {
          // sub-path starts in the exit spiral
          StartPoint = RelativePointLocation::StartInExitSpiral;
       }
-      else
-      {
-         CHECK(false); // should never get here.. sub path starts after this curve
-      }
-
 
       // determine the end point of the sub-path curve
-      if (end < 0)
-      {
-         CHECK(false); // should never get here.. sub path ends before this curve
-      }
-      else if (0 <= end && end < Ls1)
+      if (end <= Ls1 && 0 < Ls1)
       {
          // sub-path ends in entry spiral
          EndPoint = RelativePointLocation::EndInEntrySpiral;
       }
-      else if (Ls1 <= end && end < Ls1 + L)
+      else if (end < Ls1 + L)
       {
          // sub-path starts in the circular portion of the curve
          EndPoint = RelativePointLocation::EndInCircularCurve;
       }
-      else if (Ls1 + L <= end && end < Ls1 + L + Ls2)
+      else if (end < Ls1 + L + Ls2)
       {
          // sub-path starts in the exit spiral
          EndPoint = RelativePointLocation::EndInExitSpiral;
@@ -1857,12 +1536,12 @@ std::vector<std::shared_ptr<PathElement>> CompoundCurve::CreateSubpath(Float64 s
 
 Float64 CompoundCurve::SpiralX(Float64 ls, Float64 angle) const
 {
-   return ls * (1 - pow(angle, 2) / 10 + pow(angle, 4) / 216 - pow(angle, 6) / 9360);
+   return ls * SpiralSeries(angle, 0);
 }
 
 Float64 CompoundCurve::SpiralY(Float64 ls, Float64 angle) const
 {
-   return ls * (angle / 3 - pow(angle, 3) / 42 + pow(angle, 5) / 1320 - pow(angle, 7) / 75600);
+   return ls * SpiralSeries(angle, 1);
 }
 
 WBFL::Geometry::Point2d CompoundCurve::PointOnEntrySpiral(Float64 x, Float64 y) const

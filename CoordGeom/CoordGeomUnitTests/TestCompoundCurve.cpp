@@ -1170,7 +1170,7 @@ namespace CoordGeomUnitTests
          }
          catch (XCoordGeom& e)
          {
-            Assert::IsTrue(e.GetReason() == WBFL_COGO_E_SPIRALSOVERLAP);
+            Assert::IsTrue(e.GetReasonCode() == XCoordGeom::Reason::SpiralsOverlap);
          }
       }
 
@@ -3268,6 +3268,86 @@ namespace CoordGeomUnitTests
          // offset to the left (offset greater than radius - curve degrades to nothing)
          path_elements = curve->CreateOffsetPath(-1500);
          Assert::IsTrue(path_elements.empty());
+      }
+
+      TEST_METHOD(SpiralTypesAndMoving)
+      {
+         using namespace WBFL::Geometry;
+         auto curve = CompoundCurve::Create(Point2d(-500, 0), Point2d(0, 0), Point2d(0, 500), 200, 100, TransitionCurveType::Clothoid, 50, TransitionCurveType::Clothoid);
+         curve->SetSpiralType(CompoundCurve::SpiralLocation::Entry, TransitionCurveType::Clothoid);
+         curve->SetSpiralType(CompoundCurve::SpiralLocation::Exit, TransitionCurveType::Clothoid);
+         Assert::IsTrue(curve->GetSpiralType(CompoundCurve::SpiralLocation::Entry) == TransitionCurveType::Clothoid);
+         Assert::IsTrue(curve->GetSpiralType(CompoundCurve::SpiralLocation::Exit) == TransitionCurveType::Clothoid);
+         Assert::AreEqual(1.0 / 200, curve->GetDegreeOfCurvature(1.0, DegreeCurvature::Highway).GetValue(), 1e-12);
+         Assert::AreEqual(2 * asin(1.0 / 400), curve->GetDegreeOfCurvature(1.0, DegreeCurvature::Railroad).GetValue(), 1e-12);
+
+         auto copy = CompoundCurve::Create(*curve);
+         curve->Offset(10, 20);
+         curve->Move(5, Direction(0.0));
+         Assert::IsTrue(curve->GetTS() == copy->GetTS() + Size2d(15, 20));
+         Assert::IsTrue(curve->PointOnCurve(200) == copy->PointOnCurve(200) + Size2d(15, 20));
+         auto key_points = copy->GetKeyPoints();
+         Assert::AreEqual((size_t)4, key_points.size());
+         Assert::IsTrue(key_points[1] == copy->PointOnCurve(100));
+         Assert::IsTrue(key_points[3] == copy->PointOnCurve(copy->GetTotalLength()));
+
+         auto [point, distance, bOnProjection] = copy->ProjectPoint(copy->GetST());
+         Assert::AreEqual(copy->GetTotalLength(), distance, 1e-6);
+
+         // every part of the curve can be crossed
+         auto L = copy->GetTotalLength();
+         for (Float64 s : { -50.0, 0.0, 40.0, 100.0, 200.0, L - 50, L - 20, L, L + 30 })
+         {
+            auto expected = copy->PointOnCurve(s);
+            Assert::AreEqual(s, std::get<1>(copy->ProjectPoint(expected)), 1e-4);
+            auto points = copy->Intersect(Line2d(expected, Vector2d(1.0, copy->GetNormal(s))), true, true);
+            Assert::IsTrue(std::any_of(points.begin(), points.end(), [&](const auto& p) {return p.Distance(expected) < 1e-4; }));
+         }
+      }
+
+      TEST_METHOD(SpiralsUseUpTheCurve)
+      {
+         // the spirals turn 45 degrees each, so there isn't a circular curve between them
+         using namespace WBFL::Geometry;
+         Float64 R = 100;
+         Float64 Ls = R * M_PI / 2;
+         for (auto side : { 1.0,-1.0 })
+         {
+            auto curve = CompoundCurve::Create(Point2d(-500, 0), Point2d(0, 0), Point2d(0, side * 500), R, Ls, TransitionCurveType::Clothoid, Ls, TransitionCurveType::Clothoid);
+            Assert::AreEqual(0.0, curve->GetCurveLength(), 1e-6);
+            Assert::AreEqual(2 * Ls, curve->GetTotalLength(), 1e-6);
+            Assert::IsTrue(curve->GetSC() == curve->GetCS());
+            Assert::AreEqual(R, curve->GetCCC().Distance(curve->GetSC()), 1e-4);
+            Assert::IsTrue(curve->GetPCI() == curve->GetSC());
+         }
+      }
+
+      TEST_METHOD(NoDeflection)
+      {
+         using namespace WBFL::Geometry;
+         auto curve = CompoundCurve::Create(Point2d(0, 0), Point2d(100, 0), Point2d(200, 0), 50);
+         Assert::IsTrue(curve->GetCC() == Point2d(100, 0));
+      }
+
+      TEST_METHOD(OffsetSharpSpirals)
+      {
+         // the spirals turn more than 90 degrees, so two splines are needed for each of them
+         using namespace WBFL::Geometry;
+         Float64 R = 50;
+         Float64 Ls = 1.7 * 2 * R; // turns 1.7 radians
+         struct { Float64 entry, exit; } cases[]{ {Ls,0},{0,Ls} };
+         for (auto [entry, exit] : cases)
+         {
+            // deflection is 2.2 radians
+            auto curve = CompoundCurve::Create(Point2d(-1000, 0), Point2d(0, 0), Point2d(1000 * cos(2.2), 1000 * sin(2.2)), R, entry, TransitionCurveType::Clothoid, exit, TransitionCurveType::Clothoid);
+            auto offset_path = curve->CreateOffsetPath(5);
+            Assert::AreEqual((size_t)3, offset_path.size()); // 2 splines and the circular curve
+            for (const auto& element : offset_path)
+            {
+               auto point = element->PointOnCurve(element->GetLength() / 2);
+               Assert::AreEqual(5.0, point.Distance(std::get<0>(curve->ProjectPoint(point))), 0.02);
+            }
+         }
       }
    };
 }

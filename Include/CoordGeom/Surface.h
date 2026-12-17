@@ -46,7 +46,8 @@ namespace WBFL
       {
       private:
          Surface();
-         Surface(const Surface& surface);
+         Surface(const Surface&) = delete;
+         void CopyFrom(const Surface& surface); // copies the templates, superelevations and widenings
          Surface& operator=(const Surface&) = delete;
 
          void SetProfile(std::weak_ptr<const Profile> profile);

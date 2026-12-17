@@ -84,7 +84,7 @@ const WBFL::Geometry::Point2d& PathSegment::GetEndPoint() const
 
 WBFL::Geometry::Point2d PathSegment::PointOnCurve(Float64 distFromStart) const
 {
-   return COGO::LocateByDistanceAndAngle(m_Segment.GetStartPoint(), m_Segment.GetEndPoint(), distFromStart, 0.0, 0.0);
+   return COGO::LocatePointOnLine(m_Segment.GetStartPoint(), m_Segment.GetEndPoint(), distFromStart, 0.0);
 }
 
 void PathSegment::ThroughPoints(const WBFL::Geometry::Point2d& start, const WBFL::Geometry::Point2d& end)

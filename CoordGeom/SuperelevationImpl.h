@@ -38,8 +38,6 @@ namespace WBFL
          SuperelevationImpl() = default;
          SuperelevationImpl(const SuperelevationImpl&) = default;
          SuperelevationImpl& operator=(const SuperelevationImpl&) = delete;
-         SuperelevationImpl(const Station& beginTrasitionStation, const Station& beginFullSuperStation, const Station& endFullSuperStation, const Station& endTrasitionStation, Float64 rate, IndexType pivotPointIdx,
-            Superelevation::TransitionType beginTransitionType = Superelevation::TransitionType::Linear, Float64 beginL1 = 0.0, Float64 beginL2 = 0.0, Superelevation::TransitionType endTransitionType = Superelevation::TransitionType::Linear, Float64 endL1 = 0.0, Float64 endL2 = 0.0);
          ~SuperelevationImpl() = default;
 
          void SetSurface(std::weak_ptr<const Surface> surface);

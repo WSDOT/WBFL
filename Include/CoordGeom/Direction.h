@@ -37,12 +37,9 @@ namespace WBFL
          enum class EWDirection{East,West};
 
          Direction() = default;
-         Direction(const Direction&) = default;
          Direction(Float64 direction);
          Direction(NSDirection ns,unsigned short deg, unsigned short min, Float64 sec,EWDirection ew);
          Direction(const std::_tstring& strDirection);
-         ~Direction() = default;
-         Direction& operator=(const Direction&) = default;
 
          bool operator==(const Direction& other) const;
          bool operator!=(const Direction& other) const;
@@ -116,9 +113,6 @@ namespace WBFL
       private:
          Float64 m_Direction{ 0.0 }; // Zero is East and increases in a CCW direction
 
-         void BadDirectionString();
-         void BadAzimuth();
-         void BadDirection();
       };
    };
 };

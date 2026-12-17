@@ -41,7 +41,7 @@ void ThroughPointDiaphragmLineFactory::SetDirection(const Direction& direction)
    m_Direction = direction;
 }
 
-const Direction& ThroughPointDiaphragmLineFactory::GetDireciton() const
+const Direction& ThroughPointDiaphragmLineFactory::GetDirection() const
 {
    return m_Direction;
 }

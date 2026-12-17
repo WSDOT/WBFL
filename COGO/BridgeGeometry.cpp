@@ -35,7 +35,7 @@
 STDMETHODIMP CBridgeGeometry::AddAlignment(IDType ID,IAlignment* pAlignment)
 {
    CHECK_IN(pAlignment);
-   m_Alignments.insert(std::make_pair(ID,pAlignment));
+   if (!m_Alignments.insert(std::make_pair(ID,pAlignment)).second) return E_INVALIDARG; // there is already an alignment with this ID
 
    auto alignment = cogoUtil::GetInnerAlignment(pAlignment);
    m_Bridge->AddAlignment(ID, alignment);

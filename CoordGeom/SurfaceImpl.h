@@ -44,7 +44,7 @@ namespace WBFL
       {
       public:
          SurfaceImpl() = default;
-         SurfaceImpl(const SurfaceImpl& surfaceImpl);
+         SurfaceImpl(const SurfaceImpl&) = delete;
          SurfaceImpl& operator=(const SurfaceImpl&) = delete;
          ~SurfaceImpl() = default;
 
@@ -64,16 +64,18 @@ namespace WBFL
          IndexType GetSurfaceTemplateSegmentCount() const;
 
          void AddSurfaceTemplate(std::shared_ptr<SurfaceTemplate> surfaceTemplate);
-         const std::vector<std::shared_ptr<SurfaceTemplate>>& GetSurfaceTemplates();
+         const std::vector<std::shared_ptr<SurfaceTemplate>>& GetSurfaceTemplates() const;
          std::pair<std::shared_ptr<SurfaceTemplate>, std::shared_ptr<SurfaceTemplate>> GetBoundingTemplates(const Station& station) const;
          void ClearSurfaceTemplates();
 
          void AddSuperelevation(std::shared_ptr<Superelevation> superelevation);
          std::shared_ptr<Superelevation> FindSuperelevation(const Station& station) const;
+         const std::vector<std::shared_ptr<Superelevation>>& GetSuperelevations() const;
          void ClearSuperelevations();
 
          void AddWidening(std::shared_ptr<Widening> widening);
          std::shared_ptr<Widening> FindWidening(const Station& station) const;
+         const std::vector<std::shared_ptr<Widening>>& GetWidenings() const;
          void ClearWidenings();
 
          WBFL::Geometry::LineSegment2d GetStartBoundaryLine() const;
@@ -108,7 +110,7 @@ namespace WBFL
          mutable std::map<IndexType, std::vector<std::shared_ptr<Path>>> m_RidgeLines; // key is the sub-surface index
 
          void SortSurfaceTemplates();
-         std::shared_ptr<const Alignment> GetAlignment();
+         std::shared_ptr<const Alignment> GetAlignment() const; // nullptr if the surface isn't on an alignment; its stations must then be normalized
       };
    };
 };

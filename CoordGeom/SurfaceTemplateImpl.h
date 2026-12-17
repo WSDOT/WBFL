@@ -49,7 +49,6 @@ namespace WBFL
          void UpdateSegmentParameters(IndexType segmentIdx,Float64 width, Float64 slope, SurfaceTemplateSegment::SlopeType slopeType);
          IndexType GetCount() const;
          SurfaceTemplateSegment& GetSegment(IndexType idx);
-         const SurfaceTemplateSegment& GetSegment(IndexType idx) const;
          void Clear();
          Float64 GetRidgePointElevationChange(IndexType ridgePoint1Idx, IndexType ridgePoint2Idx) const;
          Float64 GetElevationChange(IndexType ridgePointIdx, Float64 offset) const;

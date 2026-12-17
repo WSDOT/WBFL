@@ -26,6 +26,7 @@
 #include <CoordGeom/BridgeFramingGeometry.h>
 #include <CoordGeom/Alignment.h>
 #include <CoordGeom/COGO.h>
+#include <CoordGeom/XCoordGeom.h>
 
 using namespace WBFL::COGO;
 
@@ -176,7 +177,7 @@ void PierLine::UpdateGeometry()
 
    bool bIntersect;
    std::tie(bIntersect,m_pntBridgeLine) = bridge_line->Intersect(m_Centerline, m_pntAlignment,true,true);
-   CHECK(bIntersect == true);
+   if (!bIntersect) THROW_COGO(NoIntersection);
 
    // locate left and right points
    m_pntLeft = COGO::LocateByDistanceAndDirection(m_pntAlignment, -m_Offset, m_Direction, 0.0);

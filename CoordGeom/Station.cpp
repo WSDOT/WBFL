@@ -99,7 +99,7 @@ std::pair<Float64,ZoneIndexType> Station::GetStation() const
 void Station::FromString(const std::_tstring& strStation)
 {
    auto pos_plus = strStation.find('+');
-   if (pos_plus == std::_tstring::npos) THROW_COGO(WBFL_COGO_E_STATION); // string must have a '+' to determine format
+   if (pos_plus == std::_tstring::npos) THROW_COGO(BadStation); // string must have a '+' to determine format
 
    auto pos_decimal = strStation.find('.', pos_plus);
    if (pos_decimal == std::_tstring::npos) pos_decimal = strStation.length();
@@ -110,7 +110,7 @@ void Station::FromString(const std::_tstring& strStation)
    else if (num_secondary_digits == 3)
       FromString(strStation, WBFL::Units::StationFormats::SI);
    else
-      THROW_COGO(WBFL_COGO_E_STATION);
+      THROW_COGO(BadStation);
 
 }
 
@@ -122,10 +122,10 @@ void Station::FromString(const std::_tstring& strStation, const WBFL::Units::Sta
       m_Value = station;
       m_ZoneIndex = zoneIdx;
    }
-   catch (...)
+   catch (const WBFL::Units::XUnit&)
    {
-      THROW_COGO(WBFL_COGO_E_STATION);
-   }
+      THROW_COGO(BadStation);
+   } // coverage: every path above returns
 }
 
 std::_tstring Station::AsString(const WBFL::Units::StationFormat& format, bool bIncludeStationZone) const
