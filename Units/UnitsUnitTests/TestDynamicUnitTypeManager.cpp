@@ -111,7 +111,7 @@ namespace UnitsUnitTests
 
 			Assert::AreEqual(_T("Velocity"), mgr.GetUnitTypeName(0).c_str());
 			Assert::AreEqual(_T("Acceleration"), mgr.GetUnitTypeName(1).c_str());
-			Assert::ExpectException<XUnit>([&mgr]() { mgr.GetUnitTypeName(2); });
+			Assert::ExpectException<WBFL::System::XProgrammingError>([&mgr]() { mgr.GetUnitTypeName(2); });
 
 			mgr.AddUnit(_T("Velocity"), _T("mps"), 1.0);
 			mgr.AddUnit(_T("Velocity"), _T("z"), 0.5);
@@ -126,7 +126,7 @@ namespace UnitsUnitTests
 			Assert::AreEqual(_T("mps"), mgr.GetUnitTag(_T("Velocity"), 0).c_str());
 			Assert::AreEqual(_T("z"), mgr.GetUnitTag(_T("Velocity"), 1).c_str());
 			Assert::AreEqual(_T("a"), mgr.GetUnitTag(_T("Velocity"), 2).c_str());
-			Assert::ExpectException<XUnit>([&mgr]() { mgr.GetUnitTag(_T("Velocity"), 3); });
+			Assert::ExpectException<WBFL::System::XProgrammingError>([&mgr]() { mgr.GetUnitTag(_T("Velocity"), 3); });
 			Assert::ExpectException<XUnit>([&mgr]() { mgr.GetUnitTag(_T("Junk"), 0); });
 
 			// removing and re-adding a unit type/unit moves it to the end of the order, matching the
@@ -270,6 +270,20 @@ namespace UnitsUnitTests
 			Float64 fromCf = pow(0.45359237, 1.0) * pow(0.3048, -1.0);
 			Float64 pressureResult = Convert(1.0, fromMgr.GetBaseUnit(_T("Pressure")), toMgr.GetBaseUnit(_T("Pressure")));
 			Assert::IsTrue(IsEqual(pressureResult, fromCf));
+		}
+
+		TEST_METHOD(TestGetBaseUnitTemperatureInACompoundUnit)
+		{
+			// degree-days (time x temperature): temperature is a difference, so Fahrenheit's offset stays out
+			DynamicUnitTypeManager mgr;
+			SeedFundamentalUnitTypes(mgr);
+			mgr.AddUnitType(_T("DegreeTime"), 0.0, 0.0, 1.0, 1.0, 0.0);
+			mgr.SetBaseUnits(_T("kg"), _T("m"), _T("sec"), _T("F"), _T("rad"));
+
+			const DynamicPhysical base = mgr.GetBaseUnit(_T("DegreeTime"));
+			Assert::IsTrue(IsEqual(base.GetConvFactor(), 5. / 9.));
+			Assert::AreEqual(0.0, base.GetPreTerm());
+			Assert::AreEqual(0.0, base.GetPostTerm());
 		}
 	};
 }

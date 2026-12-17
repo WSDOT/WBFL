@@ -30,7 +30,7 @@ Float64 WBFL::Units::Convert(Float64 value, const DynamicPhysical& from, const D
 {
    if (!from.IsSameDimension(to))
    {
-      THROW(XUnit, Reason::DimensionMismatch);
+      THROW_UNIT(DimensionMismatch, {{_T("from"), from.UnitTag()}, {_T("to"), to.UnitTag()}});
    }
 
    return to.ConvertTo(from.ConvertFrom(value));
@@ -46,20 +46,10 @@ void WBFL::Units::convert_from(Float64* pValue, Float64 cf, Float64 dim)
    }
 }
 
-void WBFL::Units::convert_from( Float64* pValue, Float64 preTerm, Float64 cf, Float64 postTerm, Float64 dim )
+void WBFL::Units::convert_from(Float64* pValue, Float64 preTerm, Float64 cf, Float64 postTerm)
 {
-   if (dim != 0)
-   {
-      if ( dim == 1 )
-         *pValue += preTerm;
-
-      PRECONDITION( cf > 0 );
-      cf = pow(cf,dim); 
-      (*pValue) *= cf;
-
-      if ( dim == 1 )
-         *pValue += postTerm;
-   }
+   PRECONDITION(cf > 0);
+   *pValue = (*pValue + preTerm) * cf + postTerm;
 }
 
 void WBFL::Units::convert_to(Float64* pValue, Float64 cf, Float64 dim)
@@ -72,18 +62,8 @@ void WBFL::Units::convert_to(Float64* pValue, Float64 cf, Float64 dim)
    }
 }
 
-void WBFL::Units::convert_to( Float64* pValue, Float64 preTerm, Float64 cf, Float64 postTerm, Float64 dim )
+void WBFL::Units::convert_to(Float64* pValue, Float64 preTerm, Float64 cf, Float64 postTerm)
 {
-   if (dim != 0)
-   {
-      if ( dim == 1 )
-         *pValue -= postTerm;
-
-      PRECONDITION( cf > 0 );
-      cf = pow(cf, dim);
-      (*pValue) /= cf;
-
-      if ( dim == 1 )
-         *pValue -= preTerm;
-   }
+   PRECONDITION(cf > 0);
+   *pValue = (*pValue - postTerm) / cf - preTerm;
 }

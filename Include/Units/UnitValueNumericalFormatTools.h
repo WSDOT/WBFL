@@ -75,10 +75,8 @@ namespace WBFL
             {
                return PhysicalConverter::AsString(val);
             }
-            else
-            {
-               return PhysicalConverter::AsString(0.0);
-            }
+
+            return PhysicalConverter::AsString(0.0);
          }
 
          /// Converts value, expressed in system units, to the target unit of measure.

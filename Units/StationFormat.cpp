@@ -32,16 +32,11 @@
 
 using namespace WBFL::Units;
 
-bool contains_alpha(const std::_tstring& s);
 std::tuple<bool,Float64, IndexType> parse_station(const std::_tstring& station,Int16 nSepDigits);
 
 StationFormat::StationFormat(UnitOfMeasure unitOfMeasure)
 {
    m_UnitOfMeasure = unitOfMeasure;
-}
-
-StationFormat::~StationFormat()
-{
 }
 
 bool StationFormat::operator==(const StationFormat& other) const
@@ -60,7 +55,9 @@ std::pair<Float64, ZoneIndexType> StationFormat::FromString(const std::_tstring&
 
    auto [bSuccess, station, zoneIdx] = parse_station(strStation, nSepDigits);
    if ( !bSuccess)
-      THROW(XUnit,Reason::BadStationFormat);
+   {
+      THROW_UNIT(BadStationFormat, {{_T("station"), strStation}});
+   }
 
    if (m_UnitOfMeasure == UnitOfMeasure::Meter)
    {
@@ -119,10 +116,7 @@ std::_tstring StationFormat::AsString(Float64 station, ZoneIndexType zoneIdx) co
    bool bIncludeZoneIdx = (zoneIdx != INVALID_INDEX);
    if (bIncludeZoneIdx)
    {
-      if (zoneIdx == 0)
-         nChar += 2; // ",1" will be added to the station string
-      else
-         nChar += (int)log10((Float64)zoneIdx) + 2; // ",nnn" where nnn is the zone index
+      nChar += (int)log10((Float64)(zoneIdx + 1)) + 2; // ",nnn" where nnn is the zone index plus one
    }
 
    auto pBuffer(std::make_unique<TCHAR[]>(nChar));
@@ -150,18 +144,6 @@ StationFormat::UnitOfMeasure StationFormat::GetUnitOfMeasure() const
 
 const StationFormat StationFormats::SI(StationFormat::UnitOfMeasure::Meter);
 const StationFormat StationFormats::US(StationFormat::UnitOfMeasure::Feet);
-
-bool contains_alpha(const std::_tstring& s)
-{
-   std::_tstring::const_iterator i;
-   for ( i = s.begin(); i != s.end(); i++ )
-   {
-      if ( isalpha(*i) )
-         return true;
-   }
-
-   return false;
-}
 
 std::tuple<bool, Float64, IndexType> parse_station(const std::_tstring& station, Int16 nDigOffset)
 {

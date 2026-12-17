@@ -34,7 +34,7 @@ void DynamicUnitTypeManager::AddUnitType(const std::_tstring& name, Float64 m, F
 {
    if (m_UnitTypes.find(name) != m_UnitTypes.end())
    {
-      THROW(XUnit, Reason::UnitTypeAlreadyDefined);
+      THROW_UNIT(UnitTypeAlreadyDefined, {{_T("unit type"), name}});
    }
 
    UnitTypeEntry entry;
@@ -53,7 +53,7 @@ void DynamicUnitTypeManager::RemoveUnitType(const std::_tstring& name)
    auto found = m_UnitTypes.find(name);
    if (found == m_UnitTypes.end())
    {
-      THROW(XUnit, Reason::UnitTypeNotFound);
+      THROW_UNIT(UnitTypeNotFound, {{_T("unit type"), name}});
    }
    m_UnitTypes.erase(found);
 
@@ -84,10 +84,7 @@ std::vector<std::_tstring> DynamicUnitTypeManager::GetUnitTypeNames() const
 
 const std::_tstring& DynamicUnitTypeManager::GetUnitTypeName(IndexType index) const
 {
-   if (m_UnitTypeOrder.size() <= index)
-   {
-      THROW(XUnit, Reason::UnitTypeNotFound);
-   }
+   PRECONDITION_INDEX(index, m_UnitTypeOrder.size());
    return m_UnitTypeOrder[index];
 }
 
@@ -107,7 +104,7 @@ void DynamicUnitTypeManager::AddUnit(const std::_tstring& unitTypeName, const st
 
    if (entry.Units.find(tag) != entry.Units.end())
    {
-      THROW(XUnit, Reason::UnitAlreadyDefined);
+      THROW_UNIT(UnitAlreadyDefined, {{_T("unit type"), unitTypeName}, {_T("unit"), tag}});
    }
 
    const DynamicUnitTypeDimension& dim = entry.Dimension;
@@ -121,7 +118,7 @@ void DynamicUnitTypeManager::RemoveUnit(const std::_tstring& unitTypeName, const
    auto found = entry.Units.find(tag);
    if (found == entry.Units.end())
    {
-      THROW(XUnit, Reason::UnitNotFound);
+      THROW_UNIT(UnitNotFound, {{_T("unit type"), unitTypeName}, {_T("unit"), tag}});
    }
    entry.Units.erase(found);
 
@@ -159,10 +156,7 @@ std::vector<std::_tstring> DynamicUnitTypeManager::GetUnitTags(const std::_tstri
 const std::_tstring& DynamicUnitTypeManager::GetUnitTag(const std::_tstring& unitTypeName, IndexType index) const
 {
    const UnitTypeEntry& entry = GetUnitTypeEntry(unitTypeName);
-   if (entry.UnitOrder.size() <= index)
-   {
-      THROW(XUnit, Reason::UnitNotFound);
-   }
+   PRECONDITION_INDEX(index, entry.UnitOrder.size());
    return entry.UnitOrder[index];
 }
 
@@ -172,7 +166,7 @@ const DynamicPhysical& DynamicUnitTypeManager::GetUnit(const std::_tstring& unit
    auto found = entry.Units.find(tag);
    if (found == entry.Units.end())
    {
-      THROW(XUnit, Reason::UnitNotFound);
+      THROW_UNIT(UnitNotFound, {{_T("unit type"), unitTypeName}, {_T("unit"), tag}});
    }
    return found->second;
 }
@@ -217,9 +211,10 @@ DynamicPhysical DynamicUnitTypeManager::GetBaseUnit(const std::_tstring& unitTyp
               * pow(temperatureUnit.GetConvFactor(), dim.Temperature)
               * pow(angleUnit.GetConvFactor(), dim.Angle);
 
+   // only absolute temperature has an offset; anywhere else temperature is a difference
    Float64 pre = 0.0;
    Float64 post = 0.0;
-   if (dim.Temperature == 1.0)
+   if (dim.Temperature == 1.0 && dim.Mass == 0.0 && dim.Length == 0.0 && dim.Time == 0.0 && dim.Angle == 0.0)
    {
       pre = temperatureUnit.GetPreTerm();
       post = temperatureUnit.GetPostTerm();
@@ -240,7 +235,7 @@ DynamicUnitTypeManager::UnitTypeEntry& DynamicUnitTypeManager::GetUnitTypeEntry(
    auto found = m_UnitTypes.find(name);
    if (found == m_UnitTypes.end())
    {
-      THROW(XUnit, Reason::UnitTypeNotFound);
+      THROW_UNIT(UnitTypeNotFound, {{_T("unit type"), name}});
    }
    return found->second;
 }
@@ -250,7 +245,7 @@ const DynamicUnitTypeManager::UnitTypeEntry& DynamicUnitTypeManager::GetUnitType
    auto found = m_UnitTypes.find(name);
    if (found == m_UnitTypes.end())
    {
-      THROW(XUnit, Reason::UnitTypeNotFound);
+      THROW_UNIT(UnitTypeNotFound, {{_T("unit type"), name}});
    }
    return found->second;
 }

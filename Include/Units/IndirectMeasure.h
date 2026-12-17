@@ -50,9 +50,6 @@ namespace WBFL
             {
             }
 
-         IndirectMeasureDataT(const IndirectMeasureDataT&) = default;
-         IndirectMeasureDataT& operator=(const IndirectMeasureDataT& rOther) = default;
-
          /// Updates all of this profile's fields at once.
          void Update(const T& um,Float64 t,Int16 w,Int16 p,WBFL::System::NumericFormatTool::Format f)
          {
@@ -122,16 +119,6 @@ namespace WBFL
       class UNITSCLASS IndirectMeasure
       {
       public:
-         IndirectMeasure() = default;
-         IndirectMeasure(const IndirectMeasure&) = default;
-         ~IndirectMeasure();
-         IndirectMeasure& operator= (const IndirectMeasure&) = default;
-
-#if defined _DEBUG
-         virtual bool AssertValid() const;
-         virtual void Dump(WBFL::Debug::LogContext & os) const;
-#endif // _DEBUG
-
          std::_tstring               Name{ _T("Default") }; ///< The name of this display profile (e.g. "US units", "SI units")
 
          StationFormat         StationFormat; ///< The stationing display format for this profile

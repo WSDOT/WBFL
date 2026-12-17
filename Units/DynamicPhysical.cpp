@@ -196,38 +196,3 @@ Float64 DynamicPhysical::AngleDim() const
    return m_Angle;
 }
 
-#if defined _DEBUG
-bool DynamicPhysical::AssertValid() const
-{
-   // At least one of the dimensionalities must be non-zero
-   if ( m_Mass        == 0 &&
-        m_Length      == 0 &&
-        m_Time        == 0 &&
-        m_Temperature == 0 &&
-        m_Angle       == 0 )
-   {
-      return false;
-   }
-
-   // The conversion factor must be non-zero.
-   if ( IsZero( m_ConvFactor, 1.0e-24 ))
-      return false;
-
-   return true;
-}
-
-void DynamicPhysical::Dump(WBFL::Debug::LogContext& os) const
-{
-   os << m_UnitTag.c_str() << WBFL::Debug::endl;
-   os << '\t' << "Dimensionality : (";
-   os << m_Mass << ",";
-   os << m_Length << ",";
-   os << m_Time << ",";
-   os << m_Temperature << ",";
-   os << m_Angle;
-   os << ")" << WBFL::Debug::endl;
-   os << '\t' << "Pre Term    : " << m_PreTerm << WBFL::Debug::endl;
-   os << '\t' << "Conv Factor : " << m_ConvFactor << WBFL::Debug::endl;
-   os << '\t' << "Post Term   : " << m_PostTerm << WBFL::Debug::endl;
-}
-#endif // _DEBUG

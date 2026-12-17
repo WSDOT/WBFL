@@ -39,14 +39,9 @@ namespace WBFL
          };
 
          StationFormat() = default;
-         StationFormat(const StationFormat&) = default;
 
          /// Constructs a station formatter for the given unit of measure.
          StationFormat(UnitOfMeasure unitOfMeasure);
-
-         virtual ~StationFormat();
-
-         StationFormat& operator=(const StationFormat&) = default;
 
          /// Returns true if other has the same unit of measure as this station formatter.
          bool operator==(const StationFormat& other) const;
@@ -55,7 +50,7 @@ namespace WBFL
          bool operator!=(const StationFormat& other) const;
 
          /// Returns the station as a pair in the format (StationValue,ZoneIndex)
-         /// If station is ill-formed, an unitXUnit exception will be thrown.
+         /// Throws XUnit with reason XUnit::Reason::BadStationFormat if station isn't a station.
          std::pair<Float64, ZoneIndexType> FromString(const std::_tstring& station) const;
 
          /// Returns a string that represents the station.

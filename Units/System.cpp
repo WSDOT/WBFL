@@ -111,11 +111,7 @@ void System::SetGravitationalAcceleration(Float64 gravity)
 {
    // Gravity is always stored in m/s^2.
    // the inbound value is in system units. Convert it now.
-   gravity = WBFL::Units::ConvertFromSysUnits( gravity, ms_GravityUnit );
-   if ( !IsEqual( ms_Gravity, gravity ) )
-   {
-      ms_Gravity = gravity;
-   }
+   ms_Gravity = WBFL::Units::ConvertFromSysUnits( gravity, ms_GravityUnit );
 }
 
 Float64 System::GetGravitationalAcceleration()

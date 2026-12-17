@@ -355,7 +355,7 @@ private:
    // Display Units
    void InitDisplayUnits();
    void UpdateDisplayUnits();
-   WBFL::Units::Library m_UnitLibrary;
+   std::map<WBFL::EAF::UnitMode, WBFL::Units::IndirectMeasure> m_DisplayUnits; // the display units of each unit mode
    const WBFL::Units::IndirectMeasure* m_pDisplayUnits; // current setting
    WBFL::EAF::UnitMode m_Units;
    std::set<iUnitModeListener*> m_UnitModeListeners;

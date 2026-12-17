@@ -40,7 +40,5 @@
 #include <Units/System.h>
 #include <Units/XUnit.h>
 #include <Units/IndirectMeasure.h>
-#include <Units/Library.h>
-#include <Units/LibraryT.h>
 #include <Units/UnitValueNumericalFormatTools.h>
 #include <Units/UnitsXML.h>

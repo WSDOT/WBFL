@@ -43,5 +43,22 @@ namespace UnitsUnitTests
 			Assert::AreEqual(12.0, ConvertToSysUnits(1.0, Measure::Feet), 0.00001);
 			Assert::AreEqual(144000., ConvertFromSysUnits(1.0, Measure::PSF), 0.00001); // KSI -> PSF
 		}
+
+		TEST_METHOD(GravitationalAcceleration_IsInSystemUnits)
+		{
+			AutoSystem au;
+			Float64 g = System::GetGravitationalAcceleration();
+			Assert::AreEqual(9.80665, g, 1.0e-12);
+
+			System::SetLengthUnit(Measure::Feet);
+			Assert::AreEqual(9.80665 / 0.3048, System::GetGravitationalAcceleration(), 1.0e-9);
+			System::SetGravitationalAcceleration(32.0);
+			Assert::AreEqual(32.0, System::GetGravitationalAcceleration(), 1.0e-12);
+
+			System::SetLengthUnit(Measure::Meter);
+			Assert::AreEqual(32.0 * 0.3048, System::GetGravitationalAcceleration(), 1.0e-12);
+			System::SetGravitationalAcceleration(g);
+			Assert::AreEqual(9.80665, System::GetGravitationalAcceleration(), 1.0e-12);
+		}
 	};
 }

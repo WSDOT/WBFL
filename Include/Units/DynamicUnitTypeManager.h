@@ -61,11 +61,6 @@ namespace WBFL
       class UNITSCLASS DynamicUnitTypeManager
       {
       public:
-         DynamicUnitTypeManager() = default;
-         DynamicUnitTypeManager(const DynamicUnitTypeManager&) = default;
-         DynamicUnitTypeManager& operator=(const DynamicUnitTypeManager&) = default;
-         ~DynamicUnitTypeManager() = default;
-
          /// Defines a new unit type, named name, with dimensionality (m,l,t,k,a). Throws XUnit with reason
          /// XUnit::Reason::UnitTypeAlreadyDefined if name is already in use.
          void AddUnitType(const std::_tstring& name, Float64 m, Float64 l, Float64 t, Float64 k, Float64 a);
@@ -88,8 +83,7 @@ namespace WBFL
          std::vector<std::_tstring> GetUnitTypeNames() const;
 
          /// Returns the name of the unit type at the given 0-based position, in the same order as
-         /// GetUnitTypeNames(). Throws XUnit with reason XUnit::Reason::UnitTypeNotFound if index is out of
-         /// range.
+         /// GetUnitTypeNames(). Precondition: index < the number of unit types.
          const std::_tstring& GetUnitTypeName(IndexType index) const;
 
          /// Returns the dimensionality of the named unit type. Throws XUnit with reason
@@ -134,8 +128,8 @@ namespace WBFL
 
          /// Returns the tag of the unit of measure at the given 0-based position under the unit type named
          /// unitTypeName, in the same order as GetUnitTags(). Throws XUnit with reason
-         /// XUnit::Reason::UnitTypeNotFound if unitTypeName hasn't been defined, or
-         /// XUnit::Reason::UnitNotFound if index is out of range.
+         /// XUnit::Reason::UnitTypeNotFound if unitTypeName hasn't been defined. Precondition: index < the
+         /// number of units in the unit type.
          const std::_tstring& GetUnitTag(const std::_tstring& unitTypeName, IndexType index) const;
 
          /// Returns the unit of measure tagged tag, defined under the unit type named unitTypeName. Throws
@@ -159,10 +153,10 @@ namespace WBFL
          /// Returns this manager's base (consistent) unit for the named unit type's dimensionality: the
          /// product of the five base units set by SetBaseUnits(), each raised to the power of its exponent
          /// in unitTypeName's dimensionality (e.g. Pressure's base unit is massBase^1 * lengthBase^-1 *
-         /// timeBase^-2). Temperature's pre/post conversion terms are carried through only when
-         /// unitTypeName's temperature exponent is exactly 1 (matching WBFL::Units::convert_from()/
-         /// convert_to()'s convention - a value that is temperature raised to any other power, such as
-         /// ThermalExpansion, is a pure ratio with no pre/post term). Throws XUnit with reason
+         /// timeBase^-2). The temperature base unit's pre/post conversion terms are carried through only
+         /// when unitTypeName is absolute temperature (see WBFL::Units::IsAbsoluteTemperature()). In any
+         /// other unit type, such as ThermalExpansion or degree-days, temperature is a difference, with no
+         /// pre/post term. Throws XUnit with reason
          /// XUnit::Reason::UnitTypeNotFound if unitTypeName hasn't been defined. SetBaseUnits() must have
          /// been called first.
          DynamicPhysical GetBaseUnit(const std::_tstring& unitTypeName) const;

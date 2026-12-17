@@ -123,5 +123,23 @@ namespace UnitsUnitTests
          formatter.SetAnnotation(_T(" ,Junk"));
          Assert::IsTrue(formatter.AsString(1.5) == std::_tstring(_T("1 6.000Junk")));
       }
-   };
+
+      TEST_METHOD(SetAnnotation_Empty_NoAnnotation)
+      {
+         AnnotatedDisplayUnitFormatter formatter; // annotated "ft-,in"
+         formatter.SetAnnotation(_T(""));
+         Assert::IsTrue(formatter.GetAnnotation().empty());
+         auto text = formatter.AsString(5.5);
+         Assert::IsTrue(text.find(_T("ft")) == std::_tstring::npos && text.find(_T("in")) == std::_tstring::npos);
+      }
+
+      TEST_METHOD(ZeroTolerance_SmallValuesAreZero)
+      {
+         AnnotatedDisplayUnitFormatter formatter;
+         formatter.SetFormatSpecifiers(8, 2, AnnotatedDisplayUnitFormatter::Justify::Right, WBFL::System::NumericFormatTool::Format::Fixed, 0.01);
+         Assert::AreEqual(0.01, formatter.GetZeroTolerance());
+         Assert::IsTrue(formatter.AsString(0.004) == formatter.AsString(0.0));
+         Assert::IsTrue(formatter.AsString(-0.004) == formatter.AsString(0.0));
+      }
+	};
 }

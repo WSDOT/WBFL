@@ -45,10 +45,6 @@ namespace WBFL
             Right  ///< Right-justify the formatted text
          };
 
-         AnnotatedDisplayUnitFormatter() = default;
-         AnnotatedDisplayUnitFormatter(const AnnotatedDisplayUnitFormatter&) = default;
-         AnnotatedDisplayUnitFormatter& operator=(const AnnotatedDisplayUnitFormatter&) = default;
-
          /// Sets the separator/suffix annotation, encoded as "separator,suffix" (e.g. "'-,\"" for
          /// feet-inches, or "+" for stationing with no suffix). If the string leads with a comma,
          /// there is no separator and the text after the comma is the suffix.

@@ -96,40 +96,6 @@ namespace WBFL
       /// Returns the angle dimensionality.
       static Float64 AngleDim() { return a/10.; }
 
-   #if defined _DEBUG
-      virtual bool AssertValid() const
-      {
-         // At least one of the dimensionalities must be non-zero
-         if ( MassDim()        == 0 &&
-              LengthDim()      == 0 &&
-              TimeDim()        == 0 &&
-              TemperatureDim() == 0 &&
-              AngleDim()       == 0 )
-         {
-            return false;
-         }
-
-         // The conversion factor must be non-zero.
-         if ( IsZero( m_ConvFactor, 1.0e-24 ))
-            return false;
-
-         return true;
-      }
-
-      virtual void Dump(WBFL::Debug::LogContext& os) const
-      {
-         os << m_UnitTag.c_str() << WBFL::Debug::endl;
-         os << '\t' << "Dimensionality : (";
-         os << MassDim() << ",";
-         os << LengthDim() << ",";
-         os << TimeDim() << ",";
-         os << TemperatureDim() << ",";
-         os << AngleDim();
-         os << ")" << WBFL::Debug::endl;
-         os << '\t' << "Conv Factor : " << m_ConvFactor << WBFL::Debug::endl;
-      }
-   #endif // _DEBUG
-
    private:
       Float64 m_ConvFactor;
       std::_tstring m_UnitTag;
@@ -162,14 +128,6 @@ namespace WBFL
       /// Returns the post-addition term.
       Float64 GetPostTerm() const { return m_PostTerm; }
 
-#if defined _DEBUG
-      virtual void Dump(WBFL::Debug::LogContext& os) const
-      {
-         __super::Dump(os);
-         os << '\t' << "Pre Term    : " << m_PreTerm << WBFL::Debug::endl;
-         os << '\t' << "Post Term   : " << m_PostTerm << WBFL::Debug::endl;
-      }
-#endif // _DEBUG
 
    private:
       Float64 m_PreTerm;

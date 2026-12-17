@@ -65,9 +65,6 @@ namespace WBFL
          /// (value+preTerm)*cf+postTerm.
          DynamicPhysical(Float64 m, Float64 l, Float64 t, Float64 k, Float64 a, Float64 preTerm, Float64 cf, Float64 postTerm, const std::_tstring& tag);
 
-         DynamicPhysical(const DynamicPhysical&) = default;
-         DynamicPhysical& operator=(const DynamicPhysical&) = default;
-
          /// Returns true if other has the same dimensionality, conversion equation, and unit tag as this
          /// unit of measure.
          bool operator==(const DynamicPhysical& other) const;
@@ -113,9 +110,6 @@ namespace WBFL
          Float64 AngleDim() const;
 
       #if defined _DEBUG
-         bool AssertValid() const;
-         void Dump(WBFL::Debug::LogContext& os) const;
-
          /// RAII helper that suppresses the constructor's "duplicates a compile-time dimension" diagnostic
          /// for the lifetime of the scope (nests correctly if more than one is alive at once). Intended for
          /// callers, such as a bulk-seeding routine that is known to be intentionally mirroring compile-time

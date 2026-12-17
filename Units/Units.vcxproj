@@ -228,8 +228,6 @@
     <ClCompile Include="AutoSystem.cpp" />
     <ClCompile Include="DynamicPhysical.cpp" />
     <ClCompile Include="DynamicUnitTypeManager.cpp" />
-    <ClCompile Include="IndirectMeasure.cpp" />
-    <ClCompile Include="Library.cpp" />
     <ClCompile Include="main.cpp">
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Create</PrecompiledHeader>
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Create</PrecompiledHeader>
@@ -251,8 +249,6 @@
     <ClInclude Include="..\Include\Units\DynamicPhysical.h" />
     <ClInclude Include="..\Include\Units\DynamicUnitTypeManager.h" />
     <ClInclude Include="..\Include\Units\IndirectMeasure.h" />
-    <ClInclude Include="..\Include\Units\Library.h" />
-    <ClInclude Include="..\Include\Units\LibraryT.h" />
     <ClInclude Include="..\Include\Units\Measure.h" />
     <ClInclude Include="..\Include\Units\UnitsXML.h" />
     <ClInclude Include="..\Include\Units\PhysicalT.h" />

@@ -11,6 +11,8 @@ Runs unit test DLLs of an existing Debug build (build WBFL.sln first) under Open
     changes), including new files. A line that ends with a "// coverage: <reason>" comment is excluded and listed
     separately, as devdocs/Testing.md requires.
 
+Unit test sources and code generated from XML schemas (Schema folders, such as Units\Schema) aren't measured.
+
 The exit code is 0 only when every test passed and every changed line ran.
 
 OpenCppCoverage is installed on first use, for the current user only (no administrator rights): the pinned setup
@@ -158,7 +160,7 @@ foreach ($dll in $dlls)
    # load makes a run take many minutes instead of seconds.
    $libraryDll = Join-Path $bin "WBFL$($name -replace 'UnitTests$', '').dll"
    $occArgs = @('--quiet', '--cover_children', '--sources', $wbfl, '--modules', $dll, '--modules', $libraryDll,
-                '--excluded_sources', (Join-Path $wbfl '*UnitTests*'),
+                '--excluded_sources', (Join-Path $wbfl '*UnitTests*'), '--excluded_sources', (Join-Path $wbfl '*\Schema\*'),
                 '--export_type', "binary:$(Join-Path $runs "$name.cov")", '--', $vs.VSTest, $dll)
    $ErrorActionPreference = 'Continue'
    $lines = @(& $occ @occArgs 2>&1 | ForEach-Object { "$_" })

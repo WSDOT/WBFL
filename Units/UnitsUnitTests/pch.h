@@ -9,3 +9,8 @@
 // add headers that you want to pre-compile here
 #include <Units/Units.h>
 
+// The UnitsXML schema types are exported from WBFLUnits and derive from std::wstring, so the DLL exports
+// std::wstring's members too. Every test file sees them as imported (none defines its own copy), or the
+// link finds them twice.
+#include "..\Schema\WBFLUnits.hxx"
+

@@ -1455,15 +1455,14 @@ void CEAFApp::InitDisplayUnits()
    WBFL::Units::System::SetTemperatureUnit( WBFL::Units::Measure::Celsius );
    WBFL::Units::System::SetAngleUnit( WBFL::Units::Measure::Radian );
 
-   m_UnitLibrary.AddEntry(_T("SI"),      init_si_units());
-   m_UnitLibrary.AddEntry(_T("English"), init_english_units() );
+   m_DisplayUnits.emplace(WBFL::EAF::UnitMode::SI, init_si_units());
+   m_DisplayUnits.emplace(WBFL::EAF::UnitMode::US, init_english_units());
    SetUnitsMode(WBFL::EAF::UnitMode::US);
 }
 
 void CEAFApp::UpdateDisplayUnits()
 {
-   std::_tstring units = (m_Units == WBFL::EAF::UnitMode::US ? _T("English") : _T("SI"));
-   m_pDisplayUnits = &m_UnitLibrary.GetEntry(units);
+   m_pDisplayUnits = &m_DisplayUnits.at(m_Units);
 }
 
 const WBFL::Units::IndirectMeasure* CEAFApp::GetDisplayUnits() const

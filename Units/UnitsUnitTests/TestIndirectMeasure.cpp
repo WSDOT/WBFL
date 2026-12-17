@@ -67,5 +67,16 @@ namespace UnitsUnitTests
          Check(id.SqrtPressure, Measure::SqrtMPa);
          Check(id.Velocity, Measure::KilometerPerHour);
       }
+
+		TEST_METHOD(Update_SetsEveryField)
+		{
+			IndirectMeasure im;
+			im.SpanLength.Update(Measure::Feet, 0.01, 9, 2, WBFL::System::NumericFormatTool::Format::Fixed);
+			Assert::IsTrue(im.SpanLength.UnitOfMeasure == Measure::Feet);
+			Assert::AreEqual(0.01, im.SpanLength.Tol);
+			Assert::AreEqual((Uint16)9, im.SpanLength.Width);
+			Assert::AreEqual((Uint16)2, im.SpanLength.Precision);
+			Assert::IsTrue(im.SpanLength.Format == WBFL::System::NumericFormatTool::Format::Fixed);
+		}
 	};
 }

@@ -36,9 +36,6 @@
     <ClCompile Include="TestIndirectMeasure.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="TestLibrary.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
     <ClCompile Include="TestMeasure.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -52,6 +49,9 @@
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="TestUnitValueNumericalFormatTools.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="TestUnitsXML.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="TestXUnit.cpp">

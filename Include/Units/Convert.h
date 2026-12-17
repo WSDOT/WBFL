@@ -71,7 +71,7 @@ namespace WBFL
       {
          if (!IsSameDimension(from, to))
          {
-            THROW(XUnit, Reason::DimensionMismatch);
+            THROW_UNIT(DimensionMismatch, {{_T("from"), from.UnitTag()}, {_T("to"), to.UnitTag()}});
          }
 
          return to.ConvertTo(from.ConvertFrom(value));
@@ -86,7 +86,7 @@ namespace WBFL
       {
          if (!IsSameDimension(from, to))
          {
-            THROW(XUnit, Reason::DimensionMismatch);
+            THROW_UNIT(DimensionMismatch, {{_T("from"), from.UnitTag()}, {_T("to"), to.UnitTag()}});
          }
 
          return to.ConvertTo(from.ConvertFrom(value));
@@ -94,12 +94,22 @@ namespace WBFL
 
       /// Converts a value. This method is not intended to be called by external users but must be exported to support the System Unit conversion functions.
       void UNITSFUNC convert_from(Float64* pValue, Float64 cf, Float64 dim);
-      /// Converts a value. This method is not intended to be called by external users but must be exported to support the System Unit conversion functions.
-      void UNITSFUNC convert_from(Float64* pValue, Float64 preTerm, Float64 cf, Float64 postTerm, Float64 dim);
+      /// Converts an absolute temperature. This method is not intended to be called by external users but must be exported to support the System Unit conversion functions.
+      void UNITSFUNC convert_from(Float64* pValue, Float64 preTerm, Float64 cf, Float64 postTerm);
       /// Converts a value. This method is not intended to be called by external users but must be exported to support the System Unit conversion functions.
       void UNITSFUNC convert_to(Float64* pValue, Float64 cf, Float64 dim);
-      /// Converts a value. This method is not intended to be called by external users but must be exported to support the System Unit conversion functions.
-      void UNITSFUNC convert_to(Float64* pValue, Float64 preTerm, Float64 cf, Float64 postTerm, Float64 dim);
+      /// Converts an absolute temperature. This method is not intended to be called by external users but must be exported to support the System Unit conversion functions.
+      void UNITSFUNC convert_to(Float64* pValue, Float64 preTerm, Float64 cf, Float64 postTerm);
+
+      /// Returns true if u measures absolute temperature: temperature to the first power and no other
+      /// dimension. Only absolute temperature has an offset (the pre- and post-terms, such as Fahrenheit's
+      /// 32). Anywhere else temperature is a difference, as in degree-days or a coefficient per degree, so
+      /// only the scale factor applies.
+      template <class T>
+      inline bool IsAbsoluteTemperature(const T& u)
+      {
+         return u.TemperatureDim() == 1 && u.MassDim() == 0 && u.LengthDim() == 0 && u.TimeDim() == 0 && u.AngleDim() == 0;
+      }
 
       /// Converts a value from system units to a specified unit of measure
       template <class T>
@@ -126,11 +136,14 @@ namespace WBFL
             to.TimeDim());
 
          const Temperature& uk = System::GetTemperatureUnit();
-         convert_from(&value,
-            uk.GetPreTerm(),
-            uk.GetConvFactor(),
-            uk.GetPostTerm(),
-            to.TemperatureDim());
+         if (IsAbsoluteTemperature(to))
+         {
+            convert_from(&value, uk.GetPreTerm(), uk.GetConvFactor(), uk.GetPostTerm());
+         }
+         else
+         {
+            convert_from(&value, uk.GetConvFactor(), to.TemperatureDim());
+         }
 
          const Angle& ua = System::GetAngleUnit();
          convert_from(&value,
@@ -165,11 +178,14 @@ namespace WBFL
             from.TimeDim());
 
          const Temperature& uk = System::GetTemperatureUnit();
-         convert_to(&value,
-            uk.GetPreTerm(),
-            uk.GetConvFactor(),
-            uk.GetPostTerm(),
-            from.TemperatureDim());
+         if (IsAbsoluteTemperature(from))
+         {
+            convert_to(&value, uk.GetPreTerm(), uk.GetConvFactor(), uk.GetPostTerm());
+         }
+         else
+         {
+            convert_to(&value, uk.GetConvFactor(), from.TemperatureDim());
+         }
 
          const Angle& ua = System::GetAngleUnit();
          convert_to(&value,

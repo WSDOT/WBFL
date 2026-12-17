@@ -30,39 +30,29 @@ namespace WBFL
 {
    namespace Units
    {
-      /// Unit system exception.
-      class UNITSCLASS XUnit : public WBFL::System::XBase
+      /// Reasons for XUnit. Each is bad data (a units file, a COM client, text typed by a user): a caller's
+      /// mistake, such as an index out of range, is a precondition failure instead.
+      enum class XUnitReason
+      {
+         BadStationFormat,        ///< StationFormat::FromString was given text that isn't a station; context: station
+         DimensionMismatch,       ///< A conversion between units of different dimensions; context: from, to (the unit tags)
+         UnitTypeAlreadyDefined,  ///< DynamicUnitTypeManager::AddUnitType with a name already in use; context: unit type
+         UnitTypeNotFound,        ///< A DynamicUnitTypeManager unit type name that hasn't been defined; context: unit type
+         UnitAlreadyDefined,      ///< DynamicUnitTypeManager::AddUnit with a tag already in use in the unit type; context: unit type, unit
+         UnitNotFound             ///< A DynamicUnitTypeManager unit tag that hasn't been defined in the unit type; context: unit type, unit
+      };
+
+      /// A unit of measure, unit type or station can't be used as given.
+      class UNITSCLASS XUnit : public WBFL::System::XBaseT<XUnit, XUnitReason>
       {
       public:
-         enum class Reason
-         {
-            BadStationFormat,        ///< StationFormat::FromString was given a string that isn't a validly formatted station
+         using Reason = XUnitReason;
+         using XBaseT::XBaseT;
 
-            DimensionMismatch,       ///< Attempted to convert between two DynamicPhysical objects that don't have the same dimensionality
-            UnitTypeAlreadyDefined,  ///< DynamicUnitTypeManager::AddUnitType was called with a name that is already in use
-            UnitTypeNotFound,        ///< A DynamicUnitTypeManager operation referenced a unit type name that hasn't been defined
-            UnitAlreadyDefined,      ///< DynamicUnitTypeManager::AddUnit was called with a tag that is already in use within the unit type
-            UnitNotFound             ///< A DynamicUnitTypeManager operation referenced a unit tag that hasn't been defined within the unit type
-         };
-
-         /// Constructs the exception with the given reason. file and line should be the source file and
-         /// line number where the exception is being thrown, typically _T(__FILE__) and __LINE__.
-         XUnit(Reason reason,const std::_tstring& file,Uint32 line);
-
-         virtual ~XUnit();
-
-         /// Returns the reason for this exception, as the underlying integer value of Reason.
-         virtual Int32 GetReason() const noexcept override;
-
-         /// Returns the reason for this exception.
-         Reason GetReasonCode() const noexcept;
-
-      #if defined _DEBUG
-         virtual bool AssertValid() const;
-      #endif // _DEBUG
-
-      private:
-         Reason m_Reason;
+         std::_tstring GetReasonText() const override;
       };
    };
 };
+
+/// Throws XUnit, e.g. THROW_UNIT(UnitTypeNotFound, {{_T("unit type"), name}});
+#define THROW_UNIT(reason, ...) WBFL_THROW(WBFL::Units::XUnit, reason, __VA_ARGS__)

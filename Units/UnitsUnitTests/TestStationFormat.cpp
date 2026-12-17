@@ -1,5 +1,6 @@
 #include "pch.h"
 #include "CppUnitTest.h"
+#include <System\ExpectThrow.h>
 
 using namespace Microsoft::VisualStudio::CppUnitTestFramework;
 using namespace WBFL::Units;
@@ -80,6 +81,64 @@ namespace UnitsUnitTests
          // Valid US station
          std::_tstring usStation(L"-0+00.00");
          Assert::IsTrue(IsEqual(usFormat.FromString(usStation).first, 0.0));
+      }
+
+      TEST_METHOD(NotEqual)
+      {
+         Assert::IsTrue(StationFormats::SI != StationFormats::US);
+         Assert::IsFalse(StationFormats::SI != StationFormats::SI);
+      }
+
+      TEST_METHOD(AsString_JustUnderAHundred_RoundsUp)
+      {
+         AutoSystem au;
+         System::SetLengthUnit(Measure::Feet);
+         Assert::AreEqual(_T("695+00.00"), StationFormats::US.AsString(69499.9999999).c_str());
+      }
+
+      TEST_METHOD(AsString_ZoneIndex_IsWrittenFromOne)
+      {
+         AutoSystem au;
+         System::SetLengthUnit(Measure::Feet);
+         Assert::AreEqual(_T("34+34.34,1"), StationFormats::US.AsString(3434.34, 0).c_str());
+         Assert::AreEqual(_T("-34+34.34,2"), StationFormats::US.AsString(-3434.34, 1).c_str());
+         Assert::AreEqual(_T("34+34.34,10"), StationFormats::US.AsString(3434.34, 9).c_str());
+         Assert::AreEqual(_T("34+34.34,100"), StationFormats::US.AsString(3434.34, 99).c_str());
+      }
+
+      TEST_METHOD(FromString_ZoneIndex_IsReadFromOne)
+      {
+         AutoSystem au;
+         System::SetLengthUnit(Measure::Feet);
+         auto [station, zoneIdx] = StationFormats::US.FromString(_T("34+34.34,10"));
+         Assert::AreEqual(3434.34, station, 1.0e-9);
+         Assert::AreEqual((ZoneIndexType)9, zoneIdx);
+      }
+
+      TEST_METHOD(FromString_PlainNumber_IsTheStation)
+      {
+         AutoSystem au;
+         System::SetLengthUnit(Measure::Feet);
+         auto [station, zoneIdx] = StationFormats::US.FromString(_T("123.5"));
+         Assert::AreEqual(123.5, station, 1.0e-12);
+         Assert::AreEqual((ZoneIndexType)INVALID_INDEX, zoneIdx);
+         Assert::AreEqual(0.0, StationFormats::US.FromString(_T("0")).first);
+      }
+
+      TEST_METHOD(FromString_TrailingSpaces_AreIgnored)
+      {
+         AutoSystem au;
+         System::SetLengthUnit(Measure::Feet);
+         Assert::AreEqual(100.0, StationFormats::US.FromString(_T("1+00.00  ")).first, 1.0e-12);
+      }
+
+      TEST_METHOD(FromString_NotAStation_Throws)
+      {
+         for (auto text : { _T("abc"), _T("1+2"), _T("1+00.00x"), _T("x+00.00") })
+         {
+            auto e = WBFL::System::ExpectThrow<XUnit>([&] { StationFormats::US.FromString(text); });
+            Assert::IsTrue(e.GetReasonCode() == XUnit::Reason::BadStationFormat, text);
+         }
       }
 	};
 }

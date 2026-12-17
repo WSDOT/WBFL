@@ -42,10 +42,12 @@
   <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
     <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
     <Import Project="$(ARPDIR)\WBFL\WBFL.props" />
+    <Import Project="$(ARPDIR)\WBFL\XSD.props" />
   </ImportGroup>
   <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
     <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
     <Import Project="$(ARPDIR)\WBFL\WBFL.props" />
+    <Import Project="$(ARPDIR)\WBFL\XSD.props" />
   </ImportGroup>
   <PropertyGroup Label="UserMacros" />
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
@@ -111,12 +113,12 @@
     <ClCompile Include="TestDynamicPhysical.cpp" />
     <ClCompile Include="TestDynamicUnitTypeManager.cpp" />
     <ClCompile Include="TestIndirectMeasure.cpp" />
-    <ClCompile Include="TestLibrary.cpp" />
     <ClCompile Include="TestMeasure.cpp" />
     <ClCompile Include="TestPhysical.cpp" />
     <ClCompile Include="TestStationFormat.cpp" />
     <ClCompile Include="TestSystem.cpp" />
     <ClCompile Include="TestUnitValueNumericalFormatTools.cpp" />
+    <ClCompile Include="TestUnitsXML.cpp" />
     <ClCompile Include="TestXUnit.cpp" />
   </ItemGroup>
   <ItemGroup>

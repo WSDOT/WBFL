@@ -69,7 +69,7 @@ namespace WBFL
          /// Reads pDeclaration's <ExtendedUnits> and <ConsistentUnits> into mgr, which must already be
          /// seeded via InitDefaultUnits(): registers any custom unit types/units of measure declared under
          /// <ExtendedUnits>, and designates mgr's base units, via DynamicUnitTypeManager::SetBaseUnits(),
-         /// from <ConsistentUnits>. pDeclaration must not be null.
+         /// from <ConsistentUnits>. Precondition: pDeclaration is not null.
          void UNITSFUNC Initialize(UnitsDeclarationType* pDeclaration, DynamicUnitTypeManager& mgr);
 
          /// Convenience: constructs a manager, seeds it with the built-in units (InitDefaultUnits()), sets

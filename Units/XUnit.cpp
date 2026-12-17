@@ -27,29 +27,15 @@
 
 using namespace WBFL::Units;
 
-XUnit::XUnit(Reason reason,const std::_tstring& file,Uint32 line) :
-WBFL::System::XBase(file,line),
-m_Reason( reason )
+std::_tstring XUnit::GetReasonText() const
 {
-}
+   const auto reason = GetReasonCode();
+   if (reason == Reason::BadStationFormat)       return _T("The text isn't a station");
+   if (reason == Reason::DimensionMismatch)      return _T("The units of measure have different dimensions");
+   if (reason == Reason::UnitTypeAlreadyDefined) return _T("A unit type with this name is already defined");
+   if (reason == Reason::UnitTypeNotFound)       return _T("There is no unit type with this name");
+   if (reason == Reason::UnitAlreadyDefined)     return _T("A unit of measure with this tag is already defined in the unit type");
+   if (reason == Reason::UnitNotFound)           return _T("There is no unit of measure with this tag in the unit type");
 
-XUnit::~XUnit()
-{
+   return XBaseT::GetReasonText();
 }
-
-Int32 XUnit::GetReason() const noexcept
-{
-   return std::underlying_type<XUnit::Reason>::type(m_Reason);
-}
-
-XUnit::Reason XUnit::GetReasonCode() const noexcept
-{
-   return m_Reason;
-}
-
-#if defined _DEBUG
-bool XUnit::AssertValid() const
-{
-   return true; // __super::AssertValid();
-}
-#endif // _DEBUG

@@ -59,5 +59,46 @@ namespace UnitsUnitTests
 			value = ConvertFromSysUnits(value, Measure::MPa);
 			Assert::AreEqual(1000., value, 0.000001);
 		}
+
+		TEST_METHOD(SystemUnits_MaxAndInfinity_AreUnchanged)
+		{
+			Assert::AreEqual(Float64_Max, ConvertFromSysUnits(Float64_Max, Measure::Feet));
+			Assert::AreEqual(Float64_Inf, ConvertFromSysUnits(Float64_Inf, Measure::Feet));
+			Assert::AreEqual(Float64_Max, ConvertToSysUnits(Float64_Max, Measure::Feet));
+			Assert::AreEqual(Float64_Inf, ConvertToSysUnits(Float64_Inf, Measure::Feet));
+		}
+
+		TEST_METHOD(SystemUnits_Temperature)
+		{
+			Assert::AreEqual(100.0, ConvertToSysUnits(212.0, Measure::Fahrenheit), 1.0e-9);
+			Assert::AreEqual(212.0, ConvertFromSysUnits(100.0, Measure::Fahrenheit), 1.0e-9);
+
+			AutoSystem au;
+			System::SetTemperatureUnit(Measure::Fahrenheit);
+			Assert::AreEqual(212.0, ConvertToSysUnits(100.0, Measure::Celsius), 1.0e-9);
+			Assert::AreEqual(100.0, ConvertFromSysUnits(212.0, Measure::Celsius), 1.0e-9);
+		}
+
+		TEST_METHOD(SystemUnits_TemperatureInACompoundUnit_IsADifference)
+		{
+			AutoSystem au;
+			System::SetTemperatureUnit(Measure::Fahrenheit);
+
+			// degree-days (time x temperature): 1 C-day = 86400 C-sec = 155520 F-sec, with no 32 F offset
+			DynamicPhysical degreeDay(0.0, 0.0, 1.0, 1.0, 0.0, 86400.0, _T("C-day"));
+			Assert::AreEqual(155520.0, ConvertToSysUnits(1.0, degreeDay), 1.0e-6);
+			Assert::AreEqual(1.0, ConvertFromSysUnits(155520.0, degreeDay), 1.0e-12);
+
+			// temperature per mass: 1 C/kg = 1.8 F/kg
+			DynamicPhysical perMass(-1.0, 0.0, 0.0, 1.0, 0.0, 1.0, _T("C/kg"));
+			Assert::AreEqual(1.8, ConvertToSysUnits(1.0, perMass), 1.0e-12);
+			Assert::AreEqual(1.0, ConvertFromSysUnits(1.8, perMass), 1.0e-12);
+
+			// absolute temperature keeps the offset
+			Assert::AreEqual(212.0, ConvertToSysUnits(100.0, Measure::Celsius), 1.0e-9);
+			Assert::IsTrue(IsAbsoluteTemperature(Measure::Celsius));
+			Assert::IsFalse(IsAbsoluteTemperature(degreeDay));
+			Assert::IsFalse(IsAbsoluteTemperature(Measure::PerFahrenheit));
+		}
 	};
 }

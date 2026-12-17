@@ -216,6 +216,8 @@ void UnitsXML::InitDefaultUnits(DynamicUnitTypeManager& mgr)
 
 void UnitsXML::Initialize(UnitsDeclarationType* pDeclaration, DynamicUnitTypeManager& mgr)
 {
+   PRECONDITION_NOT_NULL(pDeclaration);
+
    auto& extendedUnits = pDeclaration->ExtendedUnits();
    if (extendedUnits.present())
    {
