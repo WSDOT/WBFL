@@ -48,12 +48,14 @@ namespace WBFL
          void AddBeam(const RoarkBeam& beam);
 
          /// Adds beam to the composite
+         /// \pre beam isn't null, and has the composite's length and flexural stiffness
          void AddBeam(std::shared_ptr<RoarkBeam> beam);
 
          /// Returns the number of beams in the composite
          IndexType GetBeamCount() const;
 
          /// Returns a beam
+         /// \pre index < GetBeamCount()
          std::shared_ptr<const RoarkBeam> GetBeam(IndexType index) const;
 
          /// Removes all beams from the composite
@@ -70,6 +72,9 @@ namespace WBFL
          virtual WBFL::System::SectionValue ComputeMoment(Float64 x) const;
          virtual Float64 ComputeRotation(Float64 x) const;
          virtual Float64 ComputeDeflection(Float64 x) const;
+
+      protected:
+         virtual void CheckProperties(Float64 l, Float64 ei) const override;
 
       private:
          std::vector<std::shared_ptr<RoarkBeam>> m_Beams;

@@ -53,6 +53,11 @@ namespace WBFL
    {
       /// Abstract base class for simple span beam analysis based on Roark's Formulas for Stress and Strain, 4th Edition, R.J. Roark
       /// Table III, pp 104-113
+      ///
+      /// Sign convention, for every beam in the library: x is measured from the left end of the beam; loads,
+      /// reactions and deflections are positive upward; couples and rotations are positive counterclockwise
+      /// (rotation = dy/dx); moment is positive when it puts the bottom of the beam in tension; shear = dM/dx
+      /// (the upward forces left of the section).
       class ROARKCLASS RoarkBeam
       {
       public:
@@ -65,12 +70,14 @@ namespace WBFL
 
       public:
          /// Beam length
+         /// \pre 0 < l, and the beam's loads (or parts) still fit
          void SetL(Float64 l);
 
          /// Beam length
          Float64 GetL() const;
 
          /// Flexural stiffness
+         /// \pre 0 < ei (a composite's beams have the same EI)
          void SetEI(Float64 ei);
 
          /// Flexural stiffness
@@ -82,7 +89,7 @@ namespace WBFL
          /// Gets the vertical reactions at the end supports
          virtual std::pair<Float64,Float64> GetReactions() const = 0;
 
-         /// Gets the moment reactions at the end supports
+         /// Gets the moment reactions at the end supports (zero at a pinned support)
          virtual std::pair<Float64,Float64> GetMoments() const = 0;
 
          /// Gets the rotation at the end supports
@@ -104,6 +111,10 @@ namespace WBFL
          virtual Float64 ComputeDeflection(Float64 x) const = 0;
 
       protected:
+         /// Called by SetL and SetEI before they change the beam: a subclass checks, with preconditions, that its
+         /// loads and parts still fit a beam of length l and flexural stiffness ei
+         virtual void CheckProperties(Float64 l, Float64 ei) const = 0;
+
          /// Gets the length and flexural stiffness of the beam
          std::pair<Float64, Float64> GetProperties() const;
 

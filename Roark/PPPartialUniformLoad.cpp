@@ -30,23 +30,24 @@ using namespace WBFL::Beams;
 PPPartialUniformLoad::PPPartialUniformLoad(Float64 La,Float64 Lb,Float64 w,Float64 l,Float64 ei) :
 RoarkBeam(l,ei)
 {
+   PRECONDITION(0.0 <= La);
+   PRECONDITION(La <= Lb);
+   PRECONDITION(Lb <= l);
    a = La;
    b = Lb;
-   c = b - a;
-   d = l - 0.5*a - 0.5*b;
-
-   W = w*c;
+   this->w = w;
 }
 
 std::shared_ptr<RoarkBeam> PPPartialUniformLoad::CreateClone() const
 {
-   return std::make_shared<PPPartialUniformLoad>( a, b, GetW(), GetL(), GetEI() );
+   return std::make_shared<PPPartialUniformLoad>( a, b, w, GetL(), GetEI() );
 }
 
 void PPPartialUniformLoad::SetLa(Float64 la)
 {
+   PRECONDITION(0.0 <= la);
+   PRECONDITION(la <= b);
    a = la;
-   c = b - a;
 }
 
 Float64 PPPartialUniformLoad::GetLa() const
@@ -56,8 +57,14 @@ Float64 PPPartialUniformLoad::GetLa() const
 
 void PPPartialUniformLoad::SetLb(Float64 lb)
 {
+   PRECONDITION(a <= lb);
+   PRECONDITION(lb <= GetL());
    b = lb;
-   c = b - a;
+}
+
+void PPPartialUniformLoad::CheckProperties(Float64 l, Float64 /*ei*/) const
+{
+   PRECONDITION(b <= l);
 }
 
 Float64 PPPartialUniformLoad::GetLb() const
@@ -67,17 +74,20 @@ Float64 PPPartialUniformLoad::GetLb() const
 
 void PPPartialUniformLoad::SetW(Float64 w)
 {
-   W = w * c;
+   this->w = w;
 }
 
 Float64 PPPartialUniformLoad::GetW() const
 {
-   return W/c;
+   return w;
 }
 
 std::pair<Float64, Float64> PPPartialUniformLoad::GetReactions() const
 {
    Float64 L = GetL();
+   Float64 c = b - a;
+   Float64 W = w*c; // the total load
+   Float64 d = L - 0.5*a - 0.5*b;
    Float64 Ra = -W*d/L;
    Float64 Rb = -W*(a + 0.5*c)/L;
    return std::make_pair(Ra, Rb);
@@ -102,8 +112,11 @@ std::pair<Float64, Float64> PPPartialUniformLoad::GetDeflections() const
 
 WBFL::System::SectionValue PPPartialUniformLoad::ComputeShear(Float64 x) const
 {
+   PRECONDITION_RANGE(x, 0.0, GetL());
    Float64 V;
-   
+   Float64 c = b - a;
+   Float64 W = w*c; // the total load
+
    if ( IsZero(W) )
       return 0;
 
@@ -123,8 +136,10 @@ WBFL::System::SectionValue PPPartialUniformLoad::ComputeShear(Float64 x) const
 
 WBFL::System::SectionValue PPPartialUniformLoad::ComputeMoment(Float64 x) const
 {
+   PRECONDITION_RANGE(x, 0.0, GetL());
    Float64 M;
-
+   Float64 c = b - a;
+   Float64 W = w*c; // the total load
 
    if ( IsZero(W) )
       return 0;
@@ -143,7 +158,10 @@ WBFL::System::SectionValue PPPartialUniformLoad::ComputeMoment(Float64 x) const
 
 Float64 PPPartialUniformLoad::ComputeRotation(Float64 x) const
 {
+   PRECONDITION_RANGE(x, 0.0, GetL());
    Float64 r;
+   Float64 c = b - a;
+   Float64 W = w*c; // the total load
 
    if ( IsZero(W) )
       return 0;
@@ -178,7 +196,10 @@ Float64 PPPartialUniformLoad::ComputeRotation(Float64 x) const
 
 Float64 PPPartialUniformLoad::ComputeDeflection(Float64 x) const
 {
+   PRECONDITION_RANGE(x, 0.0, GetL());
    Float64 y;
+   Float64 c = b - a;
+   Float64 W = w*c; // the total load
 
    if ( IsZero(W) )
       return 0;

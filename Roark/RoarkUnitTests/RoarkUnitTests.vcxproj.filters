@@ -36,6 +36,9 @@
     <ClCompile Include="TestPPPartialUniformLoad.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="TestRoarkContracts.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="NumericalTest.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>

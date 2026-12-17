@@ -33,8 +33,12 @@ m_Overhang(overhang),
 m_W(w)
 {
    PRECONDITION(0.0 <= m_Overhang);
-   PRECONDITION(0.0 <= m_W);
    PRECONDITION(2*m_Overhang < length);
+}
+
+void BeamWithEqualOverhangsUniformLoad::CheckProperties(Float64 l, Float64 /*ei*/) const
+{
+   PRECONDITION(2*m_Overhang < l);
 }
 
 BeamWithEqualOverhangsUniformLoad::~BeamWithEqualOverhangsUniformLoad()
@@ -91,7 +95,7 @@ WBFL::System::SectionValue BeamWithEqualOverhangsUniformLoad::ComputeShear(Float
    {
       v =  w*x;
    }
-   else if (x == m_Overhang)  // right support
+   else if (x == m_Overhang)  // left support
    {
       v.Left() =  w*x;
       Float64 xn = x-a;
@@ -102,7 +106,7 @@ WBFL::System::SectionValue BeamWithEqualOverhangsUniformLoad::ComputeShear(Float
       Float64 xn = x - L + a;
       v = -w*a + w*xn;
    }
-   else if (x == (L-a))  // left support
+   else if (x == (L-a))  // right support
    {
       Float64 xn = x-a;
       v.Left() =  -w*(L-2*a)/2 + w*xn;
@@ -124,7 +128,7 @@ WBFL::System::SectionValue BeamWithEqualOverhangsUniformLoad::ComputeMoment(Floa
    PRECONDITION_RANGE(x, 0.0, L);
 
    Float64 a = m_Overhang;
-   Float64 w = m_W;
+   Float64 w = -m_W; // these formulas take the load positive downward
 
    Float64 m;
    if (x < m_Overhang)
@@ -151,7 +155,7 @@ Float64 BeamWithEqualOverhangsUniformLoad::ComputeRotation(Float64 x) const
 
    Float64 a = m_Overhang;
    Float64 l = L - 2 * a;
-   Float64 w = m_W;
+   Float64 w = -m_W; // these formulas take the load positive downward
 
    Float64 theta_ei;
    if (x<m_Overhang)
@@ -191,7 +195,7 @@ Float64 BeamWithEqualOverhangsUniformLoad::ComputeDeflection(Float64 x) const
 
    Float64 a = m_Overhang;
    Float64 l = L-2*a;
-   Float64 w = m_W;
+   Float64 w = -m_W; // these formulas take the load positive downward
 
    Float64 y_ei;
    if (x < m_Overhang)

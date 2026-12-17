@@ -38,6 +38,7 @@ RoarkBeam::RoarkBeam(Float64 l,Float64 ei)
 void RoarkBeam::SetL(Float64 l)
 {
    PRECONDITION(0 < l);
+   CheckProperties(l, EI);
    L = l;
 }
 
@@ -49,6 +50,7 @@ Float64 RoarkBeam::GetL() const
 void RoarkBeam::SetEI(Float64 ei)
 {
    PRECONDITION(0 < ei);
+   CheckProperties(L, ei);
    EI = ei;
 }
 

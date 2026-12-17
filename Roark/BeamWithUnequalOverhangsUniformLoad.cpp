@@ -44,6 +44,11 @@ m_W(w)
    PRECONDITION(m_LeftOverhang + m_RightOverhang < length);
 }
 
+void BeamWithUnequalOverhangsUniformLoad::CheckProperties(Float64 l, Float64 /*ei*/) const
+{
+   PRECONDITION(m_LeftOverhang + m_RightOverhang < l);
+}
+
 BeamWithUnequalOverhangsUniformLoad::~BeamWithUnequalOverhangsUniformLoad()
 {
 }
@@ -83,15 +88,7 @@ std::pair<Float64, Float64> BeamWithUnequalOverhangsUniformLoad::GetReactions() 
 
 std::pair<Float64, Float64> BeamWithUnequalOverhangsUniformLoad::GetMoments() const
 {
-   Float64 L = GetL();
-   Float64 c = m_LeftOverhang;
-   Float64 e = m_RightOverhang;
-   Float64 d = L - c - e;
-   Float64 W = m_W * L;
-
-   Float64 Ma = W*c*c/(2*L);
-   Float64 Mb = W*e*e/(2*L);
-   return std::make_pair(Ma, Mb);
+   return std::make_pair(0.0, 0.0);
 }
 
 std::pair<Float64, Float64> BeamWithUnequalOverhangsUniformLoad::GetRotations() const
@@ -222,7 +219,7 @@ Float64 BeamWithUnequalOverhangsUniformLoad::ComputeDeflection(Float64 x) const
    if ( x < c )
    {
       x = c - x; // measure X positive left of the left support
-      y_ei = -W*x*(2*d*(e*e + 2*c*c) + 6*c*c*x - x*x*(4*c - x) - d*d*d);
+      y_ei = W*x*(2*d*(e*e + 2*c*c) + 6*c*c*x - x*x*(4*c - x) - d*d*d);
    }
    else if (c <= x && x <= c+d) // between supports
    {
@@ -232,7 +229,7 @@ Float64 BeamWithUnequalOverhangsUniformLoad::ComputeDeflection(Float64 x) const
    else // right cantilever
    {
       x = x - c; // measure X positive from left support
-      y_ei = -W*(x-d)*(2*d*(c*c+2*e*e) + 6*e*e*(x-d) - (x-d)*(x-d)*(4*e + d - x) - d*d*d);
+      y_ei = W*(x-d)*(2*d*(c*c+2*e*e) + 6*e*e*(x-d) - (x-d)*(x-d)*(4*e + d - x) - d*d*d);
    }
 
    return y_ei / (24.0*L*EI);

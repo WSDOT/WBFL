@@ -39,6 +39,7 @@ void CompositeBeam::AddBeam(const RoarkBeam& beam)
 
 void CompositeBeam::AddBeam(std::shared_ptr<RoarkBeam> beam)
 {
+   PRECONDITION_NOT_NULL(beam);
    PRECONDITION(IsEqual(GetL(), beam->GetL()));
    PRECONDITION(IsEqual(GetEI(), beam->GetEI()));
    m_Beams.emplace_back(beam);
@@ -51,7 +52,17 @@ IndexType CompositeBeam::GetBeamCount() const
 
 std::shared_ptr<const RoarkBeam> CompositeBeam::GetBeam(IndexType index) const
 {
+   PRECONDITION_INDEX(index, m_Beams.size());
    return m_Beams[index];
+}
+
+void CompositeBeam::CheckProperties(Float64 l, Float64 ei) const
+{
+   for (const auto& beam : m_Beams)
+   {
+      PRECONDITION(IsEqual(l, beam->GetL()));
+      PRECONDITION(IsEqual(ei, beam->GetEI()));
+   }
 }
 
 void CompositeBeam::RemoveAllBeams()

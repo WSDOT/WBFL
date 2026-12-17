@@ -112,6 +112,7 @@
     <ClCompile Include="TestPPIntermediateCouple.cpp" />
     <ClCompile Include="TestPPIntermediateLoad.cpp" />
     <ClCompile Include="TestPPPartialUniformLoad.cpp" />
+    <ClCompile Include="TestRoarkContracts.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="NumericalTest.h" />

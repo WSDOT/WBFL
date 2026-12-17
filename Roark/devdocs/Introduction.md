@@ -19,6 +19,17 @@ Class Naming Convension:
 
       Example:  PFRightTriangle - Pinned-Fixed beam with a right triangle load. See Loading 25.
 
+## Sign convention
+
+Every beam uses the same convention:
+- x is measured from the left end of the beam
+- loads, reactions and deflections are positive upward
+- couples and rotations are positive counterclockwise (rotation = dy/dx)
+- moment is positive when it puts the bottom of the beam in tension
+- shear = dM/dx (the upward forces left of the section)
+
+The beams with overhangs give their end results (reactions, rotations and deflections) at the supports. Every support is pinned, so the moment reactions are zero.
+
 ## WBFL
 
 This library is part of the \ref WBFL_Introduction "Washington Bridge Foundation Libraries (WBFL)". The conventions that apply to every WBFL library are in \ref WBFL_Implementor_Notes. It builds on \ref WBFL_System "System".

@@ -76,5 +76,38 @@ namespace RoarkUnitTests
          Test_Numerical(PPIntermediateLoad(-5, 3, 10, 1));
          Test_Numerical(PPIntermediateLoad(-5, 7, 10, 1));
       }
-	};
+			TEST_METHOD(Consistency)
+		{
+			Test_Consistency(PPIntermediateLoad(-10, 3, 10, 2), -10, { 0, 10 }, { 3 });
+			Test_Consistency(PPIntermediateLoad(4, 7.5, 10, 2), 4, { 0, 10 }, { 7.5 });
+		}
+
+		TEST_METHOD(LoadOverASupport)
+		{
+			// the shear at the support is the shear between the reaction and the load
+			PPIntermediateLoad left(-10, 0, 10, 1);
+			Assert::IsTrue(std::make_pair(10.0, 0.0) == left.GetReactions());
+			Assert::IsTrue(WBFL::System::SectionValue(10.0, 0.0) == left.ComputeShear(0));
+			Assert::IsTrue(WBFL::System::SectionValue(0.0, 0.0) == left.ComputeShear(5));
+			Assert::AreEqual(0.0, left.ComputeDeflection(5));
+
+			PPIntermediateLoad right(-10, 10, 10, 1);
+			Assert::IsTrue(std::make_pair(0.0, 10.0) == right.GetReactions());
+			Assert::IsTrue(WBFL::System::SectionValue(0.0, -10.0) == right.ComputeShear(10));
+			Assert::IsTrue(WBFL::System::SectionValue(0.0, 0.0) == right.ComputeShear(5));
+			Assert::AreEqual(0.0, right.ComputeDeflection(5));
+		}
+
+		TEST_METHOD(Properties)
+		{
+			PPIntermediateLoad beam(-10, 3, 10, 1);
+			Assert::AreEqual(3.0, beam.GetLa());
+			Assert::AreEqual(-10.0, beam.GetW());
+			beam.SetW(-4);
+			Assert::AreEqual(-4.0, beam.GetW());
+			PPIntermediateLoad expected(-4, 3, 10, 1);
+			Assert::AreEqual(expected.ComputeDeflection(5), beam.ComputeDeflection(5));
+			Assert::IsTrue(expected.GetReactions() == beam.GetReactions());
+		}
+};
 }

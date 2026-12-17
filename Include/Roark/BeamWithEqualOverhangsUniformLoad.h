@@ -63,6 +63,9 @@ namespace WBFL
          virtual Float64 ComputeRotation(Float64 x) const;
          virtual Float64 ComputeDeflection(Float64 x) const;
 
+      protected:
+         virtual void CheckProperties(Float64 l, Float64 ei) const override;
+
       private:
          Float64 m_Overhang{ 0.0 };
          Float64 m_W{ 0.0 };

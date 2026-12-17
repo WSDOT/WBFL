@@ -30,8 +30,8 @@ using namespace WBFL::Beams;
 PPIntermediateLoad::PPIntermediateLoad(Float64 w,Float64 La,Float64 l,Float64 ei) :
 RoarkBeam(l,ei)
 {
+   PRECONDITION_RANGE(La, 0.0, l);
    a = La;
-   b = l - a;
    W = w;
 }
 
@@ -42,7 +42,13 @@ std::shared_ptr<RoarkBeam> PPIntermediateLoad::CreateClone() const
 
 void PPIntermediateLoad::SetLa(Float64 la)
 {
+   PRECONDITION_RANGE(la, 0.0, GetL());
    a = la;
+}
+
+void PPIntermediateLoad::CheckProperties(Float64 l, Float64 /*ei*/) const
+{
+   PRECONDITION(a <= l);
 }
 
 Float64 PPIntermediateLoad::GetLa() const
@@ -52,7 +58,7 @@ Float64 PPIntermediateLoad::GetLa() const
 
 Float64 PPIntermediateLoad::GetLb() const
 {
-   return b;
+   return GetL() - a;
 }
 
 void PPIntermediateLoad::SetW(Float64 w)
@@ -68,6 +74,7 @@ Float64 PPIntermediateLoad::GetW() const
 std::pair<Float64, Float64> PPIntermediateLoad::GetReactions() const
 {
    Float64 L = GetL();
+   Float64 b = L - a;
    Float64 Ra = -W*b/L;
    Float64 Rb = -W*a/L;
    return std::make_pair(Ra, Rb);
@@ -92,6 +99,7 @@ std::pair<Float64, Float64> PPIntermediateLoad::GetDeflections() const
 
 WBFL::System::SectionValue PPIntermediateLoad::ComputeShear(Float64 x) const
 {
+   PRECONDITION_RANGE(x, 0.0, GetL());
    WBFL::System::SectionValue V;
    Float64 L = GetL();
 
@@ -110,7 +118,7 @@ WBFL::System::SectionValue PPIntermediateLoad::ComputeShear(Float64 x) const
    else if ( IsZero(a-L) && IsZero(x-L) )
    {
       // Special case when load is directly over right support
-      // and we want the shear at the left support
+      // and we want the shear at the right support
       V.Left()  = 0.0;
       V.Right() = right;
    }
@@ -145,7 +153,9 @@ WBFL::System::SectionValue PPIntermediateLoad::ComputeShear(Float64 x) const
 
 WBFL::System::SectionValue PPIntermediateLoad::ComputeMoment(Float64 x) const
 {
+   PRECONDITION_RANGE(x, 0.0, GetL());
    Float64 L = GetL();
+   Float64 b = L - a;
 
    Float64 M = 0;
 
@@ -162,6 +172,8 @@ Float64 PPIntermediateLoad::ComputeRotation(Float64 x) const
    Float64 r = 0;
 
    auto [L,EI] = GetProperties();
+   PRECONDITION_RANGE(x, 0.0, L);
+   Float64 b = L - a;
 
    if ( x < a )
    {
@@ -180,6 +192,8 @@ Float64 PPIntermediateLoad::ComputeDeflection(Float64 x) const
    Float64 y = 0;
 
    auto [L,EI] = GetProperties();
+   PRECONDITION_RANGE(x, 0.0, L);
+   Float64 b = L - a;
 
    if (x < a)
    {

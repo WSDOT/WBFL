@@ -54,12 +54,14 @@ namespace WBFL
          virtual std::shared_ptr<RoarkBeam> CreateClone() const;
 
          /// Start location of load from left end of beam
+         /// \pre 0 <= la <= GetLb()
          void SetLa(Float64 la);
 
          /// Start location of load from left end of beam
          Float64 GetLa() const;
 
          /// End location of load from left end of beam
+         /// \pre GetLa() <= lb <= GetL()
          void SetLb(Float64 lb);
 
          /// End location of load from left end of beam
@@ -81,8 +83,12 @@ namespace WBFL
          virtual Float64 ComputeRotation(Float64 x) const override;
          virtual Float64 ComputeDeflection(Float64 x) const override;
 
+      protected:
+         virtual void CheckProperties(Float64 l, Float64 ei) const override;
+
       private:
-         Float64 a{ 0.0 }, b{ 0.0 }, c{ 0.0 }, d{ 0.0 }, W{ 0.0 };
+         Float64 a{ 0.0 }, b{ 0.0 }; // the load's start and end
+         Float64 w{ 0.0 }; // the load per unit length
       };
    };
 };

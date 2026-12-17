@@ -91,5 +91,21 @@ namespace RoarkUnitTests
          Test_Numerical(PPPartialUniformLoad(4, 9, -10, 10, 1));
          Test_Numerical(PPPartialUniformLoad(9, 10, -10, 10, 1));
       }
-	};
+			TEST_METHOD(Consistency)
+		{
+			Test_Consistency(PPPartialUniformLoad(2, 6, -10, 10, 2), -10 * 4, { 0, 10 }, { 2, 6 });
+			Test_Consistency(PPPartialUniformLoad(0, 6, -10, 10, 2), -10 * 6, { 0, 10 }, { 6 });
+			Test_Consistency(PPPartialUniformLoad(2, 10, 3, 10, 2), 3 * 8, { 0, 10 }, { 2 });
+			Test_Consistency(PPPartialUniformLoad(0, 10, 3, 10, 2), 3 * 10, { 0, 10 }, {});
+		}
+
+		TEST_METHOD(LongerBeam)
+		{
+			PPPartialUniformLoad beam(2, 6, -10, 10, 1);
+			beam.SetL(12);
+			Assert::AreEqual(12.0, beam.GetL());
+			PPPartialUniformLoad expected(2, 6, -10, 12, 1);
+			Assert::AreEqual(expected.ComputeDeflection(5), beam.ComputeDeflection(5));
+		}
+};
 }

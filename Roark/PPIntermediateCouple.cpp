@@ -31,6 +31,7 @@ using namespace WBFL::Beams;
 PPIntermediateCouple::PPIntermediateCouple(Float64 Mo,Float64 La,Float64 l,Float64 ei) :
 RoarkBeam(l,ei)
 {
+   PRECONDITION_RANGE(La, 0.0, l);
    M = Mo;
    a = La;
 }
@@ -42,7 +43,13 @@ std::shared_ptr<RoarkBeam> PPIntermediateCouple::CreateClone() const
 
 void PPIntermediateCouple::SetLa(Float64 la)
 {
+   PRECONDITION_RANGE(la, 0.0, GetL());
    a = la;
+}
+
+void PPIntermediateCouple::CheckProperties(Float64 l, Float64 /*ei*/) const
+{
+   PRECONDITION(a <= l);
 }
 
 Float64 PPIntermediateCouple::GetLa() const
@@ -85,14 +92,18 @@ std::pair<Float64, Float64> PPIntermediateCouple::GetDeflections() const
    return std::make_pair(ComputeDeflection(0.0), ComputeDeflection(L));
 }
 
-WBFL::System::SectionValue PPIntermediateCouple::ComputeShear(Float64 /*x*/) const
+WBFL::System::SectionValue PPIntermediateCouple::ComputeShear(Float64 x) const
 {
+   PRECONDITION_RANGE(x, 0.0, GetL());
    Float64 L = GetL();
-   return M/L;
+   Float64 V = M/L;
+   // the faces outside the beam carry no shear, so the shear steps by the reactions at the ends
+   return WBFL::System::SectionValue(IsZero(x) ? 0.0 : V, IsEqual(x, L) ? 0.0 : V);
 }
 
 WBFL::System::SectionValue PPIntermediateCouple::ComputeMoment(Float64 x) const
 {
+   PRECONDITION_RANGE(x, 0.0, GetL());
    WBFL::System::SectionValue m;
 
    Float64 L = GetL();
@@ -129,6 +140,7 @@ Float64 PPIntermediateCouple::ComputeRotation(Float64 x) const
    Float64 r = 0;
 
    auto [L,EI] = GetProperties();
+   PRECONDITION_RANGE(x, 0.0, L);
 
    if ( x < a )
    {
@@ -149,6 +161,7 @@ Float64 PPIntermediateCouple::ComputeDeflection(Float64 x) const
    Float64 y = 0;
 
    auto [L,EI] = GetProperties();
+   PRECONDITION_RANGE(x, 0.0, L);
 
    if ( x < a )
    {

@@ -1,5 +1,6 @@
 #include "pch.h"
 #include "CppUnitTest.h"
+#include "NumericalTest.h"
 #include <MathEx.h>
 
 using namespace Microsoft::VisualStudio::CppUnitTestFramework;
@@ -21,12 +22,12 @@ namespace RoarkUnitTests
          Float64 t = 0;
          Assert::IsTrue(0 == beam1.ComputeMoment(t).Right());
          Assert::IsTrue(0 == beam1.ComputeShear(t).Right());
-         Assert::IsTrue(IsEqual(744921.875, beam1.ComputeDeflection(t)));
+         Assert::IsTrue(IsEqual(-744921.875, beam1.ComputeDeflection(t)));
 
          t = a / 3;
          Assert::IsTrue(62.5 == beam1.ComputeMoment(t).Right());
          Assert::IsTrue(25 == beam1.ComputeShear(t).Right());
-         Assert::IsTrue(IsEqual(500000., beam1.ComputeDeflection(t)));
+         Assert::IsTrue(IsEqual(-500000., beam1.ComputeDeflection(t)));
 
          t = a;
          Assert::IsTrue(562.5 == beam1.ComputeMoment(t).Right());
@@ -53,12 +54,12 @@ namespace RoarkUnitTests
          t = L - c / 3;
          Assert::IsTrue(62.5 == beam1.ComputeMoment(t).Right());
          Assert::IsTrue(-25. == beam1.ComputeShear(t).Right());
-         Assert::IsTrue(IsEqual(500000., beam1.ComputeDeflection(t)));
+         Assert::IsTrue(IsEqual(-500000., beam1.ComputeDeflection(t)));
 
          t = L;
          Assert::IsTrue(0 == beam1.ComputeMoment(t).Right());
          Assert::IsTrue(0 == beam1.ComputeShear(t).Right());
-         Assert::IsTrue(IsEqual(744921.875, beam1.ComputeDeflection(t)));
+         Assert::IsTrue(IsEqual(-744921.875, beam1.ComputeDeflection(t)));
 
          // beam based on "Deflection of Beams with Unqeual Overhangs" in Supporting Documents
          BeamWithUnequalOverhangsUniformLoad beam2(223 * 12, 26 * 12, 26 * 12, -0.0865, 4009. * 1524912.);
@@ -84,5 +85,37 @@ namespace RoarkUnitTests
          Assert::IsTrue(IsEqual(beam2.ComputeRotation(2364), 0.004387));
          Assert::IsTrue(IsEqual(beam2.ComputeDeflection(2364), 0.00));
       }
-	};
+			TEST_METHOD(ReferenceSpreadsheet_Overhangs)
+		{
+			// "Deflection of Beams with Unequal Overhangs.xlsx" in Supporting Documents (its load is positive downward)
+			BeamWithUnequalOverhangsUniformLoad beam(223 * 12, 26 * 12, 26 * 12, -0.0865, 4009. * 1524912.);
+			Assert::AreEqual(1.3521047878509938, beam.ComputeDeflection(0), 1e-9);
+			Assert::AreEqual(1.21745240375761, beam.ComputeDeflection(31.2), 1e-9);
+			Assert::AreEqual(-2.6988, beam.ComputeShear(31.2).Left(), 1e-9);
+			Assert::AreEqual(-42.10128, beam.ComputeMoment(31.2).Left(), 1e-9);
+			Assert::AreEqual(-4.3158352581224024E-3, beam.ComputeRotation(31.2), 1e-12);
+			Assert::AreEqual(1.2174524037576109, beam.ComputeDeflection(2644.8), 1e-9);
+			Assert::AreEqual(1.3521047878509935, beam.ComputeDeflection(2676), 1e-9);
+		}
+
+		TEST_METHOD(Consistency)
+		{
+			Test_Consistency(BeamWithUnequalOverhangsUniformLoad(100, 15, 25, 5, 3), 5 * 100, { 15, 75 }, { 15, 75 });
+			Test_Consistency(BeamWithUnequalOverhangsUniformLoad(100, 0, 30, -2, 3), -2 * 100, { 0, 70 }, { 70 });
+			Test_Consistency(BeamWithUnequalOverhangsUniformLoad(100, 30, 0, -2, 3), -2 * 100, { 30, 100 }, { 30 });
+		}
+
+		TEST_METHOD(Properties)
+		{
+			BeamWithUnequalOverhangsUniformLoad beam(100, 15, 25, 5, 3);
+			Assert::AreEqual(15.0, beam.GetLeftOverhang());
+			Assert::AreEqual(25.0, beam.GetRightOverhang());
+			Assert::AreEqual(5.0, beam.GetW());
+
+			beam.SetL(120);
+			Assert::AreEqual(120.0, beam.GetL());
+			BeamWithUnequalOverhangsUniformLoad expected(120, 15, 25, 5, 3);
+			Assert::AreEqual(expected.ComputeDeflection(60), beam.ComputeDeflection(60));
+		}
+};
 }

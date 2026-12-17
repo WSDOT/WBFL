@@ -22,13 +22,5 @@
 // Olympia, WA 98503, USA or e-mail Bridge_Support@wsdot.wa.gov
 ///////////////////////////////////////////////////////////////////////
 
+// Builds the precompiled header (RoarkLib.h) for the library's other source files
 #include <Roark/RoarkLib.h>
-
-
-// Every DLL has an entry point DllEntryPoint
-BOOL WINAPI DllEntryPoint( HINSTANCE /*hinstDll*/,
-                           DWORD     /*fdwRreason*/,
-                           LPVOID    /*plvReserved*/)
-{
-    return 1;   // Indicate that the DLL was initialized successfully.
-}
