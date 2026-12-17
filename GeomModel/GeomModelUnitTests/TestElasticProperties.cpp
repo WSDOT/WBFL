@@ -138,5 +138,54 @@ namespace GeomModelUnitTests
          gps3.SetYbottom(0);
          Assert::IsTrue(gps3 == gps1);
       }
+
+      TEST_METHOD(SettersAndOperators)
+      {
+         ElasticProperties ep;
+         ep.SetEA(10);
+         ep.SetCentroid(Point2d(1, 2));
+         ep.SetEIxx(100);
+         ep.SetEIyy(50);
+         ep.SetEIxy(5);
+         Assert::IsTrue(ep.GetEA() == 10 && ep.GetCentroid() == Point2d(1, 2));
+         Assert::IsTrue(ep.GetEIxx() == 100 && ep.GetEIyy() == 50 && ep.GetEIxy() == 5);
+
+         ElasticProperties other(ep);
+         Assert::IsFalse(ep != other);
+         other.SetEA(4);
+         Assert::IsTrue(ep != other);
+
+         // subtracting what was added gives back the original
+         ElasticProperties piece(4, Point2d(5, 5), 1, 1, 0, 0, 0, 0, 0);
+         ElasticProperties sum = ep + piece;
+         ElasticProperties diff = sum - piece;
+         Assert::IsTrue(IsEqual(diff.GetEA(), 10.0));
+         Assert::IsTrue(diff.GetCentroid() == Point2d(1, 2));
+         Assert::IsTrue(IsEqual(diff.GetEIxx(), 100.0) && IsEqual(diff.GetEIyy(), 50.0) && IsEqual(diff.GetEIxy(), 5.0));
+      }
+
+      TEST_METHOD(CoordinateSystems)
+      {
+         ElasticProperties ep(10, Point2d(1, 2), 100, 50, 0, 0, 0, 0, 0);
+         ep.SetCoordinateSystem(ElasticProperties::CoordinateSystemType::Global);
+         Assert::IsTrue(ep.GetCoordinateSystem() == ElasticProperties::CoordinateSystemType::Global);
+         Assert::IsTrue(ep.GetOrigin() == Point2d(0, 0));
+         Assert::IsTrue(IsEqual(ep.GetEIxx(), 100 + 10 * 4.0)); // parallel axis
+
+         ep.SetCoordinateSystem(ElasticProperties::CoordinateSystemType::Principal);
+         Assert::IsTrue(ep.GetCoordinateSystem() == ElasticProperties::CoordinateSystemType::Principal);
+
+         ep.SetCoordinateSystem(ElasticProperties::CoordinateSystemType::Centroidal);
+         Assert::IsTrue(ep.GetCoordinateSystem() == ElasticProperties::CoordinateSystemType::Centroidal);
+
+         ep.SetOrigin(Point2d(1, 0));
+         ep.SetOrientation(0);
+         Assert::IsTrue(ep.GetCoordinateSystem() == ElasticProperties::CoordinateSystemType::UserDefined);
+         Assert::IsTrue(ep.GetOrigin() == Point2d(1, 0));
+         Assert::AreEqual(0.0, ep.GetOrientation());
+         Assert::IsTrue(IsEqual(ep.GetEIxx(), 100 + 10 * 4.0));
+         ep.SetCoordinateSystem(ElasticProperties::CoordinateSystemType::UserDefined);
+         Assert::IsTrue(ep.GetCoordinateSystem() == ElasticProperties::CoordinateSystemType::UserDefined);
+      }
 	};
 }

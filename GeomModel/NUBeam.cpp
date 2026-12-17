@@ -255,13 +255,13 @@ IndexType NUBeam::GetTopFlangeCount() const
 
 Float64 NUBeam::GetTopFlangeLocation(IndexType flangeIdx) const
 {
-   if (0 < flangeIdx) THROW_GEOMETRY(WBFL_GEOMETRY_E_INVALIDINDEX);
+   PRECONDITION_INDEX(flangeIdx, 1);
    return 0.0;
 }
 
 Float64 NUBeam::GetTopFlangeWidth(IndexType flangeIdx) const
 {
-   if (0 < flangeIdx) THROW_GEOMETRY(WBFL_GEOMETRY_E_INVALIDINDEX);
+   PRECONDITION_INDEX(flangeIdx, 1);
    return m_W1;
 }
 
@@ -272,13 +272,13 @@ IndexType NUBeam::GetBottomFlangeCount() const
 
 Float64 NUBeam::GetBottomFlangeLocation(IndexType flangeIdx) const
 {
-   if (0 < flangeIdx) THROW_GEOMETRY(WBFL_GEOMETRY_E_INVALIDINDEX);
+   PRECONDITION_INDEX(flangeIdx, 1);
    return 0.0;
 }
 
 Float64 NUBeam::GetBottomFlangeWidth(IndexType flangeIdx) const
 {
-   if (0 < flangeIdx) THROW_GEOMETRY(WBFL_GEOMETRY_E_INVALIDINDEX);
+   PRECONDITION_INDEX(flangeIdx, 1);
    return GetBottomWidth();
 }
 
@@ -299,13 +299,13 @@ MatingSurfaceIndexType NUBeam::GetMatingSurfaceCount() const
 
 Float64 NUBeam::GetMatingSurfaceWidth(MatingSurfaceIndexType webIdx) const
 {
-   if (0 < webIdx) THROW_GEOMETRY(WBFL_GEOMETRY_E_INVALIDINDEX);
+   PRECONDITION_INDEX(webIdx, 1);
    return GetTopWidth();
 }
 
 Float64 NUBeam::GetMatingSurfaceLocation(MatingSurfaceIndexType webIdx) const
 {
-   if (0 < webIdx) THROW_GEOMETRY(WBFL_GEOMETRY_E_INVALIDINDEX);
+   PRECONDITION_INDEX(webIdx, 1);
    return 0;
 }
 
@@ -316,7 +316,7 @@ IndexType NUBeam::GetWebCount() const
 
 Plane3d NUBeam::GetWebPlane(WebIndexType webIdx) const
 {
-   if (0 < webIdx) THROW_GEOMETRY(WBFL_GEOMETRY_E_INVALIDINDEX);
+   PRECONDITION_INDEX(webIdx, 1);
    return Plane3d(0, 0, -1, 0); // vertical plane
 }
 

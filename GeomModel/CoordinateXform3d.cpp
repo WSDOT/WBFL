@@ -37,6 +37,7 @@ CoordinateXform3d::CoordinateXform3d(const Point3d& origin, const Vector3d& rv, 
    m_RotationVector(rv),
    m_Angle(angle)
 {
+   if (rv.IsZero()) THROW_GEOMETRY(ZeroMagnitude); // as SetRotationVector (it used to fail later, in Xform)
 }
 
 CoordinateXform3d::~CoordinateXform3d()
@@ -45,7 +46,7 @@ CoordinateXform3d::~CoordinateXform3d()
 
 void CoordinateXform3d::SetRotationVector(const Vector3d& vector)
 {
-   if (vector.IsZero()) THROW_GEOMETRY(WBFL_GEOMETRY_E_INVALIDARG);
+   if (vector.IsZero()) THROW_GEOMETRY(ZeroMagnitude);
 
    m_RotationVector = vector;
 }

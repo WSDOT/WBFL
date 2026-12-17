@@ -63,5 +63,15 @@ namespace GeomModelUnitTests
          props3 = props2 - props;
          Assert::IsTrue(IsEqual(props3.GetMassPerLength(), -94.5));
       }
+
+      TEST_METHOD(Assignment)
+      {
+         MassProperties props(5), assigned;
+         // through a pointer, to call the DLL's operator (the compiler copies the members itself otherwise)
+         MassProperties& (MassProperties::*assign)(const MassProperties&) = &MassProperties::operator=;
+         (assigned.*assign)(props);
+         props.SetMassPerLength(6);
+         Assert::IsTrue(IsEqual(assigned.GetMassPerLength(), 5.0));
+      }
 	};
 }

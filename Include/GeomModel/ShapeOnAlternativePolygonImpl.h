@@ -50,6 +50,8 @@ namespace WBFL
          virtual void SetHookPoint(std::shared_ptr<Point2d> hookPnt) override;
          virtual void SetHookPoint(const Point2d& hookPnt) override;
 
+         using ShapeImpl::Offset; // keep Offset(dx, dy) visible (overriding one overload hid it)
+         using ShapeImpl::Rotate; // and Rotate(cx, cy, angle)
          virtual void Offset(const Size2d& delta) override;
          virtual void Rotate(const Point2d& center, Float64 angle) override;
          virtual void Reflect(const Line2d& line) override;

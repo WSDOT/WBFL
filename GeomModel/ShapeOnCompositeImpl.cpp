@@ -46,6 +46,7 @@ ShapeOnCompositeImpl::ShapeOnCompositeImpl(const Point2d& hookPnt) :
 ShapeOnCompositeImpl::ShapeOnCompositeImpl(const ShapeOnCompositeImpl& rOther) :
    ShapeImpl(rOther)
 {
+   Copy(rOther);
 }
 
 ShapeOnCompositeImpl::~ShapeOnCompositeImpl()
@@ -57,6 +58,7 @@ ShapeOnCompositeImpl& ShapeOnCompositeImpl::operator= (const ShapeOnCompositeImp
    if (this != &rOther)
    {
       __super::operator=(rOther);
+      Copy(rOther); // (as ShapeOnPolygonImpl does; without it, an assigned shape kept its old composite)
    }
 
    return *this;
@@ -87,9 +89,9 @@ std::unique_ptr<Shape> ShapeOnCompositeImpl::CreateClippedShape(const Line2d& li
    return GetComposite()->CreateClippedShape(line, side);
 }
 
-std::unique_ptr<Shape> ShapeOnCompositeImpl::CreateClippedShape(const Rect2d& r, Shape::ClipRegion region) const
+std::unique_ptr<Shape> ShapeOnCompositeImpl::CreateClippedShape(const Rect2d& r) const
 {
-   return GetComposite()->CreateClippedShape(r, region);
+   return GetComposite()->CreateClippedShape(r);
 }
 
 Float64 ShapeOnCompositeImpl::GetFurthestDistance(const Line2d& line, Line2d::Side side) const
@@ -112,20 +114,19 @@ void ShapeOnCompositeImpl::Reflect(const Line2d& line)
    GetComposite()->Reflect(line);
 }
 
-void ShapeOnCompositeImpl::DoOffset(const Size2d& delta)
-{
-   GetComposite()->Offset(delta);
-}
-
-void ShapeOnCompositeImpl::DoRotate(const Point2d& center, Float64 angle)
-{
-   GetComposite()->Rotate(center, angle);
-}
-
 void ShapeOnCompositeImpl::Copy(const ShapeOnCompositeImpl& other)
 {
-   m_bIsDirty = other.m_bIsDirty;
-   if (other.m_Composite) m_Composite = std::make_unique<CompositeShape>(*other.m_Composite);
+   if (other.m_Composite)
+   {
+      m_bIsDirty = other.m_bIsDirty;
+      m_Composite = std::make_unique<CompositeShape>(*other.m_Composite);
+   }
+   else
+   {
+      // other's composite hasn't been made yet; make this one when it's needed
+      m_bIsDirty = true;
+      m_Composite.reset();
+   }
 }
 
 std::unique_ptr<CompositeShape>& ShapeOnCompositeImpl::GetComposite() const

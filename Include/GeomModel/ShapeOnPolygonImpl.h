@@ -48,7 +48,7 @@ namespace WBFL
          virtual Rect2d GetBoundingBox() const override;
          virtual std::vector<Point2d> GetPolyPoints() const override;
          virtual std::unique_ptr<Shape> CreateClippedShape(const Line2d& line, Line2d::Side side) const override;
-         virtual std::unique_ptr<Shape> CreateClippedShape(const Rect2d& r, Shape::ClipRegion region) const override;
+         virtual std::unique_ptr<Shape> CreateClippedShape(const Rect2d& r) const override;
          virtual Float64 GetFurthestDistance(const Line2d& line, Line2d::Side side) const override;
          virtual std::pair<Point2d,Float64> GetFurthestPoint(const Line2d& line, Line2d::Side side) const override;
          virtual bool PointInShape(const Point2d& p) const override;

@@ -44,3 +44,53 @@ void WBFL::Geometry::GenerateFillet(std::vector<Point2d>& vPoints, Float64 cx, F
       }
    }
 }
+
+Point2d WBFL::Geometry::GetLocatorPoint(const Rect2d& box, Shape::LocatorPoint lp)
+{
+   PRECONDITION(lp != Shape::LocatorPoint::HookPoint);
+   Point2d pnt;
+   switch(lp)
+   {
+   case Shape::LocatorPoint::TopLeft:
+        pnt = box.TopLeft();
+        break;
+
+   case Shape::LocatorPoint::TopCenter:
+        pnt = box.TopCenter();
+        break;
+
+   case Shape::LocatorPoint::TopRight:
+        pnt = box.TopRight();
+        break;
+
+   case Shape::LocatorPoint::CenterLeft:
+        pnt = box.LeftCenter();
+        break;
+
+   case Shape::LocatorPoint::CenterCenter:
+        pnt = box.Center();
+        break;
+
+   case Shape::LocatorPoint::CenterRight:
+        pnt = box.RightCenter();
+        break;
+
+   case Shape::LocatorPoint::BottomLeft:
+        pnt = box.BottomLeft();
+        break;
+
+   case Shape::LocatorPoint::BottomCenter:
+        pnt = box.BottomCenter();
+        break;
+
+   case Shape::LocatorPoint::BottomRight:
+        pnt = box.BottomRight();
+        break;
+
+   default: // coverage: unreachable, every other locator point is handled
+      CHECK(false); // coverage: unreachable
+      break; // coverage: unreachable
+   }
+
+   return pnt;
+}

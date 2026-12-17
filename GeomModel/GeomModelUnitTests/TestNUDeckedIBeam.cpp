@@ -366,7 +366,7 @@ namespace GeomModelUnitTests
 		{
 			auto beam = GetTestBeam();
 			Rect2d clipRect(-5000, 50, 5000, 10000);
-			auto clip = beam.CreateClippedShape(clipRect, Shape::ClipRegion::In);
+			auto clip = beam.CreateClippedShape(clipRect);
 			Assert::IsNotNull(clip.get());
 
 			auto points = clip->GetPolyPoints();
@@ -889,5 +889,89 @@ namespace GeomModelUnitTests
 			Assert::IsTrue(points[i++] == Point2d(0.0000000000000000, 0.0000000000000000));
 			Assert::IsTrue(i == points.size());
 		}
+
+		TEST_METHOD(FlangePoints)
+		{
+			auto beam = GetTestBeam();
+			Point2d leftTop, leftBottom, topCL, topCentral, rightTop, rightBottom;
+			beam.GetTopFlangePoints(&leftTop, &leftBottom, &topCL, &topCentral, &rightTop, &rightBottom);
+			Assert::IsTrue(leftTop == Point2d(-63.0, 108.0));
+			Assert::IsTrue(leftBottom == Point2d(-62.0, 106.0));
+			Assert::IsTrue(rightTop == Point2d(63.0, 108.0));
+			Assert::IsTrue(rightBottom == Point2d(62.0, 106.0));
+			Assert::IsTrue(topCentral == Point2d(0, 108.0));
+			Assert::IsTrue(topCL == topCentral);
+
+			// the ends of the bottom flange chamfers
+			beam.GetBottomFlangePoints(&leftTop, &leftBottom, &rightTop, &rightBottom);
+			Assert::IsTrue(leftBottom == Point2d(-18.0, 0.0));
+			Assert::IsTrue(leftTop == Point2d(-19.0, 1.0));
+			Assert::IsTrue(rightBottom == Point2d(18.0, 0.0));
+			Assert::IsTrue(rightTop == Point2d(19.0, 1.0));
+
+			// rotated, the same points rotate with the beam
+			auto rotated(beam);
+			rotated.Rotate(Point2d(0, 0), PI_OVER_2);
+			Point2d rLeftTop, rLeftBottom, rRightTop, rRightBottom;
+			rotated.GetBottomFlangePoints(&rLeftTop, &rLeftBottom, &rRightTop, &rRightBottom);
+			auto rotate = [](Point2d p) { p.Rotate(Point2d(0, 0), PI_OVER_2); return p; };
+			Assert::IsTrue(rLeftTop.Distance(rotate(leftTop)) < 1e-9);
+			Assert::IsTrue(rLeftBottom.Distance(rotate(leftBottom)) < 1e-9);
+			Assert::IsTrue(rRightTop.Distance(rotate(rightTop)) < 1e-9);
+			Assert::IsTrue(rRightBottom.Distance(rotate(rightBottom)) < 1e-9);
+			Point2d rTopCL, rTopCentral;
+			rotated.GetTopFlangePoints(&rLeftTop, &rLeftBottom, &rTopCL, &rTopCentral, &rRightTop, &rRightBottom);
+			Assert::IsTrue(rRightTop.Distance(rotate(Point2d(63.0, 108.0))) < 1e-9);
+			Assert::IsTrue(rRightBottom.Distance(rotate(Point2d(62.0, 106.0))) < 1e-9);
+
+			// without a chamfer both points of a side are the corner
+			beam.SetC1(0);
+			beam.GetBottomFlangePoints(&leftTop, &leftBottom, &rightTop, &rightBottom);
+			Assert::IsTrue(leftBottom == Point2d(-19.0, 0));
+			Assert::IsTrue(leftTop == Point2d(-19.0, 0));
+			Assert::IsTrue(rightBottom == Point2d(19.0, 0));
+			Assert::IsTrue(rightTop == Point2d(19.0, 0));
+		}
+
+      TEST_METHOD(ConstructorAndBeamProperties)
+      {
+         auto hook = std::make_shared<Point2d>(0, 0);
+         NUDeckedIBeam beam(26, 49, 1, 38, 108, 2, 6, 9, 3, 13, 5, 4, 10, 22.5, 1.0, hook);
+         Assert::IsTrue(beam.GetHookPoint() == hook);
+         auto test = GetTestBeam();
+         Assert::IsTrue(IsEqual(beam.GetProperties().GetArea(), test.GetProperties().GetArea()));
+         auto clone = beam.CreateClone();
+         Assert::IsTrue(IsEqual(clone->GetProperties().GetArea(), test.GetProperties().GetArea()));
+
+         Float64 hl, hc, hr;
+         beam.GetTopFlangeThickness(&hl, &hc, &hr);
+         Assert::IsTrue(hl == 2 && hc == 2 && hr == 2);
+         Assert::IsTrue(IsEqual(beam.GetMinTopFlangeThickness(), 2.0));
+         Assert::IsTrue(IsEqual(beam.GetMinBottomFlangeThickness(), 5.0));
+         Assert::IsTrue(IsEqual(beam.GetShearWidth(), 4.0));
+         Assert::AreEqual((IndexType)1, beam.GetMatingSurfaceCount());
+         Assert::IsTrue(IsEqual(beam.GetMatingSurfaceWidth(0), beam.GetTopWidth()));
+         Assert::AreEqual(0.0, beam.GetMatingSurfaceLocation(0));
+         Assert::AreEqual((IndexType)1, beam.GetWebCount());
+         Assert::IsTrue(IsZero(beam.GetWebPlane(0).GetZ(10, 20)));
+         Assert::ExpectException<WBFL::System::XProgrammingError>([&beam]() { beam.GetMatingSurfaceWidth(1); });
+         Assert::ExpectException<WBFL::System::XProgrammingError>([&beam]() { beam.GetMatingSurfaceLocation(1); });
+         Assert::ExpectException<WBFL::System::XProgrammingError>([&beam]() { beam.GetWebPlane(1); });
+      }
+
+      TEST_METHOD(Assignment)
+      {
+         auto beam = GetTestBeam();
+         auto box = beam.GetBoundingBox();
+         auto area = beam.GetProperties().GetArea();
+         Assert::IsTrue(0.0 < area);
+
+         WBFL::Geometry::NUDeckedIBeam assigned;
+         assigned = beam;
+         beam.Offset(Size2d(100, 50)); // the copy has its own hook point, so it stays
+         Assert::IsTrue(assigned.GetBoundingBox() == box);
+         Assert::IsTrue(IsEqual(assigned.GetProperties().GetArea(), area));
+         Assert::IsTrue(IsEqual(beam.GetBoundingBox().Left(), box.Left() + 100));
+      }
 	};
 }

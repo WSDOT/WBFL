@@ -78,11 +78,11 @@ namespace WBFL
          Float64 GetHeight() const;
 
          /// Translates a shape by a delta amount.
-         virtual void Offset(const Size2d& delta) override;
+         virtual void DoOffset(const Size2d& delta) override;
 
          /// Rotates a shape.  The rotation is centered about point center.  The 
          /// rotation angle is measured in radians counter clockwise.
-         virtual void Rotate(const Point2d& center, Float64 angle) override;
+         virtual void DoRotate(const Point2d& center, Float64 angle) override;
 
          // Creates a clone.
          virtual std::unique_ptr<Shape> CreateClone() const override;
@@ -105,6 +105,8 @@ namespace WBFL
          bool m_bLeftBlockout{ true };
          bool m_bRightBlockout{ true };
          Float64 m_Rotation{ 0.0 };
+
+         void Validate() const;
       };
    }; // Geometry
 }; // WBFL

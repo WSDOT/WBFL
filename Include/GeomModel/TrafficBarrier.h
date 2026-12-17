@@ -98,7 +98,7 @@ namespace WBFL
 
          std::unique_ptr<Shape> CreateClippedShape(const Line2d& line, Line2d::Side side) const;
 
-         std::unique_ptr<Shape> CreateClippedShape(const Rect2d& r, Shape::ClipRegion region) const;
+         std::unique_ptr<Shape> CreateClippedShape(const Rect2d& r) const;
 
          Float64 GetFurthestDistance(const Line2d& line, Line2d::Side side) const;
 

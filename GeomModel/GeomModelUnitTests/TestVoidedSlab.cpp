@@ -152,7 +152,7 @@ namespace GeomModelUnitTests
 		{
 			auto beam = GetTestBeam();
 			Rect2d clipRect(-100, 1.5, 100, 16.5);
-			auto clip = beam.CreateClippedShape(clipRect, Shape::ClipRegion::In);
+			auto clip = beam.CreateClippedShape(clipRect);
 			Assert::IsNotNull(clip.get());
 
 			auto points = clip->GetPolyPoints();
@@ -352,5 +352,94 @@ namespace GeomModelUnitTests
 			auto hookPnt_after = *beam.GetHookPoint();
 			Assert::IsFalse(hookPnt_before == hookPnt_after);
 		}
+
+      TEST_METHOD(CompositeQueries)
+      {
+         auto beam = GetTestBeam();
+         Line2d top(Point2d(-100, 18), Point2d(100, 18)); // the beam is on its right
+         Assert::IsTrue(IsEqual(beam.GetFurthestDistance(top, Line2d::Side::Right), 18.0));
+         auto [p, d] = beam.GetFurthestPoint(top, Line2d::Side::Right);
+         Assert::IsTrue(IsZero(p.Y()) && IsEqual(d, 18.0));
+         Assert::IsTrue(0 < beam.GetPerimeter());
+
+         // Offset(dx, dy) can be called on the beam itself (the beam's own Offset used to hide it)
+         beam.Offset(10, 20);
+         Assert::IsTrue(*beam.GetHookPoint() == Point2d(10, 20));
+         beam.Rotate(10, 20, M_PI);
+         Assert::IsTrue(*beam.GetHookPoint() == Point2d(10, 20));
+         Assert::IsTrue(IsEqual(beam.GetBoundingBox().Top(), 20.0));
+      }
+
+      TEST_METHOD(Assignment)
+      {
+         auto beam = GetTestBeam();
+         auto box = beam.GetBoundingBox();
+         auto area = beam.GetProperties().GetArea();
+         Assert::IsTrue(0.0 < area);
+
+         WBFL::Geometry::VoidedSlab assigned;
+         assigned = beam;
+         beam.Offset(Size2d(100, 50)); // the copy has its own hook point, so it stays
+         Assert::IsTrue(assigned.GetBoundingBox() == box);
+         Assert::IsTrue(IsEqual(assigned.GetProperties().GetArea(), area));
+         Assert::IsTrue(IsEqual(beam.GetBoundingBox().Left(), box.Left() + 100));
+      }
+
+      TEST_METHOD(SharedHookPoint)
+      {
+         auto hook = std::make_shared<Point2d>(5, 7);
+         VoidedSlab beam(18, 48, 6, 12, 3, hook);
+         Assert::IsTrue(IsEqual(beam.GetHeight(), 18.0));
+         Assert::IsTrue(IsEqual(beam.GetWidth(), 48.0));
+         Assert::IsTrue(IsEqual(beam.GetVoidDiameter(), 6.0));
+         Assert::IsTrue(IsEqual(beam.GetVoidSpacing(), 12.0));
+         Assert::AreEqual((IndexType)3, beam.GetVoidCount());
+         Assert::IsTrue(beam.GetBoundingBox() == Rect2d(-19, 7, 29, 25));
+         hook->Move(105, 107); // the beam follows the shared point
+         Assert::IsTrue(beam.GetBoundingBox() == Rect2d(81, 107, 129, 125));
+      }
+
+      TEST_METHOD(PiecesAndClone)
+      {
+         auto hook = std::make_shared<Point2d>(5, 7);
+         VoidedSlab beam(18, 48, 6, 12, 3, hook);
+         Assert::IsTrue(IsEqual(beam.GetSlabShape()->GetProperties().GetArea(), 864.0));
+         for (IndexType voidIdx = 0; voidIdx < 3; voidIdx++)
+         {
+            auto props = beam.GetVoidShape(voidIdx)->GetProperties();
+            Assert::IsTrue(IsEqual(props.GetArea(), M_PI * 9));
+            Assert::IsTrue(props.GetCentroid() == Point2d(5 - 12 + 12.0 * voidIdx, 16)); // at mid-height
+         }
+
+         auto clone = beam.CreateClone();
+         Assert::IsNotNull(dynamic_cast<VoidedSlab*>(clone.get()));
+         auto box = beam.GetBoundingBox();
+         beam.Offset(Size2d(100, 50));
+         Assert::IsTrue(clone->GetBoundingBox() == box);
+         Assert::IsTrue(IsEqual(clone->GetProperties().GetArea(), 864 - 3 * M_PI * 9));
+      }
+
+      TEST_METHOD(Reflect)
+      {
+         auto beam = GetTestBeam();
+         auto area = beam.GetProperties().GetArea();
+         beam.Reflect(Line2d(Point2d(100, 0), Point2d(100, 1)));
+         Assert::IsTrue(beam.GetBoundingBox() == Rect2d(176, 0, 224, 18));
+         Assert::IsTrue(IsEqual(beam.GetProperties().GetArea(), area));
+      }
+
+      TEST_METHOD(RebuiltWhenNeeded)
+      {
+         struct Slab : public VoidedSlab { using ShapeOnCompositeImpl::IsDirty; };
+         Slab slab;
+         slab.SetHeight(10);
+         slab.SetWidth(20);
+         Assert::IsTrue(slab.IsDirty());
+         Assert::IsTrue(IsEqual(slab.GetProperties().GetArea(), 200.0));
+         Assert::IsFalse(slab.IsDirty());
+         slab.SetWidth(30);
+         Assert::IsTrue(slab.IsDirty());
+         Assert::IsTrue(IsEqual(slab.GetProperties().GetArea(), 300.0));
+      }
 	};
 }

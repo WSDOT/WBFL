@@ -163,7 +163,7 @@ namespace GeomModelUnitTests
 		{
 			auto beam = GetTestBeam();
 			Rect2d clipRect(-100, 12, 100, 36);
-			auto clip = beam.CreateClippedShape(clipRect, Shape::ClipRegion::In);
+			auto clip = beam.CreateClippedShape(clipRect);
 			Assert::IsNotNull(clip.get());
 
 			auto points = clip->GetPolyPoints();
@@ -366,5 +366,52 @@ namespace GeomModelUnitTests
 			Assert::IsTrue(points[i++] == Point2d(0.0000000000000000, 0.0000000000000000));
 			Assert::IsTrue(i == points.size());
 		}
+
+      TEST_METHOD(ConstructAndModify)
+      {
+         auto hook = std::make_shared<Point2d>(0, 0);
+         TrafficBarrier beam(6, 10.5, 25, 3, 4, 9, 12, 48, 0, TrafficBarrier::Orientation::Left, hook);
+         Assert::IsTrue(beam.GetHookPoint() == hook);
+         Assert::IsTrue(beam.GetSlabDepth() == 0);
+         Assert::IsTrue(beam.GetOrientation() == TrafficBarrier::Orientation::Left);
+         auto test = GetTestBeam();
+         Assert::IsTrue(IsEqual(beam.GetProperties().GetArea(), test.GetProperties().GetArea()));
+         Assert::IsTrue(beam.GetBoundingBox() == test.GetBoundingBox());
+
+         auto clone = beam.CreateClone();
+         Assert::IsTrue(IsEqual(clone->GetProperties().GetArea(), beam.GetProperties().GetArea()));
+
+         // changing Y3 changes the shape (it used to keep the old one)
+         Float64 height = beam.GetBoundingBox().Height();
+         beam.SetY3(40);
+         Assert::IsTrue(IsEqual(beam.GetBoundingBox().Height(), height - 8));
+
+         // the right-hand barrier is the mirror image
+         beam.SetOrientation(TrafficBarrier::Orientation::Right);
+         Assert::IsTrue(beam.GetOrientation() == TrafficBarrier::Orientation::Right);
+         auto box = beam.GetBoundingBox();
+         beam.SetOrientation(TrafficBarrier::Orientation::Left);
+         Assert::IsTrue(IsEqual(beam.GetBoundingBox().Left(), -box.Right()));
+
+         // a slab depth lowers the bottom of the barrier
+         beam.SetSlabDepth(8);
+         Assert::IsTrue(IsEqual(beam.GetSlabDepth(), 8.0));
+         Assert::IsTrue(IsEqual(beam.GetBoundingBox().Height(), height - 8 + 8));
+      }
+
+      TEST_METHOD(Assignment)
+      {
+         auto beam = GetTestBeam();
+         auto box = beam.GetBoundingBox();
+         auto area = beam.GetProperties().GetArea();
+         Assert::IsTrue(0.0 < area);
+
+         WBFL::Geometry::TrafficBarrier assigned;
+         assigned = beam;
+         beam.Offset(Size2d(100, 50)); // the copy has its own hook point, so it stays
+         Assert::IsTrue(assigned.GetBoundingBox() == box);
+         Assert::IsTrue(IsEqual(assigned.GetProperties().GetArea(), area));
+         Assert::IsTrue(IsEqual(beam.GetBoundingBox().Left(), box.Left() + 100));
+      }
 	};
 }

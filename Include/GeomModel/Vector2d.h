@@ -125,7 +125,7 @@ namespace WBFL
          Vector2d& Normalize();
 
          /// Normalizes (i.e., makes a unit vector) this vector and returns a copy 
-         /// of it. This vector is not changed.
+         /// of it. This vector is not changed. Returns the zero vector if this vector is the zero vector.
          Vector2d NormalizeBy() const;
 
          /// Returns a vector perpendicular to this. Side::Left (the default) returns this vector

@@ -26,12 +26,14 @@
 #include <MathEx.h>
 #include <algorithm>
 
+#include "Helpers.h"
+
 using namespace WBFL::Geometry;
 
 template <class T>
 inline void ValidateIndex(IndexType idx, const T& container)
 {
-   if (container.size() <= idx) THROW_GEOMETRY(WBFL_GEOMETRY_E_INVALIDINDEX);
+   PRECONDITION_INDEX(idx, container.size());
 }
 
 CompositeShape::CompositeShape() :
@@ -95,12 +97,23 @@ void CompositeShape::Rotate(Float64 cx, Float64 cy, Float64 angle)
 
 void CompositeShape::SetHookPoint(std::shared_ptr<Point2d> hookPnt)
 {
-   if (0 < m_Shapes.size()) m_Shapes.front().first->SetHookPoint(hookPnt);
+   // The hook point is the first shape's; the other shapes move with it. (Moving the hook point object
+   // afterwards moves only the first shape, as it always has.)
+   if (m_Shapes.empty()) return;
+   Size2d delta = *hookPnt - *m_Shapes.front().first->GetHookPoint();
+   m_Shapes.front().first->SetHookPoint(hookPnt);
+   std::for_each(std::next(m_Shapes.begin()), m_Shapes.end(), [&delta](auto& shape) {shape.first->Offset(delta); });
+   SetDirtyFlag();
 }
 
 void CompositeShape::SetHookPoint(const Point2d& hookPnt)
 {
-   if (0 < m_Shapes.size()) m_Shapes.front().first->SetHookPoint(hookPnt);
+   // moves the whole composite so that the first shape's hook point is at hookPnt (it used to move only the first shape)
+   if (m_Shapes.empty()) return;
+   Size2d delta = hookPnt - *m_Shapes.front().first->GetHookPoint();
+   m_Shapes.front().first->SetHookPoint(hookPnt); // moves the hook point object itself
+   std::for_each(std::next(m_Shapes.begin()), m_Shapes.end(), [&delta](auto& shape) {shape.first->Offset(delta); });
+   SetDirtyFlag();
 }
 
 std::shared_ptr<Point2d> CompositeShape::GetHookPoint()
@@ -115,10 +128,14 @@ std::shared_ptr<const Point2d> CompositeShape::GetHookPoint() const
 
 Point2d CompositeShape::GetLocatorPoint(LocatorPoint point) const
 {
-   if (0 < m_Shapes.size())
-      return m_Shapes.front().first->GetLocatorPoint(point);
-   else
+   // the hook point is the first shape's; the others are on the bounding box of the whole composite, as with
+   // the COM CompositeShape (they used to be the first shape's)
+   if (m_Shapes.empty())
       return Point2d(0, 0);
+   else if (point == LocatorPoint::HookPoint)
+      return *m_Shapes.front().first->GetHookPoint();
+   else
+      return WBFL::Geometry::GetLocatorPoint(GetBoundingBox(), point);
 }
 
 void CompositeShape::SetLocatorPoint(LocatorPoint lp, const Point2d& position)
@@ -155,15 +172,21 @@ std::pair<Point2d,Float64> CompositeShape::GetFurthestPoint(const Line2d& line, 
 
 bool CompositeShape::PointInShape(const Point2d& p) const
 {
+   // a point in a void isn't in the composite (as in the COM CompositeShape); otherwise it must be in a solid
+   bool bInSolid = false;
    for (const auto& [shape,type] : m_Shapes)
    {
-      if (shape->PointInShape(p) && type == ShapeType::Solid)
+      if (type == ShapeType::Void)
       {
-         return true;
+         if (shape->PointInShape(p)) return false;
+      }
+      else if (!bInSolid)
+      {
+         bInSolid = shape->PointInShape(p);
       }
    }
 
-   return false;
+   return bInSolid;
 }
 
 Float64 CompositeShape::GetPerimeter() const
@@ -197,6 +220,7 @@ std::vector<Point2d> CompositeShape::GetPolyPoints() const
 void CompositeShape::Reflect(const Line2d& line)
 {
    std::ranges::for_each(m_Shapes, [&line](auto& pair) {pair.first->Reflect(line); });
+   SetDirtyFlag();
 }
 
 std::unique_ptr<Shape> CompositeShape::CreateReflectedShape(const Line2d& line) const
@@ -211,34 +235,48 @@ std::unique_ptr<Shape> CompositeShape::CreateClone() const
    return std::make_unique<CompositeShape>(*this);
 }
 
-std::unique_ptr<Shape> CompositeShape::CreateClippedShape(const Line2d& line, Line2d::Side side) const
-{
-   std::unique_ptr<CompositeShape> clipped(std::make_unique<CompositeShape>());
-   for(const auto& [shape,type] : m_Shapes)
-   {
-      std::unique_ptr<Shape> clipped_piece = shape->CreateClippedShape(line, side);
-      if (clipped_piece) clipped->AddShape(std::move(clipped_piece), type);
-   }
+using ClippedPieces = std::vector<std::pair<std::unique_ptr<Shape>, CompositeShape::ShapeType>>;
 
-   if (clipped->GetShapeCount() == 0)
+// Makes the clipped composite from the pieces left after clipping, in their order, except that the first solid
+// piece goes first: a composite's first shape must be solid, and the clip may have removed the solid that came
+// before a void. Returns nullptr when no solid piece is left.
+static std::unique_ptr<Shape> MakeClippedComposite(ClippedPieces& pieces)
+{
+   auto first_solid = std::find_if(pieces.begin(), pieces.end(), [](const auto& piece) { return piece.second == CompositeShape::ShapeType::Solid; });
+   if (first_solid == pieces.end())
       return nullptr;
 
+   std::rotate(pieces.begin(), first_solid, std::next(first_solid));
+   auto clipped = std::make_unique<CompositeShape>();
+   for (auto& [shape, type] : pieces)
+   {
+      clipped->AddShape(std::move(shape), type);
+   }
    return clipped;
 }
 
-std::unique_ptr<Shape> CompositeShape::CreateClippedShape(const Rect2d& r, Shape::ClipRegion region) const
+std::unique_ptr<Shape> CompositeShape::CreateClippedShape(const Line2d& line, Line2d::Side side) const
 {
-   std::unique_ptr<CompositeShape> clipped(std::make_unique<CompositeShape>());
-   for (const auto& [shape,type] : m_Shapes)
+   ClippedPieces pieces;
+   for(const auto& [shape,type] : m_Shapes)
    {
-      std::unique_ptr<Shape> clipped_piece = shape->CreateClippedShape(r, region);
-      if (clipped_piece) clipped->AddShape(std::move(clipped_piece), type);
+      std::unique_ptr<Shape> clipped_piece = shape->CreateClippedShape(line, side);
+      if (clipped_piece) pieces.emplace_back(std::move(clipped_piece), type);
    }
 
-   if (clipped->GetShapeCount() == 0)
-      return nullptr;
+   return MakeClippedComposite(pieces);
+}
 
-   return clipped;
+std::unique_ptr<Shape> CompositeShape::CreateClippedShape(const Rect2d& r) const
+{
+   ClippedPieces pieces;
+   for (const auto& [shape,type] : m_Shapes)
+   {
+      std::unique_ptr<Shape> clipped_piece = shape->CreateClippedShape(r);
+      if (clipped_piece) pieces.emplace_back(std::move(clipped_piece), type);
+   }
+
+   return MakeClippedComposite(pieces);
 }
 
 std::shared_ptr<Shape> CompositeShape::AddShape(const Shape& shape,CompositeShape::ShapeType shapeType)
@@ -250,8 +288,7 @@ std::shared_ptr<Shape> CompositeShape::AddShape(const Shape& shape,CompositeShap
 
 void CompositeShape::AddShape(std::shared_ptr<Shape> shape, CompositeShape::ShapeType shapeType)
 {
-   if (m_Shapes.empty() && shapeType == ShapeType::Void)
-      THROW_GEOMETRY(WBFL_GEOMETRY_E_SHAPE); // first shape must be solid
+   PRECONDITION((!m_Shapes.empty() || shapeType == ShapeType::Solid)); // the first shape must be solid
 
    m_Shapes.emplace_back(shape, shapeType);
    SetDirtyFlag();

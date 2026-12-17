@@ -243,5 +243,63 @@ namespace GeomModelUnitTests
          line2.ThroughPoints(p3, p4);
          Assert::IsTrue(!line.IsColinear(line2));
       }
+
+      TEST_METHOD(SlopeAndColinear)
+      {
+         Assert::IsTrue(Line2d(Point2d(0, 0), Point2d(0, 1)).GetSlope() == std::numeric_limits<Float64>::infinity());
+         Assert::IsTrue(Line2d(Point2d(0, 1), Point2d(0, 0)).GetSlope() == -std::numeric_limits<Float64>::infinity());
+         Assert::IsTrue(IsEqual(Line2d(Point2d(0, 0), Point2d(2, 1)).GetSlope(), 0.5));
+
+         Line2d l(Point2d(0, 0), Point2d(1, 1));
+         Assert::IsTrue(l.IsColinear(Line2d(Point2d(2, 2), Point2d(3, 3))));
+         Assert::IsFalse(l.IsColinear(Line2d(Point2d(2, 3), Point2d(3, 4)))); // parallel
+         Assert::IsTrue(l.IsColinear(Line2d(Point2d(3, 3), Point2d(2, 2)))); // opposite direction
+         Assert::IsFalse(l.IsColinear(Line2d(Point2d(3, 4), Point2d(2, 3)))); // parallel, opposite direction
+         Assert::IsFalse(l.IsColinear(Line2d(Point2d(0, 0), Point2d(1, 0)))); // crossing
+      }
+
+      TEST_METHOD(Offsets)
+      {
+         Line2d l(Point2d(0, 0), Point2d(1, 0)); // the x axis, left is up
+         Assert::IsTrue(l.OffsetBy(3, 5).PointOnLineNearest(Point2d(0, 0)) == Point2d(0, 5));
+         Assert::IsTrue(l.OffsetBy(Size2d(3, 5)).PointOnLineNearest(Point2d(0, 0)) == Point2d(0, 5));
+         Line2d by = l.OffsetBy(2.0);
+         Assert::IsTrue(IsEqual(fabs(by.DistanceToPoint(Point2d(0, 0))), 2.0));
+         Assert::IsTrue(l.PointOnLineNearest(Point2d(0, 0)) == Point2d(0, 0)); // the "By" methods don't change l
+
+         l.Offset(Size2d(0, -1));
+         Assert::IsTrue(l.PointOnLineNearest(Point2d(4, 4)) == Point2d(4, -1));
+      }
+
+      TEST_METHOD(NormalsAndForms)
+      {
+         Line2d l(Point2d(0, 0), Point2d(1, 0));
+         // through a point on the line
+         auto n = l.Normal(Point2d(3, 0));
+         Assert::IsTrue(n.ContainsPoint(Point2d(3, 10)));
+         // through a point off it
+         n = l.Normal(Point2d(3, 4));
+         Assert::IsTrue(n.ContainsPoint(Point2d(3, -10)));
+
+         Assert::ExpectException<XGeometry>([&l]() { l.SetImplicit(1, Vector2d(Size2d(0, 0))); });
+         Assert::ExpectException<XGeometry>([&l]() { l.SetExplicit(Point2d(0, 0), Vector2d(Size2d(0, 0))); });
+         Assert::ExpectException<XGeometry>([]() { Line2d(Point2d(1, 1), Point2d(1, 1)); });
+      }
+
+      TEST_METHOD(SetForms)
+      {
+         Line2d line;
+         line.SetImplicit(5, Vector2d(Size2d(0, 2))); // y = 5; the normal is made a unit vector
+         auto [c, n] = line.GetImplicit();
+         Assert::IsTrue(IsEqual(c, 5.0));
+         Assert::IsTrue(n == Vector2d(Size2d(0, 1)));
+         Assert::IsTrue(line.ContainsPoint(Point2d(-100, 5)));
+         Assert::IsFalse(line.ContainsPoint(Point2d(-100, 6)));
+
+         line.SetExplicit(Point2d(1, 2), Vector2d(Size2d(3, 3))); // y = x + 1
+         Assert::IsTrue(line.ContainsPoint(Point2d(1, 2)));
+         Assert::IsTrue(line.ContainsPoint(Point2d(11, 12)));
+         Assert::IsTrue(IsEqual(line.GetSlope(), 1.0));
+      }
 	};
 }

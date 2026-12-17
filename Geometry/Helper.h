@@ -220,7 +220,7 @@ HRESULT ClipIn(const T& shape, IRect2d* pRect, IShape** ppShape)
 
    *ppShape = nullptr;
 
-   std::unique_ptr<WBFL::Geometry::Shape> clipped_shape = shape.CreateClippedShape(GetRect(pRect), WBFL::Geometry::Shape::ClipRegion::In);
+   std::unique_ptr<WBFL::Geometry::Shape> clipped_shape = shape.CreateClippedShape(GetRect(pRect));
    if (clipped_shape)
    {
       HRESULT hr = ConvertShape(clipped_shape.get(), ppShape);

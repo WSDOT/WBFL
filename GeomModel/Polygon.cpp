@@ -31,14 +31,36 @@
 
 using namespace WBFL::Geometry;
 
-inline IndexType GetIndex(IndexType idx, const std::vector<Point2d>& container, Polygon::Symmetry symmetry)
+// True if the point is on the axis of symmetry. Its mirror image is the point itself, so it is listed once.
+inline bool IsOnAxis(const Point2d& point, Polygon::Symmetry symmetry, Float64 axis)
 {
-   return symmetry == Polygon::Symmetry::None || idx < container.size() ? idx : 2*(container.size() - 1) - idx;
+   return (symmetry == Polygon::Symmetry::X && IsEqual(point.Y(), axis)) ||
+          (symmetry == Polygon::Symmetry::Y && IsEqual(point.X(), axis));
 }
 
-inline bool IsValidIndex(IndexType idx, const std::vector<Point2d>& container, Polygon::Symmetry symmetry)
+// The points of a symmetric polygon are its defined points followed by the mirror images of the defined points
+// that aren't on the axis of symmetry, in reverse order: the order GetPolyPoints lists them.
+// Returns the index of the defined point for idx and whether the point at idx is its mirror image.
+// idx must be less than Polygon::GetCount().
+inline std::pair<IndexType, bool> GetSourceIndex(IndexType idx, const std::vector<Point2d>& points, Polygon::Symmetry symmetry, Float64 axis)
 {
-   return GetIndex(idx, container, symmetry) < container.size();
+   if (symmetry == Polygon::Symmetry::None || idx < points.size())
+      return { idx, false };
+
+   IndexType k = idx - points.size(); // index into the mirror images
+   for (IndexType i = points.size(); 0 < i; i--)
+   {
+      if (!IsOnAxis(points[i - 1], symmetry, axis))
+      {
+         if (k == 0)
+            return { i - 1, true };
+
+         k--;
+      }
+   }
+
+   CHECK(false); // coverage: unreachable, idx is checked against GetCount() first
+   return { INVALID_INDEX, false }; // coverage: unreachable
 }
 
 inline void _RemoveDuplicatePoints(std::vector<Point2d>& vPoints)
@@ -64,12 +86,14 @@ Polygon::Symmetry Polygon::GetSymmetry() const
 
 Float64 Polygon::GetSymmetryAxis() const
 {
+   UpdatePoints(); // the axis moves with the hook point
    return m_SymmetryAxis;
 }
 
 void Polygon::AddPoint(Float64 x, Float64 y)
 {
-   CHECK(isfinite(x)); CHECK(isfinite(y));
+   PRECONDITION(isfinite(x));
+   PRECONDITION(isfinite(y));
    if (m_Points.empty())
       GetHookPoint()->Move(x, y);
 
@@ -112,62 +136,45 @@ void Polygon::Clear()
 
 void Polygon::RemovePoint(IndexType idx)
 {
-   if (IsValidIndex(idx,m_Points,m_Symmetry))
+   PRECONDITION_INDEX(idx, m_Points.size()); // only a defined point can be removed, not a mirror image
+   m_Points.erase(m_Points.begin() + idx);
+   if (idx == 0)
    {
-      m_Points.erase(m_Points.begin() + GetIndex(idx,m_Points,m_Symmetry));
-      if (idx == 0)
-      {
-         if (m_Points.empty())
-            GetHookPoint()->Move(0,0);
-         else
-            GetHookPoint()->Move(m_Points.front());
-      }
+      if (m_Points.empty())
+         GetHookPoint()->Move(0,0);
+      else
+         GetHookPoint()->Move(m_Points.front());
+   }
 
-      m_bIsDirty = true;
-   }
-   else
-   {
-      THROW_GEOMETRY(WBFL_GEOMETRY_E_INVALIDINDEX);
-   }
+   m_bIsDirty = true;
 }
 
 Point2d Polygon::GetPoint(IndexType idx) const
 {
    UpdatePoints();
-   if (IsValidIndex(idx, m_Points, m_Symmetry))
-   {
-      Point2d p = m_Points[GetIndex(idx, m_Points, m_Symmetry)];
-      if (m_Symmetry != Symmetry::None && m_Points.size() <= idx)
-      {
-         p = GetMirroredPoint(p);
-      }
-      return p;
-   }
-   else
-   {
-      THROW_GEOMETRY(WBFL_GEOMETRY_E_INVALIDINDEX);
-   }
+   PRECONDITION_INDEX(idx, GetCount());
+   auto [i, bIsMirrorImage] = GetSourceIndex(idx, m_Points, m_Symmetry, m_SymmetryAxis);
+   return bIsMirrorImage ? GetMirroredPoint(m_Points[i]) : m_Points[i];
 }
 
 IndexType Polygon::GetCount() const
 {
-   return (m_Symmetry == Symmetry::None ? m_Points.size() : 2*m_Points.size());
+   if (m_Symmetry == Symmetry::None)
+      return m_Points.size();
+
+   // points on the axis of symmetry aren't mirrored
+   auto nOnAxis = (IndexType)std::count_if(m_Points.begin(), m_Points.end(), [this](const auto& point) { return IsOnAxis(point, m_Symmetry, m_SymmetryAxis); });
+   return 2 * m_Points.size() - nOnAxis;
 }
 
 void Polygon::ReplacePoint(IndexType idx, Float64 x, Float64 y)
 {
-   if (idx < m_Points.size())
-   {
-      m_Points[idx].Move(x,y);
-      if (idx == 0)
-         GetHookPoint()->Move(x, y);
+   PRECONDITION_INDEX(idx, m_Points.size());
+   m_Points[idx].Move(x,y);
+   if (idx == 0)
+      GetHookPoint()->Move(x, y);
 
-      m_bIsDirty = true;
-   }
-   else
-   {
-      THROW_GEOMETRY(WBFL_GEOMETRY_E_INVALIDINDEX);
-   }
+   m_bIsDirty = true;
 }
 
 void Polygon::ReplacePoint(IndexType idx,const Point2d& p)
@@ -186,7 +193,7 @@ std::vector<Point2d> Polygon::GetPolyPoints() const
    if (m_Symmetry == Symmetry::None)
    {
       return m_Points;
-   }
+   } // coverage: every path above returns
    else
    {
       std::vector<Point2d> points;
@@ -209,17 +216,14 @@ Rect2d Polygon::GetBoundingBox() const
 
 bool Polygon::PointInShape(const Point2d& point) const
 {
-   if (m_Symmetry == Symmetry::X)
-   {
-      return PointInShape_Private(point) || PointInShape_Private(Point2d(point.X(), -point.Y()));
-   }
-   else if (m_Symmetry == Symmetry::Y)
-   {
-      return PointInShape_Private(point) || PointInShape_Private(Point2d(-point.X(), point.Y()));
-   }
-   else
+   if (m_Symmetry == Symmetry::None)
    {
       return PointInShape_Private(point);
+   } // coverage: every path above returns
+   else
+   {
+      // mirror about the axis of symmetry (this used to mirror about x = 0 or y = 0, wrong once the polygon was moved)
+      return PointInShape_Private(point) || PointInShape_Private(GetMirroredPoint(point));
    }
 }
 
@@ -284,7 +288,7 @@ std::unique_ptr<Shape> Polygon::CreateClippedShape(const Line2d& line, Line2d::S
    if (m_Symmetry == Symmetry::None)
    {
       return CreateClippedShape_Private(line, side, m_Points);
-   }
+   } // coverage: every path above returns
    else
    {
       // Clipping symmetric shapes is complicated and often results in unsymmetrical shapes.
@@ -296,7 +300,7 @@ std::unique_ptr<Shape> Polygon::CreateClippedShape(const Line2d& line, Line2d::S
    }
 }
 
-std::unique_ptr<Shape> Polygon::CreateClippedShape(const Rect2d& r, Shape::ClipRegion region) const
+std::unique_ptr<Shape> Polygon::CreateClippedShape(const Rect2d& r) const
 {
    // Before we do anything, make sure there is a chance for this shape to be clipped
    // Check if this shape is inside, outside, or intersects with the clipping rectangle
@@ -309,7 +313,7 @@ std::unique_ptr<Shape> Polygon::CreateClippedShape(const Rect2d& r, Shape::ClipR
    {
       // the entire shape is outside of the clipping rectangle so nothing will remain after clipping
       return std::unique_ptr<Shape>();
-   }
+   } // coverage: every path above returns
    else if (pos == Rect2d::RelPosition::Contains)
    {
       // the entire shape is inside the clipping rectangle so the entire shape will remain after clipping
@@ -318,7 +322,8 @@ std::unique_ptr<Shape> Polygon::CreateClippedShape(const Rect2d& r, Shape::ClipR
 
    // this shape will be clipped
 
-   Line2d::Side side(region == Shape::ClipRegion::In ? Line2d::Side::Left : Line2d::Side::Right);
+   // each edge is traversed clockwise, so the outside of the rectangle is on its left: clip that away
+   Line2d::Side side(Line2d::Side::Left);
 
    using ClippedShape = std::unique_ptr<Shape>;
 
@@ -445,6 +450,11 @@ void Polygon::Reflect(const Line2d& line)
       m_Points.emplace_back(GeometricOperations::ReflectPointAcrossLine(point, line));
    }
    m_Symmetry = Symmetry::None;
+   m_SymmetryAxis = 0.0;
+
+   // the hook point is the first point (as in DoOffset and DoRotate), and the properties have changed
+   if (!m_Points.empty()) GetHookPoint()->Move(m_Points.front());
+   m_bIsDirty = true;
 }
 
 void Polygon::UpdateProperties() const
@@ -686,6 +696,13 @@ void Polygon::UpdatePoints() const
    // update the point collection
    Size2d size = *GetHookPoint() - m_Points.front();
    std::for_each(m_Points.begin(),m_Points.end(), [&](auto& p) { return p.Offset(size); });
+
+   // the axis of symmetry moves with the points, as in DoOffset
+   if (m_Symmetry == Symmetry::X)
+      m_SymmetryAxis += size.Dy();
+   else if (m_Symmetry == Symmetry::Y)
+      m_SymmetryAxis += size.Dx();
+
    ShapeCurrentWithHookPoint();
 }
 
@@ -755,7 +772,7 @@ bool Polygon::PointInShape_Private(const Point2d& point) const
                )
             {
                return true; // point is on a symmetry boundary edge so by definition, it is in the shape
-            }
+            } // coverage: every path above returns
             else
             {
                return false; // not on the symmetry boundary so it must be on the edge so the point is not in the shape
@@ -827,7 +844,7 @@ bool Polygon::PointInShape_Private(const Point2d& point) const
       contained = false;
    else
    {
-      CHECKX(false, _T("This should never happen"));
+      CHECKX(false, _T("This should never happen")); // coverage: only a polygon that crosses itself gets here
    }
 
    return contained;
@@ -847,20 +864,15 @@ void Polygon::GetAllPoints(std::vector<Point2d>* points) const
    CHECK(m_Symmetry != Symmetry::None);
 
    *points = m_Points;
-   Float64 xOffset = m_Symmetry == Symmetry::X ? 0 : m_SymmetryAxis;
-   Float64 yOffset = m_Symmetry == Symmetry::Y ? 0 : m_SymmetryAxis;
 
    auto iter = m_Points.rbegin();
    auto end = m_Points.rend();
    for (; iter != end; iter++)
    {
       // working in reverse order, add the mirrored points to the vector of points
-      // don't mirror points that are on the axis of symmetry
+      // don't mirror points that are on the axis of symmetry (GetCount and GetPoint follow the same rule)
       const auto& point(*iter);
-      if( (m_Symmetry == Symmetry::X && !IsEqual(point.Y(),m_SymmetryAxis))
-          or
-          (m_Symmetry == Symmetry::Y && !IsEqual(point.X(), m_SymmetryAxis))
-         )
+      if (!IsOnAxis(point, m_Symmetry, m_SymmetryAxis))
       {
          points->emplace_back(GetMirroredPoint(point));
       }
@@ -996,7 +1008,7 @@ std::unique_ptr<Shape> Polygon::CreateClippedShape_Private(const Line2d& line, L
       return nullptr;
    else
       return clipped_Polygon;
-}
+} // coverage: every path above returns
 
 #if defined _DEBUG
 bool Polygon::AssertValid() const
@@ -1018,7 +1030,7 @@ bool Polygon::AssertValid() const
          Float64 d0 = p0.Y() - m_SymmetryAxis;
          Float64 d1 = p1.Y() - m_SymmetryAxis;
          if (!IsZero(d0) && !IsZero(d1) && ::BinarySign(d0) != ::BinarySign(d1))
-            return false;
+            return false; // coverage: only an invalid polygon gets here
       }
       else if (m_Symmetry == Symmetry::Y)
       {
@@ -1026,7 +1038,7 @@ bool Polygon::AssertValid() const
          Float64 d0 = p0.X() - m_SymmetryAxis;
          Float64 d1 = p1.X() - m_SymmetryAxis;
          if (!IsZero(d0) && !IsZero(d1) && ::BinarySign(d0) != ::BinarySign(d1))
-            return false;
+            return false; // coverage: only an invalid polygon gets here
       }
 
       p0 = p1; // update previous point

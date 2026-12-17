@@ -179,6 +179,10 @@ namespace WBFL
          mutable IndexType m_LeftTopIdx{ INVALID_INDEX };
          mutable IndexType m_RightBottomIdx{ INVALID_INDEX };
          mutable IndexType m_RightTopIdx{ INVALID_INDEX };
+         mutable IndexType m_BottomFlangeLeftBottomIdx{ INVALID_INDEX };
+         mutable IndexType m_BottomFlangeLeftTopIdx{ INVALID_INDEX };
+         mutable IndexType m_BottomFlangeRightBottomIdx{ INVALID_INDEX };
+         mutable IndexType m_BottomFlangeRightTopIdx{ INVALID_INDEX };
       };
    }; // Geometry
 }; // WBFL

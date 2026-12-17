@@ -99,13 +99,13 @@ IndexType VoidedSlab::GetVoidCount() const
    return m_nVoids;
 }
 
-void VoidedSlab::Offset(const Size2d& delta)
+void VoidedSlab::DoOffset(const Size2d& delta)
 {
    GetHookPoint()->Offset(delta);
    SetDirtyFlag();
 }
 
-void VoidedSlab::Rotate(const Point2d& center, Float64 angle)
+void VoidedSlab::DoRotate(const Point2d& center, Float64 angle)
 {
    m_Rotation += angle;
    GetHookPoint()->Rotate(center, angle);
@@ -124,8 +124,7 @@ std::shared_ptr<Shape> VoidedSlab::GetSlabShape() const
 
 std::shared_ptr<Shape> VoidedSlab::GetVoidShape(IndexType voidIdx) const
 {
-   if (m_nVoids <= voidIdx)
-      THROW_GEOMETRY(WBFL_GEOMETRY_E_INVALIDINDEX);
+   PRECONDITION_INDEX(voidIdx, m_nVoids);
 
    return GetComposite()->GetShape(voidIdx + 1);
 }

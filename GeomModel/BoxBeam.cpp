@@ -171,25 +171,29 @@ void BoxBeam::GetBoundaryPoints(Point2d* leftTop, Point2d* leftBottom, Point2d* 
       //           lB -----------------------------
       //
 
-      // get points just before indexed points
-      Point2d leftBottomM1  = outer->GetPoint(m_LeftBottomPointIdx - 1);
-      Point2d rightBottomM1 = outer->GetPoint(m_RightBottomPointIdx - 1);
-      
-      // left bottom
-      leftBottom->X() = leftBottomM1.X();
+      // The corner is on the bottom edge, C1 past the end of the chamfer (away from the bottom center, point 0).
+      // (It used to take one coordinate from the point before, which is right only for a beam that isn't rotated.)
+      Point2d bottomCenter = outer->GetPoint(0);
+      auto corner = [&bottomCenter, this](const Point2d& chamferEnd)
+      {
+         auto [x0, y0] = bottomCenter.GetLocation();
+         auto [x, y] = chamferEnd.GetLocation();
+         Float64 length = sqrt((x - x0) * (x - x0) + (y - y0) * (y - y0));
+         return Point2d(x + (x - x0) * m_C1 / length, y + (y - y0) * m_C1 / length);
+      };
 
-      // right bottom
-      rightBottom->Y() = rightBottomM1.Y();
+      *leftBottom = corner(*leftBottom); // the last point is the end of the left chamfer on the bottom edge
+      *rightBottom = corner(outer->GetPoint(m_RightBottomPointIdx - 1)); // the point before the right chamfer's top
    }
 }
 
-void BoxBeam::Offset(const Size2d& delta)
+void BoxBeam::DoOffset(const Size2d& delta)
 {
    GetHookPoint()->Offset(delta);
    SetDirtyFlag();
 }
 
-void BoxBeam::Rotate(const Point2d& center, Float64 angle)
+void BoxBeam::DoRotate(const Point2d& center, Float64 angle)
 {
    m_Rotation += angle;
    GetHookPoint()->Rotate(center, angle);
@@ -208,8 +212,7 @@ std::shared_ptr<Shape> BoxBeam::GetBoxShape() const
 
 std::shared_ptr<Shape> BoxBeam::GetVoidShape(IndexType voidIdx) const
 {
-   if (m_nVoids <= voidIdx)
-      THROW_GEOMETRY(WBFL_GEOMETRY_E_INVALIDINDEX);
+   PRECONDITION_INDEX(voidIdx, m_nVoids);
 
    return GetComposite()->GetShape(voidIdx + 1);
 }
@@ -291,17 +294,22 @@ void BoxBeam::OnUpdateComposite(std::unique_ptr<CompositeShape>& composite) cons
          points.emplace_back(-wtop / 2, hgt - m_H4);
       }
 
+      // the left key way mirrors the right one, W4 in from the bottom corner
+      // (it was found from the point before, which put it at the top corner, and the
+      // left edge W4 outside the bottom, when there is no H4 or H5)
+      Float64 xKey = -(wbot / 2 - m_W4);
+
       // top of the left key way
       if (0.0 < m_H5 || 0.0 < m_H4)
       {
-         points.emplace_back(points.back().X() + m_W1, hgt - m_H4 - m_H5);
+         points.emplace_back(xKey, hgt - m_H4 - m_H5);
       }
 
       // bottom of the left key way, H6
-      points.emplace_back(points.back().X(), m_H6 + m_H7);
+      points.emplace_back(xKey, m_H6 + m_H7);
 
       // left edge, H7
-      points.emplace_back(points.back().X() - m_W4, m_H7);
+      points.emplace_back(-wbot / 2, m_H7);
    }
    else
    {

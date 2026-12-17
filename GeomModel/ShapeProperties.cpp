@@ -50,7 +50,7 @@ ShapeProperties::ShapeProperties(Float64 area,
 
 ShapeProperties::ShapeProperties(const ShapePropertyParameters& properties)
 {
-   SetProperties(m_Properties); // causes the coordinate system and orientation to be set
+   SetProperties(properties); // causes the coordinate system and orientation to be set (this used to pass m_Properties, ignoring properties)
 }
 
 ShapeProperties::~ShapeProperties()
@@ -301,8 +301,8 @@ void ShapeProperties::SetCoordinateSystem(ShapeProperties::CoordinateSystemType 
          m_CoordType = sys;
          break;
       }
-      default:
-         CHECKX(0,_T("Bad coordinate type"));
+      default: // coverage: unreachable, every coordinate system is handled
+         CHECKX(0,_T("Bad coordinate type")); // coverage: unreachable
    }
 }
 
@@ -368,8 +368,8 @@ void ShapeProperties::UpdateOrientation()
          m_CurrIyy      = iyy + m_Properties.area * dx * dx;
          m_CurrIxy      = ixy + m_Properties.area * dx * dy;
          break;
-      }
-   }
+      } // coverage: the break above leaves the switch
+   } // coverage: every case above breaks
 }
 
 ShapeProperties& ShapeProperties::Join(const ShapeProperties& rOther, Float64 scale)

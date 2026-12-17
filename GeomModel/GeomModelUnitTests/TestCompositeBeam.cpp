@@ -102,5 +102,105 @@ namespace GeomModelUnitTests
 			Assert::AreEqual(props.GetYbottom(), 27.22, 0.01);
 			Assert::AreEqual(props.GetIxx(), 1069425.32, 0.01);
 		}
+
+      CompositeBeam GetTestBeam()
+      {
+         PlateGirder girder(Point2d(0, 0), 22.0, 1.25, 22.0, 2.25, 122.0, 4.38);
+         CompositeBeam beam;
+         beam.SetBeam(girder);
+         beam.SetBeamDensity(0.490);
+         beam.SetBeamE(29000.0);
+         beam.SetTributarySlabWidth(100);
+         beam.SetEffectiveSlabWidth(90);
+         beam.SetHaunchDepth(6);
+         beam.SetHaunchWidth(22);
+         beam.SetGrossSlabDepth(8);
+         beam.SetSacrificialDepth(0.5);
+         beam.SetSlabDensity(0.150);
+         beam.SetSlabE(4000.0);
+         return beam;
+      }
+
+      TEST_METHOD(Accessors)
+      {
+         auto beam = GetTestBeam();
+         Assert::IsTrue(IsEqual(beam.GetTributarySlabWidth(), 100.0));
+         Assert::IsTrue(IsEqual(beam.GetEffectiveSlabWidth(), 90.0));
+         Assert::IsTrue(IsEqual(beam.GetHaunchDepth(), 6.0));
+         Assert::IsTrue(IsEqual(beam.GetHaunchWidth(), 22.0));
+         Assert::IsTrue(IsEqual(beam.GetGrossSlabDepth(), 8.0));
+         Assert::IsTrue(IsEqual(beam.GetSacrificialDepth(), 0.5));
+         Assert::IsTrue(beam.GetSlabE() == 4000.0 && beam.GetSlabDensity() == 0.150);
+         Assert::IsTrue(beam.GetBeamE() == 29000.0 && beam.GetBeamDensity() == 0.490);
+
+         const CompositeBeam& cbeam = beam;
+         Assert::IsTrue(IsEqual(cbeam.GetBeam().GetProperties().GetArea(), beam.GetBeam().GetProperties().GetArea()));
+         Assert::IsNotNull(dynamic_cast<const PlateGirder*>(&cbeam.GetBeam()));
+         Assert::IsTrue(*cbeam.GetHookPoint() == Point2d(0, 0));
+      }
+
+      TEST_METHOD(SlabWidths)
+      {
+         auto beam = GetTestBeam();
+         // an effective width wider than the tributary width widens the tributary width
+         beam.SetEffectiveSlabWidth(120);
+         Assert::IsTrue(IsEqual(beam.GetTributarySlabWidth(), 120.0));
+         Assert::IsTrue(IsEqual(beam.GetBoundingBox(false).Width(), 120.0));
+
+         // a tributary width narrower than the effective width narrows the effective width
+         beam.SetTributarySlabWidth(80);
+         Assert::IsTrue(IsEqual(beam.GetEffectiveSlabWidth(), 80.0));
+         Assert::IsTrue(IsEqual(beam.GetTributarySlabWidth(), 80.0));
+         Assert::IsTrue(IsEqual(beam.GetBoundingBox(true).Width(), 80.0));
+      }
+
+      TEST_METHOD(CopyAndAssign)
+      {
+         auto beam = GetTestBeam();
+         Float64 m = beam.GetMassProperties().GetMassPerLength();
+
+         CompositeBeam copy(beam);
+         Assert::IsTrue(IsEqual(copy.GetMassProperties().GetMassPerLength(), m));
+         CompositeBeam other;
+         other = beam;
+         Assert::IsTrue(IsEqual(other.GetMassProperties().GetMassPerLength(), m));
+         other = other;
+         Assert::IsTrue(IsEqual(other.GetMassProperties().GetMassPerLength(), m));
+
+         // the copies are independent
+         copy.SetGrossSlabDepth(10);
+         Assert::IsTrue(IsEqual(beam.GetGrossSlabDepth(), 8.0));
+      }
+
+      TEST_METHOD(HookPoint)
+      {
+         auto beam = GetTestBeam();
+         auto box = beam.GetBoundingBox(false);
+
+         // the slab, haunch and wearing surface move with the beam (they used to stay behind)
+         beam.SetHookPoint(Point2d(10, 20));
+         Assert::IsTrue(*beam.GetHookPoint() == Point2d(10, 20));
+         Assert::IsTrue(beam.GetBoundingBox(false) == box.OffsetBy(10, 20));
+
+         auto hook = std::make_shared<Point2d>(-5, 5);
+         beam.SetHookPoint(hook);
+         Assert::IsTrue(beam.GetHookPoint() == hook);
+         Assert::IsTrue(beam.GetBoundingBox(false) == box.OffsetBy(-5, 5));
+      }
+
+      TEST_METHOD(Clipping)
+      {
+         auto beam = GetTestBeam();
+         Float64 EA = beam.GetElasticProperties().GetEA();
+
+         auto all = beam.CreateClippedSection(Rect2d(-100, -10, 100, 200));
+         Assert::IsTrue(IsEqual(all->GetElasticProperties().GetEA(), EA));
+
+         // keep what's above the top of the beam (122 + 1.25 + 2.25 deep): the haunch and the slab
+         Float64 yTop = beam.GetBeam().GetBoundingBox().Top();
+         auto top = beam.CreateClippedSection(Line2d(Point2d(100, yTop), Point2d(-100, yTop)), Line2d::Side::Left);
+         Float64 EAbeam = beam.GetBeamE() * beam.GetBeam().GetProperties().GetArea();
+         Assert::IsTrue(IsEqual(top->GetElasticProperties().GetEA(), EA - EAbeam));
+      }
 	};
 }

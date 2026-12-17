@@ -26,20 +26,18 @@
 
 using namespace WBFL::Geometry;
 
-XGeometry::XGeometry(Int32 reason, const std::_tstring& file, Uint32 line) :
-   WBFL::System::XBase(file, line), m_Reason(reason)
+std::_tstring XGeometry::GetReasonText() const
 {
-}
+   const auto reason = GetReasonCode();
+   if (reason == Reason::CoincidentPoints)   return _T("The points are at the same place");
+   if (reason == Reason::ColinearLines)      return _T("The lines are colinear");
+   if (reason == Reason::InvalidRadius)      return _T("The radius is negative");
+   if (reason == Reason::InvalidMidOrdinate) return _T("The mid-ordinate isn't between 0 and twice the radius");
+   if (reason == Reason::InvalidShape)       return _T("The shape can't be used here");
+   if (reason == Reason::InvalidDimension)   return _T("A dimension of the shape is out of range");
+   if (reason == Reason::ZeroMagnitude)      return _T("The vector has zero length");
+   if (reason == Reason::NoSolutions)        return _T("There is no solution");
+   if (reason == Reason::NotNormalized)      return _T("The rectangle isn't normalized");
 
-Int32 XGeometry::GetReason() const noexcept
-{
-   return m_Reason;
+   return XBaseT::GetReasonText();
 }
-
-std::_tstring XGeometry::GetErrorMessage() const
-{
-   auto msg = __super::GetErrorMessage();
-   msg += m_Reason;
-   return msg;
-}
-

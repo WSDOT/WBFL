@@ -87,6 +87,7 @@ Float64 Circle::GetRadius() const
 
 void Circle::SetParameters(std::shared_ptr<Point2d>& center, Float64 radius)
 {
+   PRECONDITION(0 <= radius);
    SetHookPoint(center);
    m_Radius = radius;
    SetDirtyFlag();
@@ -94,6 +95,7 @@ void Circle::SetParameters(std::shared_ptr<Point2d>& center, Float64 radius)
 
 void Circle::SetParameters(const Point2d& center, Float64 radius)
 {
+   PRECONDITION(0 <= radius);
    SetHookPoint(center);
    m_Radius = radius;
    SetDirtyFlag();
@@ -107,7 +109,7 @@ std::pair<std::shared_ptr<const Point2d>, Float64> Circle::GetParameters() const
 void Circle::ThroughTwoPoints(const Point2d& p1, const Point2d& p2)
 {
    Float64 diameter = p1.Distance(p2);
-   if (IsZero(diameter)) THROW_GEOMETRY(WBFL_GEOMETRY_E_COINCIDENTPOINTS);
+   if (IsZero(diameter)) THROW_GEOMETRY(CoincidentPoints);
 
    m_Radius = diameter / 2;
    SetHookPoint((p1+p2)/2);
@@ -122,7 +124,7 @@ void Circle::ThroughThreePoints(const Point2d& p1, const Point2d& p2, const Poin
    Line2d line2(p2, p3);
 
    // Determine if the lines are colinear
-   if (line1.IsColinear(line2)) THROW_GEOMETRY(WBFL_GEOMETRY_E_COLINEARLINES);
+   if (line1.IsColinear(line2)) THROW_GEOMETRY(ColinearLines);
 
    // Create lines that are normal to line1 and line2, passing through the midpoint
    auto [x1,y1] = p1.GetLocation();
@@ -158,11 +160,18 @@ void Circle::ThroughThreePoints(const Point2d& p1, const Point2d& p2, const Poin
 
    SetHookPoint(center);
    m_Radius = radius;
+   SetDirtyFlag(); // (missing: with the center unchanged, the polygon kept the old radius)
 }
 
 void Circle::DoOffset(const Size2d& delta)
 {
    GetHookPoint()->Offset(delta);
+   SetDirtyFlag();
+}
+
+void Circle::Reflect(const Line2d& line)
+{
+   GetHookPoint()->Move(GeometricOperations::ReflectPointAcrossLine(*GetHookPoint(), line));
    SetDirtyFlag();
 }
 
@@ -228,7 +237,7 @@ std::unique_ptr<Shape> Circle::CreateClippedShape(const Line2d& line, Line2d::Si
    {
       // circle touches line, must clip
       return GetPolygon()->CreateClippedShape(line, side);
-   }
+   } // coverage: every path above returns
    else
    {
       // now need to find out which side of line circle is on.
@@ -238,7 +247,7 @@ std::unique_ptr<Shape> Circle::CreateClippedShape(const Line2d& line, Line2d::Si
       {
          // circle is entirely within clipping region
          return std::make_unique<Circle>(*this);
-      }
+      } // coverage: every path above returns
       else
       {
          // circle is entirely outside of clipping region
@@ -247,7 +256,7 @@ std::unique_ptr<Shape> Circle::CreateClippedShape(const Line2d& line, Line2d::Si
    }
 }
 
-std::unique_ptr<Shape> Circle::CreateClippedShape(const Rect2d& r, Shape::ClipRegion region) const
+std::unique_ptr<Shape> Circle::CreateClippedShape(const Rect2d& r) const
 {
    // Clip using top edge
    Line2d line(r.TopLeft(), r.TopRight());

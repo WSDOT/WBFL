@@ -191,7 +191,7 @@ namespace GeomModelUnitTests
 		{
 			auto beam = GetTestBeam();
 			Rect2d clipRect(-100, 1.5, 100, 16.5);
-			auto clip = beam.CreateClippedShape(clipRect, Shape::ClipRegion::In);
+			auto clip = beam.CreateClippedShape(clipRect);
 			Assert::IsNotNull(clip.get());
 
 			auto points = clip->GetPolyPoints();
@@ -421,6 +421,112 @@ namespace GeomModelUnitTests
 			beam.Rotate(Point2d(5, 5), M_PI / 2);
 			auto hookPnt_after = *beam.GetHookPoint();
 			Assert::IsFalse(hookPnt_before == hookPnt_after);
+		}
+
+		TEST_METHOD(Constructor)
+		{
+			BoxBeam beam(3, 5, 27.75, 5, 5.5, 29.5, 5, 4, 3, 5, 17, 5, 5, 0, 1, 1, false, true, Point2d(10, 20));
+			Assert::IsTrue(*beam.GetHookPoint() == Point2d(10, 20));
+			Assert::IsTrue(IsEqual(beam.GetC1(), 1.0));
+			Assert::AreEqual((IndexType)1, beam.GetVoidCount());
+			Assert::IsFalse(beam.GetLeftBlockout());
+			Assert::IsTrue(beam.GetRightBlockout());
+
+			auto test = GetTestBeam();
+			test.SetC1(1);
+			test.SetLeftBlockout(false);
+			Assert::IsTrue(IsEqual(beam.GetProperties().GetArea(), test.GetProperties().GetArea()));
+		}
+
+		TEST_METHOD(Dimensions)
+		{
+			// W1 = 3, W2 = 5, W3 = 27.75, W4 = 5; top 2(3 + 5) + 27.75 = 43.75, bottom 2(5 + 5) + 27.75 = 47.75
+			auto beam = GetTestBeam();
+			Assert::IsTrue(IsEqual(beam.GetHeight(), 40.0));
+			Assert::IsTrue(IsEqual(beam.GetWidth(), 47.75));
+			Float64 left, right;
+			beam.GetBottomFlangeWidth(&left, &right);
+			Assert::IsTrue(IsEqual(left, 23.875) && IsEqual(right, 23.875));
+			beam.GetTopFlangeWidth(&left, &right); // with blockouts, the top
+			Assert::IsTrue(IsEqual(left, 21.875) && IsEqual(right, 21.875));
+			beam.SetLeftBlockout(false); // without, the bottom
+			beam.GetTopFlangeWidth(&left, &right);
+			Assert::IsTrue(IsEqual(left, 23.875) && IsEqual(right, 21.875));
+			beam.SetLeftBlockout(true);
+			beam.SetW1(8); // top 2(8 + 5) + 27.75 = 53.75, wider than the bottom
+			Assert::IsTrue(IsEqual(beam.GetWidth(), 53.75));
+
+			// the web width: 2 W2, or with a small shear key (W1 or W4 < W2/2) at the top 2(W2 + W4), at the bottom 2(W1 + W2)
+			beam = GetTestBeam();
+			Assert::IsTrue(IsEqual(beam.GetWebWidth(), 10.0));
+			beam.SetW1(2);
+			beam.SetH7(30); // H4 < H1 and H2 + H3 - F1 < H7: the key is at the top
+			Assert::IsTrue(IsEqual(beam.GetWebWidth(), 20.0));
+			beam.SetH7(4);
+			beam.SetH4(31); // H7 < H3 and H1 + H2 - F2 < H4: the key is at the bottom
+			Assert::IsTrue(IsEqual(beam.GetWebWidth(), 14.0));
+
+			auto clone = GetTestBeam().CreateClone();
+			Assert::IsTrue(IsEqual(clone->GetProperties().GetArea(), GetTestBeam().GetProperties().GetArea()));
+		}
+
+		TEST_METHOD(Outline)
+		{
+			auto beam = GetTestBeam();
+			beam.SetVoidCount(0);
+			Assert::IsTrue(IsEqual(beam.GetProperties().GetArea(), beam.GetBoxShape()->GetProperties().GetArea())); // no void
+
+			// no blockouts: a 47.75 x 40 rectangle
+			beam.SetLeftBlockout(false);
+			beam.SetRightBlockout(false);
+			Assert::IsTrue(IsEqual(beam.GetProperties().GetArea(), 1910.0));
+
+			// blockouts without H4 or H5: the key way runs straight from H6 + H7 to the top corner
+			// 1910 - 2(5(5)/2 + (5 + 2)/2(18)) = 1759
+			beam.SetLeftBlockout(true);
+			beam.SetRightBlockout(true);
+			beam.SetH4(0);
+			beam.SetH5(0);
+			Assert::IsTrue(IsEqual(beam.GetProperties().GetArea(), 1759.0));
+			Assert::IsTrue(IsEqual(beam.GetBoundingBox().Left(), -23.875)); // symmetric (the left edge used to stick out W4 past the bottom)
+			Assert::IsTrue(IsZero(beam.GetProperties().GetCentroid().X()));
+
+			// assigning a beam replaces the shape (the assigned beam used to keep its old composite)
+			beam = GetTestBeam(); // its composite hasn't been made yet
+			Assert::IsTrue(IsEqual(beam.GetBoxShape()->GetProperties().GetArea() - beam.GetVoidShape(0)->GetProperties().GetArea(), beam.GetProperties().GetArea()));
+			auto noVoid = GetTestBeam();
+			noVoid.SetVoidCount(0);
+			Float64 area = noVoid.GetProperties().GetArea(); // its composite has been made
+			beam = noVoid;
+			Assert::IsTrue(IsEqual(beam.GetProperties().GetArea(), area));
+			BoxBeam copy(beam);
+			Assert::IsTrue(IsEqual(copy.GetProperties().GetArea(), area));
+		}
+
+		TEST_METHOD(BoundaryPoints)
+		{
+			// with a 1 chamfer the bottom points are the corners the chamfers cut off
+			auto beam = GetTestBeam();
+			beam.SetC1(1);
+			Point2d leftTop, leftBottom, rightTop, rightBottom;
+			beam.GetBoundaryPoints(&leftTop, &leftBottom, &rightTop, &rightBottom);
+			Assert::IsTrue(leftTop == Point2d(-21.875, 40));
+			Assert::IsTrue(rightTop == Point2d(21.875, 40));
+			Assert::IsTrue(leftBottom == Point2d(-23.875, 0));
+			Assert::IsTrue(rightBottom == Point2d(23.875, 0));
+
+			// rotated 90 degrees about the hook point, the corners rotate with the beam
+			// (they used to take one coordinate from the next point, right only without a rotation)
+			beam.Rotate(Point2d(0, 0), PI_OVER_2);
+			beam.GetBoundaryPoints(&leftTop, &leftBottom, &rightTop, &rightBottom);
+			Assert::IsTrue(leftBottom == Point2d(0, -23.875));
+			Assert::IsTrue(rightBottom == Point2d(0, 23.875));
+			Assert::IsTrue(leftTop == Point2d(-40, -21.875));
+
+			beam.Offset(Size2d(5, 5));
+			Assert::IsTrue(*beam.GetHookPoint() == Point2d(5, 5));
+			beam.GetBoundaryPoints(&leftTop, &leftBottom, &rightTop, &rightBottom);
+			Assert::IsTrue(rightBottom == Point2d(5, 28.875));
 		}
 	};
 }

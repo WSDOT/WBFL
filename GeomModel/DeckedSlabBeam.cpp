@@ -36,41 +36,48 @@ DeckedSlabBeam::DeckedSlabBeam() :
 DeckedSlabBeam::DeckedSlabBeam(Float64 a, Float64 b, Float64 c, Float64 w, Float64 tt, Float64 tb, Float64 f, IndexType nVoids, bool bLeftBlockout, bool bRightBlockout, std::shared_ptr<Point2d>& hookPnt) :
 ShapeOnCompositeImpl(hookPnt),m_A(a),m_B(b),m_C(c),m_W(w), m_Tt(tt), m_Tb(tb), m_F(f), m_nVoids(nVoids), m_bLeftBlockout(bLeftBlockout),m_bRightBlockout(bRightBlockout)
 {
+   Validate(); // the same checks as the setters
 }
 
 DeckedSlabBeam::DeckedSlabBeam(Float64 a, Float64 b, Float64 c, Float64 w, Float64 tt, Float64 tb, Float64 f, IndexType nVoids, bool bLeftBlockout, bool bRightBlockout, const Point2d& hookPnt) :
 ShapeOnCompositeImpl(hookPnt),m_A(a), m_B(b), m_C(c), m_W(w), m_Tt(tt), m_Tb(tb), m_F(f), m_nVoids(nVoids), m_bLeftBlockout(bLeftBlockout), m_bRightBlockout(bRightBlockout)
 {
+   Validate(); // the same checks as the setters
 }
 
 DeckedSlabBeam::~DeckedSlabBeam()
 {
 }
 
-void DeckedSlabBeam::SetA(Float64 a) { if (a < 0) THROW_GEOMETRY(WBFL_GEOMETRY_E_DIMENSION);  m_A = a; SetDirtyFlag(); }
+void DeckedSlabBeam::Validate() const
+{
+   if (m_A < 0 || m_B < 0 || m_C < 0 || m_W < 0 || m_Tt < 0 || m_Tb < 0 || m_F < 0 || 1 < m_nVoids) THROW_GEOMETRY(InvalidDimension);
+}
+
+void DeckedSlabBeam::SetA(Float64 a) { if (a < 0) THROW_GEOMETRY(InvalidDimension);  m_A = a; SetDirtyFlag(); }
 Float64 DeckedSlabBeam::GetA() const { return m_A; }
 
-void DeckedSlabBeam::SetB(Float64 b) { if (b < 0) THROW_GEOMETRY(WBFL_GEOMETRY_E_DIMENSION);  m_B = b; SetDirtyFlag(); }
+void DeckedSlabBeam::SetB(Float64 b) { if (b < 0) THROW_GEOMETRY(InvalidDimension);  m_B = b; SetDirtyFlag(); }
 Float64 DeckedSlabBeam::GetB() const { return m_B; }
 
-void DeckedSlabBeam::SetC(Float64 c) { if (c < 0) THROW_GEOMETRY(WBFL_GEOMETRY_E_DIMENSION);  m_C = c; SetDirtyFlag(); }
+void DeckedSlabBeam::SetC(Float64 c) { if (c < 0) THROW_GEOMETRY(InvalidDimension);  m_C = c; SetDirtyFlag(); }
 Float64 DeckedSlabBeam::GetC() const { return m_C; }
 
-void DeckedSlabBeam::SetW(Float64 w) { if (w < 0) THROW_GEOMETRY(WBFL_GEOMETRY_E_DIMENSION);  m_W = w; SetDirtyFlag(); }
+void DeckedSlabBeam::SetW(Float64 w) { if (w < 0) THROW_GEOMETRY(InvalidDimension);  m_W = w; SetDirtyFlag(); }
 Float64 DeckedSlabBeam::GetW() const { return m_W; }
 
-void DeckedSlabBeam::SetTt(Float64 tt) { if (tt < 0) THROW_GEOMETRY(WBFL_GEOMETRY_E_DIMENSION);  m_Tt = tt; SetDirtyFlag(); }
+void DeckedSlabBeam::SetTt(Float64 tt) { if (tt < 0) THROW_GEOMETRY(InvalidDimension);  m_Tt = tt; SetDirtyFlag(); }
 Float64 DeckedSlabBeam::GetTt() const { return m_Tt; }
 
-void DeckedSlabBeam::SetTb(Float64 tb) { if (tb < 0) THROW_GEOMETRY(WBFL_GEOMETRY_E_DIMENSION);  m_Tb = tb; SetDirtyFlag(); }
+void DeckedSlabBeam::SetTb(Float64 tb) { if (tb < 0) THROW_GEOMETRY(InvalidDimension);  m_Tb = tb; SetDirtyFlag(); }
 Float64 DeckedSlabBeam::GetTb() const { return m_Tb; }
 
-void DeckedSlabBeam::SetF(Float64 f) { if (f < 0) THROW_GEOMETRY(WBFL_GEOMETRY_E_DIMENSION); m_F = f;  SetDirtyFlag(); }
+void DeckedSlabBeam::SetF(Float64 f) { if (f < 0) THROW_GEOMETRY(InvalidDimension); m_F = f;  SetDirtyFlag(); }
 Float64 DeckedSlabBeam::GetF() const { return m_F; }
 
 void DeckedSlabBeam::SetVoidCount(IndexType nVoids)
 {
-   if (1 < nVoids) THROW_GEOMETRY(WBFL_GEOMETRY_E_DIMENSION);
+   if (1 < nVoids) THROW_GEOMETRY(InvalidDimension);
 
    m_nVoids = nVoids;
    SetDirtyFlag();
@@ -89,13 +96,13 @@ Float64 DeckedSlabBeam::GetHeight() const
    return m_Tt + m_C;
 }
 
-void DeckedSlabBeam::Offset(const Size2d& delta)
+void DeckedSlabBeam::DoOffset(const Size2d& delta)
 {
    GetHookPoint()->Offset(delta);
    SetDirtyFlag();
 }
 
-void DeckedSlabBeam::Rotate(const Point2d& center, Float64 angle)
+void DeckedSlabBeam::DoRotate(const Point2d& center, Float64 angle)
 {
    m_Rotation += angle;
    GetHookPoint()->Rotate(center, angle);
@@ -114,7 +121,7 @@ std::shared_ptr<Shape> DeckedSlabBeam::GetSlabShape() const
 
 std::shared_ptr<Shape> DeckedSlabBeam::GetVoidShape(IndexType voidIdx) const
 {
-   if (m_nVoids <= voidIdx) THROW_GEOMETRY(WBFL_GEOMETRY_E_INVALIDINDEX);
+   PRECONDITION_INDEX(voidIdx, m_nVoids);
 
    return GetComposite()->GetShape(voidIdx + 1);
 }

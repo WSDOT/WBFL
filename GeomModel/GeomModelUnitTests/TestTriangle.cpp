@@ -38,5 +38,41 @@ namespace GeomModelUnitTests
 
          Assert::IsTrue(TestHookPoint(rt));
       }
+
+      TEST_METHOD(ConstructCopyAssign)
+      {
+         auto hook = std::make_shared<Point2d>(1, 1);
+         WBFL::Geometry::Triangle tri(hook, 4, 6, 2, 0);
+         Assert::IsTrue(tri.GetHookPoint() == hook);
+         Assert::IsTrue(tri.GetHeight() == 4 && tri.GetWidth() == 6 && tri.GetOffset() == 2 && tri.GetRotationAngle() == 0);
+         Assert::IsTrue(IsEqual(tri.GetProperties().GetArea(), 12.0));
+         Assert::IsTrue(tri.GetBoundingBox() == Rect2d(1, 1, 7, 5));
+         Assert::ExpectException<WBFL::System::XProgrammingError>([&hook]() { WBFL::Geometry::Triangle(hook, -1, 1, 0, 0); });
+         Assert::ExpectException<WBFL::System::XProgrammingError>([&hook]() { WBFL::Geometry::Triangle(hook, 1, -1, 0, 0); });
+
+         WBFL::Geometry::Triangle copy(tri);
+         Assert::IsTrue(copy.GetHeight() == 4 && copy.GetWidth() == 6 && copy.GetOffset() == 2);
+         WBFL::Geometry::Triangle other;
+         other = tri;
+         Assert::IsTrue(other.GetBoundingBox() == Rect2d(1, 1, 7, 5));
+         other = other;
+         Assert::IsTrue(other.GetBoundingBox() == Rect2d(1, 1, 7, 5));
+         auto clone = tri.CreateClone();
+         Assert::IsTrue(IsEqual(clone->GetProperties().GetArea(), 12.0));
+      }
+
+      TEST_METHOD(Setters)
+      {
+         WBFL::Geometry::Triangle tri;
+         tri.SetWidth(10);
+         tri.SetHeight(3);
+         tri.SetOffset(10); // a right triangle
+         Assert::IsTrue(IsEqual(tri.GetProperties().GetArea(), 15.0));
+         Assert::IsTrue(tri.GetProperties().GetCentroid() == Point2d(20.0 / 3, 1));
+
+         tri.SetRotationAngle(PI_OVER_2);
+         Assert::IsTrue(IsEqual(tri.GetRotationAngle(), PI_OVER_2));
+         Assert::IsTrue(tri.GetBoundingBox() == Rect2d(-3, 0, 0, 10));
+      }
 	};
 }

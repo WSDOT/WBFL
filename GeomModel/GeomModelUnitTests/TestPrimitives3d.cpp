@@ -147,5 +147,41 @@ namespace GeomModelUnitTests
          Assert::IsTrue((p2 - p1) * 2.0 == Size3d(4, 6, 8));
          Assert::IsTrue((p2 - p1) / 2.0 == Size3d(1, 1.5, 2));
       }
+
+      TEST_METHOD(Size3dOperations)
+      {
+         Size3d s(1, 2, 3);
+         Assert::IsTrue(-s == Size3d(-1, -2, -3));
+         Assert::IsTrue(s != Size3d(1, 2, 4));
+         s += Size3d(1, 1, 1);
+         Assert::IsTrue(s == Size3d(2, 3, 4));
+         s -= Size3d(1, 1, 1);
+         Assert::IsTrue(s == Size3d(1, 2, 3));
+         s *= 2;
+         Assert::IsTrue(s == Size3d(2, 4, 6));
+         s /= 2;
+         Assert::IsTrue(s == Size3d(1, 2, 3));
+      }
+
+      TEST_METHOD(Point3dOperations)
+      {
+         Point3d p(1, 2, 3);
+         Assert::IsTrue(-p == Point3d(-1, -2, -3));
+         p += Size3d(1, 1, 1);
+         Assert::IsTrue(p == Point3d(2, 3, 4));
+         p -= Size3d(2, 3, 4);
+         Assert::IsTrue(p == Point3d(0, 0, 0));
+      }
+
+      TEST_METHOD(CopyAndAssignSize3d)
+      {
+         Size3d size(3, 4, 5);
+         Size3d copy(size);
+         Size3d assigned;
+         assigned = size;
+         size.Dx() = 10;
+         Assert::IsTrue(copy == Size3d(3, 4, 5));
+         Assert::IsTrue(assigned == Size3d(3, 4, 5));
+      }
 	};
 }

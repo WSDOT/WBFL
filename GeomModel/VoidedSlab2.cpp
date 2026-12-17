@@ -198,13 +198,13 @@ bool VoidedSlab2::GetRightBlockout() const
    return m_bRightBlockout;
 }
 
-void VoidedSlab2::Offset(const Size2d& delta)
+void VoidedSlab2::DoOffset(const Size2d& delta)
 {
    GetHookPoint()->Offset(delta);
    SetDirtyFlag();
 }
 
-void VoidedSlab2::Rotate(const Point2d& center, Float64 angle)
+void VoidedSlab2::DoRotate(const Point2d& center, Float64 angle)
 {
    m_Rotation += angle;
    GetHookPoint()->Rotate(center, angle);
@@ -223,8 +223,7 @@ std::shared_ptr<Shape> VoidedSlab2::GetSlabShape() const
 
 std::shared_ptr<Shape> VoidedSlab2::GetVoidShape(IndexType voidIdx) const
 {
-   if (m_nVoids <= voidIdx)
-      THROW_GEOMETRY(WBFL_GEOMETRY_E_INVALIDINDEX);
+   PRECONDITION_INDEX(voidIdx, m_nVoids);
 
    return GetComposite()->GetShape(voidIdx + 1);
 }

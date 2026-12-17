@@ -122,7 +122,7 @@ WebIndexType MultiWeb::GetWebCount() const
 
 Float64 MultiWeb::GetWebLocation(WebIndexType webIdx)
 {
-   if (m_WebCount <= webIdx) THROW_GEOMETRY(WBFL_GEOMETRY_E_INVALIDINDEX);
+   PRECONDITION_INDEX(webIdx, m_WebCount);
 
    Float64 W = GetTopFlangeWidth();
 
@@ -152,12 +152,11 @@ void MultiWeb::DoOffset(const Size2d& delta)
 
 void MultiWeb::DoRotate(const Point2d& center, Float64 angle)
 {
+   // as the other beams: OnUpdatePolygon rotates the shape by m_Rotation and moves it to the hook point
+   // (this used to rotate the polygon, which the dirty flag then threw away, and left the hook point
+   // where it was, so rotating about any other point put the beam in the wrong place)
    m_Rotation += angle;
-
-   // our shape uses symmetry - once the shape is rotated, symmetry with the Y axis is broken
-   // rotating the polygon causes the full set of points to be modeled and the symmetry 
-   // property set to None
-   GetPolygon()->Rotate(center, angle);
+   GetHookPoint()->Rotate(center, angle);
    SetDirtyFlag();
 }
 
@@ -174,8 +173,8 @@ void MultiWeb::OnUpdatePolygon(std::unique_ptr<Polygon>& polygon) const
    polygon->AddPoint(-width / 2, 0); // top left
    polygon->AddPoint(-width / 2, -m_D1);
 
-   WebIndexType nFullWebs = (m_WebCount < 2 ? 0 : m_WebCount / 2);
-   WebIndexType nHalfWebs = (nFullWebs == 0 ? 0 : m_WebCount / 2 - nFullWebs + IsOdd(m_WebCount) ? 1 : 0);
+   WebIndexType nFullWebs = m_WebCount / 2;
+   WebIndexType nHalfWebs = (IsOdd(m_WebCount) ? 1 : 0); // the middle web (with one web, this used to be 0: no web at all)
    for (WebIndexType i = 0; i < nFullWebs; i++)
    {
       Float64 web_x1 = -width/2 + m_W1 + i * (m_W2 + m_T1);

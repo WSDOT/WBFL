@@ -119,7 +119,7 @@ Float64 Size2d::Magnitude() const
 {
    Float64 mag;
    const Float64 limit = sqrt(Float64_Max);
-   if (limit < m_Dx || limit < m_Dy )
+   if (limit < fabs(m_Dx) || limit < fabs(m_Dy) ) // (a large negative component used to overflow to infinity)
       mag = Float64_Max;
    else
       mag = sqrt( m_Dx*m_Dx + m_Dy*m_Dy );
@@ -579,9 +579,9 @@ Rect2d Rect2d::OffsetBy(const Size2d& delta) const
 
 Rect2d& Rect2d::Union(const Rect2d& rOther)
 {
-   if (!IsNormalized()) THROW_GEOMETRY(WBFL_GEOMETRY_E_NOTNORMALIZED);
+   if (!IsNormalized()) THROW_GEOMETRY(NotNormalized);
    
-   if(!rOther.IsNormalized()) THROW_GEOMETRY(WBFL_GEOMETRY_E_NOTNORMALIZED);
+   if(!rOther.IsNormalized()) THROW_GEOMETRY(NotNormalized);
 
    m_Left   = Min(rOther.m_Left,   m_Left);
    m_Bottom = Min(rOther.m_Bottom, m_Bottom);
@@ -592,9 +592,9 @@ Rect2d& Rect2d::Union(const Rect2d& rOther)
 
 Rect2d Rect2d::UnionBy(const Rect2d& rOther) const
 {
-   if (!IsNormalized()) THROW_GEOMETRY(WBFL_GEOMETRY_E_NOTNORMALIZED);
+   if (!IsNormalized()) THROW_GEOMETRY(NotNormalized);
 
-   if (!rOther.IsNormalized()) THROW_GEOMETRY(WBFL_GEOMETRY_E_NOTNORMALIZED);
+   if (!rOther.IsNormalized()) THROW_GEOMETRY(NotNormalized);
 
    return Rect2d( Min(rOther.m_Left,   m_Left),
                     Min(rOther.m_Bottom, m_Bottom),
@@ -604,9 +604,9 @@ Rect2d Rect2d::UnionBy(const Rect2d& rOther) const
 
 Rect2d& Rect2d::Intersection(const Rect2d& rOther)
 {
-   if (!IsNormalized()) THROW_GEOMETRY(WBFL_GEOMETRY_E_NOTNORMALIZED);
+   if (!IsNormalized()) THROW_GEOMETRY(NotNormalized);
 
-   if (!rOther.IsNormalized()) THROW_GEOMETRY(WBFL_GEOMETRY_E_NOTNORMALIZED);
+   if (!rOther.IsNormalized()) THROW_GEOMETRY(NotNormalized);
 
    if (Touches(rOther))
    {
@@ -628,9 +628,9 @@ Rect2d& Rect2d::Intersection(const Rect2d& rOther)
 
 Rect2d Rect2d::IntersectionBy(const Rect2d& rOther) const
 {
-   if (!IsNormalized()) THROW_GEOMETRY(WBFL_GEOMETRY_E_NOTNORMALIZED);
+   if (!IsNormalized()) THROW_GEOMETRY(NotNormalized);
 
-   if (!rOther.IsNormalized()) THROW_GEOMETRY(WBFL_GEOMETRY_E_NOTNORMALIZED);
+   if (!rOther.IsNormalized()) THROW_GEOMETRY(NotNormalized);
 
    if (Touches(rOther))
    {
@@ -645,7 +645,7 @@ Rect2d Rect2d::IntersectionBy(const Rect2d& rOther) const
 
 Rect2d& Rect2d::BoundPoint(Float64 x, Float64 y)
 {
-   if (!IsNormalized()) THROW_GEOMETRY(WBFL_GEOMETRY_E_NOTNORMALIZED);
+   if (!IsNormalized()) THROW_GEOMETRY(NotNormalized);
 
    m_Left = Min(x, m_Left);
    m_Bottom = Min(y, m_Bottom);
@@ -662,7 +662,7 @@ Rect2d& Rect2d::BoundPoint(const Point2d& point)
 
 Rect2d Rect2d::BoundPointBy(Float64 x,Float64 y) const
 {
-   if (!IsNormalized()) THROW_GEOMETRY(WBFL_GEOMETRY_E_NOTNORMALIZED);
+   if (!IsNormalized()) THROW_GEOMETRY(NotNormalized);
 
    Rect2d rect(*this);
    rect.BoundPoint(x,y);
@@ -761,11 +761,11 @@ Rect2d::RelPosition Rect2d::GetPosition(const Rect2d& other) const
    if ( Contains(other) )
    {
       return Rect2d::RelPosition::Contains;
-   }
+   } // coverage: every path above returns
    else if ( Touches(other) )
    {
       return Rect2d::RelPosition::Touches;
-   }
+   } // coverage: every path above returns
    else
    {
       return Rect2d::RelPosition::Outside;

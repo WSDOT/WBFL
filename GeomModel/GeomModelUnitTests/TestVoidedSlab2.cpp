@@ -154,7 +154,7 @@ namespace GeomModelUnitTests
 		{
 			auto beam = GetTestBeam();
 			Rect2d clipRect(-100, 1.5, 100, 16.5);
-			auto clip = beam.CreateClippedShape(clipRect, Shape::ClipRegion::In);
+			auto clip = beam.CreateClippedShape(clipRect);
 			Assert::IsNotNull(clip.get());
 
 			auto points = clip->GetPolyPoints();
@@ -355,5 +355,103 @@ namespace GeomModelUnitTests
 			auto hookPnt_after = *beam.GetHookPoint();
 			Assert::IsFalse(hookPnt_before == hookPnt_after);
 		}
+
+      Float64 VoidArea(const VoidedSlab2& beam)
+      {
+         Float64 a = 0;
+         for (IndexType i = 0; i < beam.GetVoidCount(); i++) a += beam.GetVoidShape(i)->GetProperties().GetArea();
+         return a;
+      }
+
+      TEST_METHOD(Constructor)
+      {
+         auto hook = std::make_shared<Point2d>(10, 20);
+         VoidedSlab2 beam(36, 260, 20, 30, 12, 18, 45, 45, 3, 4, 1, 5, false, true, hook);
+         Assert::IsTrue(beam.GetHookPoint() == hook);
+         Assert::IsTrue(beam.GetHeight() == 36 && beam.GetWidth() == 260);
+         Assert::IsTrue(beam.GetExteriorVoidDiameter() == 20 && beam.GetInteriorVoidDiameter() == 30);
+         Assert::IsTrue(beam.GetExteriorVoidElevation() == 12 && beam.GetInteriorVoidElevation() == 18);
+         Assert::IsTrue(beam.GetExteriorVoidSpacing() == 45 && beam.GetInteriorVoidSpacing() == 45);
+         Assert::IsTrue(beam.GetC1() == 3 && beam.GetC2() == 4 && beam.GetC3() == 1);
+         Assert::AreEqual((IndexType)5, beam.GetVoidCount());
+         Assert::IsFalse(beam.GetLeftBlockout());
+         Assert::IsTrue(beam.GetRightBlockout());
+         Assert::IsTrue(beam.GetBoundingBox() == Rect2d(-120, 20, 140, 56));
+
+         auto clone = beam.CreateClone();
+         Assert::IsTrue(IsEqual(clone->GetProperties().GetArea(), beam.GetProperties().GetArea()));
+      }
+
+      TEST_METHOD(ChamfersAndBlockouts)
+      {
+         auto beam = GetTestBeam();
+         beam.SetVoidCount(0);
+         Assert::IsTrue(IsEqual(beam.GetProperties().GetArea(), 36.0 * 260));
+
+         beam.SetC1(3);
+         beam.SetC2(4);
+         beam.SetC3(1);
+         // each bottom corner loses C3^2/2, each blockout C1*C2 + C1^2/2
+         Assert::IsTrue(IsEqual(beam.GetProperties().GetArea(), 36.0 * 260 - 1 - 2 * 16.5));
+         beam.SetLeftBlockout(false);
+         Assert::IsTrue(IsEqual(beam.GetProperties().GetArea(), 36.0 * 260 - 1 - 16.5));
+         Assert::IsTrue(beam.GetProperties().GetCentroid().X() < 0); // the left top corner is full
+         beam.SetRightBlockout(false);
+         Assert::IsTrue(IsEqual(beam.GetProperties().GetArea(), 36.0 * 260 - 1));
+         Assert::IsTrue(IsZero(beam.GetProperties().GetCentroid().X()));
+         Assert::IsTrue(IsEqual(beam.GetSlabShape()->GetProperties().GetArea(), 36.0 * 260 - 1));
+      }
+
+      TEST_METHOD(VoidLayout)
+      {
+         auto beam = GetTestBeam();
+         Float64 slab = beam.GetSlabShape()->GetProperties().GetArea();
+
+         beam.SetVoidCount(1); // one exterior void at the centre
+         Assert::IsTrue(beam.GetVoidShape(0)->GetProperties().GetCentroid() == Point2d(0, 12));
+         Assert::IsTrue(IsEqual(beam.GetVoidShape(0)->GetBoundingBox().Width(), 20.0));
+         Assert::IsTrue(IsEqual(beam.GetProperties().GetArea(), slab - VoidArea(beam)));
+
+         beam.SetVoidCount(2); // two exterior voids, S1 apart
+         Assert::IsTrue(beam.GetVoidShape(0)->GetProperties().GetCentroid() == Point2d(-22.5, 12));
+         Assert::IsTrue(beam.GetVoidShape(1)->GetProperties().GetCentroid() == Point2d(22.5, 12));
+         Assert::IsTrue(IsEqual(beam.GetProperties().GetArea(), slab - VoidArea(beam)));
+
+         beam.SetVoidCount(5); // exterior, three interior, exterior
+         Assert::IsTrue(beam.GetVoidShape(0)->GetProperties().GetCentroid() == Point2d(-90, 12));
+         Assert::IsTrue(beam.GetVoidShape(1)->GetProperties().GetCentroid() == Point2d(90, 12));
+         Assert::IsTrue(beam.GetVoidShape(2)->GetProperties().GetCentroid() == Point2d(-45, 18));
+         Assert::IsTrue(beam.GetVoidShape(3)->GetProperties().GetCentroid() == Point2d(0, 18));
+         Assert::IsTrue(beam.GetVoidShape(4)->GetProperties().GetCentroid() == Point2d(45, 18));
+         Assert::IsTrue(IsEqual(beam.GetVoidShape(4)->GetBoundingBox().Width(), 30.0));
+         Assert::IsTrue(IsEqual(beam.GetProperties().GetArea(), slab - VoidArea(beam)));
+         Assert::ExpectException<WBFL::System::XProgrammingError>([&beam]() { beam.GetVoidShape(5); });
+      }
+
+      TEST_METHOD(OffsetAndRotate)
+      {
+         auto beam = GetTestBeam();
+         Shape& shape = beam;
+         shape.Offset(Size2d(10, 20));
+         Assert::IsTrue(beam.GetBoundingBox() == Rect2d(-120, 20, 140, 56));
+         shape.Rotate(Point2d(10, 20), PI_OVER_2);
+         Assert::IsTrue(beam.GetBoundingBox() == Rect2d(-26, -110, 10, 150));
+         Assert::IsTrue(beam.GetVoidShape(3)->GetProperties().GetCentroid() == Point2d(-8, 20));
+      }
+
+      TEST_METHOD(Assignment)
+      {
+         auto beam = GetTestBeam();
+         auto box = beam.GetBoundingBox();
+         auto area = beam.GetProperties().GetArea();
+         Assert::IsTrue(0.0 < area);
+
+         WBFL::Geometry::VoidedSlab2 assigned;
+         assigned = beam;
+         beam.Offset(Size2d(100, 50)); // the copy has its own hook point, so it stays
+         Assert::IsTrue(assigned.GetBoundingBox() == box);
+         Assert::IsTrue(IsEqual(assigned.GetProperties().GetArea(), area));
+         Assert::IsTrue(IsEqual(beam.GetBoundingBox().Left(), box.Left() + 100));
+      }
 	};
 }

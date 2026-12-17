@@ -30,6 +30,7 @@
 #include <GeomModel/LineSegment2d.h>
 #include <GeomModel/Circle2d.h>
 #include <MathEx.h>
+#include <algorithm>
 #include <GeomModel/MohrCircle.h>
 
 using namespace WBFL::Geometry;
@@ -80,7 +81,7 @@ Point2d CircularSegment::GetCenter() const
 
 void CircularSegment::SetRadius(Float64 r)
 {
-   if (r < 0) THROW_GEOMETRY(WBFL_GEOMETRY_E_RADIUS);
+   if (r < 0) THROW_GEOMETRY(InvalidRadius);
 
    Point2d center = GetCenter();
 
@@ -102,7 +103,7 @@ Float64 CircularSegment::GetRadius() const
 
 void CircularSegment::SetMidOrdinate(Float64 mo)
 {
-   if (!InRange(0.0, mo, 2*m_Radius)) THROW_GEOMETRY(WBFL_GEOMETRY_E_MIDORDINATE);
+   if (!InRange(0.0, mo, 2*m_Radius)) THROW_GEOMETRY(InvalidMidOrdinate);
 
    Point2d center = GetCenter();
 
@@ -120,14 +121,7 @@ LineSegment2d CircularSegment::GetChord() const
 {
    Point2d p1, p2;
    Point2d center(GetCenter());
-   Float64 angle = GetInteriorAngle();
-   if (IsEqual(angle, TWO_PI))
-   {
-      // special case - this is really a full circle
-      CHECK(IsEqual(2 * m_Radius, m_MidOrdinate));
-      p1 = center; p1.Offset(0, m_Radius);
-      p2 = center; p2.Offset(0, -m_Radius);
-   }
+   Float64 angle = GetInteriorAngle(); // for a full circle (2PI) both ends are the point opposite the mid-ordinate
 
    auto [cx, cy] = center.GetLocation();
 
@@ -171,19 +165,25 @@ Float64 CircularSegment::GetInteriorAngle() const
 {
    if (IsZero(m_Radius)) return 0.0;
 
-   if (IsZero(m_MidOrdinate)) return M_PI;
-
    Float64 x = (m_Radius - m_MidOrdinate)/m_Radius;
-   if ( IsZero(x-1.0) )
-      x = 1.0;
-
-   Float64 angle = acos(x);
+   Float64 angle = acos(std::clamp(x, -1.0, 1.0)); // 0 <= mo <= 2R; the clamp only keeps round-off out of acos
 	return 2.0*angle;
 }
 
 void CircularSegment::DoOffset(const Size2d& delta)
 {
    GetHookPoint()->Offset(delta);
+   SetDirtyFlag();
+}
+
+void CircularSegment::Reflect(const Line2d& line)
+{
+   // the hook point (the middle of the chord) reflects, and so does the direction of the mid-ordinate:
+   // a reflection across a line at angle a turns direction r into 2a - r
+   GetHookPoint()->Move(GeometricOperations::ReflectPointAcrossLine(*GetHookPoint(), line));
+   auto [c, n] = line.GetImplicit(); // n is normal to the line
+   Float64 a = n.GetDirection() - PI_OVER_2;
+   m_Rotation = 2 * a - m_Rotation;
    SetDirtyFlag();
 }
 
@@ -251,62 +251,41 @@ Rect2d CircularSegment::GetBoundingBox() const
       return Rect2d(center.X() - m_Radius, center.Y() - m_Radius, center.X() + m_Radius, center.Y() + m_Radius);
    }
 
+   if (IsZero(GetInteriorAngle()))
+   {
+      // no area, the shape is the hook point
+      auto [hx, hy] = GetHookPoint()->GetLocation();
+      return Rect2d(hx, hy, hx, hy);
+   }
+
+   // The sides are at the ends of the chord, or at the sides of the circle where the arc reaches them.
+   // (This used to go by the direction of the chord alone, which is right only when the chord is
+   // horizontal or vertical.)
+   // The arc spans m_Rotation +/- half the interior angle.
+   auto IsOnArc = [this](Float64 direction)
+   {
+      Float64 offArc = GeometricOperations::NormalizeAngle(direction - m_Rotation);
+      if (M_PI < offArc) offArc = TWO_PI - offArc;
+      return ::IsLE(offArc, GetInteriorAngle() / 2);
+   };
+
    LineSegment2d chord = GetChord();
-   const auto& p1 = chord.GetStartPoint();
-   const auto& p2 = chord.GetEndPoint();
+   auto [x1, y1] = chord.GetStartPoint().GetLocation();
+   auto [x2, y2] = chord.GetEndPoint().GetLocation();
+   auto [cx, cy] = GetCenter().GetLocation();
 
-   Float64 p1x = p1.X();
-   Float64 p1y = p1.Y();
-   Float64 p2x = p2.X();
-   Float64 p2y = p2.Y();
-
-   // Get boundary line
-   Line2d line(chord);
-
-   auto [c,n] = line.GetImplicit(); // normal to line
-   Float64 nx,ny;
-   nx = n.X();
-   ny = n.Y();
-   // drown out any noise in the vector
-   nx = IsZero(nx) ? 0.00 : nx;
-   ny = IsZero(ny) ? 0.00 : ny;
-
-   // Center of circle
-   Point2d center(GetCenter());
-   auto [cx,cy] = center.GetLocation();
-
-   // Find sides
-   Float64 left, right, top, bottom;
-
-   // left
-   if ( (IsZero(nx) && m_Radius < m_MidOrdinate) || 0.0 < nx )
-      left = cx - m_Radius;
-   else
-      left = Min(p1x,p2x);
-
-   // right
-   if ( (IsZero(nx) && m_Radius < m_MidOrdinate) || nx < 0.0 )
-      right = cx + m_Radius;
-   else
-      right = Max(p1x,p2x);
-
-   // top
-   if ( (IsZero(ny) && m_MidOrdinate < m_Radius) || 0.0 < ny )
-      top = Max(p1y,p2y);
-   else
-      top = cy + m_Radius;
-
-   // bottom
-   if ( (IsZero(ny) && m_MidOrdinate < m_Radius) || ny < 0.0 )
-      bottom = Min(p1y,p2y);
-   else
-      bottom = cy - m_Radius;
+   Float64 left = IsOnArc(M_PI) ? cx - m_Radius : Min(x1, x2);
+   Float64 right = IsOnArc(0.0) ? cx + m_Radius : Max(x1, x2);
+   Float64 top = IsOnArc(PI_OVER_2) ? cy + m_Radius : Max(y1, y2);
+   Float64 bottom = IsOnArc(3 * PI_OVER_2) ? cy - m_Radius : Min(y1, y2);
 
    return Rect2d(left, bottom, right, top);
 }
 
 bool CircularSegment::PointInShape(const Point2d& p) const
 {
+   if (IsZero(GetInteriorAngle())) return false; // no area
+
    // Point must be in the circle and to the right of the line
    Circle circle(GetCenter(), m_Radius);
    if (!circle.PointInShape(p)) return false;
@@ -336,8 +315,8 @@ std::unique_ptr<Shape> CircularSegment::CreateClone() const
 
 std::unique_ptr<Shape> CircularSegment::CreateClippedShape(const Line2d& line, Line2d::Side side) const
 {
-   // boundary case: if radius is zero - return zero
-   if (m_Radius<=0)
+   // boundary case: no area - nothing is left
+   if (IsZero(GetInteriorAngle()))
       return nullptr;
 
    LineSegment2d chord(GetChord());
@@ -388,32 +367,24 @@ std::unique_ptr<Shape> CircularSegment::CreateClippedShape(const Line2d& line, L
 
    if (nIntersections == 0 || bPoint1InShape == false && bPoint2InShape == false)
    {
-      // Clipping line does not intersect shape. If shape is
-      // on the right side of the line, it remains
-      // Determine if the shape is on the left or right of the line.
-      Line2d normal_line = GeometricOperations::CreateNormalLineThroughPoint(line, GetCenter());
-      auto [c,v1] = clipLine.GetImplicit(); // v1 is normal to line
-      auto [p,v2] = normal_line.GetExplicit(); // v2 is in the direction of normal_line
-
-      // If v2 and v1 have the same direction their dot product will be > 0
-      Float64 dot = v1.Dot(v2);
-      CHECK(!IsZero(dot)); // dot is only zero if v1 and v2 are at right
-                                 // angles from one another. This should never
-                                 // happen in this case.
-
+      // Clipping line does not intersect shape. If shape is on the right side of the line, it remains.
+      // Go by a point inside the shape, halfway along the mid-ordinate. (This used to go by the center of
+      // the circle, which can be on the other side of the line when the shape is less than half a circle.)
+      Point2d inside(GetCenter());
+      Float64 r = m_Radius - m_MidOrdinate / 2;
+      inside.Offset(r * cos(m_Rotation), r * sin(m_Rotation));
       // The clipping line does not intersect shape
-      if (0 < dot)
+      if (clipLine.DistanceToPoint(inside) < 0)
       {
-         // Circle in on the right
-         // circle is entirely within clipping region
+         // shape is entirely within clipping region
          return CreateClone();
-      }
+      } // coverage: every path above returns
       else
       {
-         // circle is entirely outside of clipping region
+         // shape is entirely outside of clipping region
          return nullptr;
       }
-   }
+   } // coverage: every path above returns
    else
    {
       // Clipping line intersects the shape
@@ -431,7 +402,7 @@ std::unique_ptr<Shape> CircularSegment::CreateClippedShape(const Line2d& line, L
 
          // Make shape into a Polygon and use its clip
          return GetPolygon()->CreateClippedShape(line, side);
-      }
+      } // coverage: every path above returns
       else
       {
          // Lines are same direction
@@ -442,28 +413,24 @@ std::unique_ptr<Shape> CircularSegment::CreateClippedShape(const Line2d& line, L
             // Clipping line intersects straight edge of shape
             // Make shape into a Polygon and use its clip
             return GetPolygon()->CreateClippedShape(line, side);
-         }
+         } // coverage: every path above returns
          else
          {
             // resulting shape is a circular segment
             auto clone = std::make_unique<CircularSegment>(*this);
             auto [nx,ny] = n2.GetDimensions();
             Float64 rotation = atan2(-ny, -nx);
-            clone->Rotate(GetCenter(),rotation);
+            clone->SetRotation(rotation); // (used to Rotate, adding this shape's rotation to it)
 
             Float64 offset = clipLine.DistanceToPoint(GetCenter());
             clone->SetMidOrdinate(m_Radius - offset);
             return clone;
          }
-         CHECK(false); // should never get here
-      }
-   }
+      } // coverage: every path above returns
+   } // coverage: every path above returns
+} // coverage: every path above returns
 
-   CHECK(false); // should never get here
-   return nullptr;
-}
-
-std::unique_ptr<Shape> CircularSegment::CreateClippedShape(const Rect2d& r, Shape::ClipRegion region) const
+std::unique_ptr<Shape> CircularSegment::CreateClippedShape(const Rect2d& r) const
 {
    // Clip using top edge
    Line2d line(r.TopLeft(), r.TopRight());
@@ -497,58 +464,34 @@ Float64 CircularSegment::GetFurthestDistance(const Line2d& line, Line2d::Side si
 
 std::pair<Point2d,Float64> CircularSegment::GetFurthestPoint(const Line2d& line, Line2d::Side side) const
 {
-   Point2d furthestPoint;
-   Float64 furthestDistance = -99999;
+   // DistanceToPoint is positive on the left of the line
+   Float64 sign = (side == Line2d::Side::Left ? 1.0 : -1.0);
 
-   Line2d bndLine(GetChord());
-
-   auto [temp1,n1] = bndLine.GetImplicit(); // n1, normal of boundary line
-   auto [temp2,n2] = line.GetImplicit(); // n2, normal of input line
-
-   Float64 dot;
-   dot = n1.Dot(n2);
-
-   // if dot < 0, the line in question and the straight edge of the shape
-   // are in opposite directions
-
-   if (dot < 0)
+   // The furthest point is an end of the chord or, when the arc reaches round to it,
+   // the point of the circle furthest from the line on the requested side.
+   LineSegment2d chord(GetChord());
+   Point2d furthestPoint = chord.GetStartPoint();
+   Float64 furthestDistance = sign * line.DistanceToPoint(furthestPoint);
+   Float64 d = sign * line.DistanceToPoint(chord.GetEndPoint());
+   if (furthestDistance < d)
    {
-      // Lines are in opposite direction.
-      // The furthest distance is the greater of the shorter distance from the line
-      // to the edge points of the shape.
-      //
-      // Distance to point returns a negative value if the point is on the right side of the line.
-      LineSegment2d chord(GetChord());
-      const auto& p1 = chord.GetStartPoint();
-      const auto& p2 = chord.GetEndPoint();
-      Float64 d1 = -1.0 * line.DistanceToPoint(p1);
-      Float64 d2 = -1.0 * line.DistanceToPoint(p2);
-      if (d1 < d2)
-      {
-         furthestDistance = d2;
-         furthestPoint = p2;
-      }
-      else
-      {
-         furthestDistance = d1;
-         furthestPoint = p1;
-      }
+      furthestDistance = d;
+      furthestPoint = chord.GetEndPoint();
    }
-   else
+
+   // the arc spans m_Rotation +/- half the interior angle
+   auto [c, n] = line.GetImplicit(); // n is normal to the line, toward its left
+   Float64 direction = n.GetDirection() + (side == Line2d::Side::Left ? 0.0 : M_PI);
+   Float64 offArc = GeometricOperations::NormalizeAngle(direction - m_Rotation);
+   if (M_PI < offArc) offArc = TWO_PI - offArc;
+   if (::IsLE(offArc, GetInteriorAngle() / 2))
    {
-      // Lines are in the same direction. The furthest distance is the
-      // shortest distance from the line to the center of the circle plus
-      // the radius
-      Circle circle(GetCenter(), m_Radius);
-      std::tie(furthestPoint,furthestDistance) = circle.GetFurthestPoint(line, side);
-
-#if defined _DEBUG
-      Float64 distToCenter; // Shortest distance from line to center of circle
-                           // if < 0, circle is to the left of the line
-      distToCenter = -1.0 * line.DistanceToPoint(GetCenter());
-
-      CHECK(IsEqual(furthestDistance, m_Radius + distToCenter));
-#endif
+      auto [p, dist] = Circle(GetCenter(), m_Radius).GetFurthestPoint(line, side);
+      if (furthestDistance < dist)
+      {
+         furthestDistance = dist;
+         furthestPoint = p;
+      }
    }
 
    return std::make_pair(furthestPoint, furthestDistance);
@@ -560,6 +503,8 @@ void CircularSegment::OnUpdatePolygon(std::unique_ptr<Polygon>& polygon) const
    const short NUM_POINTS = 37; // 36 segments.
 
    Float64 angle = GetInteriorAngle()/2.0;
+   if (IsZero(angle)) return; // no area, no points
+
    Float64 angle_inc = 2*angle / (NUM_POINTS-1);
 
    // determine radius of circle to make an "Area Perfect" polygon.

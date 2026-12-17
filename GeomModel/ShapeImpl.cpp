@@ -25,6 +25,8 @@
 #include <GeomModel/ShapeImpl.h>
 #include <GeomModel/Primitives.h>
 
+#include "Helpers.h"
+
 using namespace WBFL::Geometry;
 
 ShapeImpl::ShapeImpl() : Shape()
@@ -107,59 +109,7 @@ void ShapeImpl::SetLocatorPoint(LocatorPoint lp, const Point2d& position)
 
 Point2d ShapeImpl::GetLocatorPoint(LocatorPoint point) const
 {
-   Rect2d rct;
-   Point2d pnt;
-
-   rct = GetBoundingBox();
-
-   switch(point)
-   {
-   case LocatorPoint::HookPoint:
-      pnt = *GetHookPoint();
-      break;
-
-   case LocatorPoint::TopLeft:
-        pnt = rct.TopLeft();
-        break;
-
-   case LocatorPoint::TopCenter:
-        pnt = rct.TopCenter();
-        break;
-
-   case LocatorPoint::TopRight:
-        pnt = rct.TopRight();
-        break;
-
-   case LocatorPoint::CenterLeft:
-        pnt = rct.LeftCenter();
-        break;
-
-   case LocatorPoint::CenterCenter:
-        pnt = rct.Center();
-        break;
-
-   case LocatorPoint::CenterRight:
-        pnt = rct.RightCenter();
-        break;
-
-   case LocatorPoint::BottomLeft:
-        pnt = rct.BottomLeft();
-        break;
-
-   case LocatorPoint::BottomCenter:
-        pnt = rct.BottomCenter();
-        break;
-
-   case LocatorPoint::BottomRight:
-        pnt = rct.BottomRight();
-        break;
-
-   default:
-      CHECK( false );
-      break;
-   }
-
-   return pnt;
+   return point == LocatorPoint::HookPoint ? *GetHookPoint() : WBFL::Geometry::GetLocatorPoint(GetBoundingBox(), point);
 }
 
 void ShapeImpl::SetHookPoint(std::shared_ptr<Point2d> hookPnt)

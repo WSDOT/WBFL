@@ -138,6 +138,7 @@ Float64 TrafficBarrier::GetY2() const
 void TrafficBarrier::SetY3(Float64 y3)
 {
    m_Y3 = y3;
+   SetDirtyFlag(); // (missing: the outline kept the old Y3)
 }
 
 Float64 TrafficBarrier::GetY3() const
@@ -200,9 +201,9 @@ std::unique_ptr<Shape> TrafficBarrier::CreateClippedShape(const Line2d& line,Lin
    return GetPolygon()->CreateClippedShape(line, side);
 }
 
-std::unique_ptr<Shape> TrafficBarrier::CreateClippedShape(const Rect2d& r, Shape::ClipRegion region) const
+std::unique_ptr<Shape> TrafficBarrier::CreateClippedShape(const Rect2d& r) const
 {
-   return GetPolygon()->CreateClippedShape(r, region);
+   return GetPolygon()->CreateClippedShape(r);
 }
 
 Float64 TrafficBarrier::GetFurthestDistance(const Line2d& line,Line2d::Side side) const

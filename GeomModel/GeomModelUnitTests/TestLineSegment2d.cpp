@@ -112,5 +112,22 @@ namespace GeomModelUnitTests
          Assert::IsTrue(points[3] == Point2d(25, 25));
          Assert::IsTrue(points[4] == Point2d(30, 30));
       }
+
+      TEST_METHOD(Offsets)
+      {
+         LineSegment2d ls(Point2d(0, 0), Point2d(10, 0));
+         // positive is to the right, looking from start to end
+         Assert::IsTrue(ls.OffsetBy(2.0) == LineSegment2d(Point2d(0, -2), Point2d(10, -2)));
+         Assert::IsTrue(ls.OffsetBy(Size2d(1, 1)) == LineSegment2d(Point2d(1, 1), Point2d(11, 1)));
+         ls.Offset(Size2d(0, 3));
+         Assert::IsTrue(ls == LineSegment2d(Point2d(0, 3), Point2d(10, 3)));
+
+         // a zero-length segment has no direction to offset along
+         LineSegment2d dot(Point2d(1, 1), Point2d(1, 1));
+         Assert::IsTrue(dot.OffsetBy(5.0) == dot);
+
+         // a point in the segment's box but off the segment
+         Assert::IsFalse(ls.ContainsPoint(Point2d(5, 3.5)));
+      }
 	};
 }

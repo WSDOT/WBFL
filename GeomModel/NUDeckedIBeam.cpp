@@ -224,25 +224,12 @@ void NUDeckedIBeam::GetTopFlangePoints(Point2d* pntLeftTop, Point2d* pntLeftBott
 
 void NUDeckedIBeam::GetBottomFlangePoints(Point2d* pntLeftTop, Point2d* pntLeftBottom, Point2d* pntRightTop, Point2d* pntRightBottom) const
 {
-   auto& polygon = GetPolygon();
-   IndexType nPoints = polygon->GetCount();
-   if (IsZero(m_C1))
-   {
-      // no chamfer
-      *pntRightBottom = polygon->GetPoint(0);
-      *pntRightTop = polygon->GetPoint(0);;
-
-      *pntLeftTop = polygon->GetPoint(nPoints-1);
-      *pntLeftBottom = polygon->GetPoint(nPoints-1);
-   }
-   else
-   {
-      *pntRightBottom = polygon->GetPoint(0);
-      *pntRightTop = polygon->GetPoint(1);
-
-      *pntLeftTop = polygon->GetPoint(nPoints-2);
-      *pntLeftBottom = polygon->GetPoint(nPoints-1);
-   }
+   // the ends of the bottom flange chamfers (the corners when there is no chamfer)
+   auto& polygon = GetPolygon(); // the indices are set when the polygon is built
+   *pntLeftBottom = polygon->GetPoint(m_BottomFlangeLeftBottomIdx);
+   *pntLeftTop = polygon->GetPoint(m_BottomFlangeLeftTopIdx);
+   *pntRightTop = polygon->GetPoint(m_BottomFlangeRightTopIdx);
+   *pntRightBottom = polygon->GetPoint(m_BottomFlangeRightBottomIdx);
 }
 
 void NUDeckedIBeam::GetTopFlangeThickness(Float64* pHl, Float64* pHc, Float64* pHr) const
@@ -264,13 +251,13 @@ IndexType NUDeckedIBeam::GetTopFlangeCount() const
 
 Float64 NUDeckedIBeam::GetTopFlangeLocation(IndexType flangeIdx) const
 {
-   if (0 < flangeIdx) THROW_GEOMETRY(WBFL_GEOMETRY_E_INVALIDINDEX);
+   PRECONDITION_INDEX(flangeIdx, 1);
    return 0.0;
 }
 
 Float64 NUDeckedIBeam::GetTopFlangeWidth(IndexType flangeIdx) const
 {
-   if (0 < flangeIdx) THROW_GEOMETRY(WBFL_GEOMETRY_E_INVALIDINDEX);
+   PRECONDITION_INDEX(flangeIdx, 1);
    return GetTopWidth();
 }
 
@@ -281,13 +268,13 @@ IndexType NUDeckedIBeam::GetBottomFlangeCount() const
 
 Float64 NUDeckedIBeam::GetBottomFlangeLocation(IndexType flangeIdx) const
 {
-   if (0 < flangeIdx) THROW_GEOMETRY(WBFL_GEOMETRY_E_INVALIDINDEX);
+   PRECONDITION_INDEX(flangeIdx, 1);
    return 0.0;
 }
 
 Float64 NUDeckedIBeam::GetBottomFlangeWidth(IndexType flangeIdx) const
 {
-   if (0 < flangeIdx) THROW_GEOMETRY(WBFL_GEOMETRY_E_INVALIDINDEX);
+   PRECONDITION_INDEX(flangeIdx, 1);
    return GetBottomWidth();
 }
 
@@ -333,13 +320,13 @@ MatingSurfaceIndexType NUDeckedIBeam::GetMatingSurfaceCount() const
 
 Float64 NUDeckedIBeam::GetMatingSurfaceWidth(MatingSurfaceIndexType idx) const
 {
-   if (0 < idx) THROW_GEOMETRY(WBFL_GEOMETRY_E_INVALIDINDEX);
+   PRECONDITION_INDEX(idx, 1);
    return GetTopWidth();
 }
 
 Float64 NUDeckedIBeam::GetMatingSurfaceLocation(MatingSurfaceIndexType idx) const
 {
-   if (0 < idx) THROW_GEOMETRY(WBFL_GEOMETRY_E_INVALIDINDEX);
+   PRECONDITION_INDEX(idx, 1);
    return 0;
 }
 
@@ -350,7 +337,7 @@ IndexType NUDeckedIBeam::GetWebCount() const
 
 Plane3d NUDeckedIBeam::GetWebPlane(WebIndexType webIdx) const
 {
-   if (0 < webIdx) THROW_GEOMETRY(WBFL_GEOMETRY_E_INVALIDINDEX);
+   PRECONDITION_INDEX(webIdx, 1);
    return Plane3d(0, 0, -1, 0); // vertical plane
 }
 
@@ -426,12 +413,20 @@ void NUDeckedIBeam::OnUpdatePolygon(std::unique_ptr<Polygon>& polygon) const
 
    vPoints.emplace_back(0, m_H); // top center
 
-   // get indicies of key top flange points
+   // get indicies of key flange points
+   // The first and last points are on the axis of symmetry, so the mirror image of defined point j is at 2*nPoints - 2 - j
+   // (Polygon::GetPoint), also after a rotation turns the polygon into one without symmetry.
    IndexType nPoints = vPoints.size();
+   auto mirror = [nPoints](IndexType j) { return 2 * nPoints - 2 - j; };
    m_LeftBottomIdx = nPoints - 3;
    m_LeftTopIdx = nPoints - 2;
-   m_RightBottomIdx = nPoints;
-   m_RightTopIdx = nPoints + 1;
+   m_RightBottomIdx = mirror(m_LeftBottomIdx);
+   m_RightTopIdx = mirror(m_LeftTopIdx);
+
+   m_BottomFlangeLeftBottomIdx = 1;
+   m_BottomFlangeLeftTopIdx = IsZero(m_C1) ? 1 : 2;
+   m_BottomFlangeRightBottomIdx = mirror(m_BottomFlangeLeftBottomIdx);
+   m_BottomFlangeRightTopIdx = mirror(m_BottomFlangeLeftTopIdx);
 
    // add left hand points into the collection
    polygon->AddPoints(vPoints);

@@ -63,11 +63,11 @@ namespace WBFL
          IndexType GetVoidCount() const;
 
          /// Translates a shape by a delta amount.
-         virtual void Offset(const Size2d& delta) override;
+         virtual void DoOffset(const Size2d& delta) override;
 
          /// Rotates a shape.  The rotation is centered about point center.  The 
          /// rotation angle is measured in radians counter clockwise.
-         virtual void Rotate(const Point2d& center, Float64 angle) override;
+         virtual void DoRotate(const Point2d& center, Float64 angle) override;
 
 
          // Creates a clone.

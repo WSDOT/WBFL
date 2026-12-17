@@ -22,11 +22,15 @@
 ///////////////////////////////////////////////////////////////////////
 #pragma once
 #include <GeomModel/Primitives.h>
+#include <GeomModel/Shape.h>
 
 namespace WBFL 
 {
    namespace Geometry
    {
       void GenerateFillet(std::vector<Point2d>& vPoints, Float64 cx, Float64 cy, Float64 r, Float64 startAngle, Float64 delta, IndexType nSpaces);
+
+      /// Returns a locator point of a bounding box. lp must not be LocatorPoint::HookPoint (the box doesn't know it).
+      Point2d GetLocatorPoint(const Rect2d& box, Shape::LocatorPoint lp);
    }
 }

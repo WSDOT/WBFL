@@ -221,8 +221,8 @@ void ElasticProperties::SetCoordinateSystem(ElasticProperties::CoordinateSystemT
          pct= ShapeProperties::CoordinateSystemType::UserDefined;
          break;
       }
-      default:
-         CHECKX(0, _T("Bad coordinate type"));
+      default: // coverage: unreachable, every coordinate system is handled
+         CHECKX(0, _T("Bad coordinate type")); // coverage: unreachable
    }
 
    m_Properties.SetCoordinateSystem(pct);
@@ -255,8 +255,8 @@ ElasticProperties::CoordinateSystemType ElasticProperties::GetCoordinateSystem()
          epct= CoordinateSystemType::UserDefined;
          break;
       }
-      default:
-         CHECKX(0,_T("Bad coordinate type"));
+      default: // coverage: unreachable, every coordinate system is handled
+         CHECKX(0,_T("Bad coordinate type")); // coverage: unreachable
    }
 
    return epct;

@@ -45,5 +45,29 @@ namespace GeomModelUnitTests
          Assert::IsTrue(IsEqual(aprops.GetArea(), 500.));
          Assert::IsTrue(ptriang->GetBoundingBox() == Rect2d(0, 0, 40, 25));
 		}
+
+      TEST_METHOD(ConstructCopyAssign)
+      {
+         auto hook = std::make_shared<Point2d>(1, 2);
+         WBFL::Geometry::Rectangle r(hook, 4, 6);
+         Assert::IsTrue(r.GetHookPoint() == hook);
+         Assert::IsTrue(r.GetWidth() == 4 && r.GetHeight() == 6);
+         Assert::ExpectException<WBFL::System::XProgrammingError>([&hook]() { WBFL::Geometry::Rectangle(hook, -1, 1); });
+         Assert::ExpectException<WBFL::System::XProgrammingError>([&hook]() { WBFL::Geometry::Rectangle(hook, 1, -1); });
+
+         WBFL::Geometry::Rectangle copy(r);
+         Assert::IsTrue(copy.GetBoundingBox() == r.GetBoundingBox());
+         WBFL::Geometry::Rectangle other;
+         other = r;
+         Assert::IsTrue(other.GetBoundingBox() == r.GetBoundingBox());
+         other = other;
+         Assert::IsTrue(other.GetBoundingBox() == r.GetBoundingBox());
+
+         // ShapeImpl's helpers
+         other.Rotate(1, 2, PI_OVER_2);
+         Assert::IsTrue(IsEqual(other.GetBoundingBox().Width(), 6.0));
+         auto reflected = r.CreateReflectedShape(Line2d(Point2d(0, 0), Point2d(1, 0)));
+         Assert::IsTrue(reflected->GetProperties().GetCentroid() == Point2d(1, -2));
+      }
 	};
 }

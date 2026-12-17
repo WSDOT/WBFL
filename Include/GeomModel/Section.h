@@ -46,15 +46,16 @@ namespace WBFL
       class GEOMMODELCLASS Section
       {
       public:
-         /// Defines the region of a rectangle that a shape should be clipped against.
-         enum class ClipRegion{ In, Out };
-
          Section() = default;
-         Section(const Section& other) = default;
+
+         /// A copy has its own copies of the component shapes (it used to share them, so changing a copy changed the original)
+         Section(const Section& other);
+         Section(Section&& other) = default;
 
          virtual ~Section() = default;
 
-         Section& operator=(const Section& other) = default;
+         Section& operator=(const Section& other);
+         Section& operator=(Section&& other) = default;
 
          virtual std::unique_ptr<Section> CreateClone() const;
 
@@ -108,17 +109,14 @@ namespace WBFL
          /// section.
          std::unique_ptr<Section> CreateClippedSection(const Line2d& line,Line2d::Side side) const;
 
-         /// Clips this section against rectangle r.  Clips in or out of the 
-         /// rectangle as specified by region.  This is a factory method.  You 
-         /// are responsible for freeing memory allocated by this method.  This method
-         /// returns 0 if, the shape lies entirely within the clipping rectangle and 
-         /// region is set to clip out, or the shape and the rectangle do not 
-         /// intersection and region is to clip in. Any listeners to the original 
-         /// section are not transferred to this new section.
-         std::unique_ptr<Section> CreateClippedSection(const Rect2d& r,Section::ClipRegion region) const;
+         /// Clips this section against rectangle r, keeping the parts of its components inside the rectangle.
+         /// Components entirely outside the rectangle are left out.
+         std::unique_ptr<Section> CreateClippedSection(const Rect2d& r) const;
 
       private:
          std::vector<SectionComponent> m_Components;
+
+         void Copy(const Section& other);
       };
 
    }; // Geometry

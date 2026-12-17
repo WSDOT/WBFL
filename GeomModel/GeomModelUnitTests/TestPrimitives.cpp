@@ -342,7 +342,7 @@ namespace GeomModelUnitTests
          catch (...)
          {
             Assert::IsTrue(true);
-            //TRY_TEST(pRect->Union(pRect2), WBFL_GEOMETRY_E_NOTNORMALIZED);
+            //TRY_TEST(pRect->Union(pRect2), XGeometry::Reason::NotNormalized);
          }
 
          // pRect2 is not normalized
@@ -356,7 +356,7 @@ namespace GeomModelUnitTests
          catch (...)
          {
             Assert::IsTrue(true);
-            //TRY_TEST(pRect->Union(pRect2), WBFL_GEOMETRY_E_NOTNORMALIZED);
+            //TRY_TEST(pRect->Union(pRect2), XGeometry::Reason::NotNormalized);
          }
 
          //
@@ -604,6 +604,64 @@ namespace GeomModelUnitTests
          Assert::IsTrue(2.0 * (p2 - p1) == Size2d(4, 6));
          Assert::IsTrue((p2 - p1) * 2.0 == Size2d(4, 6));
          Assert::IsTrue((p2 - p1) / 2.0 == Size2d(1, 1.5));
+      }
+
+      TEST_METHOD(Size2dOperations)
+      {
+         Size2d s(3, 4);
+         Assert::IsTrue(s != Size2d(4, 3));
+         Assert::IsFalse(s != Size2d(3, 4));
+         s *= 2;
+         Assert::IsTrue(s == Size2d(6, 8));
+         auto [dx, dy] = s.GetDimensions();
+         Assert::IsTrue(dx == 6 && dy == 8);
+         Assert::IsTrue(IsEqual(s.Magnitude(), 10.0));
+
+         // a component too large to square: the magnitude is Float64_Max, whatever its sign
+         Assert::IsTrue(Size2d(1e200, 0).Magnitude() == Float64_Max);
+         Assert::IsTrue(Size2d(-1e200, 0).Magnitude() == Float64_Max); // (it used to overflow to infinity)
+         Assert::IsTrue(Size2d(0, -1e200).Magnitude() == Float64_Max);
+      }
+
+      TEST_METHOD(Point2dOperations)
+      {
+         Point2d p(1, 2);
+         Assert::IsTrue(-p == Point2d(-1, -2));
+         p += Size2d(1, 1);
+         Assert::IsTrue(p == Point2d(2, 3));
+         p -= Size2d(2, 3);
+         Assert::IsTrue(p == Point2d(0, 0));
+         Assert::IsTrue(IsEqual(p.Distance(3, 4), 5.0));
+         Assert::IsTrue(Point2d(2, 0).RotateBy(1, 0, PI_OVER_2) == Point2d(1, 1));
+      }
+
+      TEST_METHOD(Rect2dOperations)
+      {
+         Rect2d r(Point2d(1, 2), Size2d(3, 4));
+         Assert::IsTrue(r == Rect2d(1, 2, 4, 6));
+         r.Set(Point2d(0, 0), Point2d(10, 5));
+         Assert::IsTrue(r == Rect2d(0, 0, 10, 5));
+         Assert::IsTrue(r.InflateBy(1, 2) == Rect2d(-1, -2, 11, 7));
+         Assert::IsTrue(r.InflateBy(Size2d(1, 2)) == Rect2d(-1, -2, 11, 7));
+         Assert::IsTrue(r.OffsetBy(Size2d(1, 2)) == Rect2d(1, 2, 11, 7));
+         Assert::IsTrue(r == Rect2d(0, 0, 10, 5)); // the "By" methods don't change r
+
+         // rectangles that don't overlap have an empty intersection
+         Rect2d apart(r);
+         apart.Intersection(Rect2d(20, 20, 30, 30));
+         Assert::IsTrue(apart == Rect2d(0, 0, 0, 0));
+
+         Assert::IsTrue(r.GetPosition(Rect2d(1, 1, 2, 2)) == Rect2d::RelPosition::Contains);
+         Assert::IsTrue(r.GetPosition(Rect2d(5, 1, 20, 2)) == Rect2d::RelPosition::Touches);
+         Assert::IsTrue(r.GetPosition(Rect2d(20, 20, 30, 30)) == Rect2d::RelPosition::Outside);
+      }
+
+      TEST_METHOD(CopySize2d)
+      {
+         Size2d size(3, 4);
+         Size2d copy(size);
+         size.Dx() = 10;
+         Assert::IsTrue(copy == Size2d(3, 4));
       }
 	};
 }

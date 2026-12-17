@@ -259,7 +259,7 @@ namespace GeomModelUnitTests
 		{
 			auto beam = GetTestBeam();
 			Rect2d clipRect(-100, 0.5, 100, 0.6);
-			auto clip = beam.CreateClippedShape(clipRect, Shape::ClipRegion::In);
+			auto clip = beam.CreateClippedShape(clipRect);
 			Assert::IsNotNull(clip.get());
 
 			auto points = clip->GetPolyPoints();
@@ -496,5 +496,94 @@ namespace GeomModelUnitTests
 			Assert::IsTrue(points[i++] == Point2d(0.000000, 0.000000));
 			Assert::IsTrue(i == points.size());
 		}
+
+		TEST_METHOD(Constructor)
+		{
+			auto hook = std::make_shared<Point2d>(10, 20);
+			UBeam2 beam(55, 89, 3, 0.375, 8.25, 15.75, 1.75, 40, 8.25, 3, 0.875, 5.875, 21.625, 0.0, hook);
+			Assert::IsTrue(*beam.GetHookPoint() == Point2d(10, 20));
+			Assert::IsTrue(IsEqual(beam.GetProperties().GetArea(), GetTestBeam().GetProperties().GetArea()));
+		}
+
+		TEST_METHOD(BeamProperties)
+		{
+			auto beam = GetTestBeam();
+			Float64 T = beam.GetT();
+			Assert::AreEqual((MatingSurfaceIndexType)2, beam.GetMatingSurfaceCount());
+			for (MatingSurfaceIndexType i = 0; i < 2; i++)
+			{
+				Float64 sign = (i == 0 ? -1.0 : 1.0);
+				// one mating surface per web: its top flange, centred W2/2 - W6/2 from the CL
+				Assert::IsTrue(IsEqual(beam.GetMatingSurfaceWidth(i), 15.75));
+				Assert::IsTrue(IsEqual(beam.GetMatingSurfaceLocation(i), sign * (44.5 - 7.875)));
+			}
+			Assert::AreEqual((IndexType)2, beam.GetWebCount());
+			Assert::IsTrue(IsEqual(beam.GetShearWidth(), 2 * T));
+			Assert::IsTrue(IsEqual(beam.GetAvgWebWidth(), T));
+			Assert::IsTrue(IsEqual(beam.GetMinWebWidth(), T));
+			Assert::IsTrue(IsEqual(beam.GetMinBottomFlangeThickness(), 8.25));
+			Assert::IsTrue(IsEqual(beam.GetMinTopFlangeThickness(), 5.875));
+
+			auto clone = beam.CreateClone();
+			Assert::IsTrue(IsEqual(clone->GetProperties().GetArea(), beam.GetProperties().GetArea()));
+		}
+
+		TEST_METHOD(WebPlanes)
+		{
+			auto beam = GetTestBeam();
+			Float64 m = beam.GetSlope(1);
+			Float64 t = beam.GetT() * sqrt(1 + 1 / (m * m)) / 2;
+			for (WebIndexType i = 0; i < 2; i++)
+			{
+				Float64 sign = (i == 0 ? -1.0 : 1.0);
+				auto plane = beam.GetWebPlane(i);
+				Assert::IsTrue(IsEqual(plane.GetZ(0, 0), sign * (27.5 - t)));
+				Assert::IsTrue(IsEqual(plane.GetZ(0, 40), beam.GetWebLocation(i)));
+				Assert::IsTrue(IsEqual(plane.GetZ(100, 40), beam.GetWebLocation(i)));
+			}
+		}
+
+		TEST_METHOD(OutlineOnly)
+		{
+			auto beam = GetTestBeam();
+			Assert::IsFalse(beam.UseOutlineOnly());
+			beam.UseOutlineOnly(true);
+			Assert::IsTrue(beam.UseOutlineOnly());
+
+			// the outline: (0,0), (-27.5,0), (-35.875,33.25), (-44.125,34.125), (-44.5,40), (0,40) and its mirror
+			Assert::IsTrue(IsEqual(beam.GetProperties().GetArea(), 2697.890625));
+
+			// each top flange (mating surface) is half the top; the two make the whole top
+			for (IndexType i = 0; i < 2; i++)
+			{
+				Float64 sign = (i == 0 ? -1.0 : 1.0);
+				Assert::IsTrue(IsEqual(beam.GetTopFlangeWidth(i), 44.5));
+				Assert::IsTrue(IsEqual(beam.GetTopFlangeLocation(i), sign * 22.25)); // the centre of the half
+				Assert::IsTrue(IsEqual(beam.GetMatingSurfaceWidth(i), 44.5));
+			}
+
+			// 0.5 chamfers at the bottom corners and at the outside of the top flange: each removes
+			// a triangle of two 0.5 sides and the corner's angle between them
+			beam.SetC1(0.5);
+			Assert::IsTrue(IsEqual(beam.GetProperties().GetArea(), 2697.401775825939));
+			auto points = beam.GetPolyPoints();
+			Assert::IsTrue(points[1] == Point2d(-27.0, 0));
+			Assert::IsTrue(IsEqual(points[2].Distance(Point2d(-27.5, 0)), 0.5));
+		}
+
+      TEST_METHOD(Assignment)
+      {
+         auto beam = GetTestBeam();
+         auto box = beam.GetBoundingBox();
+         auto area = beam.GetProperties().GetArea();
+         Assert::IsTrue(0.0 < area);
+
+         WBFL::Geometry::UBeam2 assigned;
+         assigned = beam;
+         beam.Offset(Size2d(100, 50)); // the copy has its own hook point, so it stays
+         Assert::IsTrue(assigned.GetBoundingBox() == box);
+         Assert::IsTrue(IsEqual(assigned.GetProperties().GetArea(), area));
+         Assert::IsTrue(IsEqual(beam.GetBoundingBox().Left(), box.Left() + 100));
+      }
 	};
 }

@@ -167,7 +167,7 @@ namespace GeomModelUnitTests
 		{
 			auto beam = GetTestBeam();
 			Rect2d clipRect(-100, 0.5, 100, 10);
-			auto clip = beam.CreateClippedShape(clipRect, Shape::ClipRegion::In);
+			auto clip = beam.CreateClippedShape(clipRect);
 			Assert::IsNotNull(clip.get());
 
 			auto points = clip->GetPolyPoints();
@@ -386,5 +386,46 @@ namespace GeomModelUnitTests
 			Assert::IsTrue(i == points.size());
 		}
 
+
+      TEST_METHOD(ConstructAndModify)
+      {
+         auto hook = std::make_shared<Point2d>(0, 0);
+         PlateGirder beam(hook, 22.0, 1.25, 22.0, 2.25, 122.0, 4.38);
+         Assert::IsTrue(beam.GetHookPoint() == hook);
+         Assert::IsTrue(beam.GetTopFlangeWidth() == 22 && beam.GetTopFlangeThickness() == 1.25);
+         Assert::IsTrue(beam.GetBottomFlangeWidth() == 22 && beam.GetBottomFlangeThickness() == 2.25);
+         Assert::IsTrue(beam.GetWebHeight() == 122 && beam.GetWebWidth() == 4.38);
+         Assert::IsTrue(IsEqual(beam.GetHeight(), 125.5));
+         Assert::IsTrue(IsEqual(beam.GetProperties().GetArea(), 611.36));
+
+         // first moments of the flanges about the centroid
+         Assert::IsTrue(IsEqual(beam.GetQTopFlange(), 1756.7847095001307));
+         Assert::IsTrue(IsEqual(beam.GetQBottomFlange(), 2963.4125228997646));
+
+         PlateGirder other;
+         other.SetTopFlangeWidth(10);
+         other.SetTopFlangeThickness(1);
+         other.SetBottomFlangeWidth(12);
+         other.SetBottomFlangeThickness(2);
+         other.SetWebHeight(20);
+         other.SetWebWidth(0.5);
+         Assert::IsTrue(IsEqual(other.GetProperties().GetArea(), 10 + 24 + 10.0));
+         Assert::IsTrue(other.GetBoundingBox() == Rect2d(-6, 0, 6, 23));
+      }
+
+      TEST_METHOD(Assignment)
+      {
+         auto beam = GetTestBeam();
+         auto box = beam.GetBoundingBox();
+         auto area = beam.GetProperties().GetArea();
+         Assert::IsTrue(0.0 < area);
+
+         WBFL::Geometry::PlateGirder assigned;
+         assigned = beam;
+         beam.Offset(Size2d(100, 50)); // the copy has its own hook point, so it stays
+         Assert::IsTrue(assigned.GetBoundingBox() == box);
+         Assert::IsTrue(IsEqual(assigned.GetProperties().GetArea(), area));
+         Assert::IsTrue(IsEqual(beam.GetBoundingBox().Left(), box.Left() + 100));
+      }
 	};
 }

@@ -164,12 +164,6 @@ std::tuple<Float64,Float64,Float64> Size3d::GetDimensions() const
    return std::make_tuple(m_Dx, m_Dy, m_Dz);
 }
 
-std::ostream& operator<<(std::ostream& os, const Size3d& size)
-{
-   os << "(" << size.Dx() << " x " << size.Dy() << " x " << size.Dz() << ")";
-   return os;
-}
-
 ////////////////////////////
 
 Point3d::Point3d()
@@ -335,8 +329,3 @@ std::tuple<Float64, Float64, Float64> Point3d::GetLocation() const
    return std::make_tuple(m_X, m_Y, m_Z);
 }
 
-std::ostream& operator<<(std::ostream& os, const Point3d& p)
-{
-   os << "(" << p.X() << "," << p.Y() << "," << p.Z() << ")";
-   return os;
-}

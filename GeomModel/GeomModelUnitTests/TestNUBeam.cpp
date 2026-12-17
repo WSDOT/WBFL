@@ -506,7 +506,7 @@ namespace GeomModelUnitTests
 		{
 			auto beam = GetTestBeam();
 			Rect2d clipRect(-5000, 1500, 5000, 10000);
-			auto clip = beam.CreateClippedShape(clipRect, Shape::ClipRegion::In);
+			auto clip = beam.CreateClippedShape(clipRect);
 			Assert::IsNotNull(clip.get());
 
 			auto points = clip->GetPolyPoints();
@@ -1292,5 +1292,132 @@ namespace GeomModelUnitTests
 			Assert::IsTrue(points[i++] == Point2d(0.000000, 0.000000));
 			Assert::IsTrue(i == points.size());
 		}
+
+		TEST_METHOD(Constructor)
+		{
+			auto hook = std::make_shared<Point2d>(10, 20);
+			NUBeam beam(1225, 975, 65, 45, 2015, 140, 135, 150, 200, 200, 50, 50, 0, 0, hook);
+			Assert::IsTrue(*beam.GetHookPoint() == Point2d(10, 20));
+			Assert::IsTrue(IsEqual(beam.GetProperties().GetArea(), GetTestBeam().GetProperties().GetArea()));
+		}
+
+		TEST_METHOD(BeamProperties)
+		{
+			auto beam = GetTestBeam();
+			Assert::IsTrue(IsEqual(beam.GetHeight(), 2400.0));
+			Assert::AreEqual((IndexType)1, beam.GetTopFlangeCount());
+			Assert::IsTrue(IsZero(beam.GetTopFlangeLocation(0)));
+			Assert::IsTrue(IsEqual(beam.GetTopFlangeWidth(0), 1225.0));
+			Assert::AreEqual((IndexType)1, beam.GetBottomFlangeCount());
+			Assert::IsTrue(IsZero(beam.GetBottomFlangeLocation(0)));
+			Assert::IsTrue(IsEqual(beam.GetBottomFlangeWidth(0), 975.0));
+			Assert::IsTrue(IsEqual(beam.GetTopWidth(), 1225.0));
+			Assert::IsTrue(IsEqual(beam.GetBottomWidth(), 975.0));
+			Assert::AreEqual((MatingSurfaceIndexType)1, beam.GetMatingSurfaceCount());
+			Assert::IsTrue(IsEqual(beam.GetMatingSurfaceWidth(0), 1225.0));
+			Assert::IsTrue(IsZero(beam.GetMatingSurfaceLocation(0)));
+			Assert::AreEqual((IndexType)1, beam.GetWebCount());
+			auto [a, b, c, d] = beam.GetWebPlane(0).GetConstants();
+			Assert::IsTrue(IsZero(a) && IsZero(b) && IsEqual(c, -1.0) && IsZero(d));
+			Assert::IsTrue(IsEqual(beam.GetShearWidth(), 150.0));
+			Assert::IsTrue(IsEqual(beam.GetMinWebWidth(), 150.0));
+			Assert::IsTrue(IsEqual(beam.GetAvgWebWidth(), 150.0)); // no end block
+			Assert::IsTrue(IsEqual(beam.GetMinBottomFlangeThickness(), 135.0));
+			Assert::IsTrue(IsEqual(beam.GetMinTopFlangeThickness(), 65.0));
+
+			beam.SetEndBlockWidth(150); // the same as the web: not an end block
+			Assert::IsTrue(IsEqual(beam.GetEndBlockWidth(), 150.0));
+			Assert::IsTrue(IsEqual(beam.GetAvgWebWidth(), 150.0));
+			beam.SetEndBlockWidth(250);
+			Assert::IsTrue(IsEqual(beam.GetAvgWebWidth(), 250.0));
+			Assert::IsTrue(IsEqual(beam.GetMinWebWidth(), 150.0));
+
+			beam.SetC1(20);
+			Assert::IsTrue(IsEqual(beam.GetC1(), 20.0));
+
+			auto clone = beam.CreateClone();
+			Assert::IsTrue(IsEqual(clone->GetProperties().GetArea(), beam.GetProperties().GetArea()));
+		}
+
+		TEST_METHOD(EndBlock_NoFillets)
+		{
+			// with no fillets or chamfer the shape is made of straight lines:
+			// W1 = 40, W2 = 30, D1 = 4, D2 = 3, D3 = 20, D4 = 5, D5 = 6, T = 6
+			// area = 40(4) + (40+6)/2(3) + 6(20) + (30+6)/2(5) + 30(6) = 619
+			NUBeam beam;
+			beam.SetW1(40); beam.SetW2(30);
+			beam.SetD1(4); beam.SetD2(3); beam.SetD3(20); beam.SetD4(5); beam.SetD5(6);
+			beam.SetT(6);
+			beam.SetR1(0); beam.SetR2(0); beam.SetR3(0); beam.SetR4(0);
+			beam.SetC1(0);
+			Assert::IsTrue(IsEqual(beam.GetProperties().GetArea(), 619.0));
+
+			beam.SetEndBlockWidth(6); // the end block is the web
+			Assert::IsTrue(IsEqual(beam.GetProperties().GetArea(), 619.0));
+
+			// a 10 wide end block cuts into both tapers: x = 2 out from the web face, so
+			// the bottom taper is cut 2(5)/12 below its top and the top taper 2(3)/17 above its bottom
+			// area = 619 + 4(20) + 2(1/2)(2)(10/12) + 2(1/2)(2)(6/17) = 701.372549...
+			beam.SetEndBlockWidth(10);
+			Assert::IsTrue(IsEqual(beam.GetProperties().GetArea(), 701.372549019608));
+		}
+
+		TEST_METHOD(EndBlock_Fillets)
+		{
+			auto beam = GetTestBeam();
+			Float64 area = beam.GetProperties().GetArea();
+
+			auto checkWebFace = [](const NUBeam& beam, Float64 E)
+			{
+				// the end block's face is at x = -E/2 and no point on the web is inside it
+				Float64 yBottom = 135 + 140; // top of the bottom flange taper
+				Float64 yTop = yBottom + 2015;
+				IndexType nOnFace = 0;
+				for (const auto& p : beam.GetPolyPoints())
+				{
+					if (p.X() < 0 && yBottom - 140 < p.Y() && p.Y() < yTop + 45)
+					{
+						Assert::IsTrue(IsLE(E / 2, -p.X()));
+						if (IsEqual(-p.X(), E / 2)) nOnFace++;
+					}
+				}
+				Assert::IsTrue(2 <= nOnFace);
+			};
+
+			// a 250 wide end block cuts into both 200 radius fillets
+			// (the bottom fillet stands out 200(1 - cos(atan2(412.5, 140))) = 135.7 from the web, the top one 183.3)
+			beam.SetEndBlockWidth(250);
+			checkWebFace(beam, 250);
+			Float64 area250 = beam.GetProperties().GetArea();
+			Assert::IsTrue(area < area250);
+
+			// a 700 wide end block is wider than both fillets
+			beam.SetEndBlockWidth(700);
+			checkWebFace(beam, 700);
+			Assert::IsTrue(area250 < beam.GetProperties().GetArea());
+
+			// a chamfered bottom flange
+			beam.SetEndBlockWidth(0);
+			beam.SetC1(20);
+			auto points = beam.GetPolyPoints();
+			Assert::IsTrue(points[1] == Point2d(-487.5 + 20, 0));
+			Assert::IsTrue(points[2] == Point2d(-487.5, 20));
+			Assert::IsTrue(IsEqual(beam.GetProperties().GetArea(), area - 2 * 0.5 * 20 * 20));
+		}
+
+      TEST_METHOD(Assignment)
+      {
+         auto beam = GetTestBeam();
+         auto box = beam.GetBoundingBox();
+         auto area = beam.GetProperties().GetArea();
+         Assert::IsTrue(0.0 < area);
+
+         WBFL::Geometry::NUBeam assigned;
+         assigned = beam;
+         beam.Offset(Size2d(100, 50)); // the copy has its own hook point, so it stays
+         Assert::IsTrue(assigned.GetBoundingBox() == box);
+         Assert::IsTrue(IsEqual(assigned.GetProperties().GetArea(), area));
+         Assert::IsTrue(IsEqual(beam.GetBoundingBox().Left(), box.Left() + 100));
+      }
 	};
 }

@@ -133,13 +133,13 @@ IndexType BulbTee::GetTopFlangeCount() const
 
 Float64 BulbTee::GetTopFlangeLocation(IndexType flangeIdx) const
 {
-   if (0 < flangeIdx) THROW_GEOMETRY(WBFL_GEOMETRY_E_INVALIDINDEX);
+   PRECONDITION_INDEX(flangeIdx, 1);
    return 0.0;
 }
 
 Float64 BulbTee::GetTopFlangeWidth(IndexType flangeIdx) const
 {
-   if (0 < flangeIdx) THROW_GEOMETRY(WBFL_GEOMETRY_E_INVALIDINDEX);
+   PRECONDITION_INDEX(flangeIdx, 1);
    return GetTopWidth();
 }
 
@@ -150,13 +150,13 @@ IndexType BulbTee::GetBottomFlangeCount() const
 
 Float64 BulbTee::GetBottomFlangeLocation(IndexType flangeIdx) const
 {
-   if (0 < flangeIdx) THROW_GEOMETRY(WBFL_GEOMETRY_E_INVALIDINDEX);
+   PRECONDITION_INDEX(flangeIdx, 1);
    return 0.0;
 }
 
 Float64 BulbTee::GetBottomFlangeWidth(IndexType flangeIdx) const
 {
-   if (0 < flangeIdx) THROW_GEOMETRY(WBFL_GEOMETRY_E_INVALIDINDEX);
+   PRECONDITION_INDEX(flangeIdx, 1);
    return GetBottomWidth();
 }
 
@@ -246,34 +246,14 @@ void BulbTee::GetTopFlangePoints(Point2d* leftTop, Point2d* leftBottom, Point2d*
    *rightTop = polygon->GetPoint(rightTopIdx);
    *rightBottom = polygon->GetPoint(rightBottomIdx);
 
-   if (IsZero(m_C2))
-   {
-      auto [x,y] = leftTop->GetLocation();
-      x += m_W5;
-      y += m_W5 * m_N2;
-      topCL->Move(x, y);
-   }
-   else if (IsEqual(m_C2, m_W5 + m_W6))
-   {
-      auto [x,y] = leftTop->GetLocation();
-      x += m_W5;
-      y += m_W5 * m_N1;
-      topCL->Move(x, y);
-   }
-   else
-   {
-      auto [x,y] = leftTop->GetLocation();
-      x += m_W5;
-      if (m_C2 < m_W5)
-      {
-         y += m_C2 * m_N1 + (m_W5 - m_C2) * m_N2;
-      }
-      else
-      {
-         y += m_W5 * m_N1;
-      }
-      topCL->Move(x, y);
-   }
+   // the top CL point is W5 right of the left top corner, along the beam's own axes
+   // (a crown at the left edge, C2 = 0, has only the N2 slope; one at or right of the CL only N1)
+   Float64 dx = m_W5;
+   Float64 dy = (m_C2 < m_W5 ? m_C2 * m_N1 + (m_W5 - m_C2) * m_N2 : m_W5 * m_N1);
+   Float64 cosA = cos(m_Rotation);
+   Float64 sinA = sin(m_Rotation);
+   auto [x,y] = leftTop->GetLocation();
+   topCL->Move(x + dx*cosA - dy*sinA, y + dx*sinA + dy*cosA);
 
 #if defined _DEBUG
    Float64 Hl, Hc, Hr;
@@ -348,14 +328,14 @@ MatingSurfaceIndexType BulbTee::GetMatingSurfaceCount() const
 
 Float64 BulbTee::GetMatingSurfaceWidth(MatingSurfaceIndexType webIdx) const
 {
-   if (0 < webIdx) THROW_GEOMETRY(WBFL_GEOMETRY_E_INVALIDINDEX);
+   PRECONDITION_INDEX(webIdx, 1);
 
    return GetTopWidth();
 }
 
 Float64 BulbTee::GetMatingSurfaceLocation(MatingSurfaceIndexType webIdx) const
 {
-   if (0 < webIdx) THROW_GEOMETRY(WBFL_GEOMETRY_E_INVALIDINDEX);
+   PRECONDITION_INDEX(webIdx, 1);
    
    return 0.0;
 }
@@ -367,7 +347,7 @@ IndexType BulbTee::GetWebCount() const
 
 Plane3d BulbTee::GetWebPlane(WebIndexType webIdx) const
 {
-   if (0 < webIdx) THROW_GEOMETRY(WBFL_GEOMETRY_E_INVALIDINDEX);
+   PRECONDITION_INDEX(webIdx, 1);
    return Plane3d(0, 0, -1, 0); // vertical plane
 }
 

@@ -206,6 +206,13 @@ Float64 GenericShape::GetPerimeter() const
 void GenericShape::Reflect(const Line2d& line)
 {
    m_pCentroid->Move(GeometricOperations::ReflectPointAcrossLine(*m_pCentroid, line));
+
+   // A reflection across a line at angle a is a reflection across the X axis, which changes the sign of Ixy,
+   // followed by a rotation of 2a. The shape's own rotation reflects too.
+   auto [c, n] = line.GetImplicit(); // n is normal to the line
+   Float64 a = n.GetDirection() - PI_OVER_2;
+   m_Ixy = -m_Ixy;
+   m_Rotation = 2 * a - m_Rotation;
 }
 
 std::unique_ptr<Shape> GenericShape::CreateReflectedShape(const Line2d& line) const
@@ -272,7 +279,7 @@ Point2d GenericShape::GetLocatorPoint(LocatorPoint lp) const
    switch (lp)
    {
    case Shape::LocatorPoint::HookPoint:
-      break;
+      break; // coverage: an empty case has no code of its own
 
    case Shape::LocatorPoint::TopLeft:
       p.Offset(-m_Xleft,m_Ytop);
@@ -291,7 +298,7 @@ Point2d GenericShape::GetLocatorPoint(LocatorPoint lp) const
       break;
 
    case Shape::LocatorPoint::CenterCenter:
-      break;
+      break; // coverage: an empty case has no code of its own
 
    case Shape::LocatorPoint::CenterRight:
       p.Offset(m_Xright, 0);
@@ -308,7 +315,7 @@ Point2d GenericShape::GetLocatorPoint(LocatorPoint lp) const
    case Shape::LocatorPoint::BottomRight:
       p.Offset(m_Xright,-m_Ybottom);
       break;
-   }
+   } // coverage: every case above breaks
 
    return p;
 }
@@ -352,7 +359,7 @@ bool GenericShape::PointInShape(const Point2d& p) const
         (cy-m_Ybottom <= y && y <= cy+m_Ytop) )
    {
       return true;
-   }
+   } // coverage: every path above returns
    else
    {
       return false;
@@ -361,23 +368,21 @@ bool GenericShape::PointInShape(const Point2d& p) const
 
 std::unique_ptr<Shape> GenericShape::CreateClippedShape(const Line2d& line, Line2d::Side side) const
 {
-   // if CG is on the right of the line, create a clone, otherwise
-   // consider the shape to be clipped away
-
-   Float64 d = -1.0*line.DistanceToPoint(*m_pCentroid);
-   if ( d <= 0 )
+   // side is clipped away: the shape stays if its CG is on the other side of the line
+   // (DistanceToPoint is positive on the left)
+   Float64 d = (side == Line2d::Side::Left ? 1.0 : -1.0) * line.DistanceToPoint(*m_pCentroid);
+   if ( 0 <= d )
    {
-      // CG is on the left side of the line
+      // CG is on the side clipped away (or on the line)
       return nullptr;
-   }
+   } // coverage: every path above returns
    else
    {
-      // CG is on the right side of the line
       return CreateClone();
    }
 }
 
-std::unique_ptr<Shape> GenericShape::CreateClippedShape(const Rect2d& r, Shape::ClipRegion region) const
+std::unique_ptr<Shape> GenericShape::CreateClippedShape(const Rect2d& r) const
 {
    if (r.Contains(*m_pCentroid))
    {

@@ -32,29 +32,6 @@
 using namespace WBFL::Geometry;
 
 
-void GenerateFillet(std::vector<Point2d>& vPoints, Float64 cx, Float64 cy, Float64 r, Float64 startAngle, Float64 delta, long nSpaces)
-{
-   if (!IsZero(r))
-   {
-      Float64 dAngle = delta / nSpaces;
-      for (long i = 0; i <= nSpaces; i++)
-      {
-         Float64 x = cx + r * cos(startAngle + i * dAngle);
-         Float64 y = cy + r * sin(startAngle + i * dAngle);
-
-         vPoints.emplace_back(x, y);
-      }
-   }
-   else
-   {
-      // No radius 
-      Float64 x = cx;
-      Float64 y = cy;
-      vPoints.emplace_back(x, y);
-   }
-}
-
-
 FIBeam::FIBeam() : FlangedBeam()
 {
 }
@@ -254,13 +231,13 @@ IndexType FIBeam::GetTopFlangeCount() const
 
 Float64 FIBeam::GetTopFlangeLocation(IndexType flangeIdx) const
 {
-   if (0 < flangeIdx) THROW_GEOMETRY(WBFL_GEOMETRY_E_INVALIDINDEX);
+   PRECONDITION_INDEX(flangeIdx, 1);
    return 0.0;
 }
 
 Float64 FIBeam::GetTopFlangeWidth(IndexType flangeIdx) const
 {
-   if (0 < flangeIdx) THROW_GEOMETRY(WBFL_GEOMETRY_E_INVALIDINDEX);
+   PRECONDITION_INDEX(flangeIdx, 1);
    return GetTopWidth();
 }
 
@@ -271,13 +248,13 @@ IndexType FIBeam::GetBottomFlangeCount() const
 
 Float64 FIBeam::GetBottomFlangeLocation(IndexType flangeIdx) const
 {
-   if (0 < flangeIdx) THROW_GEOMETRY(WBFL_GEOMETRY_E_INVALIDINDEX);
+   PRECONDITION_INDEX(flangeIdx, 1);
    return 0.0;
 }
 
 Float64 FIBeam::GetBottomFlangeWidth(IndexType flangeIdx) const
 {
-   if (0 < flangeIdx) THROW_GEOMETRY(WBFL_GEOMETRY_E_INVALIDINDEX);
+   PRECONDITION_INDEX(flangeIdx, 1);
    return GetBottomWidth();
 }
 
@@ -298,13 +275,13 @@ MatingSurfaceIndexType FIBeam::GetMatingSurfaceCount() const
 
 Float64 FIBeam::GetMatingSurfaceWidth(MatingSurfaceIndexType webIdx) const
 {
-   if (0 < webIdx) THROW_GEOMETRY(WBFL_GEOMETRY_E_INVALIDINDEX);
+   PRECONDITION_INDEX(webIdx, 1);
    return GetTopWidth();
 }
 
 Float64 FIBeam::GetMatingSurfaceLocation(MatingSurfaceIndexType webIdx) const
 {
-   if (0 < webIdx) THROW_GEOMETRY(WBFL_GEOMETRY_E_INVALIDINDEX);
+   PRECONDITION_INDEX(webIdx, 1);
    return 0;
 }
 
@@ -315,7 +292,7 @@ IndexType FIBeam::GetWebCount() const
 
 Plane3d FIBeam::GetWebPlane(WebIndexType webIdx) const
 {
-   if (0 < webIdx) THROW_GEOMETRY(WBFL_GEOMETRY_E_INVALIDINDEX);
+   PRECONDITION_INDEX(webIdx, 1);
    return Plane3d(0, 0, -1, 0); // vertical plane
 }
 

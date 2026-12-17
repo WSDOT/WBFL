@@ -144,7 +144,7 @@ void MohrCircle::Init()
 bool MohrCircle::AssertValid() const
 {
    if (m_Radius < 0)
-      return false;
+      return false; // coverage: only an invalid state gets here
 
    //if (!InRange(0., m_Angle, TWO_PI))
    //   return false;
@@ -152,11 +152,11 @@ bool MohrCircle::AssertValid() const
    if (::IsGT(0.0, m_Radius))
    {
       if (!IsEqual((m_Smax - m_Smin) / (2 * m_Radius), 1.0))
-         return false;
+         return false; // coverage: only an invalid state gets here
    }
 
    if (::IsGT(m_Smax, m_Smin))
-      return false;
+      return false; // coverage: only an invalid state gets here
 
    return true;
 }

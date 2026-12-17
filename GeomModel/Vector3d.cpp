@@ -25,6 +25,7 @@
 #include <GeomModel/Vector3d.h>
 #include <GeomModel/Primitives3d.h>
 #include <GeomModel/GeomOp2d.h>
+#include <algorithm>
 #include <MathEx.h>
 
 using namespace WBFL::Geometry;
@@ -92,13 +93,13 @@ Float64 Vector3d::AngleBetween(const Vector3d& other) const
    Float64 mag2 = other.GetMagnitude();
 
    if (::IsZero(mag1) || ::IsZero(mag2))
-      THROW_GEOMETRY(WBFL_GEOMETRY_E_ZEROMAGNITUDE);
+      THROW_GEOMETRY(ZeroMagnitude);
 
    Float64 x = Dot(other) / (mag1 * mag2);
 
-   // if z is just barely greater than 1, make it equal to one
-   if ( ::IsZero(x-1.0) && 1.0 < x)
-      x = 1.0;
+   // rounding can put the cosine just outside [-1,1] for (anti)parallel vectors, where acos is NaN
+   // (only the > 1 side used to be handled)
+   x = std::clamp(x, -1.0, 1.0);
 
    Float64 angle = acos(x);
    angle = GeometricOperations::NormalizeAngle(angle);
@@ -108,7 +109,7 @@ Float64 Vector3d::AngleBetween(const Vector3d& other) const
 Float64 Vector3d::Projection(const Vector3d& other) const
 {
    if (::IsZero(GetMagnitude()) || ::IsZero(other.GetMagnitude()))
-      THROW_GEOMETRY(WBFL_GEOMETRY_E_ZEROMAGNITUDE);
+      THROW_GEOMETRY(ZeroMagnitude);
 
    return Dot(other) / other.GetMagnitude();
 }
@@ -160,7 +161,7 @@ Vector3d& Vector3d::Normalize()
 {
    Float64 mag = GetMagnitude();
    if (::IsZero(mag))
-      THROW_GEOMETRY(WBFL_GEOMETRY_E_ZEROMAGNITUDE);
+      THROW_GEOMETRY(ZeroMagnitude);
 
    m_X /= mag;
    m_Y /= mag;
@@ -206,8 +207,7 @@ Vector3d& Vector3d::SetSize(const Size3d& size)
 
 Vector3d& Vector3d::SetMagnitude(Float64 magnitude)
 {
-   if (magnitude < 0)
-      THROW_GEOMETRY(WBFL_GEOMETRY_E_INVALIDARG);
+   PRECONDITION(0 <= magnitude);
 
    Normalize();
    m_X *= magnitude;

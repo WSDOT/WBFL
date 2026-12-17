@@ -117,14 +117,12 @@ Float64 Line2d::GetSlope() const
 
       if (t.Y() > 0)
          return infinity;
-      else if (t.Y() < 0)
-         return -infinity;
       else
-         return 0;
-   }
+         return -infinity; // (t is a unit vector, so with X = 0, Y is +1 or -1)
+   } // coverage: every path above returns
    else
       return tan(t.GetDirection());
-}
+} // coverage: every path above returns
 
 
 bool Line2d::IsColinear(const Line2d& rOther) const
@@ -135,7 +133,7 @@ bool Line2d::IsColinear(const Line2d& rOther) const
          return true;
       else
          return false;
-   }
+   } // coverage: every path above returns
    else
    {
       // check if N is reflected
@@ -146,10 +144,10 @@ bool Line2d::IsColinear(const Line2d& rOther) const
             return true;
          else
             return false;
-      }
+      } // coverage: every path above returns
       else
          return false;
-   }
+   } // coverage: every path above returns
 }
 
 Line2d& Line2d::Offset(Float64 dx,Float64 dy)
@@ -270,14 +268,14 @@ Line2d Line2d::Normal(const Point2d& point) const
    if (q != point)
    {
       return Line2d(point, q);
-   }
+   } // coverage: every path above returns
    else
    {
       auto [u,v] = ImplicitToExplicit(m_c,m_N);
       Vector2d direction = v.Normal(); // direct of line is normal to this line 
       return Line2d(point,direction);
    }
-}
+} // coverage: every path above returns
 
 Line2d::Side Line2d::GetSide(const Point2d& point) const
 {
@@ -292,7 +290,7 @@ void Line2d::Reverse()
 
 void Line2d::SetImplicit(Float64 c, const Vector2d& n)
 {
-   if (n.IsZero()) THROW_GEOMETRY(WBFL_GEOMETRY_E_ZEROMAGNITUDE);
+   if (n.IsZero()) THROW_GEOMETRY(ZeroMagnitude);
 
    m_c = c;
    m_N = n;
@@ -308,7 +306,7 @@ std::pair<Float64,Vector2d> Line2d::GetImplicit() const
 
 void Line2d::SetExplicit(const Point2d& u, const Vector2d& v)
 {
-   if(v.IsZero()) THROW_GEOMETRY(WBFL_GEOMETRY_E_ZEROMAGNITUDE);
+   if(v.IsZero()) THROW_GEOMETRY(ZeroMagnitude);
 
    std::tie(m_c,m_N) = ExplicitToImplicit(u, v);
 
@@ -365,15 +363,15 @@ std::pair<Float64, Vector2d> PointToImplicit(const Point2d& p1, const Point2d& p
       // Not using IsZero() or p1 == p2 (becauses it uses IsZero/IsEqual)... 
       // we need to be forgiving about creating a line... the two points must
       // be exactly equal to throw this exception, not just close enough
-      THROW_GEOMETRY(WBFL_GEOMETRY_E_COINCIDENTPOINTS);
-   }
+      THROW_GEOMETRY(CoincidentPoints);
+   } // coverage: the path above throws
    else
    {
       Point2d  lu(p1);
       Vector2d lv(size);
       return ExplicitToImplicit(lu, lv);
    }
-}
+} // coverage: every path above returns
 
 #if defined _DEBUG
 bool Line2d::AssertValid() const

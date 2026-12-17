@@ -8,6 +8,8 @@
 
 // add headers that you want to pre-compile here
 #include <GeomModel/GeomModel.h>
+#include <System/XProgrammingError.h>
+#include <System/ExpectThrow.h>
 
 bool TestHookPoint(WBFL::Geometry::Shape& shape);
 

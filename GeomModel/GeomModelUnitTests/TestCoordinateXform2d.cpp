@@ -46,5 +46,32 @@ namespace GeomModelUnitTests
          Assert::IsTrue(IsEqual(p2_.X(), -9.0, tolerance));
          Assert::IsTrue(IsEqual(p2_.Y(), 7.0, tolerance));
       }
+
+      TEST_METHOD(Accessors)
+      {
+         CoordinateXform2d xf(Point2d(1, 2), PI_OVER_2);
+         Assert::IsTrue(xf.GetNewOrigin() == Point2d(1, 2));
+         Assert::IsTrue(IsEqual(xf.GetRotationAngle(), PI_OVER_2));
+         const CoordinateXform2d& cxf = xf;
+         Assert::IsTrue(cxf.GetNewOrigin() == Point2d(1, 2));
+         xf.GetNewOrigin().Move(0, 0);
+         Assert::IsTrue(cxf.GetNewOrigin() == Point2d(0, 0));
+         xf.SetNewOrigin(Point2d(3, 3));
+         Assert::IsTrue(cxf.GetNewOrigin() == Point2d(3, 3));
+      }
+
+      TEST_METHOD(CopyAndAssign)
+      {
+         CoordinateXform2d xform(Point2d(10, 20), PI_OVER_2);
+         CoordinateXform2d copy(xform);
+         CoordinateXform2d assigned;
+         assigned = xform;
+         xform.SetNewOrigin(Point2d(0, 0));
+         for (const auto* x : { &copy, &assigned })
+         {
+            Assert::IsTrue(x->GetNewOrigin() == Point2d(10, 20));
+            Assert::IsTrue(IsEqual(x->GetRotationAngle(), PI_OVER_2));
+         }
+      }
 	};
 }

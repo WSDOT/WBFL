@@ -26,6 +26,7 @@
 #include <GeomModel/GeomOp2d.h>
 #include <GeomModel/Primitives.h>
 #include <math.h>
+#include <algorithm>
 #include <MathEx.h>
 #include <iostream>
 
@@ -92,11 +93,14 @@ Float64 Vector2d::AngleBetween(const Vector2d& other) const
    Float64 mag2 = other.GetMagnitude();
 
    if (::IsZero(mag1) || ::IsZero(mag2)) 
-      THROW_GEOMETRY(WBFL_GEOMETRY_E_ZEROMAGNITUDE);
+      THROW_GEOMETRY(ZeroMagnitude);
 
    Float64 x = Dot(other)/(mag1*mag2);
+   // rounding can put the cosine just outside [-1,1] for (anti)parallel vectors, where acos is NaN
+   // (only the > 1 side used to be handled). A cosine within tolerance of 1 is still taken as exactly 1.
    if ( ::IsZero(x-1.0) )
       x = 1.0;
+   x = std::clamp(x, -1.0, 1.0);
 
    Float64 angle = acos(x);
    angle = GeometricOperations::NormalizeAngle(angle);
@@ -106,7 +110,7 @@ Float64 Vector2d::AngleBetween(const Vector2d& other) const
 Float64 Vector2d::Projection(const Vector2d& other) const
 {
    if (::IsZero(GetMagnitude()) || ::IsZero(other.GetMagnitude()))
-      THROW_GEOMETRY(WBFL_GEOMETRY_E_ZEROMAGNITUDE);
+      THROW_GEOMETRY(ZeroMagnitude);
 
    return Dot(other) / other.GetMagnitude();
 }
@@ -153,7 +157,7 @@ Vector2d& Vector2d::Normalize()
 {
    Float64 mag = GetMagnitude();
    if (mag == 0.0)
-      THROW_GEOMETRY(WBFL_GEOMETRY_E_ZEROMAGNITUDE);
+      THROW_GEOMETRY(ZeroMagnitude);
 
    m_X /= mag;
    m_Y /= mag;
@@ -166,7 +170,7 @@ Vector2d Vector2d::NormalizeBy() const
    if ( len != 0.0 )
       return Vector2d(Size2d(m_X/len, m_Y/len));
    else
-      return Vector2d();
+      return Vector2d(Size2d(0.0, 0.0)); // the zero vector, as Vector3d (this used to be the default vector, (1,0))
 }
 
 Vector2d Vector2d::Normal(Side side) const
@@ -240,8 +244,7 @@ Vector2d& Vector2d::SetSize(Float64 x,Float64 y)
 
 Vector2d& Vector2d::SetMagnitude(Float64 magnitude)
 {
-   if (magnitude < 0)
-      THROW_GEOMETRY(WBFL_GEOMETRY_E_INVALIDARG);
+   PRECONDITION(0 <= magnitude);
 
    Normalize();
    m_X *= magnitude;

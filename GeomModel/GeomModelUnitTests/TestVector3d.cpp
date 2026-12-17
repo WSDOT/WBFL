@@ -43,7 +43,7 @@ namespace GeomModelUnitTests
          Assert::IsTrue(IsEqual(vec.Z(), 50.0));
 
          // Magnitude must be a positive number
-         Assert::ExpectException<WBFL::Geometry::XGeometry>([&]() {vec.SetMagnitude(-10); });
+         Assert::ExpectException<WBFL::System::XProgrammingError>([&]() {vec.SetMagnitude(-10); });
 
          //
          // Test Normalize
@@ -251,6 +251,26 @@ namespace GeomModelUnitTests
          Assert::IsTrue(Point3d(1, 1, 1) + Vector3d(2, 3, 6) * 2.0 == Point3d(5, 7, 13));
          Assert::IsTrue(p + Size3d(2, 3, 6) == Point3d(3, 4, 7)); // Point + Size is still the member operator
          Assert::IsTrue(p + Point3d(2, 3, 6) == Point3d(3, 4, 7)); // Point + Point
+      }
+
+      TEST_METHOD(Operations)
+      {
+         Vector3d v(Point3d(1, 1, 1), Point3d(2, 3, 4));
+         Assert::IsTrue(v == Vector3d(1, 2, 3));
+         Assert::IsTrue(v != Vector3d(1, 2, 4));
+         Assert::IsTrue(-v == Vector3d(-1, -2, -3));
+         v += Vector3d(1, 1, 1);
+         Assert::IsTrue(v == Vector3d(2, 3, 4));
+         v -= Vector3d(1, 1, 1);
+         Assert::IsTrue(v == Vector3d(1, 2, 3));
+         Assert::IsTrue(IsEqual(v.SetMagnitudeBy(2).GetMagnitude(), 2.0));
+         Assert::IsTrue(IsEqual(v.GetMagnitude(), sqrt(14.0))); // SetMagnitudeBy doesn't change v
+         Assert::IsTrue(v.OffsetBy(Size3d(1, 1, 1)) == Vector3d(2, 3, 4));
+
+         // opposite vectors: the cosine can round to just below -1 (acos of that is NaN)
+         Vector3d a(0.1, 0.2, 0.3);
+         Assert::IsTrue(IsEqual(a.AngleBetween(-a), M_PI));
+         Assert::IsTrue(IsZero(a.AngleBetween(a)));
       }
 	};
 }

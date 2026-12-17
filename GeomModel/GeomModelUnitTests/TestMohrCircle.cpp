@@ -150,5 +150,31 @@ namespace GeomModelUnitTests
          Assert::AreEqual(c11.GetRadius(), 0.0, 0.001);
          Assert::AreEqual(c11.GetPrincipalDirection(), 0.0, 0.001);
       }
+
+      TEST_METHOD(Setters)
+      {
+         MohrCircle mc;
+         Assert::IsTrue(mc.GetSii() == 0 && mc.GetSjj() == 0 && mc.GetSij() == 0);
+         Assert::IsTrue(IsZero(mc.GetRadius()));
+         mc.SetSii(10);
+         mc.SetSjj(-10);
+         mc.SetSij(0);
+         Assert::IsTrue(mc.GetSii() == 10 && mc.GetSjj() == -10 && mc.GetSij() == 0);
+         Assert::IsTrue(IsEqual(mc.GetSmax(), 10.0) && IsEqual(mc.GetSmin(), -10.0));
+         Assert::IsTrue(IsEqual(mc.GetRadius(), 10.0));
+      }
+
+      TEST_METHOD(Assignment)
+      {
+         MohrCircle circle(50, 10, 20), assigned;
+         // through a pointer, to call the DLL's operator (the compiler copies the members itself otherwise)
+         MohrCircle& (MohrCircle::*assign)(const MohrCircle&) = &MohrCircle::operator=;
+         (assigned.*assign)(circle);
+         circle.SetSij(0);
+         Assert::IsTrue(IsEqual(assigned.GetSii(), 50.0));
+         Assert::IsTrue(IsEqual(assigned.GetSjj(), 10.0));
+         Assert::IsTrue(IsEqual(assigned.GetSij(), 20.0));
+         Assert::IsTrue(IsEqual(assigned.GetSmax(), 30 + 20 * M_SQRT2)); // center 30, radius sqrt(20^2 + 20^2)
+      }
 	};
 }

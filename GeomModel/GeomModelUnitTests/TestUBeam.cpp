@@ -351,7 +351,7 @@ namespace GeomModelUnitTests
 		{
 			auto beam = GetTestBeam();
 			Rect2d clipRect(-100, 0.5, 100, 0.6);
-			auto clip = beam.CreateClippedShape(clipRect, Shape::ClipRegion::In);
+			auto clip = beam.CreateClippedShape(clipRect);
 			Assert::IsNotNull(clip.get());
 
 			auto points = clip->GetPolyPoints();
@@ -589,6 +589,84 @@ namespace GeomModelUnitTests
 			Assert::IsTrue(points[i++] == Point2d(-30.000000, 0.000000));
 			Assert::IsTrue(points[i++] == Point2d(0.000000, 0.000000));
 			Assert::IsTrue(i == points.size());
+		}
+
+		// the horizontal width of a web of thickness t whose faces rise m per unit run
+		static Float64 HorizontalWidth(Float64 t, Float64 m) { return t * sqrt(1 + 1 / (m * m)); }
+
+		TEST_METHOD(Constructor)
+		{
+			auto hook = std::make_shared<Point2d>(10, 20);
+			UBeam beam(60, 85.43, 12, 3, 5, 60, 6, 6, 4.5, 1.5, 4.5, 1.5, 7, hook);
+			Assert::IsTrue(*beam.GetHookPoint() == Point2d(10, 20));
+			Assert::IsTrue(IsEqual(beam.GetProperties().GetArea(), GetTestBeam().GetProperties().GetArea()));
+		}
+
+		TEST_METHOD(BeamProperties)
+		{
+			auto beam = GetTestBeam();
+			beam.SetD6(4.0); // the inner flange thinner than the outer one
+			Assert::AreEqual((MatingSurfaceIndexType)2, beam.GetMatingSurfaceCount());
+			for (MatingSurfaceIndexType i = 0; i < 2; i++)
+			{
+				// each web's top flange is one mating surface (not half of it, and not both)
+				Assert::IsTrue(IsEqual(beam.GetMatingSurfaceWidth(i), beam.GetTopFlangeWidth(i)));
+				Assert::IsTrue(IsEqual(beam.GetMatingSurfaceLocation(i), beam.GetTopFlangeLocation(i)));
+			}
+			Assert::IsTrue(beam.GetMatingSurfaceWidth(0) + beam.GetMatingSurfaceWidth(1) < beam.GetTopWidth());
+			Assert::AreEqual((IndexType)2, beam.GetWebCount());
+			Assert::IsTrue(IsEqual(beam.GetShearWidth(), 14.0)); // both webs
+			Assert::IsTrue(IsEqual(beam.GetAvgWebWidth(), 7.0));
+			Assert::IsTrue(IsEqual(beam.GetMinWebWidth(), 7.0));
+			Assert::IsTrue(IsEqual(beam.GetMinBottomFlangeThickness(), 6.0));
+			Assert::IsTrue(IsEqual(beam.GetMinTopFlangeThickness(), 4.0));
+
+			auto clone = beam.CreateClone();
+			Assert::IsTrue(IsEqual(clone->GetProperties().GetArea(), beam.GetProperties().GetArea()));
+		}
+
+		TEST_METHOD(WebPlanes)
+		{
+			auto beam = GetTestBeam();
+			Float64 m = beam.GetSlope(1);
+			Float64 t = HorizontalWidth(7.0, m) / 2;
+			for (WebIndexType i = 0; i < 2; i++)
+			{
+				Float64 sign = (i == 0 ? -1.0 : 1.0);
+				auto plane = beam.GetWebPlane(i);
+				// the web centreline: W1/2 - t/2 out from the CL at the bottom, at the web location at the top
+				Assert::IsTrue(IsEqual(plane.GetZ(0, 0), sign * (30.0 - t)));
+				Assert::IsTrue(IsEqual(plane.GetZ(0, 60), beam.GetWebLocation(i)));
+				Assert::IsTrue(IsEqual(plane.GetZ(100, 60), beam.GetWebLocation(i))); // the same along the beam
+				Assert::IsTrue(IsEqual(fabs(beam.GetWebLocation(i)), 30.0 - t + 60 / m)); // leaning out
+			}
+		}
+
+		TEST_METHOD(TopFlangeOnOneSide)
+		{
+			// the bottom of the inner flange (point 8) is on the inside face of the web,
+			// x = -W1/2 - y/m + horizontal web width
+			auto onInsideFace = [](const UBeam& beam, const Point2d& p)
+			{
+				Float64 m = beam.GetSlope(1);
+				return IsEqual(p.X(), -beam.GetW1() / 2 - p.Y() / m + HorizontalWidth(beam.GetT(), m));
+			};
+
+			auto beam = GetTestBeam(); // flanges on both sides, D4 + D5 = D6 + D7
+			Assert::IsTrue(onInsideFace(beam, beam.GetPolyPoints()[7]));
+
+			// flange only on the inside (W5 = 0 makes D4 and D5 meaningless)
+			beam.SetW5(0);
+			Assert::IsTrue(onInsideFace(beam, beam.GetPolyPoints()[7]));
+			Assert::IsTrue(beam.GetPolyPoints()[2] == Point2d(-85.43 / 2, 60)); // the outside face reaches the top corner (it used to overshoot it)
+
+			// flange only on the outside (W4 = 0 makes D6 and D7 meaningless): points 6, 7 and 8 are the top of the inside face
+			beam = GetTestBeam();
+			beam.SetW4(0);
+			auto points = beam.GetPolyPoints();
+			Assert::IsTrue(IsEqual(points[5].Y(), 60.0));
+			Assert::IsTrue(onInsideFace(beam, points[5]));
+			Assert::IsTrue(points[5] == points[7]);
 		}
 	};
 }

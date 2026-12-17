@@ -77,6 +77,9 @@ public:
    /// rotation angle is measured in radians counter clockwise.
    virtual void DoRotate(const Point2d& center, Float64 angle) override;
 
+   /// Reflects the circle across line (the base class reflected only the cached polygon, which a rebuild lost)
+   virtual void Reflect(const Line2d& line) override;
+
    ///  Returns the shape properties
    virtual ShapeProperties GetProperties() const override;
 
@@ -103,7 +106,7 @@ public:
    /// the shape lies entirely within the clipping Circle and region is set 
    /// to clip out, or the shape and the Circle do not intersect and region 
    /// is to clip in.
-   virtual std::unique_ptr<Shape> CreateClippedShape(const Rect2d& r, Shape::ClipRegion region) const override;
+   virtual std::unique_ptr<Shape> CreateClippedShape(const Rect2d& r) const override;
 
    /// Returns the distance to a line that is parallel to line, on specified 
    /// side of line,  that passes through the furthest point on the shape 

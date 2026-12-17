@@ -110,13 +110,17 @@ namespace WBFL
 
          /// Removes a point from the polygon.
          /// If the polygon has an axis of symmetry, the point index must be that of a real
-         /// point, not a mirrored point
+         /// point, not a mirrored point (precondition)
          void RemovePoint(IndexType idx);
 
          /// Returns the point at the specified index.
+         /// With an axis of symmetry, indices follow GetPolyPoints (without its closing point): the defined points,
+         /// then the mirror images of the defined points that aren't on the axis, in reverse order.
+         /// So index GetCount()-1 is the mirror image of the first defined point that isn't on the axis.
          Point2d GetPoint(IndexType idx) const;
 
-         /// Returns the total number of points in the polygon, including points defined by symmetry
+         /// Returns the total number of points in the polygon, including points defined by symmetry.
+         /// A point on the axis of symmetry is its own mirror image and is counted once.
          IndexType GetCount() const;
 
          /// Replaces the point at the specified index.
@@ -162,7 +166,7 @@ namespace WBFL
 
          /// Clips this shape against rectangle r.  Clips in or out of the rectangle
          /// as specified by region.
-         virtual std::unique_ptr<Shape> CreateClippedShape(const Rect2d& r,Shape::ClipRegion region) const override;
+         virtual std::unique_ptr<Shape> CreateClippedShape(const Rect2d& r) const override;
 
          /// Returns the distance to a line that is parallel to line, on specified 
          /// side of line,  that passes through the furthest point on the shape 
@@ -186,7 +190,7 @@ namespace WBFL
 
       private:
          Symmetry m_Symmetry{ Symmetry::None };
-         Float64 m_SymmetryAxis{ 0.0 };
+         mutable Float64 m_SymmetryAxis{ 0.0 }; // mutable: moves with the points when the hook point is moved (UpdatePoints)
 
          mutable std::vector<Point2d> m_Points;
 

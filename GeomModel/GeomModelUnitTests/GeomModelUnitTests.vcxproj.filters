@@ -99,6 +99,9 @@
     <ClCompile Include="TestPolygon.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="TestPreconditions.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="TestPrecastBeam.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>

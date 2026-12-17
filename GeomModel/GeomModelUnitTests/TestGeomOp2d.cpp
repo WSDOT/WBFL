@@ -789,5 +789,119 @@ namespace GeomModelUnitTests
          nIntersect = GeometricOperations::Intersect(l1, circle, &p1, &p2);
          Assert::IsTrue(nIntersect == 0);
       }
+
+      TEST_METHOD(CollinearSegments)
+      {
+         Point2d p;
+         LineSegment2d ls1(Point2d(0, 0), Point2d(10, 0));
+
+         // the start of ls1 is on ls2
+         Assert::AreEqual((Int16)-1, GeometricOperations::Intersect(ls1, LineSegment2d(Point2d(-5, 0), Point2d(5, 0)), &p));
+         Assert::IsTrue(p == Point2d(0, 0));
+
+         // only the end of ls1 is on ls2: the overlap starts at the start of ls2 (it used to give the end of ls1)
+         Assert::AreEqual((Int16)-1, GeometricOperations::Intersect(ls1, LineSegment2d(Point2d(5, 0), Point2d(15, 0)), &p));
+         Assert::IsTrue(p == Point2d(5, 0));
+         Assert::AreEqual((Int16)-1, GeometricOperations::Intersect(ls1, LineSegment2d(Point2d(15, 0), Point2d(5, 0)), &p));
+         Assert::IsTrue(p == Point2d(5, 0));
+
+         // ls2 inside ls1 (used to be "no intersection"): the end of ls2 nearer the start of ls1
+         Assert::AreEqual((Int16)-1, GeometricOperations::Intersect(ls1, LineSegment2d(Point2d(7, 0), Point2d(3, 0)), &p));
+         Assert::IsTrue(p == Point2d(3, 0));
+
+         // collinear and apart
+         Assert::AreEqual((Int16)0, GeometricOperations::Intersect(ls1, LineSegment2d(Point2d(20, 0), Point2d(30, 0)), &p));
+
+         // crossing lines, but not within the segments
+         Assert::AreEqual((Int16)0, GeometricOperations::Intersect(ls1, LineSegment2d(Point2d(20, -5), Point2d(20, 5)), &p));
+
+         // zero-length segments
+         LineSegment2d dot(Point2d(5, 0), Point2d(5, 0));
+         LineSegment2d off(Point2d(5, 1), Point2d(5, 1));
+         Assert::AreEqual((Int16)1, GeometricOperations::Intersect(dot, ls1, &p));
+         Assert::AreEqual((Int16)0, GeometricOperations::Intersect(off, ls1, &p));
+         Assert::AreEqual((Int16)1, GeometricOperations::Intersect(ls1, dot, &p));
+         Assert::AreEqual((Int16)0, GeometricOperations::Intersect(ls1, off, &p));
+         Assert::AreEqual((Int16)1, GeometricOperations::Intersect(dot, dot, &p));
+         Assert::AreEqual((Int16)0, GeometricOperations::Intersect(dot, off, &p));
+      }
+
+      TEST_METHOD(SegmentAndLine)
+      {
+         Point2d p;
+         LineSegment2d ls(Point2d(0, 0), Point2d(10, 0));
+         Assert::AreEqual((Int16)1, GeometricOperations::Intersect(Line2d(Point2d(5, -1), Point2d(5, 1)), ls, &p));
+         Assert::IsTrue(p == Point2d(5, 0));
+         Assert::AreEqual((Int16)0, GeometricOperations::Intersect(Line2d(Point2d(15, -1), Point2d(15, 1)), ls, &p)); // misses the segment
+         Assert::AreEqual((Int16)-1, GeometricOperations::Intersect(Line2d(Point2d(-1, 0), Point2d(1, 0)), ls, &p)); // collinear
+         Assert::IsTrue(p == Point2d(0, 0));
+         Assert::AreEqual((Int16)0, GeometricOperations::Intersect(Line2d(Point2d(-1, 1), Point2d(1, 1)), ls, &p)); // parallel
+
+         LineSegment2d dot(Point2d(5, 0), Point2d(5, 0));
+         Assert::AreEqual((Int16)1, GeometricOperations::Intersect(dot, Line2d(Point2d(-1, 0), Point2d(1, 0)), &p));
+         Assert::AreEqual((Int16)0, GeometricOperations::Intersect(dot, Line2d(Point2d(-1, 1), Point2d(1, 1)), &p));
+      }
+
+      TEST_METHOD(LineAndArc)
+      {
+         Point2d p1, p2;
+         WBFL::Geometry::Arc arc(Point2d(10, 0), Point2d(0, 0), Point2d(-10, 0)); // upper half circle
+         // both crossings on the arc
+         Assert::AreEqual((Int16)2, GeometricOperations::Intersect(Line2d(Point2d(-20, 5), Point2d(20, 5)), arc, &p1, &p2));
+         // a vertical line crosses the circle above and below: only the upper point is on the arc
+         Assert::AreEqual((Int16)1, GeometricOperations::Intersect(Line2d(Point2d(0, -20), Point2d(0, 20)), arc, &p1, &p2));
+         Assert::IsTrue(p1 == Point2d(0, 10));
+         // the lower half: the first crossing found (the upper one) isn't on the arc, the second is
+         WBFL::Geometry::Arc lower(Point2d(-10, 0), Point2d(0, 0), Point2d(10, 0));
+         Assert::AreEqual((Int16)1, GeometricOperations::Intersect(Line2d(Point2d(0, -20), Point2d(0, 20)), lower, &p1, &p2));
+         Assert::IsTrue(p1 == Point2d(0, -10));
+         // below the arc
+         Assert::AreEqual((Int16)0, GeometricOperations::Intersect(Line2d(Point2d(-20, -5), Point2d(20, -5)), arc, &p1, &p2));
+         // misses the circle
+         Assert::AreEqual((Int16)0, GeometricOperations::Intersect(Line2d(Point2d(-20, 50), Point2d(20, 50)), arc, &p1, &p2));
+      }
+
+      TEST_METHOD(DirectionTests)
+      {
+         Line2d l1(Point2d(0, 0), Point2d(1, 0));
+         LineSegment2d s1(Point2d(0, 1), Point2d(5, 1));
+         LineSegment2d s2(Point2d(5, 2), Point2d(0, 2));
+         Assert::IsTrue(GeometricOperations::SameDirection(s1, l1));
+         Assert::IsTrue(GeometricOperations::SameDirection(l1, s1));
+         Assert::IsFalse(GeometricOperations::SameDirection(s2, l1));
+         Assert::IsFalse(GeometricOperations::SameDirection(l1, s2));
+         Assert::IsTrue(GeometricOperations::PointOnLine(Point2d(1, 1), Point2d(4, 5), 0) == Point2d(1, 1));
+         Assert::IsTrue(GeometricOperations::PointOnLine(Point2d(1, 1), Point2d(4, 5), 5) == Point2d(4, 5));
+         Assert::IsTrue(GeometricOperations::PointOnLine(Point2d(1, 1), Point2d(-2, -3), 5) == Point2d(-2, -3));
+         Assert::ExpectException<XGeometry>([]() { GeometricOperations::PointOnLine(Point2d(1, 1), Point2d(1, 1), 5); });
+
+         // the normal to a line through a point that's on the line
+         auto n = GeometricOperations::CreateNormalLineThroughPoint(l1, Point2d(3, 0));
+         Assert::IsTrue(n.ContainsPoint(Point2d(3, 7)));
+         // and off it
+         n = GeometricOperations::CreateNormalLineThroughPoint(l1, Point2d(3, 4));
+         Assert::IsTrue(n.ContainsPoint(Point2d(3, -7)));
+
+         // a point beyond the segment's box isn't on it
+         Assert::IsFalse(GeometricOperations::DoesLineSegmentContainPoint(s1, Point2d(6, 1), 0.001));
+      }
+
+      TEST_METHOD(IntersectNearlyParallelLines)
+      {
+         // cos(PI/2) isn't exactly zero, so these vertical lines aren't exactly parallel
+         Line2d line1(Point2d(100, 0), Vector2d(1.0, M_PI / 2));
+         Line2d line2(Point2d(0, -100), Point2d(0, 100));
+         Point2d point;
+         Assert::IsTrue(GeometricOperations::Intersect(line1, line2, &point) == 0);
+         Assert::IsTrue(GeometricOperations::Intersect(line2, line1, &point) == 0);
+         line1.Offset(-100.0, 0.0);
+         Assert::IsTrue(GeometricOperations::Intersect(line1, line2, &point) == -1); // same line
+
+         // lines at a small angle do intersect
+         Line2d line3(Point2d(0, 0), Vector2d(1.0, 1.0e-6));
+         Line2d line4(Point2d(0, 1), Point2d(100, 1));
+         Assert::IsTrue(GeometricOperations::Intersect(line3, line4, &point) == 1);
+         Assert::AreEqual(1.0e6, point.X(), 1.0);
+      }
 	};
 }

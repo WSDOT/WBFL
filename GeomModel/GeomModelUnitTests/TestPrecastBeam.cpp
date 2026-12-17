@@ -222,7 +222,7 @@ namespace GeomModelUnitTests
 		{
 			auto beam = GetTestBeam();
 			Rect2d clipRect(-100, 0.5, 100, 0.6);
-			auto clip = beam.CreateClippedShape(clipRect, Shape::ClipRegion::In);
+			auto clip = beam.CreateClippedShape(clipRect);
 			Assert::IsNotNull(clip.get());
 
 			auto points = clip->GetPolyPoints();
@@ -468,6 +468,42 @@ namespace GeomModelUnitTests
 			Assert::IsTrue(points[i++] == Point2d(-30.500000, -100.000000));
 			Assert::IsTrue(points[i++] == Point2d(-0.000000, -100.000000));
 			Assert::IsTrue(i == points.size());
+		}
+
+		TEST_METHOD(Constructors)
+		{
+			auto test = GetTestBeam();
+			Float64 area = test.GetProperties().GetArea();
+
+			auto hook = std::make_shared<Point2d>(10, 20);
+			PrecastBeam beam1(6.0, 18.4375, 3.0, 3.0, 13.125, 3.0, 3.0, 3.0, 3.0, 4.5, 5.125, 100.0, 6.125, 6.125, 1.0, hook);
+			Assert::IsTrue(*beam1.GetHookPoint() == Point2d(10, 20));
+			Assert::IsTrue(IsEqual(beam1.GetProperties().GetArea(), area));
+
+			PrecastBeam beam2(6.0, 18.4375, 3.0, 3.0, 13.125, 3.0, 3.0, 3.0, 3.0, 4.5, 5.125, 100.0, 6.125, 6.125, 1.0, Point2d(-5, 5));
+			Assert::IsTrue(*beam2.GetHookPoint() == Point2d(-5, 5));
+			Assert::IsTrue(IsEqual(beam2.GetProperties().GetArea(), area));
+
+			PrecastBeam beam3;
+			beam3 = beam2;
+			Assert::IsTrue(*beam3.GetHookPoint() == Point2d(-5, 5));
+			Assert::IsTrue(IsEqual(beam3.GetProperties().GetArea(), area));
+		}
+
+		TEST_METHOD(BeamProperties)
+		{
+			auto beam = GetTestBeam();
+			beam.SetT2(8.0); // different web widths at the top and bottom
+			auto [a, b, c, d] = beam.GetWebPlane(0).GetConstants();
+			Assert::IsTrue(IsZero(a) && IsZero(b) && IsEqual(c, -1.0) && IsZero(d));
+			Assert::IsTrue(IsEqual(beam.GetShearWidth(), 6.125));
+			Assert::IsTrue(IsEqual(beam.GetMinWebWidth(), 6.125));
+			Assert::IsTrue(IsEqual(beam.GetAvgWebWidth(), 7.0625));
+			Assert::IsTrue(IsEqual(beam.GetMinBottomFlangeThickness(), 5.125));
+			Assert::IsTrue(IsEqual(beam.GetMinTopFlangeThickness(), 3.0));
+
+			auto clone = beam.CreateClone();
+			Assert::IsTrue(IsEqual(clone->GetProperties().GetArea(), beam.GetProperties().GetArea()));
 		}
 	};
 }

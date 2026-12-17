@@ -194,7 +194,7 @@ namespace GeomModelUnitTests
 		{
 			auto beam = GetTestBeam();
 			Rect2d clipRect(-100, -7, 100, 10);
-			auto clip = beam.CreateClippedShape(clipRect, Shape::ClipRegion::In);
+			auto clip = beam.CreateClippedShape(clipRect);
 			Assert::IsNotNull(clip.get());
 
 			auto points = clip->GetPolyPoints();
@@ -445,5 +445,75 @@ namespace GeomModelUnitTests
 			Assert::IsTrue(points[i++] == Point2d(0, 0));
 			Assert::IsTrue(i == points.size());
 		}
+
+      TEST_METHOD(RotateAboutAnotherPoint)
+      {
+         // rotating half a turn about a point other than the hook point moves the beam to the other side of it
+         auto beam = GetTestBeam();
+         auto box = beam.GetBoundingBox();
+         beam.Rotate(Point2d(100, 0), M_PI);
+         Assert::IsTrue(*beam.GetHookPoint() == Point2d(200, 0));
+         auto rotated = beam.GetBoundingBox();
+         Assert::IsTrue(IsEqual(rotated.Left(), 200 - box.Right()));
+         Assert::IsTrue(IsEqual(rotated.Right(), 200 - box.Left()));
+         Assert::IsTrue(IsEqual(rotated.Top(), -box.Bottom()));
+
+         Assert::IsTrue(IsEqual(beam.GetHeight(), 27.0));
+         Assert::IsTrue(IsEqual(beam.GetAvgWebWidth(), 3 * (7.25 + 5.25) / 2));
+         auto clone = beam.CreateClone();
+         Assert::IsTrue(clone->GetBoundingBox() == rotated);
+      }
+
+      TEST_METHOD(Assignment)
+      {
+         auto beam = GetTestBeam();
+         auto box = beam.GetBoundingBox();
+         auto area = beam.GetProperties().GetArea();
+         Assert::IsTrue(0.0 < area);
+
+         WBFL::Geometry::MultiWeb assigned;
+         assigned = beam;
+         beam.Offset(Size2d(100, 50)); // the copy has its own hook point, so it stays
+         Assert::IsTrue(assigned.GetBoundingBox() == box);
+         Assert::IsTrue(IsEqual(assigned.GetProperties().GetArea(), area));
+         Assert::IsTrue(IsEqual(beam.GetBoundingBox().Left(), box.Left() + 100));
+      }
+
+      TEST_METHOD(WebCounts)
+      {
+         // each web is 21 high and 7.25 to 5.25 wide (131.25), the flange is 6 thick
+         auto beam = GetTestBeam();
+         for (WebIndexType nWebs = 1; nWebs <= 5; nWebs++)
+         {
+            beam.SetWebCount(nWebs);
+            Float64 width = beam.GetTopFlangeWidth();
+            Assert::IsTrue(IsEqual(width, 2 * 13.125 + nWebs * 7.25 + (nWebs - 1) * 12.0));
+            auto props = beam.GetProperties();
+            Assert::IsTrue(IsEqual(props.GetArea(), width * 6 + nWebs * 131.25));
+            Assert::IsTrue(IsZero(props.GetCentroid().X()));
+
+            auto box = beam.GetBoundingBox();
+            Assert::IsTrue(IsEqual(box.Left(), -width / 2));
+            Assert::IsTrue(IsEqual(box.Right(), width / 2));
+            Assert::IsTrue(IsEqual(box.Top(), 0.0));
+            Assert::IsTrue(IsEqual(box.Bottom(), -27.0));
+
+            for (WebIndexType webIdx = 0; webIdx < nWebs; webIdx++)
+               Assert::IsTrue(beam.PointInShape(Point2d(beam.GetWebLocation(webIdx), -20)));
+
+            // a web on the centerline only when the number of webs is odd
+            Assert::AreEqual(nWebs % 2 == 1, beam.PointInShape(Point2d(0, -20)));
+         }
+      }
+
+      TEST_METHOD(SharedHookPoint)
+      {
+         auto hook = std::make_shared<Point2d>(10, 20);
+         MultiWeb beam(13.125, 12.0, 6.0, 21.0, 7.25, 5.25, 3, hook);
+         Assert::IsTrue(IsEqual(beam.GetProperties().GetArea(), 825.75));
+         Assert::IsTrue(beam.GetBoundingBox() == Rect2d(-26, -7, 46, 20));
+         hook->Move(110, 120); // the beam follows the shared point
+         Assert::IsTrue(beam.GetBoundingBox() == Rect2d(74, 93, 146, 120));
+      }
 	};
 }

@@ -131,5 +131,40 @@ namespace GeomModelUnitTests
          Assert::IsTrue(IsEqual(pnt.Y(), 1.0, 0.1));
          Assert::IsTrue(IsEqual(pnt.Z(), 1.0, 0.1));
       }
+
+      TEST_METHOD(Accessors)
+      {
+         CoordinateXform3d xf(Point3d(1, 2, 3), Vector3d(0, 0, 1), PI_OVER_2);
+         Assert::IsTrue(xf.GetNewOrigin() == Point3d(1, 2, 3));
+         Assert::IsTrue(xf.GetRotationVector() == Vector3d(0, 0, 1));
+         Assert::IsTrue(IsEqual(xf.GetRotationAngle(), PI_OVER_2));
+         const CoordinateXform3d& cxf = xf;
+         Assert::IsTrue(cxf.GetNewOrigin() == Point3d(1, 2, 3));
+         Assert::IsTrue(cxf.GetRotationVector() == Vector3d(0, 0, 1));
+
+         // the non-const accessors give the members themselves
+         xf.GetNewOrigin().Move(0, 0, 0);
+         xf.GetRotationVector() = Vector3d(1, 0, 0);
+         Assert::IsTrue(cxf.GetNewOrigin() == Point3d(0, 0, 0));
+         Assert::IsTrue(cxf.GetRotationVector() == Vector3d(1, 0, 0));
+
+         // a zero rotation vector is caught by the constructor too (it used to fail later, in Xform)
+         Assert::ExpectException<XGeometry>([]() { CoordinateXform3d(Point3d(0, 0, 0), Vector3d(0, 0, 0), 0); });
+      }
+
+      TEST_METHOD(CopyAndAssign)
+      {
+         CoordinateXform3d xform(Point3d(10, 20, 30), Vector3d(Size3d(0, 0, 1)), PI_OVER_2);
+         CoordinateXform3d copy(xform);
+         CoordinateXform3d assigned;
+         assigned = xform;
+         xform.SetNewOrigin(Point3d(0, 0, 0));
+         for (const auto* x : { &copy, &assigned })
+         {
+            Assert::IsTrue(x->GetNewOrigin() == Point3d(10, 20, 30));
+            Assert::IsTrue(x->GetRotationVector() == Vector3d(Size3d(0, 0, 1)));
+            Assert::IsTrue(IsEqual(x->GetRotationAngle(), PI_OVER_2));
+         }
+      }
 	};
 }

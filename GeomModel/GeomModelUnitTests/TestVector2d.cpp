@@ -111,7 +111,7 @@ namespace GeomModelUnitTests
          Assert::IsTrue(IsEqual(vec.Y(), 12.0));
 
          // Magnitude must be a positive number
-         Assert::ExpectException<WBFL::Geometry::XGeometry>([&]() {vec.SetMagnitude(-10); });
+         Assert::ExpectException<WBFL::System::XProgrammingError>([&]() {vec.SetMagnitude(-10); });
 
          //
          // Test Direction property
@@ -361,6 +361,37 @@ namespace GeomModelUnitTests
          Assert::IsTrue(Point2d(1, 1) + Vector2d(Size2d(3, 4)) * 2.0 == Point2d(7, 9));
          Assert::IsTrue(p + Size2d(3, 4) == Point2d(4, 5)); // Point + Size is still the member operator
          Assert::IsTrue(p + Point2d(3, 4) == Point2d(4, 5)); // Point + Point
+      }
+
+      TEST_METHOD(Operations)
+      {
+         Vector2d v(Size2d(3, 4));
+         Assert::IsTrue(v != Vector2d(Size2d(4, 3)));
+         Assert::IsTrue(-v == Vector2d(Size2d(-3, -4)));
+         v += Vector2d(Size2d(1, 1));
+         Assert::IsTrue(v == Vector2d(Size2d(4, 5)));
+         v -= Vector2d(Size2d(1, 1));
+         Assert::IsTrue(v == Vector2d(Size2d(3, 4)));
+
+         Assert::IsTrue(Vector2d().NormalizeBy() == Vector2d()); // the default vector is a unit vector, (1,0)
+         Assert::IsTrue(v.NormalizeBy() == Vector2d(Size2d(0.6, 0.8)));
+         auto d = v.SetDirectionBy(PI_OVER_2);
+         Assert::IsTrue(d == Vector2d(Size2d(0, 5)));
+         Assert::IsTrue(IsEqual(v.SetMagnitudeBy(10).X(), 6.0));
+         Assert::ExpectException<WBFL::System::XProgrammingError>([&v]() { v.SetMagnitude(-1); });
+
+         // opposite vectors: the cosine can round to just below -1 (acos of that is NaN)
+         Vector2d a(Size2d(0.1, 0.7));
+         Assert::IsTrue(IsEqual(a.AngleBetween(-a), M_PI));
+      }
+
+      TEST_METHOD(ParallelAndZeroVectors)
+      {
+         Vector2d v(Size2d(1, 3));
+         Assert::AreEqual(0.0, v.AngleBetween(Vector2d(Size2d(2, 6)))); // exactly
+         Assert::IsTrue(IsEqual(v.AngleBetween(Vector2d(Size2d(-2, -6))), M_PI));
+         Assert::IsTrue(Vector2d(Size2d(0, 0)).NormalizeBy() == Vector2d(Size2d(0, 0))); // a zero vector stays zero
+         Assert::IsTrue(IsEqual(v.NormalizeBy().GetMagnitude(), 1.0));
       }
 	};
 }

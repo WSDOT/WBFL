@@ -596,7 +596,7 @@ namespace GeomModelUnitTests
 		{
 			auto beam = GetTestBeam();
 			Rect2d clipRect(-5000, 15.0, 5000, 10000);
-			auto clip = beam.CreateClippedShape(clipRect, Shape::ClipRegion::In);
+			auto clip = beam.CreateClippedShape(clipRect);
 			Assert::IsNotNull(clip.get());
 
 			auto points = clip->GetPolyPoints();
@@ -1554,5 +1554,90 @@ namespace GeomModelUnitTests
 			Assert::IsTrue(points[i++] == Point2d(0.000000, 0.000000));
 			Assert::IsTrue(i == points.size());
 		}
+
+      TEST_METHOD(Constructor)
+      {
+         auto hook = std::make_shared<Point2d>(1, 2);
+         FIBeam beam(17, 3.5, 38, 3.5, 1.5, 3.5, 7, 7.5, 36, 7, 15, 0.75, hook);
+         Assert::IsTrue(beam.GetHookPoint() == hook);
+         Assert::IsTrue(beam.GetW1() == 17 && beam.GetW2() == 3.5 && beam.GetW3() == 38);
+         Assert::IsTrue(beam.GetD1() == 3.5 && beam.GetD2() == 1.5 && beam.GetD3() == 3.5 && beam.GetD4() == 7 && beam.GetD5() == 7.5);
+         Assert::IsTrue(beam.GetH() == 36 && beam.GetHeight() == 36 && beam.GetT() == 7 && beam.GetR() == 15 && beam.GetC1() == 0.75);
+
+         // the same beam as GetTestBeam, moved to the hook point
+         auto test = GetTestBeam();
+         Assert::IsTrue(IsEqual(beam.GetProperties().GetArea(), test.GetProperties().GetArea()));
+         Assert::IsTrue(beam.GetBoundingBox() == test.GetBoundingBox().OffsetBy(1, 2));
+      }
+
+      TEST_METHOD(BeamProperties)
+      {
+         auto beam = GetTestBeam();
+         Assert::AreEqual((IndexType)1, beam.GetTopFlangeCount());
+         Assert::AreEqual(0.0, beam.GetTopFlangeLocation(0));
+         Assert::IsTrue(IsEqual(beam.GetTopFlangeWidth(0), 48.0)); // 2(17 + 3.5) + 7
+         Assert::AreEqual((IndexType)1, beam.GetBottomFlangeCount());
+         Assert::AreEqual(0.0, beam.GetBottomFlangeLocation(0));
+         Assert::IsTrue(IsEqual(beam.GetBottomFlangeWidth(0), 38.0));
+         Assert::IsTrue(IsEqual(beam.GetTopWidth(), 48.0));
+         Assert::IsTrue(IsEqual(beam.GetBottomWidth(), 38.0));
+
+         Assert::AreEqual((IndexType)1, beam.GetMatingSurfaceCount());
+         Assert::IsTrue(IsEqual(beam.GetMatingSurfaceWidth(0), 48.0));
+         Assert::AreEqual(0.0, beam.GetMatingSurfaceLocation(0));
+
+         Assert::AreEqual((IndexType)1, beam.GetWebCount());
+         auto plane = beam.GetWebPlane(0);
+         Assert::IsTrue(IsZero(plane.GetZ(0, 0)) && IsZero(plane.GetZ(100, 30))); // the web is on the centreline
+         Assert::IsTrue(IsEqual(beam.GetShearWidth(), 7.0));
+         Assert::IsTrue(IsEqual(beam.GetAvgWebWidth(), 7.0));
+         Assert::IsTrue(IsEqual(beam.GetMinWebWidth(), 7.0));
+         Assert::IsTrue(IsEqual(beam.GetMinBottomFlangeThickness(), 7.5));
+         Assert::IsTrue(IsEqual(beam.GetMinTopFlangeThickness(), 3.5));
+
+         Assert::ExpectException<WBFL::System::XProgrammingError>([&beam]() { beam.GetTopFlangeLocation(1); });
+         Assert::ExpectException<WBFL::System::XProgrammingError>([&beam]() { beam.GetTopFlangeWidth(1); });
+         Assert::ExpectException<WBFL::System::XProgrammingError>([&beam]() { beam.GetBottomFlangeLocation(1); });
+         Assert::ExpectException<WBFL::System::XProgrammingError>([&beam]() { beam.GetBottomFlangeWidth(1); });
+         Assert::ExpectException<WBFL::System::XProgrammingError>([&beam]() { beam.GetMatingSurfaceWidth(1); });
+         Assert::ExpectException<WBFL::System::XProgrammingError>([&beam]() { beam.GetMatingSurfaceLocation(1); });
+         Assert::ExpectException<WBFL::System::XProgrammingError>([&beam]() { beam.GetWebPlane(1); });
+      }
+
+      TEST_METHOD(NoChamfer)
+      {
+         auto beam = GetTestBeam();
+         Float64 area = beam.GetProperties().GetArea();
+         beam.SetC1(0);
+         // two chamfers of 0.75 x 0.75 / 2 come back
+         Assert::IsTrue(IsEqual(beam.GetProperties().GetArea(), area + 0.75 * 0.75));
+         auto points = beam.GetPolyPoints();
+         Assert::IsTrue(std::find(points.begin(), points.end(), Point2d(-19, 0)) != points.end()); // the square corner
+      }
+
+      TEST_METHOD(Assignment)
+      {
+         auto beam = GetTestBeam();
+         auto box = beam.GetBoundingBox();
+         auto area = beam.GetProperties().GetArea();
+         Assert::IsTrue(0.0 < area);
+
+         WBFL::Geometry::FIBeam assigned;
+         assigned = beam;
+         beam.Offset(Size2d(100, 50)); // the copy has its own hook point, so it stays
+         Assert::IsTrue(assigned.GetBoundingBox() == box);
+         Assert::IsTrue(IsEqual(assigned.GetProperties().GetArea(), area));
+         Assert::IsTrue(IsEqual(beam.GetBoundingBox().Left(), box.Left() + 100));
+      }
+
+      TEST_METHOD(CreateClone)
+      {
+         auto beam = GetTestBeam();
+         auto clone = beam.CreateClone();
+         Assert::IsNotNull(dynamic_cast<FIBeam*>(clone.get()));
+         auto box = beam.GetBoundingBox();
+         beam.Offset(Size2d(100, 50));
+         Assert::IsTrue(clone->GetBoundingBox() == box);
+      }
 	};
 }

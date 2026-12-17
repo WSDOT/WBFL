@@ -43,9 +43,6 @@ namespace WBFL
       class GEOMMODELCLASS Shape
       {
       public:
-         /// Defines the region of a rectangle that a shape should be clipped against.
-         enum class ClipRegion { In, Out };
-
          /// Defines the major locator points on a bounding rectangle.
          enum class LocatorPoint {
             HookPoint,
@@ -115,12 +112,9 @@ namespace WBFL
          /// side of the line defined by side.  If the shape lies entirely on the clipping side of the line a nullptr is returned.
          virtual std::unique_ptr<Shape> CreateClippedShape(const Line2d& line, Line2d::Side side) const = 0;
 
-         /// Clips this shape against rectangle r.  Clips in or out of the rectangle
-         /// as specified by region.  This method returns a nullptr if, 
-         /// the shape lies entirely within the clipping rectangle and region is set 
-         /// to clip out, or the shape and the rectangle do not intersect and region 
-         /// is to clip in.
-         virtual std::unique_ptr<Shape> CreateClippedShape(const Rect2d& r, Shape::ClipRegion region) const = 0;
+         /// Clips this shape against rectangle r, keeping the part inside the rectangle.
+         /// Returns nullptr if the shape and the rectangle don't intersect.
+         virtual std::unique_ptr<Shape> CreateClippedShape(const Rect2d& r) const = 0;
 
          /// Returns the distance to a line that is parallel to line, on specified 
          /// side of line, that passes through the furthest point on the shape from line.

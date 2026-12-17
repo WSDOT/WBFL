@@ -335,6 +335,7 @@ void CompositeBeam::SetHookPoint(std::shared_ptr<Point2d> hookPnt)
 void CompositeBeam::SetHookPoint(const Point2d& hookPnt)
 {
    m_Section.SetHookPoint(hookPnt);
+   UpdateShapeLocations();
 }
 
 std::shared_ptr<Point2d> CompositeBeam::GetHookPoint()
@@ -357,9 +358,9 @@ std::unique_ptr<Section> CompositeBeam::CreateClippedSection(const Line2d& line,
    return m_Section.CreateClippedSection(line, side);
 }
 
-std::unique_ptr<Section> CompositeBeam::CreateClippedSection(const Rect2d& r, Section::ClipRegion region) const
+std::unique_ptr<Section> CompositeBeam::CreateClippedSection(const Rect2d& r) const
 {
-   return m_Section.CreateClippedSection(r, region);
+   return m_Section.CreateClippedSection(r);
 }
 
 Float64 CompositeBeam::GetQslab() const

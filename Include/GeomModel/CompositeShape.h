@@ -88,7 +88,7 @@ public:
    /// the shape lies entirely within the clipping rectangle and region is set 
    /// to clip out, or the shape and the rectangle do not intersect and region 
    /// is to clip in.
-   virtual std::unique_ptr<Shape> CreateClippedShape(const Rect2d& r, Shape::ClipRegion region) const override;
+   virtual std::unique_ptr<Shape> CreateClippedShape(const Rect2d& r) const override;
 
    /// Returns the distance to a line that is parallel to line, on specified 
    /// side of line,  that passes through the furthest point on the shape 

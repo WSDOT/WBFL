@@ -112,9 +112,15 @@ Float64 Arc::GetLength() const
 
 Float64 Arc::Distance(const Point2d& p) const
 {
+   // measured counter-clockwise from the start, as GetCentralAngle is
+   // (AngleBetween alone is never more than PI, so an arc longer than half a circle was too short)
    Vector2d v1(m_Center,m_Start);
    Vector2d v2(m_Center,p);
    Float64 delta = v2.AngleBetween(v1);
+   Line2d line(m_Center,v1);
+   if ( line.GetSide(p) == Line2d::Side::Right )
+      delta = TWO_PI - delta;
+
    Float64 radius = GetRadius();
    Float64 distance = delta*radius;
    return distance;
@@ -163,8 +169,8 @@ bool Arc::IsPointOnArc(const Point2d& p) const
 
 std::vector<Point2d> Arc::Divide(IndexType nSpaces) const
 {
-   if (nSpaces < 1 || nSpaces == INVALID_INDEX)
-      THROW_GEOMETRY(WBFL_GEOMETRY_E_INVALIDARG);
+   PRECONDITION(1 <= nSpaces);
+   PRECONDITION(nSpaces != INVALID_INDEX);
 
    std::vector<Point2d> vPoints;
 
@@ -197,7 +203,8 @@ std::vector<Point2d> Arc::Divide(IndexType nSpaces) const
 
 bool Arc::operator==(const Arc& other) const
 {
-   return IsEqual(GetRadius(),other.GetRadius()) && GetCenter() == other.GetCenter();
+   // (this used to compare only the center and radius, so arcs with different ends were equal)
+   return m_Start == other.m_Start && m_Center == other.m_Center && m_End == other.m_End;
 }
 
 bool Arc::operator!=(const Arc& other) const

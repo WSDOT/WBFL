@@ -443,7 +443,7 @@ bool CrackedSectionSolverImpl::SliceShape(const SHAPEINFO& shapeInfo, Float64 sl
    m_ClippingRect.Top() = sliceTop;
    m_ClippingRect.Bottom() = sliceBottom;
 
-   std::unique_ptr<WBFL::Geometry::Shape> clipped_shape = shapeInfo.Shape->CreateClippedShape(m_ClippingRect, WBFL::Geometry::Shape::ClipRegion::In);
+   std::unique_ptr<WBFL::Geometry::Shape> clipped_shape = shapeInfo.Shape->CreateClippedShape(m_ClippingRect);
 
    // sometimes the shape isn't even in the clipping box so
    // the result is nullptr... go to next slice

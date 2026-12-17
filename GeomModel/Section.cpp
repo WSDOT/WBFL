@@ -29,16 +29,41 @@
 #include <GeomModel/MassProperties.h>
 #include <algorithm>
 
+#include "Helpers.h"
+
 using namespace WBFL::Geometry;
 
 template <class T>
 inline void ValidateIndex(IndexType idx, const T& container)
 {
-   if (container.size() < idx) THROW_GEOMETRY(WBFL_GEOMETRY_E_INVALIDINDEX);
+   PRECONDITION_INDEX(idx, container.size());
 }
 
 // create elastic props from a component
 ElasticProperties make_elastic_properties(const SectionComponent& rCmp);
+
+Section::Section(const Section& other)
+{
+   Copy(other);
+}
+
+Section& Section::operator=(const Section& other)
+{
+   if (this != &other)
+   {
+      Copy(other);
+   }
+   return *this;
+}
+
+void Section::Copy(const Section& other)
+{
+   m_Components = other.m_Components;
+   for (auto& component : m_Components)
+   {
+      component.SetShape(component.GetShape().CreateClone());
+   }
+}
 
 std::unique_ptr<Section> Section::CreateClone() const
 {
@@ -77,12 +102,21 @@ void Section::Rotate(const Point2d& center, Float64 angle)
 
 void Section::SetHookPoint(std::shared_ptr<Point2d> hookPnt)
 {
-   if (!m_Components.empty()) m_Components.front().GetShape().SetHookPoint(hookPnt);
+   // The hook point is the first component's; the other components move with it (they used to stay behind).
+   // (Moving the hook point object afterwards moves only the first component, as with CompositeShape.)
+   if (m_Components.empty()) return;
+   Size2d delta = *hookPnt - *m_Components.front().GetShape().GetHookPoint();
+   m_Components.front().GetShape().SetHookPoint(hookPnt);
+   std::for_each(std::next(m_Components.begin()), m_Components.end(), [&delta](auto& component) {component.GetShape().Offset(delta); });
 }
 
 void Section::SetHookPoint(const Point2d& hookPnt)
 {
-   if (!m_Components.empty()) m_Components.front().GetShape().SetHookPoint(hookPnt);
+   // moves the whole section so that the first component's hook point is at hookPnt (it used to move only the first component)
+   if (m_Components.empty()) return;
+   Size2d delta = hookPnt - *m_Components.front().GetShape().GetHookPoint();
+   m_Components.front().GetShape().SetHookPoint(hookPnt); // moves the hook point object itself
+   std::for_each(std::next(m_Components.begin()), m_Components.end(), [&delta](auto& component) {component.GetShape().Offset(delta); });
 }
 
 std::shared_ptr<Point2d> Section::GetHookPoint()
@@ -97,7 +131,14 @@ std::shared_ptr<const Point2d> Section::GetHookPoint() const
 
 Point2d Section::GetLocatorPoint(Shape::LocatorPoint lp) const
 {
-   return m_Components.empty() ? Point2d(0, 0) : m_Components.front().GetShape().GetLocatorPoint(lp);
+   // the hook point is the first component's; the others are on the bounding box of the whole section
+   // (they used to be the first component's)
+   if (m_Components.empty())
+      return Point2d(0, 0);
+   else if (lp == Shape::LocatorPoint::HookPoint)
+      return *m_Components.front().GetShape().GetHookPoint();
+   else
+      return WBFL::Geometry::GetLocatorPoint(GetBoundingBox(false), lp);
 }
 
 void Section::SetLocatorPoint(Shape::LocatorPoint lp, const Point2d& position)
@@ -202,14 +243,13 @@ std::unique_ptr<Section> Section::CreateClippedSection(const Line2d& line,Line2d
    return clipped;
 }
 
-std::unique_ptr<Section> Section::CreateClippedSection(const Rect2d& r, Section::ClipRegion region) const
+std::unique_ptr<Section> Section::CreateClippedSection(const Rect2d& r) const
 {
    std::unique_ptr<Section> clipped(std::make_unique<Section>());
    std::for_each(std::cbegin(m_Components), std::cend(m_Components),
       [&](const auto& component)
       {
-         Shape::ClipRegion shape_region = (region == ClipRegion::In ? Shape::ClipRegion::In : Shape::ClipRegion::Out);
-         auto clipped_shape = component.GetShape().CreateClippedShape(r, shape_region);
+         auto clipped_shape = component.GetShape().CreateClippedShape(r);
          if (clipped_shape) clipped->AddComponent(std::move(clipped_shape), component.GetForegroundModE(), component.GetForegroundDensity(), component.GetBackgroundModE(), component.GetBackgroundDensity(), component.GetComponentType());
       }
    );

@@ -73,7 +73,7 @@ namespace GeomModelUnitTests
          box.Bottom() = 6.5;
          box.Top() = 100;
 
-         auto clip = section.CreateClippedSection(box, Section::ClipRegion::In);
+         auto clip = section.CreateClippedSection(box);
          props = clip->GetElasticProperties();
          Assert::IsTrue(IsEqual(props.GetEA(), 15.0));
 
@@ -82,6 +82,86 @@ namespace GeomModelUnitTests
          clip = section.CreateClippedSection(clipLine, Line2d::Side::Left);
          props = clip->GetElasticProperties();
          Assert::IsTrue(IsEqual(props.GetEA(), 15.0));
+      }
+
+      TEST_METHOD(CopyIsIndependent)
+      {
+         Section section;
+         section.AddComponent(WBFL::Geometry::Rectangle(Point2d(0, 0), 10, 20), 1.0, 1.0, 0.0, 0.0, SectionComponent::ComponentType::Structural);
+         section.AddComponent(WBFL::Geometry::Rectangle(Point2d(0, 15), 30, 10), 1.0, 1.0, 0.0, 0.0, SectionComponent::ComponentType::Structural);
+         Float64 EA = section.GetElasticProperties().GetEA();
+         auto box = section.GetBoundingBox(false);
+
+         // copies, assigned sections and clones have their own shapes (they used to share them)
+         Section copy(section);
+         copy.Offset(5, 5);
+         Section assigned;
+         assigned = section;
+         assigned.Offset(-5, -5);
+         auto clone = section.CreateClone();
+         clone->Offset(1, 1);
+         Assert::IsTrue(section.GetBoundingBox(false) == box);
+         Assert::IsTrue(copy.GetBoundingBox(false) == box.OffsetBy(5, 5));
+         Assert::IsTrue(assigned.GetBoundingBox(false) == box.OffsetBy(-5, -5));
+         Assert::IsTrue(clone->GetBoundingBox(false) == box.OffsetBy(1, 1));
+         Assert::IsTrue(IsEqual(copy.GetElasticProperties().GetEA(), EA));
+
+         assigned = assigned;
+         Assert::IsTrue(assigned.GetBoundingBox(false) == box.OffsetBy(-5, -5));
+
+         // a shape added by pointer is still shared with the caller
+         auto shared = std::make_shared<WBFL::Geometry::Rectangle>(Point2d(0, 0), 1, 1);
+         Section s2;
+         s2.AddComponent(shared, 1.0, 1.0, 0.0, 0.0, SectionComponent::ComponentType::Structural);
+         shared->SetWidth(2);
+         Assert::IsTrue(IsEqual(s2.GetElasticProperties().GetEA(), 2.0));
+      }
+
+      TEST_METHOD(HookPoint)
+      {
+         Section section;
+         Assert::IsNull(section.GetHookPoint().get());
+         section.SetHookPoint(Point2d(1, 1)); // nothing to move
+         section.AddComponent(WBFL::Geometry::Rectangle(Point2d(0, 0), 10, 20), 1.0, 1.0, 0.0, 0.0, SectionComponent::ComponentType::Structural);
+         section.AddComponent(WBFL::Geometry::Rectangle(Point2d(0, 15), 30, 10), 1.0, 1.0, 0.0, 0.0, SectionComponent::ComponentType::Structural);
+         auto box = section.GetBoundingBox(false);
+
+         // the whole section moves with the first component's hook point (the others used to stay behind)
+         section.SetHookPoint(Point2d(10, 20));
+         Assert::IsTrue(*section.GetHookPoint() == Point2d(10, 20));
+         Assert::IsTrue(section.GetBoundingBox(false) == box.OffsetBy(10, 20));
+
+         auto hook = std::make_shared<Point2d>(0, 0);
+         section.SetHookPoint(hook);
+         Assert::IsTrue(section.GetHookPoint() == hook);
+         Assert::IsTrue(section.GetBoundingBox(false) == box);
+      }
+
+      TEST_METHOD(LocatorPointsAndMoves)
+      {
+         Section section;
+         Assert::IsTrue(section.GetLocatorPoint(Shape::LocatorPoint::TopCenter) == Point2d(0, 0));
+         section.AddComponent(WBFL::Geometry::Rectangle(Point2d(5, 5), 10, 10), 1.0, 1.0, 0.0, 0.0, SectionComponent::ComponentType::Structural); // 0..10 x 0..10
+         section.AddComponent(WBFL::Geometry::Rectangle(Point2d(5, 15), 30, 10), 1.0, 1.0, 0.0, 0.0, SectionComponent::ComponentType::Nonstructural); // -10..20 x 10..20
+
+         // the locator points are on the whole section (they used to be the first component's)
+         Assert::IsTrue(section.GetLocatorPoint(Shape::LocatorPoint::HookPoint) == Point2d(5, 5));
+         Assert::IsTrue(section.GetLocatorPoint(Shape::LocatorPoint::TopCenter) == Point2d(5, 20));
+         Assert::IsTrue(section.GetLocatorPoint(Shape::LocatorPoint::BottomLeft) == Point2d(-10, 0));
+
+         section.SetLocatorPoint(Shape::LocatorPoint::BottomLeft, Point2d(0, 0));
+         Assert::IsTrue(section.GetBoundingBox(false) == Rect2d(0, 0, 30, 20));
+         section.Move(Point2d(0, 0), Point2d(1, 2));
+         Assert::IsTrue(section.GetBoundingBox(false) == Rect2d(1, 2, 31, 22));
+         section.Rotate(1, 2, M_PI);
+         Assert::IsTrue(section.GetBoundingBox(false) == Rect2d(-29, -18, 1, 2));
+
+         // moving a section
+         Section moved(std::move(section));
+         Assert::IsTrue(moved.GetBoundingBox(false) == Rect2d(-29, -18, 1, 2));
+         Section other;
+         other = std::move(moved);
+         Assert::IsTrue(other.GetBoundingBox(false) == Rect2d(-29, -18, 1, 2));
       }
 	};
 }

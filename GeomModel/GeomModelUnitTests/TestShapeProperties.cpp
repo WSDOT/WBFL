@@ -472,5 +472,26 @@ namespace GeomModelUnitTests
          Assert::IsTrue(IsEqual(shape.GetIyy(), 20.));
          Assert::IsTrue(IsEqual(shape.GetIxy(), 20.));
       }
+
+      TEST_METHOD(FromParameters)
+      {
+         ShapePropertyParameters params;
+         params.area = 10;
+         params.centroid = Point2d(1, 2);
+         params.ixx = 100;
+         params.iyy = 50;
+         params.ixy = 5;
+         ShapeProperties props(params); // (the parameters used to be ignored)
+         Assert::IsTrue(props.GetArea() == 10 && props.GetCentroid() == Point2d(1, 2));
+         Assert::IsTrue(props.GetIxx() == 100 && props.GetIyy() == 50 && props.GetIxy() == 5);
+         Assert::IsTrue(props.GetProperties().area == 10);
+
+         ShapeProperties other(props);
+         Assert::IsFalse(props != other);
+         ShapeProperties piece(4, Point2d(5, 5), 1, 1, 0, 0, 0, 0, 0);
+         auto diff = (props + piece) - piece;
+         Assert::IsTrue(IsEqual(diff.GetArea(), 10.0) && diff.GetCentroid() == Point2d(1, 2));
+         Assert::IsTrue(props != piece);
+      }
    };
 }

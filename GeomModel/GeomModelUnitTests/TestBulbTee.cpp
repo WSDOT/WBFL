@@ -218,7 +218,7 @@ namespace GeomModelUnitTests
 		{
 			auto beam = GetTestBeam();
 			Rect2d clipRect(-100, 1.5, 100, 16.5);
-			auto clip = beam.CreateClippedShape(clipRect, Shape::ClipRegion::In);
+			auto clip = beam.CreateClippedShape(clipRect);
 			Assert::IsNotNull(clip.get());
 
 			auto points = clip->GetPolyPoints();
@@ -467,5 +467,161 @@ namespace GeomModelUnitTests
 			Assert::IsTrue(points[i++] == Point2d( 18.18750, -2.2273263659492487e-15));
 			Assert::IsTrue(i == points.size());
 		}
+
+		static bool Near(const Point2d& a, Float64 x, Float64 y) { return a.Distance(Point2d(x, y)) < 1e-9; }
+
+		TEST_METHOD(Constructor)
+		{
+			BulbTee beam(18.4375, 3, 13.125, 3, 30, 30, 6, 3, 3, 5.125, 4.5, 3, 44.375, 6.125, 6.125, 1, 15, 0.02, -0.02, Point2d(10, 20));
+			auto test = GetTestBeam();
+			Assert::IsTrue(*beam.GetHookPoint() == Point2d(10, 20));
+			Assert::IsTrue(IsEqual(beam.GetProperties().GetArea(), test.GetProperties().GetArea()));
+			Assert::IsTrue(IsEqual(beam.GetC2(), 15.0) && IsEqual(beam.GetN2(), -0.02) && IsEqual(beam.GetW1(), 18.4375));
+		}
+
+		TEST_METHOD(BeamProperties)
+		{
+			// WF69G: H = 69, crown 15 from the left edge, 0.02 up to it and 0.02 down from it
+			// Hl = 69.6, Hc = 69.9, Hr = 69 (the low point is on the right)
+			auto beam = GetTestBeam();
+			Assert::IsTrue(IsEqual(beam.GetAvgWebWidth(), 6.125));
+			Assert::IsTrue(IsEqual(beam.GetShearWidth(), 6.125));
+			Assert::IsTrue(IsEqual(beam.GetMinWebWidth(), 6.125));
+			Assert::AreEqual((IndexType)1, beam.GetTopFlangeCount());
+			Assert::IsTrue(IsZero(beam.GetTopFlangeLocation(0)));
+			Assert::IsTrue(IsEqual(beam.GetTopFlangeWidth(0), 60.0));
+			Assert::AreEqual((IndexType)1, beam.GetBottomFlangeCount());
+			Assert::IsTrue(IsZero(beam.GetBottomFlangeLocation(0)));
+			Assert::IsTrue(IsEqual(beam.GetBottomFlangeWidth(0), 38.375));
+			Assert::IsTrue(IsEqual(beam.GetTopWidth(), 60.0));
+			Assert::IsTrue(IsEqual(beam.GetBottomWidth(), 38.375));
+			Assert::IsTrue(IsEqual(beam.GetMinHeight(), 69.0));
+			Assert::IsTrue(IsEqual(beam.GetMaxHeight(), 69.9));
+			Assert::IsTrue(IsEqual(beam.GetHeight(), 69.9));
+			Assert::IsTrue(IsEqual(beam.GetCLHeight(), 69.6));
+			Assert::IsTrue(IsEqual(beam.GetMinBottomFlangeThickness(), 5.125));
+			Assert::IsTrue(IsEqual(beam.GetMinTopFlangeThickness(), 6.0));
+			Assert::AreEqual((MatingSurfaceIndexType)1, beam.GetMatingSurfaceCount());
+			Assert::IsTrue(IsEqual(beam.GetMatingSurfaceWidth(0), 60.0));
+			Assert::IsTrue(IsZero(beam.GetMatingSurfaceLocation(0)));
+			Assert::AreEqual((IndexType)1, beam.GetWebCount());
+			auto [a, b, c, d] = beam.GetWebPlane(0).GetConstants();
+			Assert::IsTrue(IsZero(a) && IsZero(b) && IsEqual(c, -1.0) && IsZero(d));
+
+			Float64 Hl, Hc, Hr;
+			beam.GetTopFlangeThickness(&Hl, &Hc, &Hr);
+			Assert::IsTrue(IsEqual(Hl, 6.6));
+			Assert::IsTrue(IsEqual(Hc, 6.9));
+			Assert::IsTrue(IsEqual(Hr, 6.0));
+
+			auto clone = beam.CreateClone();
+			Assert::IsTrue(IsEqual(clone->GetProperties().GetArea(), beam.GetProperties().GetArea()));
+		}
+
+		TEST_METHOD(TopFlangeShapes)
+		{
+			auto beam = GetTestBeam();
+			Float64 Hl, Hc, Hr;
+
+			// "V" shape, the low point is at the crown
+			beam.SetN1(-0.02);
+			beam.SetN2(0.02);
+			beam.GetTopFlangeThickness(&Hl, &Hc, &Hr);
+			Assert::IsTrue(IsEqual(Hl, 6.3));
+			Assert::IsTrue(IsEqual(Hc, 6.0));
+			Assert::IsTrue(IsEqual(Hr, 6.9));
+			Assert::IsTrue(IsEqual(beam.GetMinHeight(), 69.0));
+			Assert::IsTrue(IsEqual(beam.GetMaxHeight(), 69.9));
+
+			// rising all the way across, the low point is on the left
+			beam.SetN1(0.02);
+			beam.GetTopFlangeThickness(&Hl, &Hc, &Hr);
+			Assert::IsTrue(IsEqual(Hl, 6.0));
+			Assert::IsTrue(IsEqual(Hc, 6.3));
+			Assert::IsTrue(IsEqual(Hr, 7.2));
+			Assert::IsTrue(IsEqual(beam.GetCLHeight(), 69.6));
+		}
+
+		TEST_METHOD(FlangePoints)
+		{
+			auto beam = GetTestBeam();
+			Point2d leftTop, leftBottom, topCL, topCentral, rightTop, rightBottom;
+			beam.GetTopFlangePoints(&leftTop, &leftBottom, &topCL, &topCentral, &rightTop, &rightBottom);
+			Assert::IsTrue(Near(leftTop, -30, 69.6));
+			Assert::IsTrue(Near(leftBottom, -30, 63));
+			Assert::IsTrue(Near(topCentral, -15, 69.9));
+			Assert::IsTrue(Near(topCL, 0, 69.6));
+			Assert::IsTrue(Near(rightTop, 30, 69));
+			Assert::IsTrue(Near(rightBottom, 30, 63));
+
+			// the ends of the bottom flange chamfers
+			beam.GetBottomFlangePoints(&leftTop, &leftBottom, &rightTop, &rightBottom);
+			Assert::IsTrue(Near(leftBottom, -18.1875, 0));
+			Assert::IsTrue(Near(leftTop, -19.1875, 1));
+			Assert::IsTrue(Near(rightBottom, 18.1875, 0));
+			Assert::IsTrue(Near(rightTop, 19.1875, 1));
+
+			// the crown right of the centreline
+			beam.SetC2(45);
+			beam.GetTopFlangePoints(&leftTop, &leftBottom, &topCL, &topCentral, &rightTop, &rightBottom);
+			Assert::IsTrue(Near(leftTop, -30, 69));
+			Assert::IsTrue(Near(topCentral, 15, 69.9));
+			Assert::IsTrue(Near(topCL, 0, 69.6));
+			Assert::IsTrue(Near(rightTop, 30, 69.6));
+			Assert::IsTrue(IsEqual(beam.GetCLHeight(), 69.6));
+
+			// the crown at the right edge: no crown point, the central point is the left corner
+			beam.SetC2(60);
+			beam.GetTopFlangePoints(&leftTop, &leftBottom, &topCL, &topCentral, &rightTop, &rightBottom);
+			Assert::IsTrue(Near(leftTop, -30, 69));
+			Assert::IsTrue(Near(leftBottom, -30, 63));
+			Assert::IsTrue(topCentral == leftTop);
+			Assert::IsTrue(Near(topCL, 0, 69.6));
+			Assert::IsTrue(Near(rightTop, 30, 70.2));
+			Assert::IsTrue(Near(rightBottom, 30, 63));
+
+			// the crown at the left edge, no chamfer: the central point is the right corner
+			beam.SetC2(0);
+			beam.SetC1(0);
+			beam.GetTopFlangePoints(&leftTop, &leftBottom, &topCL, &topCentral, &rightTop, &rightBottom);
+			Assert::IsTrue(Near(leftTop, -30, 70.2));
+			Assert::IsTrue(Near(leftBottom, -30, 63));
+			Assert::IsTrue(topCentral == rightTop);
+			Assert::IsTrue(Near(topCL, 0, 69.6));
+			Assert::IsTrue(Near(rightTop, 30, 69));
+			Assert::IsTrue(Near(rightBottom, 30, 63));
+			Assert::IsTrue(IsEqual(beam.GetCLHeight(), 69.6));
+
+			// without a chamfer both points of a side are the corner
+			beam.GetBottomFlangePoints(&leftTop, &leftBottom, &rightTop, &rightBottom);
+			Assert::IsTrue(Near(leftBottom, -19.1875, 0));
+			Assert::IsTrue(leftTop == leftBottom);
+			Assert::IsTrue(Near(rightBottom, 19.1875, 0));
+			Assert::IsTrue(rightTop == rightBottom);
+
+			// rotated, the points rotate with the beam
+			auto rotated = GetTestBeam();
+			rotated.Rotate(Point2d(0, 0), PI_OVER_2);
+			rotated.GetTopFlangePoints(&leftTop, &leftBottom, &topCL, &topCentral, &rightTop, &rightBottom);
+			Assert::IsTrue(Near(leftTop, -69.6, -30));
+			Assert::IsTrue(Near(topCentral, -69.9, -15));
+			Assert::IsTrue(Near(rightBottom, -63, 30));
+			Assert::IsTrue(Near(topCL, -69.6, 0)); // the top CL point rotates too (it used to be offset along global X)
+		}
+
+      TEST_METHOD(Assignment)
+      {
+         auto beam = GetTestBeam();
+         auto box = beam.GetBoundingBox();
+         auto area = beam.GetProperties().GetArea();
+         Assert::IsTrue(0.0 < area);
+
+         WBFL::Geometry::BulbTee assigned;
+         assigned = beam;
+         beam.Offset(Size2d(100, 50)); // the copy has its own hook point, so it stays
+         Assert::IsTrue(assigned.GetBoundingBox() == box);
+         Assert::IsTrue(IsEqual(assigned.GetProperties().GetArea(), area));
+         Assert::IsTrue(IsEqual(beam.GetBoundingBox().Left(), box.Left() + 100));
+      }
 	};
 }

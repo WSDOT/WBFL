@@ -298,7 +298,7 @@ STDMETHODIMP CPolyShape::ClipIn(IRect2d* pRect,IShape** pShape)
    CHECK_RETOBJ(pShape);
    *pShape = nullptr;
 
-   auto shape = m_Polygon.CreateClippedShape(GetRect(pRect), WBFL::Geometry::Shape::ClipRegion::In);
+   auto shape = m_Polygon.CreateClippedShape(GetRect(pRect));
    if (shape)
    {
       CComPtr<IPolyShape> polyShape;

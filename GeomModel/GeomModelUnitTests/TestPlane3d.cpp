@@ -126,5 +126,93 @@ namespace GeomModelUnitTests
          Assert::IsTrue(IsEqual(c, 5.0));
          Assert::IsTrue(IsEqual(d, -18.0));
       }
+
+      TEST_METHOD(ConstructorsAndConstants)
+      {
+         Plane3d byNormal(Point3d(0, 0, 5), Vector3d(0, 0, 1)); // z = 5
+         Assert::IsTrue(IsEqual(byNormal.GetZ(3, 4), 5.0));
+         auto [a, b, c, d] = byNormal.GetConstants();
+         Assert::IsTrue(a == 0 && b == 0 && c == 1 && d == -5);
+
+         Plane3d byConstants(1, 0, 0, -2); // x = 2
+         Assert::IsTrue(IsEqual(byConstants.GetX(7, 8), 2.0));
+
+         Plane3d byAltitude(3.0);
+         Assert::IsTrue(IsEqual(byAltitude.GetZ(1, 1), 3.0));
+
+         Plane3d byLine(Line2d(Point2d(0, 0), Point2d(1, 0)), Point3d(0, 1, 1)); // contains the x axis and (0,1,1): z = y
+         Assert::IsTrue(IsEqual(byLine.GetZ(5, 2), 2.0));
+
+         Plane3d byPoints(Point3d(0, 0, 0), Point3d(1, 0, 0), Point3d(0, 1, 1));
+         Assert::IsTrue(IsEqual(byPoints.GetZ(5, 2), 2.0));
+      }
+
+      TEST_METHOD(CoordinatePlanes)
+      {
+         Plane3d plane;
+         plane.XZ(4); // y = 4
+         Assert::IsTrue(IsEqual(plane.GetY(10, 20), 4.0));
+         Assert::ExpectException<XGeometry>([&plane]() { plane.GetX(1, 1); });
+         Assert::ExpectException<XGeometry>([&plane]() { plane.GetZ(1, 1); });
+
+         plane.YZ(-2); // x = -2
+         Assert::IsTrue(IsEqual(plane.GetX(10, 20), -2.0));
+         Assert::ExpectException<XGeometry>([&plane]() { plane.GetY(1, 1); });
+      }
+
+      TEST_METHOD(DistancesAndNearestPoints)
+      {
+         Plane3d plane;
+         plane.XY(5); // z = 5, normal (0,0,-1)
+         Assert::IsTrue(IsEqual(plane.ShortestDistance(Point3d(1, 2, 0)), 5.0)); // the origin side is the normal's side
+         Assert::IsTrue(IsEqual(plane.ShortestDistance(Point3d(1, 2, 8)), -3.0));
+
+         // the nearest point is on the plane (it used to be mirrored to z = -5)
+         Assert::IsTrue(plane.PointOnPlaneNearest(Point3d(0, 0, 0)) == Point3d(0, 0, 5));
+         Assert::IsTrue(plane.PointOnPlaneNearest(Point3d(1, 2, 8)) == Point3d(1, 2, 5));
+
+         Plane3d slope(Point3d(1, 1, 1), Vector3d(1, 1, 1));
+         auto p = slope.PointOnPlaneNearest(Point3d(0, 0, 0));
+         Assert::IsTrue(p == Point3d(1, 1, 1));
+         Assert::IsTrue(IsZero(slope.ShortestDistance(p)));
+
+         Assert::IsTrue(slope.NormalVector() == Vector3d(1, 1, 1));
+      }
+
+      TEST_METHOD(SegmentIntersection)
+      {
+         Plane3d plane;
+         plane.XY(5);
+         Assert::IsTrue(plane.LineSegmentIntersect(LineSegment3d(1, 1, 0, 1, 1, 10)) == Point3d(1, 1, 5));
+         // parallel to the plane
+         Assert::ExpectException<XGeometry>([&plane]() { plane.LineSegmentIntersect(LineSegment3d(0, 0, 0, 10, 0, 0)); });
+         // the segment stops short of the plane
+         Assert::ExpectException<XGeometry>([&plane]() { plane.LineSegmentIntersect(LineSegment3d(0, 0, 0, 0, 0, 2)); });
+         Assert::ExpectException<XGeometry>([&plane]() { plane.LineSegmentIntersect(LineSegment3d(0, 0, 8, 0, 0, 10)); });
+      }
+
+      TEST_METHOD(ThroughLineAndPointInXYPlane)
+      {
+         Plane3d plane;
+         plane.ThroughLine(Line2d(Point2d(0, 0), Point2d(1, 1)), Point3d(5, 0, 0)); // the point isn't on the line
+         Assert::IsTrue(IsZero(plane.GetZ(3, -4)));
+         Assert::IsTrue(IsEqual(plane.ShortestDistance(Point3d(3, -4, 10)), 10.0) || IsEqual(plane.ShortestDistance(Point3d(3, -4, 10)), -10.0));
+      }
+
+      TEST_METHOD(UndefinedPlaneAndCopies)
+      {
+         // a default plane is all zeros; Z is taken as D (GetX and GetY throw)
+         Plane3d plane;
+         Assert::IsTrue(IsZero(plane.GetZ(10, 20)));
+         plane.Init(0, 0, 0, 5);
+         Assert::IsTrue(IsEqual(plane.GetZ(10, 20), 5.0));
+
+         Plane3d slope(Point3d(0, 0, 0), Point3d(1, 0, 1), Point3d(0, 1, 2)); // z = x + 2y
+         Plane3d copy(slope);
+         plane = slope;
+         slope.ThroughAltitude(100);
+         Assert::IsTrue(IsEqual(copy.GetZ(3, 4), 11.0));
+         Assert::IsTrue(IsEqual(plane.GetZ(3, 4), 11.0));
+      }
 	};
 }

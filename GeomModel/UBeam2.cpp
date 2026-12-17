@@ -269,7 +269,7 @@ Float64 UBeam2::GetT() const
 
 Float64 UBeam2::GetWebLocation(WebIndexType webIdx) const
 {
-   if (2 <= webIdx) THROW_GEOMETRY(WBFL_GEOMETRY_E_INVALIDINDEX);
+   PRECONDITION_INDEX(webIdx, 2);
 
    GetPolygon(); // causes the shape to be updated, including m_Slope and m_T
 
@@ -286,7 +286,7 @@ Float64 UBeam2::GetWebSpacing() const
 
 Float64 UBeam2::GetSlope(WebIndexType webIdx) const
 {
-   if (2 <= webIdx) THROW_GEOMETRY(WBFL_GEOMETRY_E_INVALIDINDEX);
+   PRECONDITION_INDEX(webIdx, 2);
 
    GetPolygon(); // causes the slope to be updated
    return (webIdx == 0 ? -1.0 : 1.0) * m_Slope;
@@ -317,27 +317,23 @@ IndexType UBeam2::GetTopFlangeCount() const
 
 Float64 UBeam2::GetTopFlangeLocation(IndexType flangeIdx) const
 {
-   if (1 < flangeIdx) THROW_GEOMETRY(WBFL_GEOMETRY_E_INVALIDINDEX);
+   PRECONDITION_INDEX(flangeIdx, 2);
 
    Float64 sign = (flangeIdx == 0 ? -1 : 1);
-   if (m_bUseOutlineOnly) 
-   {
-      return sign * m_W2 / 2;
-   }
-   else
-   {
-      return sign * (m_W2 - m_W6) / 2;
-   }
+   // the centre of the flange (with the outline only, each flange is half the top, W2/2 wide)
+   return sign * (m_W2 - GetTopFlangeWidth(flangeIdx)) / 2;
 }
 
 Float64 UBeam2::GetTopFlangeWidth(IndexType flangeIdx) const
 {
+   PRECONDITION_INDEX(flangeIdx, 2);
+
    if(m_bUseOutlineOnly)
    {
       // if the shape is just the outline of the U-beam,
       // then the top flange is half the width of the beam
       return m_W2 / 2;
-   }
+   } // coverage: every path above returns
    else
    {
       // otherwise it is the normal input value
@@ -352,13 +348,13 @@ IndexType UBeam2::GetBottomFlangeCount() const
 
 Float64 UBeam2::GetBottomFlangeLocation(IndexType flangeIdx) const
 {
-   if (0 < flangeIdx) THROW_GEOMETRY(WBFL_GEOMETRY_E_INVALIDINDEX);
+   PRECONDITION_INDEX(flangeIdx, 1);
    return 0.0;
 }
 
 Float64 UBeam2::GetBottomFlangeWidth(IndexType flangeIdx) const
 {
-   if (0 < flangeIdx) THROW_GEOMETRY(WBFL_GEOMETRY_E_INVALIDINDEX);
+   PRECONDITION_INDEX(flangeIdx, 1);
    return GetBottomWidth();
 }
 
@@ -379,13 +375,13 @@ MatingSurfaceIndexType UBeam2::GetMatingSurfaceCount() const
 
 Float64 UBeam2::GetMatingSurfaceWidth(MatingSurfaceIndexType webIdx) const
 {
-   if (1 < webIdx) THROW_GEOMETRY(WBFL_GEOMETRY_E_INVALIDINDEX);
+   PRECONDITION_INDEX(webIdx, 2);
    return GetTopFlangeWidth(webIdx);
 }
 
 Float64 UBeam2::GetMatingSurfaceLocation(MatingSurfaceIndexType webIdx) const
 {
-   if (1 < webIdx) THROW_GEOMETRY(WBFL_GEOMETRY_E_INVALIDINDEX);
+   PRECONDITION_INDEX(webIdx, 2);
    return GetTopFlangeLocation(webIdx);
 }
 
@@ -396,7 +392,7 @@ IndexType UBeam2::GetWebCount() const
 
 Plane3d UBeam2::GetWebPlane(WebIndexType webIdx) const
 {
-   if (1 < webIdx) THROW_GEOMETRY(WBFL_GEOMETRY_E_INVALIDINDEX);
+   PRECONDITION_INDEX(webIdx, 2);
 
    GetPolygon(); // causes the shape to be updated, including m_Slope and m_T
 
@@ -420,7 +416,7 @@ Plane3d UBeam2::GetWebPlane(WebIndexType webIdx) const
 
    x = 0;
    y = 100;
-   z = sign*(m_W1/2 - t - y/slope);
+   z = sign*(m_W1/2 - t) + y/slope; // up the web the centreline leans out (slope is negative for the left web)
    Point3d p3(x, y, z);
    
    return Plane3d(p1, p2, p3);

@@ -100,7 +100,7 @@ void Plane3d::ThroughLine(const Line2d& line, const Point3d& point)
    {
       Point2d pnt2d(point.X(), point.Y());
       
-      if(line.ContainsPoint(pnt2d)) THROW_GEOMETRY(WBFL_GEOMETRY_E_COLINEARLINES);
+      if(line.ContainsPoint(pnt2d)) THROW_GEOMETRY(ColinearLines);
    }
 
    // get two points on the line
@@ -121,7 +121,7 @@ void Plane3d::ThroughLine(const Line2d& line, const Point3d& point)
 void Plane3d::ThroughPoints(const Point3d& p1, const Point3d& p2, const Point3d& p3)
 {
    if (p1 == p2 || p2 == p3 || p1 == p3 || IsZero(LineSegment3d(p1,p2).DistanceToPoint(p3)))
-      THROW_GEOMETRY(WBFL_GEOMETRY_E_COLINEARLINES);
+      THROW_GEOMETRY(ColinearLines);
 
    // if they are, throw an exception
    const int x = 0;
@@ -182,45 +182,18 @@ void Plane3d::YZ(Float64 altitude)
 
 Float64 Plane3d::GetX(Float64 y, Float64 z) const
 {
-   Float64 X = 0;
-   if (IsZero(m_A) && IsZero(m_B) && IsZero(m_C))
-   {
-      if (IsEqual(m_D, z) || IsZero(m_A))
-         THROW_GEOMETRY(WBFL_GEOMETRY_E_NOSOLUTIONS); // infinite number of solutions
-      else
-         THROW_GEOMETRY(WBFL_GEOMETRY_E_NOSOLUTIONS);
-   }
-   else if (IsZero(m_A))
-   {
-      THROW_GEOMETRY(WBFL_GEOMETRY_E_NOSOLUTIONS);
-   }
-   else
-   {
-      X = (m_B * y + m_C * z + m_D) / (-m_A);
-   }
+   if (IsZero(m_A))
+      THROW_GEOMETRY(NoSolutions); // the plane is parallel to the X axis (or isn't a plane): no X, or every X
 
-   return X;
+   return (m_B * y + m_C * z + m_D) / (-m_A);
 }
 
 Float64 Plane3d::GetY(Float64 x, Float64 z) const
 {
-   Float64 Y = 0;
-   if (IsZero(m_A) && IsZero(m_B) && IsZero(m_C))
-   {
-      if (IsEqual(m_D, z) || IsZero(m_B))
-         THROW_GEOMETRY(WBFL_GEOMETRY_E_NOSOLUTIONS); // infinite number of solutions
-      else
-         THROW_GEOMETRY(WBFL_GEOMETRY_E_NOSOLUTIONS);
-   }
-   else if (IsZero(m_B))
-   {
-      THROW_GEOMETRY(WBFL_GEOMETRY_E_NOSOLUTIONS);
-   }
-   else
-   {
-      Y = (m_A * x + m_C * z + m_D) / (-m_B);
-   }
-   return Y;
+   if (IsZero(m_B))
+      THROW_GEOMETRY(NoSolutions); // the plane is parallel to the Y axis (or isn't a plane): no Y, or every Y
+
+   return (m_A * x + m_C * z + m_D) / (-m_B);
 }
 
 Float64 Plane3d::GetZ(Float64 x, Float64 y) const
@@ -232,8 +205,8 @@ Float64 Plane3d::GetZ(Float64 x, Float64 y) const
    }
    else if (IsZero(m_C))
    {
-      THROW_GEOMETRY(WBFL_GEOMETRY_E_NOSOLUTIONS);
-   }
+      THROW_GEOMETRY(NoSolutions);
+   } // coverage: the path above throws
    else
    {
       Z = (m_A * x + m_B * y + m_D) / (-m_C);
@@ -257,16 +230,13 @@ Point3d Plane3d::LineSegmentIntersect(const LineSegment3d& lineSegment) const
    Float64 Q = -m_D - m_A * start.X() - m_B * start.Y() - m_C * start.Z();
    Float64 R = m_A * Dx + m_B * Dy + m_C * Dz;
 
-   if (IsZero(R)) // Line is parallel to plane, no solutions
-      THROW_GEOMETRY(WBFL_GEOMETRY_E_NOSOLUTIONS);
-
-   if (IsZero(Q) && IsZero(R)) // Line is on plane, infinite solutions
-      THROW_GEOMETRY(WBFL_GEOMETRY_E_NOSOLUTIONS);
+   if (IsZero(R)) // Line is parallel to plane (no solution) or on it (every point is one)
+      THROW_GEOMETRY(NoSolutions);
 
    Float64 t = Q / R;
 
    if (t < 0 || 1 < t) // Line segment does not intersect plane, however projected line segment intersects plane
-      THROW_GEOMETRY(WBFL_GEOMETRY_E_NOSOLUTIONS);
+      THROW_GEOMETRY(NoSolutions);
 
    Float64 x = start.X() + t * Dx;
    Float64 y = start.Y() + t * Dy;
@@ -281,7 +251,7 @@ Float64 Plane3d::ShortestDistance(const Point3d& point) const
    Float64 K = m_A * m_A + m_B * m_B + m_C * m_C;
    if (IsZero(K))
    {
-      THROW_GEOMETRY(WBFL_GEOMETRY_E_NOSOLUTIONS); // invalid plane
+      THROW_GEOMETRY(NoSolutions); // invalid plane
    }
 
    auto [x,y,z] = point.GetLocation();
@@ -300,10 +270,13 @@ Point3d Plane3d::PointOnPlaneNearest(const Point3d& point) const
    Float64 K = m_A * m_A + m_B * m_B + m_C * m_C;
    if (IsZero(K))
    {
-      THROW_GEOMETRY(WBFL_GEOMETRY_E_NOSOLUTIONS); // invalid plane
+      THROW_GEOMETRY(NoSolutions); // invalid plane
    }
 
-   Float64 d = m_D - m_A * point.X() - m_B * point.Y() - m_C * point.Z();
+   // the plane is Ax + By + Cz + D = 0, so the nearest point is p - n(n.p + D)/K
+   // (this used D - n.p, from the reference's form Ax + By + Cz = D: wrong for a plane not through the origin;
+   // the COM PointOnPlaneNearestOrigin had the same mistake)
+   Float64 d = -m_D - m_A * point.X() - m_B * point.Y() - m_C * point.Z();
 
    Float64 x = m_A * d / K;
    Float64 y = m_B * d / K;

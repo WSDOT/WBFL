@@ -20,5 +20,16 @@ namespace GeomModelUnitTests
 			Assert::AreEqual(sc.GetBackgroundDensity(), 201.0);
 			Assert::IsTrue(sc.GetComponentType() == SectionComponent::ComponentType::Structural);
 		}
+
+      TEST_METHOD(ComponentAccessors)
+      {
+         SectionComponent c(std::make_shared<WBFL::Geometry::Rectangle>(Point2d(0, 0), 1, 1), 1.0, 2.0, 3.0, 4.0, SectionComponent::ComponentType::Structural);
+         Assert::IsTrue(c.GetBackgroundModE() == 3.0 && c.GetBackgroundDensity() == 4.0);
+         c.SetBackgroundModE(5);
+         c.SetBackgroundDensity(6);
+         c.SetComponentType(SectionComponent::ComponentType::Nonstructural);
+         Assert::IsTrue(c.GetBackgroundModE() == 5 && c.GetBackgroundDensity() == 6);
+         Assert::IsTrue(c.GetComponentType() == SectionComponent::ComponentType::Nonstructural);
+      }
 	};
 }

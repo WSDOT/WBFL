@@ -47,7 +47,7 @@ namespace WBFL
          virtual std::vector<Point2d> GetPolyPoints() const override;
          virtual bool PointInShape(const Point2d& p) const override;
          virtual std::unique_ptr<Shape> CreateClippedShape(const Line2d& line, Line2d::Side side) const override;
-         virtual std::unique_ptr<Shape> CreateClippedShape(const Rect2d& r, Shape::ClipRegion region) const override;
+         virtual std::unique_ptr<Shape> CreateClippedShape(const Rect2d& r) const override;
          virtual Float64 GetFurthestDistance(const Line2d& line, Line2d::Side side) const override;
          virtual std::pair<Point2d,Float64> GetFurthestPoint(const Line2d& line, Line2d::Side side) const override;
          virtual Float64 GetPerimeter() const override;
@@ -60,10 +60,6 @@ namespace WBFL
          std::unique_ptr<CompositeShape>& GetComposite() const;
          void SetDirtyFlag(bool bFlag = true);
          bool IsDirty() const;
-
-      protected:
-         virtual void DoOffset(const Size2d& delta) override;
-         virtual void DoRotate(const Point2d& center, Float64 angle) override;
 
       private:
          void Copy(const ShapeOnCompositeImpl& other);

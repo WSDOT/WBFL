@@ -85,9 +85,9 @@ std::unique_ptr<Shape> ShapeOnPolygonImpl::CreateClippedShape(const Line2d& line
    return GetPolygon()->CreateClippedShape(line, side);
 }
 
-std::unique_ptr<Shape> ShapeOnPolygonImpl::CreateClippedShape(const Rect2d& r, Shape::ClipRegion region) const
+std::unique_ptr<Shape> ShapeOnPolygonImpl::CreateClippedShape(const Rect2d& r) const
 {
-   return GetPolygon()->CreateClippedShape(r, region);
+   return GetPolygon()->CreateClippedShape(r);
 }
 
 Float64 ShapeOnPolygonImpl::GetFurthestDistance(const Line2d& line, Line2d::Side side) const

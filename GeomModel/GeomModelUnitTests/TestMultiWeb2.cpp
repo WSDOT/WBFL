@@ -228,7 +228,7 @@ namespace GeomModelUnitTests
 		{
 			auto beam = GetTestBeam();
 			Rect2d clipRect(-50, 5, 50, 15);
-			auto clip = beam.CreateClippedShape(clipRect, Shape::ClipRegion::In);
+			auto clip = beam.CreateClippedShape(clipRect);
 			Assert::IsNotNull(clip.get());
 
 			auto points = clip->GetPolyPoints();
@@ -502,5 +502,88 @@ namespace GeomModelUnitTests
 			Assert::IsTrue(points[i++] == Point2d(103.25, -29));
 			Assert::IsTrue(i == points.size());
 		}
+
+		TEST_METHOD(Constructor)
+		{
+			auto hook = std::make_shared<Point2d>(10, 20);
+			MultiWeb2 beam(20, 3, 6, 30, 36, 1.25, 5.25, 2.25, 2.25, 6, 3, 5, 0.5, 4, 4, true, false, hook);
+			Assert::IsTrue(*beam.GetHookPoint() == Point2d(10, 20));
+			Assert::IsTrue(IsEqual(beam.GetC1(), 0.5));
+			Assert::IsTrue(IsEqual(beam.GetC2(), 4.0));
+			Assert::AreEqual((WebIndexType)4, beam.GetWebCount());
+			Assert::IsTrue(beam.GetLeftBlockout());
+			Assert::IsFalse(beam.GetRightBlockout());
+
+			auto test = GetTestBeam();
+			test.SetC1(0.5);
+			test.SetC2(4);
+			test.SetLeftBlockout(true);
+			test.SetRightBlockout(false);
+			Assert::AreEqual(test.GetProperties().GetArea(), beam.GetProperties().GetArea(), 1e-9, L"ctor area");
+		}
+
+		TEST_METHOD(Webs)
+		{
+			// W = 2(30) + 2(1.25 + 5.25 + 2.25) + 2(2.25 + 6 + 2.25) + 3(36) = 206.5
+			auto beam = GetTestBeam();
+			Assert::IsTrue(IsEqual(beam.GetTopFlangeWidth(), 206.5));
+			Assert::IsTrue(IsEqual(beam.GetHeight(), 29.0));
+			Assert::IsTrue(IsEqual(beam.GetWebLocation(0), 30 + 1.25 + 5.25 / 2 - 103.25));
+			Assert::IsTrue(IsEqual(beam.GetWebLocation(1), 30 + 1.25 + 5.25 + 2.25 + 36 + 2.25 + 3 - 103.25));
+			Assert::IsTrue(IsEqual(beam.GetWebLocation(2), -beam.GetWebLocation(1)));
+			Assert::IsTrue(IsEqual(beam.GetWebLocation(3), -beam.GetWebLocation(0)));
+			Assert::IsTrue(IsEqual(beam.GetAvgWebWidth(0), (1.25 + 5.25 + 2.25 + 5.25) / 2)); // exterior web: top and bottom widths
+			Assert::IsTrue(IsEqual(beam.GetAvgWebWidth(1), (2.25 + 6 + 2.25 + 6) / 2)); // interior web
+			Assert::IsTrue(IsEqual(beam.GetAvgWebWidth(3), beam.GetAvgWebWidth(0)));
+
+			// two webs, no interior ones: W = 2(30) + 2(8.75) + 36 = 113.5
+			beam.SetWebCount(2);
+			Assert::IsTrue(IsEqual(beam.GetTopFlangeWidth(), 113.5));
+			Assert::IsTrue(IsEqual(beam.GetWebLocation(0), 30 + 1.25 + 5.25 / 2 - 56.75));
+			Assert::IsTrue(IsEqual(beam.GetWebLocation(1), -beam.GetWebLocation(0)));
+
+			auto clone = beam.CreateClone();
+			Assert::IsTrue(IsEqual(clone->GetProperties().GetArea(), beam.GetProperties().GetArea()));
+		}
+
+		TEST_METHOD(ChamfersAndBlockouts)
+		{
+			auto beam = GetTestBeam();
+			Float64 area = beam.GetProperties().GetArea();
+
+			// a chamfer cuts a triangle of two C1 sides from each bottom corner of each web: C1^2/2 sin(corner)
+			// exterior web: outside face rises 17 over T1, inside face 17 over T3; interior web faces rise H1 - F2 = 15 over T4
+			Float64 C1 = 0.5;
+			auto corner = [C1](Float64 rise, Float64 run) { return C1 * C1 / 2 * rise / sqrt(rise * rise + run * run); };
+			Float64 cut = 2 * (corner(17, 1.25) + corner(17, 2.25)) + 2 * 2 * corner(15, 2.25);
+			beam.SetC1(C1);
+			Assert::IsTrue(IsEqual(beam.GetProperties().GetArea(), area - cut));
+			Assert::IsTrue(IsEqual(beam.GetHeight(), 29.0));
+
+			// a blockout cuts the top corner from (C2, top) to (0, -H3): C2 H3 / 2 (both are on by default)
+			Assert::IsTrue(beam.GetLeftBlockout() && beam.GetRightBlockout());
+			beam.SetC1(0);
+			beam.SetC2(4);
+			beam.SetRightBlockout(false);
+			Assert::AreEqual(area - 4 * 6 / 2.0, beam.GetProperties().GetArea(), 1e-9, L"left blockout");
+			beam.SetRightBlockout(true);
+			Assert::IsTrue(IsEqual(beam.GetProperties().GetArea(), area - 4 * 6.0));
+			Assert::IsTrue(IsEqual(beam.GetBoundingBox().Width(), 206.5)); // the flange edges below the cut still reach W
+		}
+
+      TEST_METHOD(Assignment)
+      {
+         auto beam = GetTestBeam();
+         auto box = beam.GetBoundingBox();
+         auto area = beam.GetProperties().GetArea();
+         Assert::IsTrue(0.0 < area);
+
+         WBFL::Geometry::MultiWeb2 assigned;
+         assigned = beam;
+         beam.Offset(Size2d(100, 50)); // the copy has its own hook point, so it stays
+         Assert::IsTrue(assigned.GetBoundingBox() == box);
+         Assert::IsTrue(IsEqual(assigned.GetProperties().GetArea(), area));
+         Assert::IsTrue(IsEqual(beam.GetBoundingBox().Left(), box.Left() + 100));
+      }
 	};
 }

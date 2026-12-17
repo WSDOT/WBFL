@@ -52,7 +52,7 @@ Int16 GeometricOperations::Intersect(const LineSegment2d& ls1, const LineSegment
       {
          *point = ls1.GetStartPoint();
          return 1;
-      }
+      } // coverage: every path above returns
       else
       {
          return 0;
@@ -67,7 +67,7 @@ Int16 GeometricOperations::Intersect(const LineSegment2d& ls1, const LineSegment
       {
          *point = ls2.GetStartPoint();
          return 1;
-      }
+      } // coverage: every path above returns
       else
       {
          return 0;
@@ -82,7 +82,7 @@ Int16 GeometricOperations::Intersect(const LineSegment2d& ls1, const LineSegment
       {
          *point = ls1.GetStartPoint();
          return 1;
-      }
+      } // coverage: every path above returns
       else
       {
          return 0;
@@ -99,43 +99,49 @@ Int16 GeometricOperations::Intersect(const LineSegment2d& ls1, const LineSegment
          return 1;
       else
          return 0;
-   }
+   } // coverage: every path above returns
    else if (it==-1)
    {
-      // lines are collinear - do they share points?
+      // lines are collinear - do they overlap? Report the overlapping point nearest the start of ls1.
+      // (This used to miss ls2 lying inside ls1, and gave the end of ls1, the last overlapping point,
+      // when only the end of ls1 was on ls2.)
       Point2d ls1s = ls1.GetStartPoint();
-      Point2d ls1e = ls1.GetEndPoint();
       if (ls2.ContainsPoint(ls1s))
       {
          *point = ls1s;
          return -1;
       }
-      else if (ls2.ContainsPoint(ls1e))
+
+      // otherwise the overlap starts at an end of ls2 that is on ls1
+      bool bFound = false;
+      for (const auto& p : { ls2.GetStartPoint(), ls2.GetEndPoint() })
       {
-         *point = ls1e;
-         return -1;
+         if (ls1.ContainsPoint(p) && (!bFound || ls1s.Distance(p) < ls1s.Distance(*point)))
+         {
+            *point = p;
+            bFound = true;
+         }
       }
-      else
-      {
-         return 0;
-      }
-   }
+      return bFound ? -1 : 0;
+   } // coverage: every path above returns
    else
    {
       return 0;
    }
-}
+} // coverage: every path above returns
 
 Int16 GeometricOperations::Intersect(const Line2d& l, const Line2d& m, Point2d* point)
 {
-   // Use method as outlined in Graphics Gems, page 11. Get explicit form of
-   // l1 and implicit form of l2
-   auto [lc,ln] = l.GetImplicit();
-   auto [mu,mv] = m.GetExplicit();
-
-   Float64 d = ln.Dot(mv);
-   if (d!=0)
+   // Rounding makes the direction of parallel lines a little different. Their computed intersection
+   // would be a point that is a very long way away.
+   if (!IsParallel(l, m))
    {
+      // Use method as outlined in Graphics Gems, page 11. Get explicit form of
+      // l1 and implicit form of l2
+      auto [lc,ln] = l.GetImplicit();
+      auto [mu,mv] = m.GetExplicit();
+
+      Float64 d = ln.Dot(mv);
       Vector2d muv(Size2d(mu.X(),mu.Y()));      // must convert point to vector for Dot()
       Float64 f = ln.Dot(muv);
       f = (f - lc)/d;
@@ -148,13 +154,13 @@ Int16 GeometricOperations::Intersect(const Line2d& l, const Line2d& m, Point2d* 
       point->Move(x1 - x2, y1 - y2);
 
       return 1;
-   }
+   } // coverage: every path above returns
    else
    {
       // lines are parallel, either collinear or do not intersect.
       return l.IsColinear(m) ? -1 : 0;
    }
-}
+} // coverage: every path above returns
 
 
 Int16 GeometricOperations::Intersect(const LineSegment2d& ls, const Line2d& l, Point2d* point)
@@ -165,7 +171,7 @@ Int16 GeometricOperations::Intersect(const LineSegment2d& ls, const Line2d& l, P
       {
          *point = ls.GetStartPoint();
          return 1;
-      }
+      } // coverage: every path above returns
       else
       {
          return 0;
@@ -180,16 +186,16 @@ Int16 GeometricOperations::Intersect(const LineSegment2d& ls, const Line2d& l, P
          return 1;
       else
          return 0;
-   }
+   } // coverage: every path above returns
    else if (it==-1)
    {
       *point = ls.GetStartPoint();
       return -1;
-   }
+   } // coverage: every path above returns
    else
       return 0;
 
-}
+} // coverage: every path above returns
 
 Int16 GeometricOperations::Intersect(const Line2d& l,const LineSegment2d& ls,Point2d* point)
 {
@@ -225,7 +231,7 @@ Int16 GeometricOperations::Intersect(const Line2d& l,const Circle2d& c,Point2d* 
       p2->Move(poln.X(), center.Y() - dy);
 
       return (*p1 == *p2) ? 1 : 2;
-   }
+   } // coverage: every path above returns
    else
    {
       // General line.
@@ -261,9 +267,7 @@ Int16 GeometricOperations::Intersect(const Line2d& l,const Circle2d& c,Point2d* 
 
       return (*p1 == *p2) ? 1 : 2;
    }
-
-   return 0;
-}
+} // coverage: every path above returns
 
 Int16 GeometricOperations::Intersect(const Line2d& l, const Circle& c, Point2d* p1, Point2d* p2)
 {
@@ -394,7 +398,7 @@ Int16 GeometricOperations::Intersect(const Circle& c1, const Circle& c2, Point2d
 
 Point2d GeometricOperations::PointOnLine(const Point2d& p1, const Point2d& p2, Float64 distFromStart)
 {
-   if (p1 == p2) THROW_GEOMETRY(WBFL_GEOMETRY_E_COINCIDENTPOINTS);
+   if (p1 == p2) THROW_GEOMETRY(CoincidentPoints);
 
    if (IsZero(distFromStart))
       return p1;
@@ -471,7 +475,7 @@ void GeometricOperations::GenerateCircle(const Point2d& center,
                                 Float64 deltaAngle,
                                 std::vector<Point2d>* vPoints)
 {
-   if (radius < 0) THROW_GEOMETRY(WBFL_GEOMETRY_E_RADIUS);
+   if (radius < 0) THROW_GEOMETRY(InvalidRadius);
 
    // Design note: lots of points can be used to general a circle - to avoid copying a large container on return
    // a container is provided by the caller that is filled up. We intentionally do not clear the container because
@@ -497,7 +501,7 @@ Float64 GeometricOperations::Angle(const Point2d& start, const Point2d& center, 
    auto dy2 = ey - cy;
 
    if (IsZero(dx1) && IsZero(dy1) || IsZero(dx2) && IsZero(dy2))
-      THROW_GEOMETRY(WBFL_GEOMETRY_E_COINCIDENTPOINTS);
+      THROW_GEOMETRY(CoincidentPoints);
 
    Float64 angle1 = atan2(dy1, dx1);
    if (IsZero(angle1))
@@ -521,6 +525,8 @@ Float64 GeometricOperations::Angle(const Point2d& start, const Point2d& center, 
 
 Float64 GeometricOperations::NormalizeAngle(Float64 angle)
 {
+   PRECONDITION(isfinite(angle)); // an infinite angle never gets into range
+
    while ( angle < 0 )
       angle += TWO_PI;
 
@@ -571,8 +577,7 @@ Point3d GeometricOperations::GlobalToLocal(const Point3d& origin,
    Vector3d vOrigin{Size3d(origin)};
    Float64 nDot;
 
-   if (!IsEqual(unitVector.GetMagnitude(), 1.0))
-      THROW_GEOMETRY(WBFL_GEOMETRY_E_INVALIDARG); // must be a unit vector
+   PRECONDITION(IsEqual(unitVector.GetMagnitude(), 1.0)); // must be a unit vector
 
    vKnownSubvOrigin = vKnown - vOrigin;
    nDot = vKnownSubvOrigin.Dot(unitVector);
@@ -599,8 +604,7 @@ Point3d GeometricOperations::LocalToGlobal(const Point3d& origin,
    Vector3d KnownCrossUnit;
    Vector3d vKnown{Size3d(point)};
 
-   if (!IsEqual(unitVector.GetMagnitude(), 1.0)) // must be a unit vector
-      THROW_GEOMETRY(WBFL_GEOMETRY_E_INVALIDARG);
+   PRECONDITION(IsEqual(unitVector.GetMagnitude(), 1.0)); // must be a unit vector
 
    KnownDotUnit = vKnown.Dot(unitVector);
    KnownCrossUnit = vKnown.Cross(unitVector);
@@ -670,7 +674,7 @@ Line2d GeometricOperations::CreateNormalLineThroughPoint(const Line2d& line, con
    if (point != poln)
    {
       return Line2d(point, poln);
-   }
+   } // coverage: every path above returns
    else
    {
       auto [u,v] = line.GetExplicit();
@@ -679,7 +683,7 @@ Line2d GeometricOperations::CreateNormalLineThroughPoint(const Line2d& line, con
 
       return Line2d(point, n);
    }
-}
+} // coverage: every path above returns
 
 Point2d GeometricOperations::PointOnLineNearest(const Line2d& line, const Point2d& point)
 {
@@ -720,7 +724,7 @@ bool GeometricOperations::IsPointInTriangle(const Point2d& p, const Point2d& A, 
    Float64 denom = dot00 * dot11 - dot01 * dot01;
    if (denom == 0.0)
    {
-      THROW_GEOMETRY(WBFL_GEOMETRY_E_INVALIDARG);
+      THROW_GEOMETRY(InvalidShape); // the triangle has no area
    }
 
    Float64 u = (dot11 * dot02 - dot01 * dot12) / denom;
@@ -749,7 +753,7 @@ bool WBFL::Geometry::GeometricOperations::DoesLineSegmentContainPoint(const Line
       Float64 prod = (y - y1) * (x2 - x1) - (y2 - y1) * (x - x1);
 
       return IsZero(prod, tolerance);
-   }
+   } // coverage: every path above returns
    else
    {
       return false;

@@ -170,7 +170,7 @@ namespace GeomModelUnitTests
          auto beam = GetTestBeam();
 
          Rect2d clipRect(-100, 1.5, 100, 11.0);
-         auto clip = beam.CreateClippedShape(clipRect, Shape::ClipRegion::In);
+         auto clip = beam.CreateClippedShape(clipRect);
          auto points = clip->GetPolyPoints();
 
          Assert::IsTrue(points.size() == 4);
@@ -407,6 +407,69 @@ namespace GeomModelUnitTests
          beam.Rotate(Point2d(5, 5), M_PI / 2);
          auto hookPnt_after = *beam.GetHookPoint();
          Assert::IsFalse(hookPnt_before == hookPnt_after);
+      }
+
+      TEST_METHOD(Constructors)
+      {
+         auto hook = std::make_shared<Point2d>(10, 20);
+         DeckedSlabBeam beam(77.75, 9, 12, 6, 8, 7, 1.75, 1, true, true, hook);
+         Assert::IsTrue(beam.GetHookPoint() == hook);
+         Assert::IsTrue(beam.GetA() == 77.75 && beam.GetB() == 9 && beam.GetC() == 12 && beam.GetW() == 6);
+         Assert::IsTrue(beam.GetTt() == 8 && beam.GetTb() == 7 && beam.GetF() == 1.75);
+         Assert::AreEqual((IndexType)1, beam.GetVoidCount());
+         Assert::IsTrue(beam.GetLeftBlockout() && beam.GetRightBlockout());
+         Assert::IsTrue(IsEqual(beam.GetHeight(), 20.0));
+
+         DeckedSlabBeam beam2(77.75, 9, 12, 6, 8, 7, 1.75, 1, true, true, Point2d(10, 20));
+         Assert::IsTrue(IsEqual(beam2.GetProperties().GetArea(), GetTestBeam().GetProperties().GetArea()));
+         Assert::IsTrue(beam2.GetBoundingBox() == GetTestBeam().GetBoundingBox().OffsetBy(10, 20));
+
+         auto clone = beam.CreateClone();
+         Assert::IsTrue(IsEqual(clone->GetProperties().GetArea(), beam.GetProperties().GetArea()));
+
+         // the constructors check what the setters check (they used to accept anything)
+         Assert::ExpectException<XGeometry>([]() { DeckedSlabBeam(-1, 9, 12, 6, 8, 7, 1.75, 1, true, true, Point2d(0, 0)); });
+         Assert::ExpectException<XGeometry>([]() { DeckedSlabBeam(77.75, 9, 12, 6, 8, 7, -1, 1, true, true, Point2d(0, 0)); });
+         Assert::ExpectException<XGeometry>([&hook]() { DeckedSlabBeam(77.75, 9, 12, 6, 8, 7, 1.75, 2, true, true, hook); });
+         Assert::ExpectException<XGeometry>([&beam]() { beam.SetVoidCount(2); });
+      }
+
+      TEST_METHOD(BlockoutsAndVoid)
+      {
+         auto beam = GetTestBeam();
+         // stem 59.75 x 12 + deck 77.75 x 8 - two blockouts 1.75 x 8 / 2
+         Assert::IsTrue(IsEqual(beam.GetSlabShape()->GetProperties().GetArea(), 1325.0));
+         Assert::IsTrue(IsEqual(beam.GetVoidShape(0)->GetProperties().GetArea(), 47.75 * 5));
+         Assert::IsTrue(IsEqual(beam.GetProperties().GetArea(), 1325.0 - 47.75 * 5));
+         Assert::ExpectException<WBFL::System::XProgrammingError>([&beam]() { beam.GetVoidShape(1); });
+
+         beam.SetRightBlockout(false); // not symmetric
+         Assert::IsTrue(IsEqual(beam.GetSlabShape()->GetProperties().GetArea(), 1332.0));
+         Assert::IsTrue(0 < beam.GetProperties().GetCentroid().X());
+
+         beam.SetRightBlockout(true);
+         beam.SetLeftBlockout(false);
+         Assert::IsTrue(IsEqual(beam.GetSlabShape()->GetProperties().GetArea(), 1332.0));
+         Assert::IsTrue(beam.GetProperties().GetCentroid().X() < 0);
+
+         beam.SetRightBlockout(false); // symmetric again, without blockouts
+         Assert::IsTrue(IsEqual(beam.GetSlabShape()->GetProperties().GetArea(), 1339.0));
+         Assert::IsTrue(IsZero(beam.GetProperties().GetCentroid().X()));
+      }
+
+      TEST_METHOD(Assignment)
+      {
+         auto beam = GetTestBeam();
+         auto box = beam.GetBoundingBox();
+         auto area = beam.GetProperties().GetArea();
+         Assert::IsTrue(0.0 < area);
+
+         WBFL::Geometry::DeckedSlabBeam assigned;
+         assigned = beam;
+         beam.Offset(Size2d(100, 50)); // the copy has its own hook point, so it stays
+         Assert::IsTrue(assigned.GetBoundingBox() == box);
+         Assert::IsTrue(IsEqual(assigned.GetProperties().GetArea(), area));
+         Assert::IsTrue(IsEqual(beam.GetBoundingBox().Left(), box.Left() + 100));
       }
    };
 }

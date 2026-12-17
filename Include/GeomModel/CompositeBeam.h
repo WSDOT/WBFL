@@ -95,7 +95,7 @@ namespace WBFL
 
          Rect2d GetBoundingBox(bool bExcludeNonstructuralComponents) const;
          std::unique_ptr<Section> CreateClippedSection(const Line2d& line, Line2d::Side side) const;
-         std::unique_ptr<Section> CreateClippedSection(const Rect2d& r, Section::ClipRegion region) const;
+         std::unique_ptr<Section> CreateClippedSection(const Rect2d& r) const;
 
          /// Returns the first moment of area of the deck slab
          Float64 GetQslab() const;

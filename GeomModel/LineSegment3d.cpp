@@ -121,6 +121,8 @@ LineSegment3d LineSegment3d::OffsetBy(const Size3d& size) const
 
 std::vector<Point3d> LineSegment3d::Divide(Uint16 nSpaces) const
 {
+   PRECONDITION(1 <= nSpaces); // (as LineSegment2d; 0 divided by zero)
+
    std::vector<Point3d> points;
    Size3d size = m_End - m_Start;
    Size3d delta = size/nSpaces;
