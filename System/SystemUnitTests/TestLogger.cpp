@@ -12,6 +12,25 @@ namespace SystemUnitTests
 {
    using WBFL::System::Logger; // the test framework also has a Logger
 
+   // An argument that counts how many times it's formatted
+   struct CountedArgument
+   {
+      static inline int Count = 0;
+   };
+}
+
+template <>
+struct std::formatter<SystemUnitTests::CountedArgument, TCHAR> : std::formatter<std::_tstring_view, TCHAR>
+{
+   auto format(const SystemUnitTests::CountedArgument&, auto& context) const
+   {
+      SystemUnitTests::CountedArgument::Count++;
+      return std::formatter<std::_tstring_view, TCHAR>::format(_T("counted"), context);
+   }
+};
+
+namespace SystemUnitTests
+{
    // Each test starts and ends with the logger in its start-up state
    class LoggerReset
    {
@@ -66,10 +85,47 @@ namespace SystemUnitTests
          Assert::AreEqual(std::_tstring(_T("no arguments")), records[1].GetMessage());
       }
 
+      TEST_METHOD(Macro_FormatsOnlyRecordsThatAreKept_WhenTheyAreLogged)
+      {
+         LoggerReset reset;
+         auto capture = std::make_shared<CaptureLogSink>();
+         Logger::AddSink(capture);
+         Logger::SetCategoryLevel(_T("WBFL.Traced"), LogSeverity::Trace); // Trace now passes the quick test, for every category
+         CountedArgument::Count = 0;
+
+         WBFL_LOG(_T("WBFL.Untraced"), Trace, _T("{}"), CountedArgument{}); // nobody keeps it
+         Assert::AreEqual(0, CountedArgument::Count);
+
+         WBFL_LOG(_T("WBFL.Traced"), Trace, _T("{}"), CountedArgument{}); // the sink takes it
+         Assert::AreEqual(1, CountedArgument::Count);
+
+         // a record that only the flight recorder keeps holds its text, not code from the module that logged it
+         WBFL_LOG(_T("WBFL.Untraced"), Debug, _T("{}"), CountedArgument{});
+         Assert::AreEqual(2, CountedArgument::Count);
+         Assert::AreEqual(std::_tstring(_T("counted")), Logger::GetFlightRecorderRecords().back()->GetMessage());
+         Assert::AreEqual(2, CountedArgument::Count);
+      }
+
+      TEST_METHOD(Macro_NullTextPointer_IsWrittenAsNull)
+      {
+         LoggerReset reset;
+         const TCHAR* text = nullptr;
+         WBFL_LOG(_T("WBFL.Test"), Debug, _T("text = {}"), text);
+         Assert::AreEqual(std::_tstring(_T("text = (null)")), Logger::GetFlightRecorderRecords().back()->GetMessage());
+      }
+
+      TEST_METHOD(Macro_ArgumentThatCantBeFormatted_IsLoggedWithTheReason)
+      {
+         LoggerReset reset;
+         WBFL_LOG(_T("WBFL.Test"), Debug, _T("{:{}}"), 1, -1); // a negative width is only found when formatting
+         auto message = Logger::GetFlightRecorderRecords().back()->GetMessage();
+         Assert::IsTrue(message.find(_T("(the message couldn't be formatted: ")) == 0);
+      }
+
       TEST_METHOD(Macro_CopiesTextArgumentsBeforeTheyAreGone)
       {
          LoggerReset reset;
-         // only the flight recorder keeps this record, so it's formatted after the temporary string is destroyed
+         // only the flight recorder keeps this record; it holds the text, so the temporary string can go
          WBFL_LOG(_T("WBFL.Test"), Debug, _T("text = {}"), std::_tstring(_T("temporary text")).c_str());
          auto records = Logger::GetFlightRecorderRecords();
          Assert::AreEqual(std::_tstring(_T("text = temporary text")), records.back()->GetMessage());

@@ -285,28 +285,6 @@ LogRecord::LogRecord(LogSeverity severity, std::_tstring category, std::_tstring
 {
 }
 
-LogRecord::LogRecord(LogSeverity severity, std::_tstring category, Formatter formatter, LPCTSTR file, Uint32 line) :
-   Time(std::chrono::system_clock::now()), Severity(severity), Category(std::move(category)), File(file ? file : _T("")), Line(line),
-   ThreadId(::GetCurrentThreadId()), Scope(tl_Scope), m_Formatter(std::move(formatter))
-{
-}
-
-const std::_tstring& LogRecord::GetMessage() const
-{
-   if (!m_Message.has_value())
-   {
-      try
-      {
-         m_Message = m_Formatter ? m_Formatter() : std::_tstring();
-      }
-      catch (const std::exception& e) // a bad argument for its format string
-      {
-         m_Message = _T("(the message couldn't be formatted: ") + FromUtf8(e.what()) + _T(")");
-      }
-   }
-   return *m_Message;
-}
-
 std::vector<std::_tstring> LogRecord::GetScopes() const
 {
    std::vector<std::_tstring> scopes;
@@ -347,10 +325,30 @@ void Logger::LogText(std::_tstring_view category, Severity severity, LPCTSTR fil
    Submit(std::make_shared<LogRecord>(severity, std::_tstring(category), std::move(message), file, line));
 }
 
-void Logger::LogFormatted(std::_tstring_view category, Severity severity, LPCTSTR file, Uint32 line, LogRecord::Formatter formatter)
+bool Logger::WouldKeep(std::_tstring_view category, Severity severity)
 {
-   if (!IsEnabled(severity) || tl_InLogger) return;
-   Submit(std::make_shared<LogRecord>(severity, std::_tstring(category), std::move(formatter), file, line));
+   if (!IsEnabled(severity) || tl_InLogger) return false;
+
+   auto& state = GetState();
+   std::lock_guard<std::recursive_mutex> lock(state.Mutex);
+   if (0 < state.RecorderSize && (LogSeverity::Debug <= severity || RecordsTrace(state, category)))
+   {
+      return true;
+   }
+
+   for (const auto& sink : state.Sinks)
+   {
+      if (IsInCategory(category, sink->GetCategoryFilter()) && SinkLevel(state, *sink, category) <= severity)
+      {
+         return true;
+      }
+   }
+   return false;
+}
+
+std::_tstring Logger::FormatFailed(const std::exception& e)
+{
+   return _T("(the message couldn't be formatted: ") + FromUtf8(e.what()) + _T(")");
 }
 
 void Logger::Exception(std::_tstring_view category, const std::exception& ex, Severity severity, LPCTSTR file, Uint32 line) noexcept

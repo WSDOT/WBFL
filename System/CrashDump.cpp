@@ -25,6 +25,7 @@
 #include <System\CrashDump.h>
 #include <System\SessionFiles.h>
 #include <System\Logger.h>
+#include <System\LeakReport.h>
 #include <format>
 #include <mutex>
 #include <optional>
@@ -38,12 +39,27 @@ namespace
 {
    constexpr LPCTSTR Category = _T("WBFL.System.CrashDump");
 
-   std::mutex g_Mutex; // guards the settings below and serializes the writing of dumps (DbgHelp isn't thread-safe)
-   std::optional<SessionFiles> g_Files;
-   IndexType g_Keep = 3;
-   bool g_bFullMemory = false;
-   IndexType g_Count = 0; // dumps written this session
-   std::filesystem::path g_LastDump;
+   struct CrashDumpState
+   {
+      std::mutex Mutex; // guards the settings below and serializes the writing of dumps (DbgHelp isn't thread-safe)
+      std::optional<SessionFiles> Files;
+      IndexType Keep = 3;
+      bool bFullMemory = false;
+      IndexType Count = 0; // dumps written this session
+      std::filesystem::path LastDump;
+   };
+
+   // Deliberately never freed (not a leak): if the program crashes while the DLLs unload and destroy their
+   // globals, the unhandled-exception filter still finds the settings and writes the dump where it belongs.
+   // Everything it holds is allocated untracked, so leak reports don't list it.
+   CrashDumpState& GetState()
+   {
+      static CrashDumpState* pState = [] {
+         WBFL::Debug::UntrackedAllocations untracked;
+         return new CrashDumpState;
+      }();
+      return *pState;
+   }
 
    struct DumpRequest
    {
@@ -85,18 +101,19 @@ namespace
    {
       try
       {
-         std::lock_guard<std::mutex> lock(g_Mutex);
-         if (!g_Files.has_value()) return {};
+         auto& state = GetState();
+         std::lock_guard<std::mutex> lock(state.Mutex);
+         if (!state.Files.has_value()) return {};
 
          DumpRequest request;
          request.pExceptionPointers = pExceptionPointers;
          request.ThreadId = ::GetCurrentThreadId();
-         request.bFullMemory = g_bFullMemory;
+         request.bFullMemory = state.bFullMemory;
 
          // keep - 1 older dumps, to make room for this one
-         auto& files = *g_Files;
-         files.Prune(_T(".dmp"), 0 < g_Keep ? g_Keep - 1 : 0);
-         auto stem = g_Count == 0 ? files.GetStem() : std::format(_T("{}_{}"), files.GetStem(), g_Count + 1);
+         auto& files = *state.Files;
+         files.Prune(_T(".dmp"), 0 < state.Keep ? state.Keep - 1 : 0);
+         auto stem = state.Count == 0 ? files.GetStem() : std::format(_T("{}_{}"), files.GetStem(), state.Count + 1);
          request.File = files.GetFolder() / (stem + _T(".dmp"));
 
          HANDLE hThread = ::CreateThread(nullptr, 0, WriteDumpThread, &request, 0, nullptr);
@@ -111,8 +128,11 @@ namespace
          }
 
          if (!request.bSucceeded) return {};
-         g_Count++;
-         g_LastDump = request.File;
+         state.Count++;
+         {
+            WBFL::Debug::UntrackedAllocations untracked;
+            state.LastDump = request.File;
+         }
          return request.File;
       }
       catch (...) // conformance: noexcept; no dump is the outcome when anything fails
@@ -144,29 +164,36 @@ namespace
 
 void CrashDump::Configure(const SessionFiles& files, IndexType keep)
 {
-   std::lock_guard<std::mutex> lock(g_Mutex);
-   g_Files.emplace(files);
-   g_Keep = keep;
-   g_Count = 0;
-   g_LastDump.clear();
+   auto& state = GetState();
+   std::lock_guard<std::mutex> lock(state.Mutex);
+   WBFL::Debug::UntrackedAllocations untracked;
+   state.Files.emplace(files);
+   state.Keep = keep;
+   state.Count = 0;
+   state.LastDump.clear();
 }
 
 void CrashDump::Disable() noexcept
 {
-   std::lock_guard<std::mutex> lock(g_Mutex);
-   g_Files.reset();
+   auto& state = GetState();
+   std::lock_guard<std::mutex> lock(state.Mutex);
+   state.Files.reset();
+   state.Count = 0;
+   state.LastDump.clear();
 }
 
 bool CrashDump::IsEnabled() noexcept
 {
-   std::lock_guard<std::mutex> lock(g_Mutex);
-   return g_Files.has_value();
+   auto& state = GetState();
+   std::lock_guard<std::mutex> lock(state.Mutex);
+   return state.Files.has_value();
 }
 
 void CrashDump::SetFullMemory(bool bFullMemory) noexcept
 {
-   std::lock_guard<std::mutex> lock(g_Mutex);
-   g_bFullMemory = bFullMemory;
+   auto& state = GetState();
+   std::lock_guard<std::mutex> lock(state.Mutex);
+   state.bFullMemory = bFullMemory;
 }
 
 std::filesystem::path CrashDump::Write(_EXCEPTION_POINTERS* pExceptionPointers) noexcept
@@ -187,8 +214,9 @@ std::filesystem::path CrashDump::Write(_EXCEPTION_POINTERS* pExceptionPointers) 
 
 std::filesystem::path CrashDump::GetLastDump()
 {
-   std::lock_guard<std::mutex> lock(g_Mutex);
-   return g_LastDump;
+   auto& state = GetState();
+   std::lock_guard<std::mutex> lock(state.Mutex);
+   return state.LastDump;
 }
 
 void CrashDump::InstallUnhandledExceptionFilter()

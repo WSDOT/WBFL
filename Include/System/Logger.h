@@ -84,15 +84,12 @@ namespace WBFL
 
       /// A log record. Sinks receive records; the flight recorder keeps them.
       ///
-      /// A record's message can be formatted lazily: the text is built the first time GetMessage() is called,
-      /// so a record that's only kept by the flight recorder costs little unless it's written out.
+      /// A record holds only data, never code: the flight recorder keeps records after the DLL that logged them
+      /// may have been unloaded (a plug-in that fails to load is unloaded at once).
       class SYSCLASS LogRecord
       {
       public:
-         using Formatter = std::function<std::_tstring()>;
-
          LogRecord(LogSeverity severity, std::_tstring category, std::_tstring message, LPCTSTR file, Uint32 line);
-         LogRecord(LogSeverity severity, std::_tstring category, Formatter formatter, LPCTSTR file, Uint32 line);
 
          std::chrono::system_clock::time_point Time;
          LogSeverity Severity;
@@ -106,8 +103,8 @@ namespace WBFL
          bool IsContext = false; ///< true for flight-recorder records written out as "context before the error"
          bool WasWritten = false; ///< true once a sink has received the record
 
-         /// Returns the message, formatting it the first time it's needed.
-         const std::_tstring& GetMessage() const;
+         /// Returns the message.
+         const std::_tstring& GetMessage() const noexcept { return m_Message; }
 
          /// Returns the scope descriptions, outermost first.
          std::vector<std::_tstring> GetScopes() const;
@@ -119,8 +116,7 @@ namespace WBFL
          std::_tstring GetTimeText() const;
 
       private:
-         mutable std::optional<std::_tstring> m_Message;
-         Formatter m_Formatter;
+         std::_tstring m_Message;
       };
 
       /// A destination for log records. The host decides which sinks are on (\ref WBFL_Logging, "Sinks").
@@ -175,28 +171,27 @@ namespace WBFL
             return static_cast<int>(severity) >= ms_MinLevel.load(std::memory_order_relaxed);
          }
 
-         /// How Log keeps an argument until the message is formatted: text that points into other storage
-         /// (character pointers, string views) is copied, because the message may be formatted after the
-         /// caller's temporaries are gone. Other arguments are kept by value.
+         /// Returns true if a sink or the flight recorder would keep a record of this category and severity:
+         /// the exact test, which Log makes before formatting a message.
+         static bool WouldKeep(std::_tstring_view category, Severity severity);
+
+         /// How Log passes an argument to std::format: a null character pointer becomes "(null)".
          template <class T>
-         static auto CaptureLogArgument(T&& value)
+         static decltype(auto) LogArgument(T&& value) noexcept
          {
             using Plain = std::decay_t<T>;
             if constexpr (std::is_same_v<Plain, const TCHAR*> || std::is_same_v<Plain, TCHAR*>)
             {
-               return value == nullptr ? std::_tstring(_T("(null)")) : std::_tstring(value);
-            }
-            else if constexpr (std::is_same_v<Plain, std::_tstring_view>)
-            {
-               return std::_tstring(value);
+               return value == nullptr ? static_cast<const TCHAR*>(_T("(null)")) : static_cast<const TCHAR*>(value);
             }
             else
             {
-               return Plain(std::forward<T>(value));
+               return std::forward<T>(value);
             }
          }
 
          /// Logs a record whose message is formatted (std::format) only if a sink or the flight recorder keeps it.
+         /// The message is formatted here, in the caller's module, so the record holds no code.
          /// Use WBFL_LOG rather than calling this directly.
          template <class... Args>
          static void Log(std::_tstring_view category, Severity severity, LPCTSTR file, Uint32 line, std::_tformat_string<Args...> format, Args&&... args)
@@ -208,19 +203,27 @@ namespace WBFL
             }
             else
             {
-               LogFormatted(category, severity, file, line,
-                  [fmt = format.get(), ... values = CaptureLogArgument(std::forward<Args>(args))]() -> std::_tstring
-                  {
-                     return std::vformat(fmt, std::make_tformat_args(values...));
-                  });
+               if (!WouldKeep(category, severity)) return;
+
+               std::_tstring message;
+               try
+               {
+                  message = [fmt = format.get()](auto&&... values) { return std::vformat(fmt, std::make_tformat_args(values...)); }
+                     (LogArgument(std::forward<Args>(args))...);
+               }
+               catch (const std::exception& e) // a bad argument for its format string
+               {
+                  message = FormatFailed(e);
+               }
+               LogText(category, severity, file, line, std::move(message));
             }
          }
 
          /// Logs a record with an already formatted message.
          static void LogText(std::_tstring_view category, Severity severity, LPCTSTR file, Uint32 line, std::_tstring message);
 
-         /// Logs a record whose message is built by the formatter only if it's needed.
-         static void LogFormatted(std::_tstring_view category, Severity severity, LPCTSTR file, Uint32 line, LogRecord::Formatter formatter);
+         /// The message logged when a message can't be formatted.
+         static std::_tstring FormatFailed(const std::exception& e);
 
          /// For boundaries: logs an exception once, with its type, reason, context and cause chain.
          /// At Error and Critical, the flight recorder's unwritten records for the failing operation are written
@@ -354,7 +357,7 @@ namespace WBFL
 
 /// Logs a record: WBFL_LOG(_T("WBFL.Math"), Trace, _T("bracket complete, n = {}"), n).
 /// severity is a LogSeverity name (Trace, Debug, Info, Warning, Error, Critical). The message is a
-/// std::format string, formatted only if a sink or the flight recorder keeps the record.
+/// std::format string, formatted only if a sink or the flight recorder will keep the record.
 #define WBFL_LOG(category, severity, ...) \
    do { \
       if (::WBFL::System::Logger::IsEnabled(::WBFL::System::LogSeverity::severity)) \

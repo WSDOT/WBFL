@@ -82,7 +82,7 @@ void Designer::DesignForFlexure(const SegmentKey& segmentKey)
 }
 ~~~
 
-Formatting uses `std::format`, and the level is checked before anything is formatted, so a record nobody will read costs almost nothing: a Trace record in a category that hasn't asked for Trace costs one integer comparison. Text arguments (character pointers, string views) are copied when the record is made, because the message may be formatted later, after the caller's temporaries are gone.
+Formatting uses `std::format`, and the level is checked before anything is formatted, so a record nobody will keep costs almost nothing: a Trace record costs one integer comparison when no category has asked for Trace, and a check of the category under the logger's lock when one has. A kept record is formatted when it's logged, in the module that logs it: records hold text, never code, because the flight recorder keeps them after a plug-in may have been unloaded (one that fails to load is unloaded at once).
 
 ### Records
 
@@ -111,7 +111,7 @@ Writes are locked, so any thread can log. Sinks write on the calling thread; an 
 
 A ring buffer of the last 2,000 records at Debug and above is kept **whatever the verbosity**. When a boundary logs an Error or Critical with `Logger::Exception`, the buffered records of the failing operation that no sink has written (those logged on the same thread since the outermost active scope began, or all of this thread's records when no scope is active) are written first, under "context before the error", whatever the sinks' levels. Each record is written as context once only.
 
-A buffered record keeps its format string and a copy of its arguments; the text is formatted only if the record is written out. Trace records aren't buffered unless their category asks for it (`Logger::SetRecordTrace`, or a trailing `+` in the settings). The buffer size can be changed through the API (`Logger::SetFlightRecorderSize`).
+A buffered record keeps its formatted text. Trace records aren't buffered unless their category asks for it (`Logger::SetRecordTrace`, or a trailing `+` in the settings). The buffer size can be changed through the API (`Logger::SetFlightRecorderSize`).
 
 The flight recorder is why there are no "developer-only" logs: the detail is always there when something fails.
 

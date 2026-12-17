@@ -157,6 +157,7 @@ namespace SystemUnitTests
          Assert::IsTrue(std::filesystem::exists(second));
 
          CrashDump::Disable();
+         Assert::IsTrue(CrashDump::GetLastDump().empty()); // the session ended
 
          // this session's two dumps and the newest older one
          auto names = FileNames(temp.Path);

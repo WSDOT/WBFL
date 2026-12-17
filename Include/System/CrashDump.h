@@ -50,7 +50,7 @@ namespace WBFL
          /// Writes dumps for the session's files, keeping the newest keep dumps. Dumps are off until this is called.
          static void Configure(const SessionFiles& files, IndexType keep = 3);
 
-         /// Stops writing dumps.
+         /// Stops writing dumps and ends the session: GetLastDump returns an empty path until the next dump.
          static void Disable() noexcept;
 
          /// Returns true if Configure has been called (and Disable hasn't).
