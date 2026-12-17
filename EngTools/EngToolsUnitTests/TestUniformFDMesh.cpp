@@ -1,4 +1,5 @@
 #include "pch.h"
+#include <System/XProgrammingError.h>
 #include "CppUnitTest.h"
 
 using namespace Microsoft::VisualStudio::CppUnitTestFramework;
@@ -23,7 +24,7 @@ namespace EngToolsUnitTests
 			mesh.AddElements(1, 1, 3);
 			mesh.AddElements(2, 0, 4);
 			mesh.AddElements(3, 2, 3);
-			Assert::ExpectException<std::domain_error>([&mesh]() {mesh.GetMeshArea(); });
+			Assert::ExpectException<WBFL::System::XProgrammingError>([&mesh]() {mesh.GetMeshArea(); }); // a row isn't defined
 			mesh.AddElements(4, 2, 3);
 			Assert::AreEqual(2.0, mesh.GetMeshArea());
 
@@ -62,7 +63,8 @@ namespace EngToolsUnitTests
 			Assert::AreEqual((IndexType)5, gridRowIdx);
 			Assert::AreEqual((IndexType)3, gridRowPositionIdx);
 
-			Assert::ExpectException<std::invalid_argument>([&]() {auto[a,b] = mesh.GetElementPosition(35); });
+			Assert::ExpectException<WBFL::System::XProgrammingError>([&]() {auto[a,b] = mesh.GetElementPosition(35); });
+			Assert::ExpectException<WBFL::System::XProgrammingError>([&]() {mesh.GetElementRange(mesh.GetElementRowCount()); });
 
 			const auto* element = mesh.GetElement(0);
 			Assert::AreEqual((IndexType)INVALID_INDEX, element->Node[+FDMeshElement::Corner::BottomLeft]);

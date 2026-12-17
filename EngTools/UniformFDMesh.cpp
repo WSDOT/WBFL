@@ -108,6 +108,7 @@ IndexType UniformFDMesh::GetElementRowCount() const
 
 std::tuple<IndexType, IndexType, IndexType> UniformFDMesh::GetElementRange(IndexType gridRowIdx) const
 {
+   PRECONDITION_INDEX(gridRowIdx, m_vGridRows.size());
    const auto& gridRow(m_vGridRows[gridRowIdx]);
    return { gridRow.gridRowStartIdx, gridRow.firstElementIdx, gridRow.firstElementIdx + gridRow.nElements - 1 };
 }
@@ -129,10 +130,7 @@ std::pair<IndexType, IndexType> UniformFDMesh::GetElementPosition(IndexType elem
       gridRowIdx++;
    }
 
-   std::ostringstream os;
-   os << "Element " << elementIdx << " not found.";
-   std::invalid_argument e(os.str());
-   throw e;
+   PRECONDITIONX(false, _T("the element index isn't in the mesh"));
 }
 
 IndexType UniformFDMesh::GetElementCount() const
@@ -231,11 +229,8 @@ std::pair<IndexType,IndexType> UniformFDMesh::GetGridSize() const
 
 void UniformFDMesh::Update() const
 {
-   if (std::any_of(m_vGridRows.begin(), m_vGridRows.end(), [](const auto& row) {return row.gridRowStartIdx == INVALID_INDEX || row.firstElementIdx == INVALID_INDEX || row.nElements == INVALID_INDEX; }))
-   {
-      std::domain_error e("Mesh rows have not been defined. Use AddElements or AddElementRow to defined mesh elements.");
-      throw e;
-   }
+   const bool bAllRowsDefined = std::none_of(m_vGridRows.begin(), m_vGridRows.end(), [](const auto& row) {return row.gridRowStartIdx == INVALID_INDEX || row.firstElementIdx == INVALID_INDEX || row.nElements == INVALID_INDEX; });
+   PRECONDITIONX(bAllRowsDefined, _T("every mesh row must be defined (AddElements or AddElementRow) before the mesh is used"));
 
    m_vElements.clear();
    m_vElements.reserve(m_vGridRows.back().firstElementIdx + m_vGridRows.back().nElements);
