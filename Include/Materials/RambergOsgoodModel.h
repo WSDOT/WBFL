@@ -30,6 +30,18 @@ namespace WBFL
 {
    namespace Materials
    {
+      /// Parameters of the modified Ramberg-Osgood model (see RambergOsgoodModel)
+      struct MATCLASS RambergOsgoodParameters
+      {
+         Float64 A{ 0.0 };
+         Float64 B{ 0.0 };
+         Float64 C{ 0.0 };
+         Float64 Eps{ 0.0 }; ///< modulus of elasticity
+         Float64 fpu{ 0.0 }; ///< ultimate strength, the largest stress the model gives
+         Float64 minStrain{ 0.0 }; ///< least strain the model applies to
+         Float64 maxStrain{ 0.0 }; ///< greatest strain the model applies to, and the strain at peak stress
+      };
+
       /// Material model for pretensioning strands based on the modified Ramberg-Osgood model
       ///
       /// \f$ f_{ps} = E_p \epsilon_p \left[ A + \frac{1-A}{\left[1+(B \epsilon_p)^C \right]^\frac{1}{C}} \right] \f$
@@ -39,15 +51,15 @@ namespace WBFL
       {
       public:
          RambergOsgoodModel() = default;
-         RambergOsgoodModel(const std::_tstring& strName);
+         RambergOsgoodModel(const std::_tstring& strName, const RambergOsgoodParameters& parameters);
          RambergOsgoodModel(const RambergOsgoodModel&) = default;
          virtual ~RambergOsgoodModel() = default;
 
          RambergOsgoodModel& operator=(const RambergOsgoodModel&) = delete;
 
          /// Model parameters
-         void SetModelParameters(Float64 A, Float64 B, Float64 C, Float64 Eps, Float64 fpu, Float64 minStrain, Float64 maxStrain);
-         void GetModelParameters(Float64* pA, Float64* pB, Float64* pC, Float64* pEps, Float64* pfpu, Float64* pminStrain, Float64* pmaxStrain) const;
+         void SetModelParameters(const RambergOsgoodParameters& parameters);
+         const RambergOsgoodParameters& GetModelParameters() const;
 
          /// Creates a clone of the stress-strain model
          virtual std::unique_ptr<StressStrainModel> Clone() const override;
@@ -68,13 +80,7 @@ namespace WBFL
          virtual Float64 GetStrainAtPeakStress() const override;
 
       private:
-         Float64 m_A{ 0.0 };
-         Float64 m_B{ 0.0 };
-         Float64 m_C{ 0.0 };
-         Float64 m_Eps{ 0.0 };
-         Float64 m_fpu{ 0.0 };
-         Float64 m_MinStrain{ 0.0 };
-         Float64 m_MaxStrain{ 0.0 };
+         RambergOsgoodParameters m_Parameters;
       };
    };
 };

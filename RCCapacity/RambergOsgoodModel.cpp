@@ -59,7 +59,7 @@ void CRambergOsgoodModel::FinalRelease()
 
 STDMETHODIMP CRambergOsgoodModel::Init(Float64 A, Float64 B, Float64 C, Float64 Eps, Float64 fpu, Float64 minStrain, Float64 maxStrain)
 {
-   m_Model.SetModelParameters(A, B, C, Eps, fpu, minStrain, maxStrain);
+   m_Model.SetModelParameters({ A, B, C, Eps, fpu, minStrain, maxStrain });
    return S_OK;
 }
 
