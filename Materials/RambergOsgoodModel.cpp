@@ -29,31 +29,20 @@
 
 using namespace WBFL::Materials;
 
-RambergOsgoodModel::RambergOsgoodModel(const std::_tstring& strName) :
-   StressStrainModel(strName)
+RambergOsgoodModel::RambergOsgoodModel(const std::_tstring& strName, const RambergOsgoodParameters& parameters) :
+   StressStrainModel(strName),
+   m_Parameters(parameters)
 {
 }
 
-void RambergOsgoodModel::SetModelParameters(Float64 A, Float64 B, Float64 C, Float64 Eps, Float64 fpu, Float64 minStrain, Float64 maxStrain)
+void RambergOsgoodModel::SetModelParameters(const RambergOsgoodParameters& parameters)
 {
-   m_A = A;
-   m_B = B;
-   m_C = C;
-   m_Eps = Eps;
-   m_fpu = fpu;
-   m_MinStrain = minStrain;
-   m_MaxStrain = maxStrain;
+   m_Parameters = parameters;
 }
 
-void RambergOsgoodModel::GetModelParameters(Float64* pA, Float64* pB, Float64* pC, Float64* pEps, Float64* pfpu, Float64* pminStrain, Float64* pmaxStrain) const
+const RambergOsgoodParameters& RambergOsgoodModel::GetModelParameters() const
 {
-   *pA = m_A;
-   *pB = m_B;
-   *pC = m_C;
-   *pEps = m_Eps;
-   *pfpu = m_fpu;
-   *pminStrain = m_MinStrain;
-   *pmaxStrain = m_MaxStrain;
+   return m_Parameters;
 }
 
 std::unique_ptr<StressStrainModel> RambergOsgoodModel::Clone() const
@@ -63,12 +52,12 @@ std::unique_ptr<StressStrainModel> RambergOsgoodModel::Clone() const
 
 Float64 RambergOsgoodModel::GetYieldStrain() const
 {
-   return 0.9*m_fpu/m_Eps;
+   return 0.9*m_Parameters.fpu/m_Parameters.Eps;
 }
 
 Float64 RambergOsgoodModel::GetModulusOfElasticity() const
 {
-   return m_Eps;
+   return m_Parameters.Eps;
 }
 
 std::pair<Float64, bool> RambergOsgoodModel::ComputeStress(Float64 strain) const
@@ -76,22 +65,23 @@ std::pair<Float64, bool> RambergOsgoodModel::ComputeStress(Float64 strain) const
    Float64 sign = BinarySign(strain);
    strain = fabs(strain);
 
-   Float64 D = 1 + pow(m_B * strain, m_C);
-   Float64 fps = Min(m_Eps * strain * (m_A + (1 - m_A) / pow(D, 1.0 / m_C)), m_fpu);
+   const auto& [A, B, C, Eps, fpu, minStrain, maxStrain] = m_Parameters;
+   Float64 D = 1 + pow(B * strain, C);
+   Float64 fps = Min(Eps * strain * (A + (1 - A) / pow(D, 1.0 / C)), fpu);
 
    Float64 stress = sign * fps;
 
    // this is a model for rebar and strand that is usually in tension and embedded in concrete. 
    // the return value assumes the material is infinite strain capacity in compression
-   return std::make_pair(stress,::IsLT(m_MaxStrain, sign * strain) ? false : true);
+   return std::make_pair(stress,::IsLT(maxStrain, sign * strain) ? false : true);
 }
 
 std::pair<Float64, Float64> RambergOsgoodModel::GetStrainLimits() const
 {
-   return { m_MinStrain, m_MaxStrain };
+   return { m_Parameters.minStrain, m_Parameters.maxStrain };
 }
 
 Float64 RambergOsgoodModel::GetStrainAtPeakStress() const
 {
-   return m_MaxStrain;
+   return m_Parameters.maxStrain;
 }

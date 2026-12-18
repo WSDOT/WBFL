@@ -41,7 +41,7 @@ class ATL_NO_VTABLE CRambergOsgoodModel :
 {
 public:
    CRambergOsgoodModel() :
-      m_Model(_T("Strand"))
+      m_Model(_T("Strand"), WBFL::Materials::RambergOsgoodParameters{})
 	{
 	}
 
