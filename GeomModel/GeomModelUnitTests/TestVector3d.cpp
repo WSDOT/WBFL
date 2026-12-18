@@ -43,7 +43,7 @@ namespace GeomModelUnitTests
          Assert::IsTrue(IsEqual(vec.Z(), 50.0));
 
          // Magnitude must be a positive number
-         Assert::ExpectException<WBFL::Geometry::XGeometry>([&]() {vec.SetMagnitude(-10); });
+         Assert::ExpectException<WBFL::System::XProgrammingError>([&]() {vec.SetMagnitude(-10); });
 
          //
          // Test Normalize

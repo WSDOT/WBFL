@@ -201,7 +201,7 @@ Float64 MultiWeb2::GetC2() const
 void MultiWeb2::SetWebCount(WebIndexType nWebs)
 {
    // minimum of 2 webs required
-   if (nWebs < 2) THROW_GEOMETRY(InvalidArgument);
+   PRECONDITION(2 <= nWebs);
 
    m_WebCount = nWebs;
    SetDirtyFlag();
@@ -236,7 +236,7 @@ bool MultiWeb2::GetRightBlockout() const
 
 Float64 MultiWeb2::GetWebLocation(WebIndexType webIdx)
 {
-   if (m_WebCount <= webIdx) THROW_GEOMETRY(InvalidIndex);
+   PRECONDITION_INDEX(webIdx, m_WebCount);
 
    Float64 W = GetTopFlangeWidth();
 
@@ -284,7 +284,7 @@ Float64 MultiWeb2::GetTopFlangeWidth() const
 
 Float64 MultiWeb2::GetAvgWebWidth(WebIndexType webIdx) const
 {
-   if (m_WebCount <= webIdx) THROW_GEOMETRY(InvalidIndex);
+   PRECONDITION_INDEX(webIdx, m_WebCount);
 
    if (webIdx == 0 || webIdx == m_WebCount - 1)
    {

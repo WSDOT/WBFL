@@ -46,7 +46,8 @@ namespace GeomModelUnitTests
 		TEST_METHOD(DivideArc)
 		{
 			WBFL::Geometry::Arc a3(Point2d(10, 0), Point2d(0, 0), Point2d(-10, 0));
-			Assert::ExpectException<WBFL::Geometry::XGeometry>([&a3]() {a3.Divide(0); });
+			Assert::ExpectException<WBFL::System::XProgrammingError>([&a3]() {a3.Divide(0); });
+			Assert::ExpectException<WBFL::System::XProgrammingError>([&a3]() {a3.Divide(INVALID_INDEX); });
 
 			auto points = a3.Divide(1);
 			Assert::AreEqual(points.size(), (size_t)2);

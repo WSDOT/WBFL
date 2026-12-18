@@ -29,8 +29,6 @@ using namespace WBFL::Geometry;
 std::_tstring XGeometry::GetReasonText() const
 {
    const auto reason = GetReasonCode();
-   if (reason == Reason::InvalidArgument)    return _T("An argument is out of range");
-   if (reason == Reason::InvalidIndex)       return _T("The index is out of range");
    if (reason == Reason::CoincidentPoints)   return _T("The points are at the same place");
    if (reason == Reason::ColinearLines)      return _T("The lines are colinear");
    if (reason == Reason::InvalidRadius)      return _T("The radius is negative");

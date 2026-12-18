@@ -206,8 +206,7 @@ Vector3d& Vector3d::SetSize(const Size3d& size)
 
 Vector3d& Vector3d::SetMagnitude(Float64 magnitude)
 {
-   if (magnitude < 0)
-      THROW_GEOMETRY(InvalidArgument);
+   PRECONDITION(0 <= magnitude);
 
    Normalize();
    m_X *= magnitude;

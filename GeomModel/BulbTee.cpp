@@ -133,13 +133,13 @@ IndexType BulbTee::GetTopFlangeCount() const
 
 Float64 BulbTee::GetTopFlangeLocation(IndexType flangeIdx) const
 {
-   if (0 < flangeIdx) THROW_GEOMETRY(InvalidIndex);
+   PRECONDITION_INDEX(flangeIdx, 1);
    return 0.0;
 }
 
 Float64 BulbTee::GetTopFlangeWidth(IndexType flangeIdx) const
 {
-   if (0 < flangeIdx) THROW_GEOMETRY(InvalidIndex);
+   PRECONDITION_INDEX(flangeIdx, 1);
    return GetTopWidth();
 }
 
@@ -150,13 +150,13 @@ IndexType BulbTee::GetBottomFlangeCount() const
 
 Float64 BulbTee::GetBottomFlangeLocation(IndexType flangeIdx) const
 {
-   if (0 < flangeIdx) THROW_GEOMETRY(InvalidIndex);
+   PRECONDITION_INDEX(flangeIdx, 1);
    return 0.0;
 }
 
 Float64 BulbTee::GetBottomFlangeWidth(IndexType flangeIdx) const
 {
-   if (0 < flangeIdx) THROW_GEOMETRY(InvalidIndex);
+   PRECONDITION_INDEX(flangeIdx, 1);
    return GetBottomWidth();
 }
 
@@ -348,14 +348,14 @@ MatingSurfaceIndexType BulbTee::GetMatingSurfaceCount() const
 
 Float64 BulbTee::GetMatingSurfaceWidth(MatingSurfaceIndexType webIdx) const
 {
-   if (0 < webIdx) THROW_GEOMETRY(InvalidIndex);
+   PRECONDITION_INDEX(webIdx, 1);
 
    return GetTopWidth();
 }
 
 Float64 BulbTee::GetMatingSurfaceLocation(MatingSurfaceIndexType webIdx) const
 {
-   if (0 < webIdx) THROW_GEOMETRY(InvalidIndex);
+   PRECONDITION_INDEX(webIdx, 1);
    
    return 0.0;
 }
@@ -367,7 +367,7 @@ IndexType BulbTee::GetWebCount() const
 
 Plane3d BulbTee::GetWebPlane(WebIndexType webIdx) const
 {
-   if (0 < webIdx) THROW_GEOMETRY(InvalidIndex);
+   PRECONDITION_INDEX(webIdx, 1);
    return Plane3d(0, 0, -1, 0); // vertical plane
 }
 

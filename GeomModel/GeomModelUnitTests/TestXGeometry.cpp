@@ -11,26 +11,24 @@ namespace GeomModelUnitTests
 	public:
 		TEST_METHOD(Test)
 		{
-			Assert::ExpectException<XGeometry>([]() {THROW_GEOMETRY(InvalidArgument);});
+			Assert::ExpectException<XGeometry>([]() {THROW_GEOMETRY(InvalidShape);});
 
 			try
 			{
-				THROW_GEOMETRY(InvalidIndex);
+				THROW_GEOMETRY(NoSolutions);
 			}
 			catch (XGeometry& e)
 			{
-				Assert::IsTrue(e.GetReasonCode() == XGeometry::Reason::InvalidIndex);
-				Assert::AreEqual((Int32)XGeometry::Reason::InvalidIndex, e.GetReason());
+				Assert::IsTrue(e.GetReasonCode() == XGeometry::Reason::NoSolutions);
+				Assert::AreEqual((Int32)XGeometry::Reason::NoSolutions, e.GetReason());
 				// the message names the reason in words
-				Assert::IsTrue(e.GetErrorMessage().find(_T("The index is out of range")) != std::_tstring::npos);
+				Assert::IsTrue(e.GetErrorMessage().find(_T("There is no solution")) != std::_tstring::npos);
 			}
 		}
 
 		TEST_METHOD(GetReasonText_EveryReason)
 		{
 			auto text = [](XGeometry::Reason reason) { return XGeometry(reason, _T("f.cpp"), 1).GetReasonText(); };
-			Assert::AreEqual(std::_tstring(_T("An argument is out of range")), text(XGeometry::Reason::InvalidArgument));
-			Assert::AreEqual(std::_tstring(_T("The index is out of range")), text(XGeometry::Reason::InvalidIndex));
 			Assert::AreEqual(std::_tstring(_T("The points are at the same place")), text(XGeometry::Reason::CoincidentPoints));
 			Assert::AreEqual(std::_tstring(_T("The lines are colinear")), text(XGeometry::Reason::ColinearLines));
 			Assert::AreEqual(std::_tstring(_T("The radius is negative")), text(XGeometry::Reason::InvalidRadius));

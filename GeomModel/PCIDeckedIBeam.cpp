@@ -330,13 +330,13 @@ IndexType PCIDeckedIBeam::GetTopFlangeCount() const
 
 Float64 PCIDeckedIBeam::GetTopFlangeLocation(IndexType flangeIdx) const
 {
-   if (0 < flangeIdx) THROW_GEOMETRY(InvalidIndex);
+   PRECONDITION_INDEX(flangeIdx, 1);
    return 0.0;
 }
 
 Float64 PCIDeckedIBeam::GetTopFlangeWidth(IndexType flangeIdx) const
 {
-   if (0 < flangeIdx) THROW_GEOMETRY(InvalidIndex);
+   PRECONDITION_INDEX(flangeIdx, 1);
    return GetTopWidth();
 }
 
@@ -347,13 +347,13 @@ IndexType PCIDeckedIBeam::GetBottomFlangeCount() const
 
 Float64 PCIDeckedIBeam::GetBottomFlangeLocation(IndexType flangeIdx) const
 {
-   if (0 < flangeIdx) THROW_GEOMETRY(InvalidIndex);
+   PRECONDITION_INDEX(flangeIdx, 1);
    return 0.0;
 }
 
 Float64 PCIDeckedIBeam::GetBottomFlangeWidth(IndexType flangeIdx) const
 {
-   if (0 < flangeIdx) THROW_GEOMETRY(InvalidIndex);
+   PRECONDITION_INDEX(flangeIdx, 1);
    return GetBottomWidth();
 }
 
@@ -399,13 +399,13 @@ MatingSurfaceIndexType PCIDeckedIBeam::GetMatingSurfaceCount() const
 
 Float64 PCIDeckedIBeam::GetMatingSurfaceWidth(MatingSurfaceIndexType idx) const
 {
-   if (0 < idx) THROW_GEOMETRY(InvalidIndex);
+   PRECONDITION_INDEX(idx, 1);
    return GetTopWidth();
 }
 
 Float64 PCIDeckedIBeam::GetMatingSurfaceLocation(MatingSurfaceIndexType idx) const
 {
-   if (0 < idx) THROW_GEOMETRY(InvalidIndex);
+   PRECONDITION_INDEX(idx, 1);
    return 0;
 }
 
@@ -416,7 +416,7 @@ IndexType PCIDeckedIBeam::GetWebCount() const
 
 Plane3d PCIDeckedIBeam::GetWebPlane(WebIndexType webIdx) const
 {
-   if (0 < webIdx) THROW_GEOMETRY(InvalidIndex);
+   PRECONDITION_INDEX(webIdx, 1);
    return Plane3d(0, 0, -1, 0); // vertical plane
 }
 

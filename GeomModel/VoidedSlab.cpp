@@ -124,8 +124,7 @@ std::shared_ptr<Shape> VoidedSlab::GetSlabShape() const
 
 std::shared_ptr<Shape> VoidedSlab::GetVoidShape(IndexType voidIdx) const
 {
-   if (m_nVoids <= voidIdx)
-      THROW_GEOMETRY(InvalidIndex);
+   PRECONDITION_INDEX(voidIdx, m_nVoids);
 
    return GetComposite()->GetShape(voidIdx + 1);
 }

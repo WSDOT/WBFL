@@ -132,6 +132,7 @@
     <ClCompile Include="TestPlane3d.cpp" />
     <ClCompile Include="TestPlateGirder.cpp" />
     <ClCompile Include="TestPolygon.cpp" />
+    <ClCompile Include="TestPreconditions.cpp" />
     <ClCompile Include="TestPrecastBeam.cpp" />
     <ClCompile Include="TestPrimitives.cpp" />
     <ClCompile Include="TestPrimitives3d.cpp" />

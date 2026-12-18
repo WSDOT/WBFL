@@ -521,6 +521,8 @@ Float64 GeometricOperations::Angle(const Point2d& start, const Point2d& center, 
 
 Float64 GeometricOperations::NormalizeAngle(Float64 angle)
 {
+   PRECONDITION(isfinite(angle)); // an infinite angle never gets into range
+
    while ( angle < 0 )
       angle += TWO_PI;
 
@@ -571,8 +573,7 @@ Point3d GeometricOperations::GlobalToLocal(const Point3d& origin,
    Vector3d vOrigin{Size3d(origin)};
    Float64 nDot;
 
-   if (!IsEqual(unitVector.GetMagnitude(), 1.0))
-      THROW_GEOMETRY(InvalidArgument); // must be a unit vector
+   PRECONDITION(IsEqual(unitVector.GetMagnitude(), 1.0)); // must be a unit vector
 
    vKnownSubvOrigin = vKnown - vOrigin;
    nDot = vKnownSubvOrigin.Dot(unitVector);
@@ -599,8 +600,7 @@ Point3d GeometricOperations::LocalToGlobal(const Point3d& origin,
    Vector3d KnownCrossUnit;
    Vector3d vKnown{Size3d(point)};
 
-   if (!IsEqual(unitVector.GetMagnitude(), 1.0)) // must be a unit vector
-      THROW_GEOMETRY(InvalidArgument);
+   PRECONDITION(IsEqual(unitVector.GetMagnitude(), 1.0)); // must be a unit vector
 
    KnownDotUnit = vKnown.Dot(unitVector);
    KnownCrossUnit = vKnown.Cross(unitVector);
@@ -720,7 +720,7 @@ bool GeometricOperations::IsPointInTriangle(const Point2d& p, const Point2d& A, 
    Float64 denom = dot00 * dot11 - dot01 * dot01;
    if (denom == 0.0)
    {
-      THROW_GEOMETRY(InvalidArgument);
+      THROW_GEOMETRY(InvalidShape); // the triangle has no area
    }
 
    Float64 u = (dot11 * dot02 - dot01 * dot12) / denom;

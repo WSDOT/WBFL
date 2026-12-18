@@ -34,13 +34,11 @@ namespace WBFL
       /// Reasons for XGeometry
       enum class XGeometryReason
       {
-         InvalidArgument,    ///< An argument is out of range, such as a zero rotation vector or fewer than one space
-         InvalidIndex,       ///< An index is out of range
-         CoincidentPoints,   ///< Points that must be apart are at the same place
+               CoincidentPoints,   ///< Points that must be apart are at the same place
          ColinearLines,      ///< Lines that must cross are colinear
          InvalidRadius,      ///< A radius is negative
          InvalidMidOrdinate, ///< A circular segment's mid-ordinate isn't between 0 and twice the radius
-         InvalidShape,       ///< A shape can't be used as given, such as a void as the first shape of a composite
+         InvalidShape,       ///< A shape can't be used as given, such as a void as the first shape of a composite, or a triangle with no area
          InvalidDimension,   ///< A dimension of a shape is out of range, such as a negative width
          ZeroMagnitude,      ///< A vector that must have a direction has zero length
          NoSolutions,        ///< The geometric problem has no solution
@@ -59,5 +57,5 @@ namespace WBFL
    }; // Geometry
 }; // WBFL
 
-/// Throws XGeometry, e.g. THROW_GEOMETRY(InvalidIndex);
+/// Throws XGeometry, e.g. THROW_GEOMETRY(NoSolutions);
 #define THROW_GEOMETRY(reason, ...) WBFL_THROW(WBFL::Geometry::XGeometry, reason, __VA_ARGS__)

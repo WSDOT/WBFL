@@ -455,12 +455,8 @@ std::unique_ptr<Shape> CircularSegment::CreateClippedShape(const Line2d& line, L
             clone->SetMidOrdinate(m_Radius - offset);
             return clone;
          }
-         CHECK(false); // should never get here
       }
    }
-
-   CHECK(false); // should never get here
-   return nullptr;
 }
 
 std::unique_ptr<Shape> CircularSegment::CreateClippedShape(const Rect2d& r, Shape::ClipRegion region) const

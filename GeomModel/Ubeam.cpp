@@ -267,7 +267,7 @@ Float64 UBeam::GetT() const
 
 Float64 UBeam::GetSlope(WebIndexType webIdx) const
 {
-   if (1 < webIdx) THROW_GEOMETRY(InvalidIndex);
+   PRECONDITION_INDEX(webIdx, 2);
 
    GetPolygon(); // causes the slope to be updated
    return (webIdx == 0 ? -1.0 : 1.0) * m_Slope;
@@ -280,7 +280,7 @@ Float64 UBeam::GetHeight() const
 
 Float64 UBeam::GetWebLocation(WebIndexType webIdx) const
 {
-   if (1 < webIdx) THROW_GEOMETRY(InvalidIndex);
+   PRECONDITION_INDEX(webIdx, 2);
 
    GetPolygon(); // causes the slope to be updated
    Float64 sign = (webIdx == 0) ? -1 : 1;
@@ -314,7 +314,7 @@ IndexType UBeam::GetTopFlangeCount() const
 
 Float64 UBeam::GetTopFlangeLocation(IndexType flangeIdx) const
 {
-   if (1 < flangeIdx) THROW_GEOMETRY(InvalidIndex);
+   PRECONDITION_INDEX(flangeIdx, 2);
 
    Float64 sign = (flangeIdx == 0) ? -1 : 1;
    return sign * (GetTopWidth() - GetTopFlangeWidth(flangeIdx)) / 2;
@@ -322,7 +322,7 @@ Float64 UBeam::GetTopFlangeLocation(IndexType flangeIdx) const
 
 Float64 UBeam::GetTopFlangeWidth(IndexType flangeIdx) const
 {
-   if (1 < flangeIdx) THROW_GEOMETRY(InvalidIndex);
+   PRECONDITION_INDEX(flangeIdx, 2);
 
    GetPolygon(); // causes m_Slope to be updated
    Float64 t = m_T*HorizontalFactor(m_Slope);
@@ -336,13 +336,13 @@ IndexType UBeam::GetBottomFlangeCount() const
 
 Float64 UBeam::GetBottomFlangeLocation(IndexType flangeIdx) const
 {
-   if (0 < flangeIdx) THROW_GEOMETRY(InvalidIndex);
+   PRECONDITION_INDEX(flangeIdx, 1);
    return 0.0;
 }
 
 Float64 UBeam::GetBottomFlangeWidth(IndexType flangeIdx) const
 {
-   if (0 < flangeIdx) THROW_GEOMETRY(InvalidIndex);
+   PRECONDITION_INDEX(flangeIdx, 1);
    return GetBottomWidth();
 }
 
@@ -363,13 +363,13 @@ MatingSurfaceIndexType UBeam::GetMatingSurfaceCount() const
 
 Float64 UBeam::GetMatingSurfaceWidth(MatingSurfaceIndexType webIdx) const
 {
-   if (1 < webIdx) THROW_GEOMETRY(InvalidIndex);
+   PRECONDITION_INDEX(webIdx, 2);
    return GetTopFlangeWidth(webIdx)/2;
 }
 
 Float64 UBeam::GetMatingSurfaceLocation(MatingSurfaceIndexType webIdx) const
 {
-   if (1 < webIdx) THROW_GEOMETRY(InvalidIndex);
+   PRECONDITION_INDEX(webIdx, 2);
    return GetTopFlangeLocation(webIdx);
 }
 
@@ -380,7 +380,7 @@ IndexType UBeam::GetWebCount() const
 
 Plane3d UBeam::GetWebPlane(WebIndexType webIdx) const
 {
-   if (1 < webIdx) THROW_GEOMETRY(InvalidIndex);
+   PRECONDITION_INDEX(webIdx, 2);
 
    Float64 slope = GetSlope(webIdx);
 
@@ -457,18 +457,14 @@ void UBeam::OnUpdatePolygon(std::unique_ptr<Polygon>& polygon) const
    Float64 D4(m_D4), D5(m_D5), D6(m_D6), D7(m_D7);
    if (IsZero(m_W4))
    {
-      // D6 and D7 must be zero if W4 is zero
-      CHECK(IsZero(m_D6));
-      CHECK(IsZero(m_D7));
+      // D6 and D7 are meaningless if W4 is zero
       D6 = 0;
       D7 = 0;
    }
 
    if (IsZero(m_W5))
    {
-      // D4 and D5 must be zero if W5 is zero
-      CHECK(IsZero(m_D4));
-      CHECK(IsZero(m_D5));
+      // D4 and D5 are meaningless if W5 is zero
       D4 = 0;
       D5 = 0;
    }

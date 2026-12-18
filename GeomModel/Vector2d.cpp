@@ -240,8 +240,7 @@ Vector2d& Vector2d::SetSize(Float64 x,Float64 y)
 
 Vector2d& Vector2d::SetMagnitude(Float64 magnitude)
 {
-   if (magnitude < 0)
-      THROW_GEOMETRY(InvalidArgument);
+   PRECONDITION(0 <= magnitude);
 
    Normalize();
    m_X *= magnitude;

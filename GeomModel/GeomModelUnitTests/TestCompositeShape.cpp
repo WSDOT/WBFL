@@ -56,26 +56,8 @@ namespace GeomModelUnitTests
 
          // delete inner rectangle
          Assert::IsTrue(anglec.GetShapeCount() == 2);
-         try
-         {
-            anglec.RemoveShape(100);
-            Assert::Fail();
-         }
-         catch (WBFL::Geometry::XGeometry& e)
-         {
-            UNREFERENCED_PARAMETER(e);
-            Assert::IsTrue(true); // an exception should be thrown
-         }
-
-         try
-         {
-            anglec.RemoveShape(1);
-         }
-         catch (WBFL::Geometry::XGeometry& e)
-         {
-            UNREFERENCED_PARAMETER(e);
-            Assert::Fail(); // should not throw
-         }
+         Assert::ExpectException<WBFL::System::XProgrammingError>([&]() { anglec.RemoveShape(100); }); // index out of range
+         anglec.RemoveShape(1); // should not throw
 
          Assert::IsTrue(anglec.GetShapeCount() == 1);
          aprops = anglec.GetProperties();

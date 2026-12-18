@@ -36,11 +36,6 @@ inline IndexType GetIndex(IndexType idx, const std::vector<Point2d>& container, 
    return symmetry == Polygon::Symmetry::None || idx < container.size() ? idx : 2*(container.size() - 1) - idx;
 }
 
-inline bool IsValidIndex(IndexType idx, const std::vector<Point2d>& container, Polygon::Symmetry symmetry)
-{
-   return GetIndex(idx, container, symmetry) < container.size();
-}
-
 inline void _RemoveDuplicatePoints(std::vector<Point2d>& vPoints)
 {
    vPoints.erase(std::unique(vPoints.begin(), vPoints.end()), vPoints.end()); // remove adjacent duplications
@@ -69,7 +64,8 @@ Float64 Polygon::GetSymmetryAxis() const
 
 void Polygon::AddPoint(Float64 x, Float64 y)
 {
-   CHECK(isfinite(x)); CHECK(isfinite(y));
+   PRECONDITION(isfinite(x));
+   PRECONDITION(isfinite(y));
    if (m_Points.empty())
       GetHookPoint()->Move(x, y);
 
@@ -112,41 +108,29 @@ void Polygon::Clear()
 
 void Polygon::RemovePoint(IndexType idx)
 {
-   if (IsValidIndex(idx,m_Points,m_Symmetry))
+   PRECONDITION_INDEX(idx, GetCount());
+   m_Points.erase(m_Points.begin() + GetIndex(idx,m_Points,m_Symmetry));
+   if (idx == 0)
    {
-      m_Points.erase(m_Points.begin() + GetIndex(idx,m_Points,m_Symmetry));
-      if (idx == 0)
-      {
-         if (m_Points.empty())
-            GetHookPoint()->Move(0,0);
-         else
-            GetHookPoint()->Move(m_Points.front());
-      }
+      if (m_Points.empty())
+         GetHookPoint()->Move(0,0);
+      else
+         GetHookPoint()->Move(m_Points.front());
+   }
 
-      m_bIsDirty = true;
-   }
-   else
-   {
-      THROW_GEOMETRY(InvalidIndex);
-   }
+   m_bIsDirty = true;
 }
 
 Point2d Polygon::GetPoint(IndexType idx) const
 {
    UpdatePoints();
-   if (IsValidIndex(idx, m_Points, m_Symmetry))
+   PRECONDITION_INDEX(idx, GetCount());
+   Point2d p = m_Points[GetIndex(idx, m_Points, m_Symmetry)];
+   if (m_Symmetry != Symmetry::None && m_Points.size() <= idx)
    {
-      Point2d p = m_Points[GetIndex(idx, m_Points, m_Symmetry)];
-      if (m_Symmetry != Symmetry::None && m_Points.size() <= idx)
-      {
-         p = GetMirroredPoint(p);
-      }
-      return p;
+      p = GetMirroredPoint(p);
    }
-   else
-   {
-      THROW_GEOMETRY(InvalidIndex);
-   }
+   return p;
 }
 
 IndexType Polygon::GetCount() const
@@ -156,18 +140,12 @@ IndexType Polygon::GetCount() const
 
 void Polygon::ReplacePoint(IndexType idx, Float64 x, Float64 y)
 {
-   if (idx < m_Points.size())
-   {
-      m_Points[idx].Move(x,y);
-      if (idx == 0)
-         GetHookPoint()->Move(x, y);
+   PRECONDITION_INDEX(idx, m_Points.size());
+   m_Points[idx].Move(x,y);
+   if (idx == 0)
+      GetHookPoint()->Move(x, y);
 
-      m_bIsDirty = true;
-   }
-   else
-   {
-      THROW_GEOMETRY(InvalidIndex);
-   }
+   m_bIsDirty = true;
 }
 
 void Polygon::ReplacePoint(IndexType idx,const Point2d& p)

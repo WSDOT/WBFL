@@ -163,8 +163,8 @@ bool Arc::IsPointOnArc(const Point2d& p) const
 
 std::vector<Point2d> Arc::Divide(IndexType nSpaces) const
 {
-   if (nSpaces < 1 || nSpaces == INVALID_INDEX)
-      THROW_GEOMETRY(InvalidArgument);
+   PRECONDITION(1 <= nSpaces);
+   PRECONDITION(nSpaces != INVALID_INDEX);
 
    std::vector<Point2d> vPoints;
 

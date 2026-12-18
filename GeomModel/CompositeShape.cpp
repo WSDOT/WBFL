@@ -31,7 +31,7 @@ using namespace WBFL::Geometry;
 template <class T>
 inline void ValidateIndex(IndexType idx, const T& container)
 {
-   if (container.size() <= idx) THROW_GEOMETRY(InvalidIndex);
+   PRECONDITION_INDEX(idx, container.size());
 }
 
 CompositeShape::CompositeShape() :

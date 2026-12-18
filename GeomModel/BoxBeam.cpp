@@ -208,8 +208,7 @@ std::shared_ptr<Shape> BoxBeam::GetBoxShape() const
 
 std::shared_ptr<Shape> BoxBeam::GetVoidShape(IndexType voidIdx) const
 {
-   if (m_nVoids <= voidIdx)
-      THROW_GEOMETRY(InvalidIndex);
+   PRECONDITION_INDEX(voidIdx, m_nVoids);
 
    return GetComposite()->GetShape(voidIdx + 1);
 }
