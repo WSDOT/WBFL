@@ -70,7 +70,7 @@ function Get-OpenCppCoverage
       if (Test-Path $exe) { return $exe }
    }
 
-   Write-Output "OpenCppCoverage isn't installed; installing $occVersion for this user in $userDir"
+   Write-Host "OpenCppCoverage isn't installed; installing $occVersion for this user in $userDir" # not Write-Output: the function returns the path
    $download = Join-Path ([IO.Path]::GetTempPath()) "OpenCppCoverageSetup-$([guid]::NewGuid())"
    New-Item -ItemType Directory $download | Out-Null
    $setup = Join-Path $download "OpenCppCoverageSetup-x64-$occVersion.exe"
