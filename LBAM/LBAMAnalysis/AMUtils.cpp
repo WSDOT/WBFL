@@ -219,10 +219,12 @@ CondenseType SuperNodeLoc::GetCondenseType() const
 
 ////////////////////////////////////////////////////////////////////////////////////////
 
-InfluenceLoadLocation::InfluenceLoadLocation(PoiIDType poiID,Float64 globalX, MemberIDType mbrId, Float64 mbrLoc,Float64 P):
+InfluenceLoadLocation::InfluenceLoadLocation(PoiIDType poiID,Float64 globalX, MemberIDType ssmbrID, Float64 ssmbrLoc, MemberIDType mbrId, Float64 mbrLoc,Float64 P):
    m_LBAMPoiID(poiID),
    m_GlobalX(globalX),
    m_LocationType(iflSingle),
+   m_SSMbrID(ssmbrID),
+   m_SSMbrLoc(ssmbrLoc),
    m_FemMemberID(mbrId),
    m_FemMemberLoc(mbrLoc),
    m_FemLoadCaseID(INVALID_ID),

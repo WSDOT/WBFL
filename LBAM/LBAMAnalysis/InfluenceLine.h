@@ -54,9 +54,6 @@ public:
       m_GlobalX = -1;
       m_idPOI   = -1;
 
-     m_LastFound[0] = 0;
-     m_LastFound[1] = 0;
-     m_LastFound[2] = 0;
 
      m_IsComputed[0] = false;
      m_IsComputed[1] = false;
@@ -234,7 +231,6 @@ protected:
    ProcessingType m_ProcessingType;
 
    // cached values
-   IndexType m_LastFound[3];
    Float64 m_StartBound;
    Float64 m_EndBound;
 

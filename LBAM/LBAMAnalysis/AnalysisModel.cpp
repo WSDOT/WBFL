@@ -32,6 +32,7 @@
 #include "LBAMAnalysis.hh"
 #include "LBAM.hh"
 
+#include <tuple>
 #include <MathEx.h>
 #include <algorithm>
 #include "Interpolate.h"
@@ -5009,6 +5010,19 @@ void CAnalysisModel::GenerateInfluenceLoadLocations()
       }
 
       std::sort(m_InfluenceLoadSet.begin(),m_InfluenceLoadSet.end());
+
+      // Loads at the end of one superstructure member and the start of the next are at the same place, but the influence value
+      // can jump between them (a link member doesn't carry load). Their global locations can differ by rounding, so the order has to
+      // come from the position in the structure. Put the loads that are at the same place in order from left to right and give
+      // them the same location. The first one is then on the left side of a jump and the last one is on the right side.
+      for (auto first = m_InfluenceLoadSet.begin(); first != m_InfluenceLoadSet.end(); )
+      {
+         Float64 location = first->m_GlobalX;
+         auto last = std::find_if(first, m_InfluenceLoadSet.end(), [location](const auto& load) {return !IsEqual(load.m_GlobalX, location); });
+         std::stable_sort(first, last, [](const auto& a, const auto& b) {return std::tie(a.m_SSMbrID, a.m_SSMbrLoc) < std::tie(b.m_SSMbrID, b.m_SSMbrLoc); });
+         std::for_each(first, last, [location](auto& load) {load.m_GlobalX = location; });
+         first = last;
+      }
    }
    catch(CComException& re)
    {
@@ -5121,7 +5135,7 @@ void CAnalysisModel::ComputeInfluenceLoadLocation(PoiIDType poiID,MemberType lbm
       P = 0;
    }
 
-   m_InfluenceLoadSet.emplace_back(poiID, xloc, fem_id, fem_loc, P);
+   m_InfluenceLoadSet.emplace_back(poiID, xloc, ssmbrID, ssmbrLoc, fem_id, fem_loc, P);
 }
 
 void CAnalysisModel::GenerateContraflexureLoads()

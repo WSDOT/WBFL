@@ -257,6 +257,39 @@ HRESULT CTestInfluenceLine::Test()
    TRY_TEST(lv,  0.0);
 
 
+   // A location that misses an influence point by rounding is at the point. Both values must be found where there is a jump,
+   // and the response must be found at the ends of the influence line. The result can't depend on the location evaluated before.
+   for (Float64 previous : {-10.0, 55.0, 60.0, 90.0})
+   {
+      for (Float64 noise : {-1.0e-07, -1.0e-14, 0.0, 1.0e-14, 1.0e-07})
+      {
+         TRY_TEST(pil->Evaluate(previous, ilsBoth, &idv, &lv, &rv), S_OK);
+         TRY_TEST(pil->Evaluate(60.0 + noise, ilsBoth, &idv, &lv, &rv), S_OK);
+         TRY_TEST(idv, VARIANT_TRUE);
+         TRY_TEST(lv, 12.0);
+         TRY_TEST(rv, -10.0);
+
+         TRY_TEST(pil->Evaluate(previous, ilsNegative, &idv, &lv, &rv), S_OK);
+         TRY_TEST(pil->Evaluate(60.0 + noise, ilsNegative, &idv, &lv, &rv), S_OK);
+         TRY_TEST(idv, VARIANT_TRUE);
+         TRY_TEST(lv, 0.0);
+         TRY_TEST(rv, -10.0);
+
+         TRY_TEST(pil->Evaluate(previous, ilsBoth, &idv, &lv, &rv), S_OK);
+         TRY_TEST(pil->Evaluate(90.0 + noise, ilsBoth, &idv, &lv, &rv), S_OK);
+         TRY_TEST(idv, VARIANT_FALSE);
+         TRY_TEST(lv, 20.0);
+         TRY_TEST(rv, 20.0);
+      }
+   }
+
+   // not on the structure
+   TRY_TEST(pil->Evaluate(-10.1, ilsBoth, &idv, &lv, &rv), S_OK);
+   TRY_TEST(lv, 0.0);
+   TRY_TEST(pil->Evaluate(90.1, ilsBoth, &idv, &lv, &rv), S_OK);
+   TRY_TEST(lv, 0.0);
+   TRY_TEST(rv, 0.0);
+
    TRY_TEST(pil->get_Count(ilsNegative,&l), S_OK);
    TRY_TEST(l, 9);
    TRY_TEST(pil->ComputeArea(ilsBoth,&d), S_OK);
@@ -462,6 +495,31 @@ HRESULT CTestInfluenceLine::Test()
    TRY_TEST(d, 0);
    TRY_TEST(d2, 0);
 
+
+   // Points from different members can be at the same place, on either side of a jump
+   {
+      CComPtr<IInfluenceLine> line;
+      TRY_TEST(line.CoCreateInstance(CLSID_InfluenceLine), S_OK);
+      TRY_TEST(line->Add(iflSingle, -0.3, 0.0), S_OK);
+      TRY_TEST(line->Add(iflSingle, 0.0, 0.0), S_OK); // end of an unloaded member
+      TRY_TEST(line->Add(iflDualLeft, 0.0, 0.0), S_OK);
+      TRY_TEST(line->Add(iflDualRight, 0.0, -1.0), S_OK);
+      TRY_TEST(line->Add(iflDualLeft, 34.575, 1.0), S_OK);
+      TRY_TEST(line->Add(iflDualRight, 34.575, 0.0), S_OK);
+      TRY_TEST(line->Add(iflSingle, 34.575, 0.0), S_OK); // start of an unloaded member
+      TRY_TEST(line->Add(iflSingle, 34.93, 0.0), S_OK);
+      for (Float64 noise : {-1.0e-14, 0.0, 1.0e-14})
+      {
+         TRY_TEST(line->Evaluate(0.0 + noise, ilsBoth, &idv, &lv, &rv), S_OK);
+         TRY_TEST(idv, VARIANT_TRUE);
+         TRY_TEST(lv, 0.0);
+         TRY_TEST(rv, -1.0);
+         TRY_TEST(line->Evaluate(34.575 + noise, ilsBoth, &idv, &lv, &rv), S_OK);
+         TRY_TEST(idv, VARIANT_TRUE);
+         TRY_TEST(lv, 1.0);
+         TRY_TEST(rv, 0.0);
+      }
+   }
 
    return S_OK;
 }

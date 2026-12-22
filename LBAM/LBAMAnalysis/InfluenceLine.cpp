@@ -319,131 +319,30 @@ STDMETHODIMP CInfluenceLine::Evaluate(Float64 location, InfluenceSideType side, 
    {
       Compute(side);
 
-      if (location<m_StartBound || location>m_EndBound)
+      // Locations are computed in different ways, so a location that is meant to be at an influence point can miss it by
+      // rounding. Find all of the points that are at this location, [first,last). They are in order from left to right, so
+      // where there is a jump the first one has the value on the left side and the last one has the value on the right side.
+      const InfluencePointContainer& container = GetContainer(side);
+      auto first = std::partition_point(container.begin(), container.end(), [location](const InflPoint& point) {return ::IsLT(point.m_Location, location, ms_LocationTolerance); });
+      auto last  = std::partition_point(first, container.end(), [location](const InflPoint& point) {return ::IsLE(point.m_Location, location, ms_LocationTolerance); });
+
+      if (first != last)
       {
-         // Location is out of bounds of influence line. No response.
-         return S_OK;
+         const InflPoint& left  = *first;
+         const InflPoint& right = *std::prev(last);
+         *isDualValue = (1 < std::distance(first, last) ? VARIANT_TRUE : VARIANT_FALSE);
+         *leftValue  = left.m_Value;
+         *rightValue = right.m_Value;
       }
-
-      // get right influence line for side
-      InfluencePointContainer& container = GetContainer(side);
-
-      // use index used in last call as a guess for this one - not very high tech, but effective
-      const InflPoint& first_gs = container[ m_LastFound[side] ];
-
-      // Use of tolerance allows points very near dual-value points to nail the location
-      if (::IsLT(location,first_gs.m_Location,ms_LocationTolerance) )
+      else if (first != container.begin() && first != container.end())
       {
-         // look backward
-         for(IndexType i = m_LastFound[side]-1; i >= 0; i--)
-         {
-            const InflPoint& curr = container[i];
-            if (curr.m_Location <= location)
-            {
-               // we're in the neighborhood
-               if ( IsEqual(curr.m_Location,location,ms_LocationTolerance) )
-               {
-                  // Dead on 
-                  // See if it's dual valued
-                  if (curr.m_LocationType == iflDualRight)
-                  {
-                     ATLASSERT(i!=0);
-                     const InflPoint& lft = container[i-1];
-                     ATLASSERT(lft.m_LocationType==iflDualLeft);
-                     ATLASSERT( IsEqual(lft.m_Location,location) );
-                     *isDualValue = VARIANT_TRUE;
-                     *rightValue= curr.m_Value;
-                     *leftValue = lft.m_Value;
-                  }
-                  else
-                  {
-                     *leftValue = curr.m_Value;
-                     *rightValue= curr.m_Value;
-                  }
-               }
-               else
-               {
-                  // not dead on, so webe interpolatin
-                  const InflPoint& next = container[i+1];
-                  *leftValue = InterpolateTrapezoid(location, curr.m_Location, next.m_Location, curr.m_Value, next.m_Value);
-                  *rightValue = *leftValue;
-               }
-
-               m_LastFound[side] = i;
-               break; // done with loop
-            }
-         }
+         // between two points
+         const InflPoint& prev = *std::prev(first);
+         const InflPoint& next = *first;
+         *leftValue  = InterpolateTrapezoid(location, prev.m_Location, next.m_Location, prev.m_Value, next.m_Value);
+         *rightValue = *leftValue;
       }
-      else if (::IsLT(first_gs.m_Location,location,ms_LocationTolerance))
-      {
-         // look forward
-         IndexType num_pts = container.size();
-         for(IndexType i=m_LastFound[side]+1; i< num_pts; i++)
-         {
-            const InflPoint& curr = container[i];
-            if (location <= curr.m_Location)
-            {
-               // we're in the neighborhood
-               if ( IsEqual(curr.m_Location,location,ms_LocationTolerance) )
-               {
-                  // Dead on - see if it's dual valued
-                  if (curr.m_LocationType == iflDualLeft)
-                  {
-                     ATLASSERT(i!=num_pts-1);
-                     const InflPoint& rgt = container[i+1];
-                     //ATLASSERT(rgt.m_LocationType==iflDualRight);
-                     ATLASSERT(IsEqual(rgt.m_Location,location));
-                     *isDualValue = VARIANT_TRUE;
-                     *rightValue= rgt.m_Value;
-                     *leftValue = curr.m_Value;
-                  }
-                  else
-                  {
-                     *leftValue  = curr.m_Value;
-                     *rightValue = curr.m_Value;
-                  }
-               }
-               else
-               {
-                  // not dead on, so webe interpolatin
-                  const InflPoint& prev = container[i-1];
-                  *leftValue = InterpolateTrapezoid(location, prev.m_Location, curr.m_Location, prev.m_Value, curr.m_Value);
-                  *rightValue = *leftValue;
-               }
-
-               m_LastFound[side] = i;
-               break; // done with loop
-            }
-         }
-      }
-      else
-      {
-         // nailed it on first guess - only need to check if we are dual-valued
-         if (first_gs.m_LocationType == iflDualLeft)
-         {
-            // go to next value
-            const InflPoint& rgt = container[m_LastFound[side]+1];
-            //ATLASSERT(rgt.m_LocationType==iflDualRight);
-            ATLASSERT(IsEqual(rgt.m_Location,location,ms_LocationTolerance));
-            *isDualValue = VARIANT_TRUE;
-            *leftValue = first_gs.m_Value;
-            *rightValue= rgt.m_Value;
-         }
-         else if (first_gs.m_LocationType == iflDualRight)
-         {
-            const InflPoint& lft = container[m_LastFound[side]-1];
-            ATLASSERT(lft.m_LocationType==iflDualLeft);
-            ATLASSERT(IsEqual(lft.m_Location,location,ms_LocationTolerance));
-            *isDualValue = VARIANT_TRUE;
-            *leftValue = lft.m_Value;
-            *rightValue= first_gs.m_Value;
-         }
-         else
-         {
-            *leftValue  = first_gs.m_Value;
-            *rightValue = first_gs.m_Value;
-         }
-      }
+      // otherwise the location is out of bounds of the influence line. No response.
    }
    catch(...)
    {
@@ -518,7 +417,6 @@ STDMETHODIMP CInfluenceLine::Clone(IInfluenceLine* *pColl)
    {
       pnew->m_InfluencePoints[i] = m_InfluencePoints[i];
       pnew->m_IsComputed[i]      = m_IsComputed[i];
-      pnew->m_LastFound[i]       = m_LastFound[i];
    }
 
    *pColl = spisps;
@@ -677,9 +575,6 @@ void CInfluenceLine::Invalidate()
    m_IsComputed[1]=false;
    m_IsComputed[2]=false;
 
-   m_LastFound[0] = 0;
-   m_LastFound[1] = 0;
-   m_LastFound[3] = 0;
 
    InfluencePointContainer& negcontainer = GetContainer(ilsNegative);
    negcontainer.clear();
@@ -746,9 +641,6 @@ void CInfluenceLine::ComputeMainValues()
          const InflPoint& last = container.back();
          m_EndBound = last.m_Location;
       }
-
-      // no good information on last place evalulated. so let's be safe
-      m_LastFound[ilsBoth] = 0;
 
       // compute and cache areas
       DoComputeArea();

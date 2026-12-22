@@ -157,6 +157,8 @@ struct InfluenceLoadLocation
    PoiIDType              m_LBAMPoiID;
    Float64                m_GlobalX;  // X in LBAM global coordinates
    InfluenceLocationType m_LocationType;
+   MemberIDType           m_SSMbrID;  // superstructure member the load is on
+   Float64                m_SSMbrLoc; // location along the superstructure member
    MemberIDType           m_FemMemberID;
    Float64                m_FemMemberLoc;
    LoadCaseIDType         m_FemLoadCaseID;  // Fem load case assigned to this unit load
@@ -164,7 +166,7 @@ struct InfluenceLoadLocation
    Float64 m_P;
 
    // constructor for member-based locations
-   InfluenceLoadLocation(PoiIDType poiID,Float64 globalX, MemberIDType mbrId, Float64 mbrLoc,Float64 P);
+   InfluenceLoadLocation(PoiIDType poiID,Float64 globalX, MemberIDType ssmbrID, Float64 ssmbrLoc, MemberIDType mbrId, Float64 mbrLoc,Float64 P);
 
    // for container life
    bool operator< (const InfluenceLoadLocation& other) const;
