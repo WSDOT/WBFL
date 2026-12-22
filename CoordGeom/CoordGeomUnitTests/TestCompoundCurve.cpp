@@ -3329,6 +3329,28 @@ namespace CoordGeomUnitTests
          Assert::IsTrue(curve->GetCC() == Point2d(100, 0));
       }
 
+      TEST_METHOD(OffsetLongSpirals)
+      {
+         // long spirals that turn 1.16 radians (from regression model ReverseSpirals_West). 10 points
+         // put the offset path up to 57 mm out of place
+         using namespace WBFL::Geometry;
+         Float64 R = 287.230488;
+         Float64 Ls = 667.576790;
+         struct { Float64 entry, exit; } cases[]{ {Ls,0},{0,Ls} };
+         for (auto [entry, exit] : cases)
+         {
+            auto curve = CompoundCurve::Create(Point2d(-3000, 0), Point2d(0, 0), Point2d(3000 * cos(1.6), 3000 * sin(1.6)), R, entry, TransitionCurveType::Clothoid, exit, TransitionCurveType::Clothoid);
+            for (const auto& element : curve->CreateOffsetPath(1.8288))
+            {
+               for (int i = 0; i <= 200; i++)
+               {
+                  auto point = element->PointOnCurve(i * element->GetLength() / 200);
+                  Assert::AreEqual(1.8288, point.Distance(std::get<0>(curve->ProjectPoint(point))), 0.0005);
+               }
+            }
+         }
+      }
+
       TEST_METHOD(OffsetSharpSpirals)
       {
          // the spirals turn more than 90 degrees, so two splines are needed for each of them

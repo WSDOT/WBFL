@@ -44,6 +44,30 @@ std::shared_ptr<CubicSpline> CubicSpline::Create(const CubicSpline& curve)
    return std::shared_ptr<CubicSpline>(new CubicSpline(curve));
 }
 
+std::shared_ptr<CubicSpline> CubicSpline::CreateApproximation(const PathElement& element, Float64 start, Float64 end, IndexType nMinPoints)
+{
+   PRECONDITION(start <= end);
+   PRECONDITION(2 <= nMinPoints);
+
+   // The error of the spline grows with about the fourth power of the angle turned between points.
+   // Limiting that angle keeps the error below a millimeter for long, sharply turning spirals.
+   constexpr Float64 max_angle_between_points = 0.03; // radians
+   auto start_direction = element.GetBearing(start);
+   auto end_direction = element.GetBearing(end);
+   Float64 turn_angle = start_direction.AngleBetween(end_direction).GetValue();
+   turn_angle = Min(turn_angle, TWO_PI - turn_angle); // the angle is the same for left and right curves
+   auto nSegments = Max(nMinPoints - 1, (IndexType)ceil(turn_angle / max_angle_between_points));
+
+   auto spline = Create();
+   for (IndexType i = 0; i <= nSegments; i++)
+   {
+      spline->AddPoint(element.PointOnCurve(i == nSegments ? end : start + i * (end - start) / nSegments));
+   }
+   spline->SetStartDirection(start_direction);
+   spline->SetEndDirection(end_direction);
+   return spline;
+}
+
 void CubicSpline::AddPoints(const std::vector<WBFL::Geometry::Point2d>& vPoints)
 {
    m_vPoints.insert(m_vPoints.end(), vPoints.begin(), vPoints.end());

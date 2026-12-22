@@ -1234,7 +1234,7 @@ std::vector<std::shared_ptr<PathElement>> CompoundCurve::CreateOffsetPath(Float6
    if ((curve_direction == CurveDirection::Right && (offset < d1 && offset < d2)) ||
       (curve_direction == CurveDirection::Left && (-offset < d1 && -offset < d2)))
    {
-      IndexType nPoints = 10;
+      IndexType nPoints = 10; // minimum number of points, sharper spirals use more
 
       //
       // Entry spiral
@@ -1248,14 +1248,14 @@ std::vector<std::shared_ptr<PathElement>> CompoundCurve::CreateOffsetPath(Float6
             // If the angle subtended by the spiral is more than 90deg, it is looping back on itself.
             // The cubic spline object can't handle that, so create two splines and join them into
             // a CompositePathElement object
-            auto spline1 = CreateSubpathSpline(0.0, LsEntry / 2, nPoints);
+            auto spline1 = CubicSpline::CreateApproximation(*this, 0.0, LsEntry / 2, nPoints);
             auto offset_spline1 = spline1->CreateOffsetPath(offset);
             for (auto& offset_spline_element : offset_spline1)
             {
                vElements.emplace_back(offset_spline_element);
             }
 
-            auto spline2 = CreateSubpathSpline(LsEntry / 2, LsEntry, nPoints);
+            auto spline2 = CubicSpline::CreateApproximation(*this, LsEntry / 2, LsEntry, nPoints);
             auto offset_spline2 = spline2->CreateOffsetPath(offset);
             for (auto& offset_spline_element : offset_spline2)
             {
@@ -1264,7 +1264,7 @@ std::vector<std::shared_ptr<PathElement>> CompoundCurve::CreateOffsetPath(Float6
          }
          else
          {
-            auto spline = CreateSubpathSpline(0.0, LsEntry, nPoints);
+            auto spline = CubicSpline::CreateApproximation(*this, 0.0, LsEntry, nPoints);
             auto offset_spline = spline->CreateOffsetPath(offset);
             for (auto& offset_spline_element : offset_spline)
             {
@@ -1316,14 +1316,14 @@ std::vector<std::shared_ptr<PathElement>> CompoundCurve::CreateOffsetPath(Float6
          auto angle = GetSpiralAngle(SpiralLocation::Exit);
          if (PI_OVER_2 < angle)
          {
-            auto spline1 = CreateSubpathSpline(LsEntry + L, LsEntry + L + LsExit / 2, nPoints);
+            auto spline1 = CubicSpline::CreateApproximation(*this, LsEntry + L, LsEntry + L + LsExit / 2, nPoints);
             auto offset_spline1 = spline1->CreateOffsetPath(offset);
             for (auto& offset_spline_element : offset_spline1)
             {
                vElements.emplace_back(offset_spline_element);
             }
 
-            auto spline2 = CreateSubpathSpline(LsEntry + L + LsExit / 2, LsEntry + L + LsExit, nPoints);
+            auto spline2 = CubicSpline::CreateApproximation(*this, LsEntry + L + LsExit / 2, LsEntry + L + LsExit, nPoints);
             auto offset_spline2 = spline2->CreateOffsetPath(offset);
             for (auto& offset_spline_element : offset_spline2)
             {
@@ -1332,7 +1332,7 @@ std::vector<std::shared_ptr<PathElement>> CompoundCurve::CreateOffsetPath(Float6
          }
          else
          {
-            auto spline = CreateSubpathSpline(LsEntry + L, LsEntry + L + LsExit, nPoints);
+            auto spline = CubicSpline::CreateApproximation(*this, LsEntry + L, LsEntry + L + LsExit, nPoints);
             auto offset_spline = spline->CreateOffsetPath(offset);
             for (auto& offset_spline_element : offset_spline)
             {
@@ -1429,18 +1429,18 @@ std::vector<std::shared_ptr<PathElement>> CompoundCurve::CreateSubpath(Float64 s
       }
 
       // build the sub-path curve
-      IndexType nSplinePoints = 7;
+      IndexType nSplinePoints = 7; // minimum number of points, sharper spirals use more
       if ((StartPoint == RelativePointLocation::StartBeforeTS || StartPoint == RelativePointLocation::StartInEntrySpiral) && EndPoint == RelativePointLocation::EndInEntrySpiral)
       {
          Float64 start_distance = Max(0., start);
          Float64 end_distance = Min(end, Ls1);
-         vElements.emplace_back(CreateSubpathSpline(start_distance, end_distance, nSplinePoints));
+         vElements.emplace_back(CubicSpline::CreateApproximation(*this, start_distance, end_distance, nSplinePoints));
       }
       else if (StartPoint == RelativePointLocation::StartInExitSpiral && (EndPoint == RelativePointLocation::EndInExitSpiral || EndPoint == RelativePointLocation::EndAfterST))
       {
          Float64 start_distance = Max(Ls1 + L, start);
          Float64 end_distance = Min(end, Lt);
-         vElements.emplace_back(CreateSubpathSpline(start_distance, end_distance, nSplinePoints));
+         vElements.emplace_back(CubicSpline::CreateApproximation(*this, start_distance, end_distance, nSplinePoints));
       }
       else
       {
@@ -1458,7 +1458,7 @@ std::vector<std::shared_ptr<PathElement>> CompoundCurve::CreateSubpath(Float64 s
          {
             Float64 start_distance = Max(0., start);
             Float64 end_distance = Min(end, Ls1);
-            auto spline = CreateSubpathSpline(start_distance, end_distance, nSplinePoints);
+            auto spline = CubicSpline::CreateApproximation(*this, start_distance, end_distance, nSplinePoints);
             vElements.emplace_back(spline);
 
             // curve begins at end of approximated spiral
@@ -1482,7 +1482,7 @@ std::vector<std::shared_ptr<PathElement>> CompoundCurve::CreateSubpath(Float64 s
          {
             Float64 start_distance = Max(Ls1 + L, start);
             Float64 end_distance = Min(end, Lt);
-            auto spline = CreateSubpathSpline(start_distance, end_distance, nSplinePoints);
+            auto spline = CubicSpline::CreateApproximation(*this, start_distance, end_distance, nSplinePoints);
             vElements.emplace_back(spline);
 
             // curve ends at the start of the approximated spiral
@@ -1724,36 +1724,6 @@ WBFL::Geometry::Line2d CompoundCurve::GetBackTangentLine() const
 WBFL::Geometry::Line2d CompoundCurve::GetForwardTangentLine() const
 {
    return WBFL::Geometry::Line2d(m_PI, m_PFT);
-}
-
-std::shared_ptr<CubicSpline> CompoundCurve::CreateSubpathSpline(Float64 start, Float64 end, IndexType nPoints) const
-{
-   // create a cubic spline to represent the sub-portion of this spiral
-   auto spline = CubicSpline::Create();
-
-   auto pntStart = PointOnCurve(start);
-   auto dirStart = GetBearing(start);
-
-   spline->AddPoint(pntStart);
-   spline->SetStartDirection(dirStart);
-
-   // lay out some points between the start point and the end point
-   // so the cubic spline gives a good approximation of the spiral
-   IndexType nIntermediatePoints = nPoints - 2;
-   for (IndexType i = 0; i < nIntermediatePoints; i++)
-   {
-      Float64 d = start + (i + 1) * (end - start) / (nIntermediatePoints + 1);
-      spline->AddPoint(PointOnCurve(d));
-   }
-
-   // finish with the end point
-
-   auto pntEnd = PointOnCurve(end);
-   auto dirEnd = GetBearing(end);
-   spline->AddPoint(pntEnd);
-   spline->SetEndDirection(dirEnd);
-
-   return spline;
 }
 
 #if defined _DEBUG

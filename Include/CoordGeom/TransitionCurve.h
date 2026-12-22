@@ -206,8 +206,6 @@ namespace WBFL
 
          int ProjectionRegion(const WBFL::Geometry::Point2d& point) const;
 
-         std::shared_ptr<CubicSpline> CreateSubpathSpline(Float64 start, Float64 end, IndexType nPoints) const;
-
 #if defined _DEBUG
          bool IsPointOnCurve(const WBFL::Geometry::Point2d& point) const;
          bool IsPointOnLine(const WBFL::Geometry::Line2d& line,const WBFL::Geometry::Point2d& point) const;

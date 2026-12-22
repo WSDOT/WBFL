@@ -284,5 +284,31 @@ namespace CoordGeomUnitTests
          }
          Assert::IsTrue(sharp->CreateOffsetPath(500).empty()); // the offset is beyond the center of the curve
       }
+
+      TEST_METHOD(OffsetLongSpiral)
+      {
+         // a long spiral that turns 1.16 radians (from regression model ReverseSpirals_East). 10 points
+         // put the offset path up to 57 mm out of place
+         using namespace WBFL::Geometry;
+         for (auto R : { 287.57755, -287.57755 })
+         {
+            auto curve = TransitionCurve::Create(Point2d(0, 0), 0.0, 0, R, 666.77113, TransitionCurveType::Clothoid);
+            for (auto offset : { -1.8288, 1.8288 })
+            {
+               auto offset_path = curve->CreateOffsetPath(offset);
+               Assert::AreEqual((size_t)1, offset_path.size());
+               for (int i = 0; i <= 200; i++)
+               {
+                  auto point = offset_path.front()->PointOnCurve(i * offset_path.front()->GetLength() / 200);
+                  Assert::AreEqual(fabs(offset), point.Distance(std::get<0>(curve->ProjectPoint(point))), 0.0005);
+               }
+            }
+         }
+
+         // the number of points depends on the angle, not on the length
+         auto gentle = TransitionCurve::Create(Point2d(0, 0), 0.0, 0, 3000, 666.77113, TransitionCurveType::Clothoid);
+         auto spline = std::dynamic_pointer_cast<CubicSpline>(gentle->CreateOffsetPath(1.8288).front());
+         Assert::AreEqual((IndexType)10, spline->GetPointCount());
+      }
    };
 }

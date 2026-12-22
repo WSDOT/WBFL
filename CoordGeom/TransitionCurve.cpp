@@ -514,7 +514,7 @@ std::vector<std::shared_ptr<PathElement>> TransitionCurve::CreateOffsetPath(Floa
       (curve_direction == CurveDirection::Left && (-offset < d1 && -offset < d2)))
    {
       // There isn't a way to make a parallel offset for a clothoid spiral. We will approximate the parallel offset with a spline curve
-      IndexType nPoints = 10;
+      IndexType nPoints = 10; // minimum number of points, sharper spirals use more
 
       Float64 Ls = GetLength();
 
@@ -523,14 +523,14 @@ std::vector<std::shared_ptr<PathElement>> TransitionCurve::CreateOffsetPath(Floa
          // If the angle subtended by the spiral is more than 90deg, it is looping back on itself.
          // The cubic spline object can't handle that, so create two splines and join them into
          // a CompositePathElement object
-         auto spline1 = CreateSubpathSpline(0.0, Ls / 2, nPoints);
+         auto spline1 = CubicSpline::CreateApproximation(*this, 0.0, Ls / 2, nPoints);
          auto offset_spline1 = spline1->CreateOffsetPath(offset);
          for (auto& offset_spline_element : offset_spline1)
          {
             vElements.emplace_back(offset_spline_element);
          }
 
-         auto spline2 = CreateSubpathSpline(Ls / 2, Ls, nPoints);
+         auto spline2 = CubicSpline::CreateApproximation(*this, Ls / 2, Ls, nPoints);
          auto offset_spline2 = spline2->CreateOffsetPath(offset);
          for (auto& offset_spline_element : offset_spline2)
          {
@@ -539,7 +539,7 @@ std::vector<std::shared_ptr<PathElement>> TransitionCurve::CreateOffsetPath(Floa
       }
       else
       {
-         auto spline = CreateSubpathSpline(0.0, Ls, nPoints);
+         auto spline = CubicSpline::CreateApproximation(*this, 0.0, Ls, nPoints);
          auto offset_spline = spline->CreateOffsetPath(offset);
          for (auto& offset_spline_element : offset_spline)
          {
@@ -572,8 +572,8 @@ std::vector<std::shared_ptr<PathElement>> TransitionCurve::CreateSubpath(Float64
       // only a fraction of the curve is part of the sub-path
 
       // build the sub-path curve
-      IndexType nSplinePoints = 7;
-      vElements.emplace_back(CreateSubpathSpline(Max(start, 0.0), Min(end, length), nSplinePoints));
+      IndexType nSplinePoints = 7; // minimum number of points, sharper spirals use more
+      vElements.emplace_back(CubicSpline::CreateApproximation(*this, Max(start, 0.0), Min(end, length), nSplinePoints));
    }
 
    return vElements;
@@ -671,36 +671,6 @@ std::pair<Float64,WBFL::Geometry::Point2d> TransitionCurve::DoProjectPoint(const
    WBFL::Math::BrentsRootFinder rootFinder;
    Float64 dist = rootFinder.FindRootInRange(function, 0.0, m_L, ROOT_TOLERANCE);
    return std::make_pair(dist, PointOnCurve(dist));
-}
-
-std::shared_ptr<CubicSpline> TransitionCurve::CreateSubpathSpline(Float64 start, Float64 end, IndexType nPoints) const
-{
-   // create a cubic spline to represent the sub-portion of this spiral
-   auto spline = CubicSpline::Create();
-
-   auto pntStart = PointOnCurve(start);
-   auto dirStart = GetBearing(start);
-
-   spline->AddPoint(pntStart);
-   spline->SetStartDirection(dirStart);
-
-   // lay out some points between the start point and the end point
-   // so the cubic spline gives a good approximation of the spiral
-   IndexType nIntermediatePoints = nPoints - 2;
-   for (IndexType i = 0; i < nIntermediatePoints; i++)
-   {
-      Float64 d = start + (i + 1) * (end - start) / (nIntermediatePoints + 1);
-      spline->AddPoint(PointOnCurve(d));
-   }
-
-   // finish with the end point
-
-   auto pntEnd = PointOnCurve(end);
-   auto dirEnd = GetBearing(end);
-   spline->AddPoint(pntEnd);
-   spline->SetEndDirection(dirEnd);
-
-   return spline;
 }
 
 #if defined _DEBUG

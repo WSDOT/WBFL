@@ -51,6 +51,13 @@ namespace WBFL
          static std::shared_ptr<CubicSpline> Create();
          static std::shared_ptr<CubicSpline> Create(const CubicSpline& curve);
 
+         /// @brief Creates a spline that approximates part of a curved path element, such as a clothoid spiral
+         /// @param element The path element. The part must turn less than 180 degrees and must not loop back on itself
+         /// @param start Distance along the element to the start of the part
+         /// @param end Distance along the element to the end of the part
+         /// @param nMinPoints Minimum number of points. More points are used when the part turns sharply
+         static std::shared_ptr<CubicSpline> CreateApproximation(const PathElement& element, Float64 start, Float64 end, IndexType nMinPoints);
+
          ~CubicSpline() = default;
 
          /// @brief Adds multiple points to the end of the spline
