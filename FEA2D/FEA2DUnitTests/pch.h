@@ -16,5 +16,7 @@
 
 using namespace Microsoft::VisualStudio::CppUnitTestFramework;
 using namespace WBFL::FEA2D;
+using WBFL::System::ExpectThrow;
+using WBFL::System::XProgrammingError;
 
 #include "FEA2DTestUtil.h"

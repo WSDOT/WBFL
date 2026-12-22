@@ -24,7 +24,9 @@
 
 #include <FEA2D\FEA2DExp.h>
 #include <FEA2D\Enums.h>
+#include <FEA2D\Joint.h>
 #include <WBFLTypes.h>
+#include <array>
 #include <memory>
 
 namespace WBFL
@@ -35,19 +37,11 @@ namespace WBFL
       class Joint;
       class Loading;
 
-      // Forward-only references to internal implementation-only types
-      // (defined in the private FEA2D\Matrix.h / MbrLoad.h / Result.h,
-      // which this public header deliberately never includes - matching
-      // RCSection's *SolverImpl.h Pimpl convention, and importantly
-      // keeping consumers of WBFLFEA2D.dll (Phase 3: LBAM, PGSuper, ...)
-      // from ever needing FEA2D's private implementation directory on
-      // their own include path).
+      // An internal type. This public header doesn't include FEA2D's private headers, so clients
+      // don't need them on their include path.
       namespace Internals
       {
          class MbrLoad;
-         template <LONG N> class Vector;
-         using Vector6 = Vector<6>;
-         template <LONG TNForceDof, LONG TNDispDof> class Result;
       };
 
       /// A 2-joint beam-column element. Owned exclusively by the Model it
@@ -63,7 +57,6 @@ namespace WBFL
       public:
          static constexpr int NumJoints = 2;
          static constexpr int TotalDOF = 6;
-         using MbrResult = Internals::Result<12, 12>;
 
          Member(const Member&) = delete;
          Member& operator=(const Member&) = delete;
@@ -78,34 +71,30 @@ namespace WBFL
          bool SetEndJoint(JointIDType id) noexcept;
 
          Float64 GetEA() const noexcept;
-         /// Throws XFEA2D(ReasonCode::StiffnessMustBePositive) if EA <= 0.
+         /// EA must be greater than 0 (precondition).
          /// Returns true if this changed EA.
          bool SetEA(Float64 EA);
          Float64 GetEI() const noexcept;
-         /// Throws XFEA2D(ReasonCode::StiffnessMustBePositive) if EI <= 0.
+         /// EI must be greater than 0 (precondition).
          /// Returns true if this changed EI.
          bool SetEI(Float64 EI);
 
-         /// Throws XFEA2D if the start/end joints are the same, don't
-         /// exist, or the resulting length is zero. Deliberately does a
-         /// fresh joint lookup rather than using the (potentially stale)
-         /// JointKeeper cache - mirrors CMember::get_Length(), which does
-         /// the same for the same reason: joints don't invalidate a
-         /// member's cached length when their X/Y position changes, so the
-         /// cache can't be trusted for a real-time query.
+         /// The distance between the joints where they are now. Throws XFEA2D if a joint isn't in the
+         /// model (MissingJoint) or if the joints are at the same place (ZeroLengthMember).
          Float64 GetLength() const;
 
-         /// Returns true unconditionally (mirrors CMember::ReleaseEnd,
-         /// which always fires)
+         /// Adds a release to an end, or removes them all (None). Always returns true.
          bool ReleaseEnd(MemberEndType end, MemberReleaseType releaseType) noexcept;
          bool IsReleased(MemberEndType end, MemberReleaseType releaseType) const noexcept;
 
          bool operator==(const Member& mbr) const noexcept;
 
-         // functions to deal with location rule. if loc is positive, it is
-         // measured directly along member, if -1.0<=loc<0.0, it is
-         // fractional. Returns -1 if location is beyond end of beam.
+         /// The distance from the start of a member to a location on it. loc is a distance if it's 0 or more,
+         /// or a fraction of the length if it's from -1 to 0. A location that's beyond the end by no more
+         /// than the tolerance that WBFL compares locations with is taken to be at the end.
+         /// Returns -1 if the location isn't on the member.
          static Float64 GetRealLocation(Float64 length, Float64 loc);
+         /// The same, for this member's length. Throws XFEA2D if the member has no length: see GetLength.
          Float64 GetRealLocation(Float64 loc) const;
 
       private:
@@ -114,52 +103,42 @@ namespace WBFL
          friend class Loading;
          friend struct std::default_delete<Member>; // see the design note in Joint.h
 
-         Member(Model* pModel, MemberIDType id, JointIDType startJoint = -1, JointIDType endJoint = -1, Float64 EA = 0.0, Float64 EI = 0.0);
+         Member(Model* pModel, MemberIDType id, JointIDType startJoint, JointIDType endJoint, Float64 EA, Float64 EI);
          ~Member(); // defined out-of-line in Member.cpp - MemberImpl is incomplete here
 
-         // fe analysis-related functions - internal use only, called by
-         // Model/Joint/Loading during Compute()
+         // Analysis functions, called by Model, Joint and Loading
+
+         /// Finds the joints, links to them and builds the stiffness. Model::CheckModel must have succeeded.
          void InitModel();
-         void ClearLoads();
-         void AssembleF();
-         JointIDType GetJointNum(const Joint* pj) const;
-         void GetGlobalJntForces(JointIDType jntId, Float64* force) const;
-         /// Member orientation angle (radians, from the start joint to the
-         /// end joint) - needed by Model's result queries to rotate
-         /// member-local force/deflection results into global coordinates
-         /// when a caller asks for LoadOrientation::Global(Projected).
+         /// Angle from the start joint to the end joint (radians)
          Float64 GetAngle() const;
-         void ComputeResults();
-         LONG GetNumDOF() const noexcept;
-         LONG GetNumJoints() const noexcept;
+         /// Number of the degree of freedom at the start (0-2) or end (3-5) joint; -1 if it's supported
          LONG GetCondensedDOF(LONG dof) const;
          Float64 GetKglobal(LONG DOFi, LONG DOFj) const;
-         void GetFglobal(Float64* f) const;
 
-         void ApplyLoad(Internals::MbrLoad* load);
+         void ClearLoads();
+         void ApplyLoad(const Internals::MbrLoad* load);
+         /// Computes the equivalent joint loads, in global coordinates, for the loads on the member and the
+         /// applied deflections of its joints
+         std::array<Float64, TotalDOF> AssembleF();
 
-         void ComputeDeflections();
-         void ComputeForces();
-         void ComputeJointDeflectionForce(Internals::Vector6& pdf) const;
+         /// Computes the end forces and deflections from the deflections of the joints
+         void ComputeResults();
+         std::array<Float64, Joint::NumDof> GetGlobalEndForces(MemberEndType end) const;
+         const std::array<Float64, TotalDOF>& GetForces() const noexcept;      ///< In the member's coordinates
+         const std::array<Float64, TotalDOF>& GetDeflections() const noexcept; ///< In the member's coordinates
+         void SetResults(const std::array<Float64, TotalDOF>& forces, const std::array<Float64, TotalDOF>& deflections);
 
-         void GetResults(MbrResult* pres) const;
-         void SetResults(const MbrResult& res);
+         /// Throws XFEA2D if the loads and end forces aren't in equilibrium (EquilibriumNotSatisfied), or if
+         /// the member can slide because both ends are released axially (UnstableStructure)
+         void CheckEquilibrium(Float64 forceTolerance, Float64 momentTolerance) const;
 
-         void GetInternalForces(Float64 loc, MemberFaceType face, Float64* force) const;
-         void GetDeflection(Float64 loc, Float64* disp) const;
+         // Results at a distance from the start, in the member's coordinates
+         std::array<Float64, Joint::NumDof> GetInternalForces(Float64 x, MemberFaceType face) const;
+         std::array<Float64, Joint::NumDof> GetDeflection(Float64 x) const;
 
-         bool IsEquilibriumSatisfied(Float64 forceTolerance, Float64 momentTolerance);
-
-         long GetReleaseTypeFlag(MemberReleaseType releaseType) const noexcept;
-
-         void BuildTransformationMatrix();
-         void BuildKlocal();
-         void BuildKglobal();
-         void ComputeFemResults();
-         void ComputeClassicResults();
-         void GetPinPinRotation(Float64& rz1, Float64& rz2) const;
-         void GetPinFixRotation(Float64& rz1) const;
-         void GetFixPinRotation(Float64& rz2) const;
+         void BuildStiffness();
+         void AdjustReleasedEnds();
 
          class MemberImpl;
          std::unique_ptr<MemberImpl> m_pImpl;

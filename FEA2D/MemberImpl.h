@@ -21,10 +21,8 @@
 // Olympia, WA 98503, USA or e-mail Bridge_Support@wsdot.wa.gov
 ///////////////////////////////////////////////////////////////////////
 
-// Private implementation detail for WBFL::FEA2D::Member (Pimpl - see the
-// design note at the top of Include\FEA2D\Member.h). Holds every field
-// that touches the internal-only Matrix/Vector6/MbrLoad types, so that
-// header never has to include Matrix.h/MbrLoad.h/Result.h.
+// Private implementation detail for WBFL::FEA2D::Member (Pimpl). Holds every field that touches the
+// internal-only types, so the public header never has to include Matrix.h or MbrLoad.h.
 
 #pragma once
 
@@ -32,8 +30,7 @@
 #include <FEA2D\Joint.h>
 #include "Matrix.h"
 #include "MbrLoad.h"
-#include "Result.h"
-#include <list>
+#include <vector>
 
 namespace WBFL
 {
@@ -42,57 +39,28 @@ namespace WBFL
       class Member::MemberImpl
       {
       public:
-         MemberImpl(Member* pMember, Model* pModel, MemberIDType id, JointIDType startJoint, JointIDType endJoint, Float64 EA, Float64 EI);
-
-         Model* m_pModel; // for resolving joint IDs during Compute()
+         Model* m_pModel;
          MemberIDType m_ID;
-         long m_StartReleases;
-         long m_EndReleases;
+         JointIDType m_StartJointID;
+         JointIDType m_EndJointID;
          Float64 m_EA;
          Float64 m_EI;
+         long m_StartReleases = 0; // MemberReleaseType values combined with |, the same as the BEAM_ values in Beam.h
+         long m_EndReleases = 0;
 
-         Internals::Matrix m_Kglobal;
-         Internals::Matrix m_Klocal;
-         Internals::Vector6 m_Fglobal;
-         Internals::Matrix m_TransMatrix;
+         // Set by InitModel, and valid until the structure changes
+         Joint* m_pStartJoint = nullptr;
+         Joint* m_pEndJoint = nullptr;
+         Internals::MemberProperties m_Properties;
+         Internals::Matrix6 m_TransMatrix; // global to local
+         Internals::Matrix6 m_Kglobal;
 
-         std::list<Internals::MbrLoad*> m_Loads; // non-owning - Loading owns the concrete load objects
-
-         Internals::Vector6 m_Dlocal; // local deflections
-         Internals::Vector6 m_Rlocal; // local resultant forces
-
-         // a little class to keep our joint information up to date and to
-         // optimize length and angle calculations
-         class JointKeeper
-         {
-         public:
-            // Takes pModel directly (rather than reaching through
-            // pMember->m_pImpl->m_pModel) to avoid relying on the
-            // multi-level nested-class access rules for a class nested two
-            // levels deep (JointKeeper in MemberImpl in Member).
-            JointKeeper(Member* pMember, Model* pModel);
-            bool PutStartJoint(JointIDType id);
-            JointIDType GetStartJoint() const noexcept;
-            bool PutEndJoint(JointIDType id);
-            JointIDType GetEndJoint() const noexcept;
-            void GetJoints(Joint** pStart, Joint** pEnd);
-            Float64 GetLength();
-            Float64 GetAngle();
-            bool m_Dirty;
-         private:
-            JointKeeper() = delete;
-            void Compute();
-            Member* m_pMember;
-            Model* m_pModel;
-            JointIDType m_StartJoint;
-            JointIDType m_EndJoint;
-            Joint* m_pStartJoint;
-            Joint* m_pEndJoint;
-            Float64 m_Length;
-            Float64 m_Angle;
-         };
-
-         JointKeeper m_JointKeeper;
+         // For the loading that's being analyzed
+         std::vector<const Internals::MbrLoad*> m_Loads; // owned by Loading
+         Internals::Vector6 m_Fglobal{}; // equivalent joint loads
+         Internals::Vector6 m_Rglobal{}; // end forces
+         Internals::Vector6 m_Rlocal{};
+         Internals::Vector6 m_Dlocal{};  // end deflections
       };
    };
 };

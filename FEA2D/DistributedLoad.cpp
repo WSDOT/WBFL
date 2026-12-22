@@ -28,21 +28,53 @@
 #include <FEA2D\XFEA2D.h>
 #include "Beam.h"
 #include "MbrLoad.h"
+#include <System\Checks.h>
 
+#include <algorithm>
 #include <cmath>
-#include <MathEx.h>
 
 using namespace WBFL::FEA2D;
 
 namespace
 {
-   void CheckLoadOrientation(LoadOrientation orientation)
+   // The part of the load between two locations: the intensities vary linearly from the start (a) to the end (b)
+   struct LocalLoad
    {
-      if (orientation != LoadOrientation::Global && orientation != LoadOrientation::Member && orientation != LoadOrientation::GlobalProjected)
+      Float64 La = 0, Lb = 0; // La <= Lb
+      Float64 Wxa = 0, Wxb = 0;
+      Float64 Wya = 0, Wyb = 0;
+
+      // The part of this load between start and end
+      LocalLoad Clip(Float64 start, Float64 end) const
       {
-         THROW_FEA2D(ReasonCode::InvalidLoadOrientation);
+         const auto GetValue = [this](Float64 wa, Float64 wb, Float64 x) { return wa + (wb - wa) * (x - La) / (Lb - La); };
+
+         LocalLoad part(*this);
+         if (La < start)
+         {
+            part.La = start;
+            part.Wxa = GetValue(Wxa, Wxb, start);
+            part.Wya = GetValue(Wya, Wyb, start);
+         }
+         if (end < Lb)
+         {
+            part.Lb = end;
+            part.Wxb = GetValue(Wxa, Wxb, end);
+            part.Wyb = GetValue(Wya, Wyb, end);
+         }
+         return part;
       }
-   }
+
+      // The resultant force, and its moment about x
+      WBFL::FEA2D::Internals::SectionForces GetResultant(Float64 x) const
+      {
+         // The moment is the sum for two triangles, so it's right even if the force is zero
+         const Float64 c = Lb - La;
+         const Float64 a = La - x;
+         const Float64 b = Lb - x;
+         return { (Wxa + Wxb) / 2 * c, (Wya + Wyb) / 2 * c, c * (Wya * (2 * a + b) + Wyb * (a + 2 * b)) / 6 };
+      }
+   };
 }
 
 // MbrLoadView - implements the internal MbrLoad interface by reading back
@@ -53,299 +85,101 @@ class DistributedLoad::MbrLoadView : public Internals::MbrLoad
 public:
    explicit MbrLoadView(const DistributedLoad* pOwner) : m_pOwner(pOwner) {}
 
-   void GetForceVector(long leftBC, long rightBC, Float64 Length, Float64 Angle, Float64* vector) override
+   Internals::BeamEnds GetReactions(const Internals::MemberProperties& mbr, long leftBC, long rightBC) const override
    {
-      Float64 La, Lb, WxStart, WyStart, WxEnd, WyEnd;
-      GetLocalData(Angle, Length, &La, &Lb, &WxStart, &WyStart, &WxEnd, &WyEnd);
-
-      vector[0] = vector[1] = vector[2] = vector[3] = vector[4] = vector[5] = 0;
-
-      Float64 Fx1, Fy1, Mz1, Fx2, Fy2, Mz2;
-      if (WxStart != 0.0 || WxEnd != 0.0)
-      {
-         Internals::TrapezoidalLdBeam Pbeam(WxStart, WxEnd, La, Lb, Internals::Beam::ForceX, Length, 1, 1, leftBC, rightBC);
-         Pbeam.GetReactions(Fx1, Fy1, Mz1, Fx2, Fy2, Mz2);
-         vector[0] += Fx1; vector[1] += Fy1; vector[2] += Mz1;
-         vector[3] += Fx2; vector[4] += Fy2; vector[5] += Mz2;
-      }
-
-      if (WyStart != 0.0 || WyEnd != 0.0)
-      {
-         Internals::TrapezoidalLdBeam Pbeam(WyStart, WyEnd, La, Lb, Internals::Beam::ForceY, Length, 1, 1, leftBC, rightBC);
-         Pbeam.GetReactions(Fx1, Fy1, Mz1, Fx2, Fy2, Mz2);
-         vector[0] += Fx1; vector[1] += Fy1; vector[2] += Mz1;
-         vector[3] += Fx2; vector[4] += Fy2; vector[5] += Mz2;
-      }
+      Internals::BeamEnds sum{};
+      ForEachComponent(mbr, leftBC, rightBC, [&](const auto& beam) { Internals::Accumulate(sum, beam.GetReactions()); });
+      return sum;
    }
 
-   void GetDispVector(long leftBC, long rightBC, Float64 Length, Float64 Angle, Float64 EA, Float64 EI, Float64* vector) override
+   Internals::BeamEnds GetEndDeflections(const Internals::MemberProperties& mbr, long leftBC, long rightBC) const override
    {
-      Float64 La, Lb, WxStart, WyStart, WxEnd, WyEnd;
-      GetLocalData(Angle, Length, &La, &Lb, &WxStart, &WyStart, &WxEnd, &WyEnd);
-
-      vector[0] = vector[1] = vector[2] = vector[3] = vector[4] = vector[5] = 0;
-
-      Float64 Dx1, Dy1, Rz1, Dx2, Dy2, Rz2;
-      if (WxStart != 0.0 || WxEnd != 0.0)
-      {
-         Internals::TrapezoidalLdBeam Pbeam(WxStart, WxEnd, La, Lb, Internals::Beam::ForceX, Length, EA, EI, leftBC, rightBC);
-         Pbeam.GetDeflections(Dx1, Dy1, Rz1, Dx2, Dy2, Rz2);
-         vector[0] += Dx1; vector[1] += Dy1; vector[2] += Rz1;
-         vector[3] += Dx2; vector[4] += Dy2; vector[5] += Rz2;
-      }
-
-      if (WyStart != 0.0 || WyEnd != 0.0)
-      {
-         Internals::TrapezoidalLdBeam Pbeam(WyStart, WyEnd, La, Lb, Internals::Beam::ForceY, Length, EA, EI, leftBC, rightBC);
-         Pbeam.GetDeflections(Dx1, Dy1, Rz1, Dx2, Dy2, Rz2);
-         vector[0] += Dx1; vector[1] += Dy1; vector[2] += Rz1;
-         vector[3] += Dx2; vector[4] += Dy2; vector[5] += Rz2;
-      }
+      Internals::BeamEnds sum{};
+      ForEachComponent(mbr, leftBC, rightBC, [&](const auto& beam) { Internals::Accumulate(sum, beam.GetDeflections()); });
+      return sum;
    }
 
-   void GetInternalForces(Float64 x, Float64 Length, Float64 Angle, MemberFaceType face, Float64* pFx, Float64* pFy, Float64* pMz) override
+   Internals::BeamDeflection GetFixedEndDeflection(const Internals::MemberProperties& mbr, Float64 x) const override
    {
-      Float64 La, Lb, Wxa, Wya, Wxb, Wyb;
-      GetLocalData(Angle, Length, &La, &Lb, &Wxa, &Wya, &Wxb, &Wyb);
+      Internals::BeamDeflection sum;
+      ForEachComponent(mbr, Internals::BEAM_FIXED, Internals::BEAM_FIXED, [&](const auto& beam) { sum += beam.GetFixedEndDeflection(x); });
+      return sum;
+   }
 
-      if (La == Lb ||
-          (La == 0.0 && Lb == 0.0) ||
-          ((face == MemberFaceType::Left) && (x <= La)) ||
-          ((face == MemberFaceType::Right) && (x >= Lb)))
-      {
-         // Load has no contribution at this location
-         *pFx = 0; *pFy = 0; *pMz = 0;
-         return;
-      }
-
+   Internals::SectionForces GetInternalForces(const Internals::MemberProperties& mbr, Float64 x, MemberFaceType face) const override
+   {
+      const LocalLoad load = GetLocalLoad(mbr);
       if (face == MemberFaceType::Left)
       {
-         if (x < Lb)
-         {
-            // get uniform load values at x
-            Wxb = Wxa + (Wxb - Wxa) / (Lb - La) * (x - La);
-            Wyb = Wya + (Wyb - Wya) / (Lb - La) * (x - La);
-            Lb = x;
-         }
-
-         *pFx = (Wxa + Wxb) / 2. * (Lb - La);
-         *pFy = (Wya + Wyb) / 2. * (Lb - La);
-         if (*pFy != 0.0)
-         {
-            // moment arm to resultant force from left end
-            Float64 ma = La + 2. * (Wyb / 3. + Wya / 6.) * (Lb - La) / (Wya + Wyb);
-            *pMz = (*pFy) * (ma - x);
-         }
-         else
-         {
-            *pMz = 0.0;
-         }
+         return (load.La < x && load.La < load.Lb) ? load.Clip(load.La, x).GetResultant(x) : Internals::SectionForces{};
       }
-      else // face == MemberFaceType::Right
-      {
-         if (x > La)
-         {
-            // get uniform load values at x
-            Wxa = Wxa + (Wxb - Wxa) / (Lb - La) * (x - La);
-            Wya = Wya + (Wyb - Wya) / (Lb - La) * (x - La);
-            La = x;
-         }
 
-         *pFx = (Wxb + Wxa) / 2. * (Lb - La);
-         *pFy = (Wyb + Wya) / 2. * (Lb - La);
-         if (*pFy != 0.0)
-         {
-            // moment arm to resultant force from left end
-            Float64 ma = La + 2. * (Wyb / 3. + Wya / 6.) * (Lb - La) / (Wya + Wyb);
-            *pMz = (*pFy) * (ma - x);
-         }
-         else
-         {
-            *pMz = 0.0;
-         }
-      }
+      return (x < load.Lb && load.La < load.Lb) ? load.Clip(x, load.Lb).GetResultant(x) : Internals::SectionForces{};
    }
 
-   void GetDeflection(Float64 x, long leftBC, long rightBC, Float64 Length, Float64 Angle, Float64 EA, Float64 EI, Float64* pdx, Float64* pdy, Float64* prz) override
+   Internals::SectionForces GetOriginForces(const Internals::MemberProperties& mbr) const override
    {
-      *pdx = 0.0; *pdy = 0.0; *prz = 0.0;
-
-      Float64 La, Lb, WxStart, WyStart, WxEnd, WyEnd;
-      GetLocalData(Angle, Length, &La, &Lb, &WxStart, &WyStart, &WxEnd, &WyEnd);
-
-      if (WxStart != 0.0 || WxEnd != 0.0)
-      {
-         Internals::TrapezoidalLdBeam Pbeam(WxStart, WxEnd, La, Lb, Internals::Beam::ForceX, Length, EA, EI, leftBC, rightBC);
-         Pbeam.GetDeflection(x, *pdx, *pdy, *prz);
-      }
-
-      if (WyStart != 0.0 || WyEnd != 0.0)
-      {
-         Float64 dx, dy, rz;
-         Internals::TrapezoidalLdBeam Pbeam(WyStart, WyEnd, La, Lb, Internals::Beam::ForceY, Length, EA, EI, leftBC, rightBC);
-         Pbeam.GetDeflection(x, dx, dy, rz);
-         *pdx += dx; *pdy += dy; *prz += rz;
-      }
-   }
-
-   void GetOriginForces(Float64 Length, Float64 Angle, Float64* pFx, Float64* pFy, Float64* pMz) override
-   {
-      Float64 La, Lb, Wxa, Wya, Wxb, Wyb;
-      GetLocalData(Angle, Length, &La, &Lb, &Wxa, &Wya, &Wxb, &Wyb);
-
-      if (La == Lb || (m_pOwner->m_WEnd == 0.0 && m_pOwner->m_WStart == 0.0))
-      {
-         *pFx = 0; *pFy = 0; *pMz = 0;
-         return;
-      }
-
-      *pFx = (Wxa + Wxb) / 2. * (Lb - La);
-      *pFy = (Wya + Wyb) / 2. * (Lb - La);
-      if (*pFy != 0.0)
-      {
-         // moment arm to resultant force from left end
-         Float64 ma = La + 2. * (Wyb / 3. + Wya / 6.) * (Lb - La) / (Wya + Wyb);
-         *pMz = (*pFy) * ma;
-      }
-      else
-      {
-         if (fabs(Wya) == fabs(Wyb) && !IsZero(Wya) && !IsZero(Wyb))
-         {
-            // this happens when Wa and Wb have opposite signs but equal
-            // magnitude - the moment effect is not zero... treat the
-            // loading as two triangular loads with the zero load point
-            // being at La + (Lb-La)/2
-            CHECK(::BinarySign(Wya) != ::BinarySign(Wyb));
-            Float64 ma = (La + (Lb - La) / 6.) * Wya * (Lb - La) / 4.;
-            Float64 mb = (La + 5. * (Lb - La) / 6.) * Wyb * (Lb - La) / 4.;
-            *pMz = ma + mb;
-         }
-         else
-         {
-            *pMz = 0.0;
-         }
-      }
+      return GetLocalLoad(mbr).GetResultant(0.0);
    }
 
 private:
    const DistributedLoad* m_pOwner;
 
-   void GetLocalData(Float64 Angle, Float64 length, Float64* pStartLoc, Float64* pEndLoc, Float64* pWxStart, Float64* pWyStart, Float64* pWxEnd, Float64* pWyEnd) const
+   // Calls fn with the solution for each component of the load that isn't zero
+   template <class Fn>
+   void ForEachComponent(const Internals::MemberProperties& mbr, long leftBC, long rightBC, Fn fn) const
    {
-      CHECK(length >= -1.0);
+      using Internals::TrapezoidalLdBeam;
+      const LocalLoad load = GetLocalLoad(mbr);
+      if (load.La == load.Lb) return; // the load has no length, so it has no effect
 
-      Float64 startloc = Member::GetRealLocation(length, m_pOwner->m_StartLocation);
-      if (startloc == -1.0)
+      if (load.Wxa != 0.0 || load.Wxb != 0.0)
       {
-         if (m_pOwner->m_StartLocation < 0.0)
-         {
-            THROW_FEA2D(ReasonCode::FractionalValueOutOfRange);
-         }
-         else
-         {
-            THROW_FEA2D(ReasonCode::DistLoadOffGirderEnd);
-         }
+         fn(TrapezoidalLdBeam(load.Wxa, load.Wxb, load.La, load.Lb, TrapezoidalLdBeam::LoadDir::ForceX, mbr.Length, mbr.EA, mbr.EI, leftBC, rightBC));
+      }
+      if (load.Wya != 0.0 || load.Wyb != 0.0)
+      {
+         fn(TrapezoidalLdBeam(load.Wya, load.Wyb, load.La, load.Lb, TrapezoidalLdBeam::LoadDir::ForceY, mbr.Length, mbr.EA, mbr.EI, leftBC, rightBC));
+      }
+   }
+
+   // The load in the member's coordinates
+   LocalLoad GetLocalLoad(const Internals::MemberProperties& mbr) const
+   {
+      const auto GetLocation = [&](Float64 location)
+      {
+         return Internals::GetLocationOnMember(mbr, location, m_pOwner->m_MemberID, m_pOwner->m_LoadingID, _T("distributed load"), m_pOwner->m_ID);
+      };
+
+      // Unit load in the load's direction, in the member's coordinates
+      Float64 ux = (m_pOwner->m_Direction == LoadDirection::Fx) ? 1.0 : 0.0;
+      Float64 uy = 1.0 - ux;
+      if (m_pOwner->m_Orientation != LoadOrientation::Member)
+      {
+         const Float64 c = cos(mbr.Angle);
+         const Float64 s = sin(mbr.Angle);
+
+         // A projected load is per length of the member's projection perpendicular to the load
+         const Float64 projection = (m_pOwner->m_Orientation != LoadOrientation::GlobalProjected) ? 1.0 :
+            (m_pOwner->m_Direction == LoadDirection::Fx) ? fabs(s) : fabs(c);
+
+         const Float64 gx = ux * projection;
+         const Float64 gy = uy * projection;
+         ux = gx * c + gy * s;
+         uy = -gx * s + gy * c;
       }
 
-      Float64 endloc = Member::GetRealLocation(length, m_pOwner->m_EndLocation);
-      if (endloc == -1.0)
+      const Float64 wStart = m_pOwner->m_WStart;
+      const Float64 wEnd = m_pOwner->m_WEnd;
+      LocalLoad load{ GetLocation(m_pOwner->m_StartLocation), GetLocation(m_pOwner->m_EndLocation), wStart * ux, wEnd * ux, wStart * uy, wEnd * uy };
+      if (load.Lb < load.La)
       {
-         if (m_pOwner->m_EndLocation < 0.0)
-         {
-            THROW_FEA2D(ReasonCode::FractionalValueOutOfRange);
-         }
-         else
-         {
-            THROW_FEA2D(ReasonCode::DistLoadOffGirderEnd);
-         }
+         // the start is after the end
+         std::swap(load.La, load.Lb);
+         std::swap(load.Wxa, load.Wxb);
+         std::swap(load.Wya, load.Wyb);
       }
-
-      // Local force components
-      Float64 wxend, wxstart, wyend, wystart;
-      LoadOrientation orientation = m_pOwner->m_Orientation;
-      LoadDirection direction = m_pOwner->m_Direction;
-      Float64 m_WEnd = m_pOwner->m_WEnd;
-      Float64 m_WStart = m_pOwner->m_WStart;
-
-      if (orientation == LoadOrientation::Global || orientation == LoadOrientation::GlobalProjected)
-      {
-         Float64 ca = cos(Angle);
-         Float64 sa = sin(Angle);
-
-         // factor for projection
-         Float64 wend, wstart;
-         if (orientation == LoadOrientation::GlobalProjected)
-         {
-            if (direction == LoadDirection::Fx)
-            {
-               wend = m_WEnd * fabs(sa);
-               wstart = m_WStart * fabs(sa);
-            }
-            else // LoadDirection::Fy
-            {
-               wend = m_WEnd * fabs(ca);
-               wstart = m_WStart * fabs(ca);
-            }
-         }
-         else
-         {
-            wend = m_WEnd;
-            wstart = m_WStart;
-         }
-
-         // perform rotation into member coords
-         if (direction == LoadDirection::Fx)
-         {
-            wxend = wend * ca;
-            wyend = -wend * sa;
-            wxstart = wstart * ca;
-            wystart = -wstart * sa;
-         }
-         else // LoadDirection::Fy
-         {
-            wxend = wend * sa;
-            wyend = wend * ca;
-            wxstart = wstart * sa;
-            wystart = wstart * ca;
-         }
-      }
-      else
-      {
-         if (direction == LoadDirection::Fx)
-         {
-            wxend = m_WEnd;
-            wyend = 0.0;
-            wxstart = m_WStart;
-            wystart = 0.0;
-         }
-         else // LoadDirection::Fy
-         {
-            wxend = 0.0;
-            wyend = m_WEnd;
-            wxstart = 0.0;
-            wystart = m_WStart;
-         }
-      }
-
-      // flip values if user entered start>end
-      if (endloc < startloc)
-      {
-         *pStartLoc = endloc;
-         *pEndLoc = startloc;
-         *pWxEnd = wxstart;
-         *pWyEnd = wystart;
-         *pWxStart = wxend;
-         *pWyStart = wyend;
-      }
-      else
-      {
-         *pStartLoc = startloc;
-         *pEndLoc = endloc;
-         *pWxEnd = wxend;
-         *pWyEnd = wyend;
-         *pWxStart = wxstart;
-         *pWyStart = wystart;
-      }
+      return load;
    }
 };
 
@@ -354,7 +188,10 @@ DistributedLoad::DistributedLoad(Model* pModel, LoadCaseIDType loadingID, LoadID
    m_StartLocation(startLocation), m_EndLocation(endLocation), m_WStart(wStart), m_WEnd(wEnd),
    m_pMbrLoadView(std::make_unique<MbrLoadView>(this))
 {
-   CheckLoadOrientation(orientation);
+   PRECONDITIONX(Internals::IsValidDirection(direction), _T("direction must be a LoadDirection value"));
+   PRECONDITIONX(Internals::IsValidLocation(startLocation), _T("startLocation must be a distance (0 or more) or a fraction (-1 to 0)"));
+   PRECONDITIONX(Internals::IsValidLocation(endLocation), _T("endLocation must be a distance (0 or more) or a fraction (-1 to 0)"));
+   PRECONDITIONX(Internals::IsValidOrientation(orientation), _T("orientation must be a LoadOrientation value"));
 }
 
 DistributedLoad::~DistributedLoad() = default;
@@ -373,15 +210,16 @@ LoadOrientation DistributedLoad::GetOrientation() const noexcept { return m_Orie
 
 bool DistributedLoad::SetOrientation(LoadOrientation orientation)
 {
-   CheckLoadOrientation(orientation);
+   PRECONDITIONX(Internals::IsValidOrientation(orientation), _T("orientation must be a LoadOrientation value"));
    if (m_Orientation != orientation) { m_Orientation = orientation; m_pModel->OnLoadingChanged(m_LoadingID); return true; }
    return false;
 }
 
 LoadDirection DistributedLoad::GetDirection() const noexcept { return m_Direction; }
 
-bool DistributedLoad::SetDirection(LoadDirection direction) noexcept
+bool DistributedLoad::SetDirection(LoadDirection direction)
 {
+   PRECONDITIONX(Internals::IsValidDirection(direction), _T("direction must be a LoadDirection value"));
    if (m_Direction != direction) { m_Direction = direction; m_pModel->OnLoadingChanged(m_LoadingID); return true; }
    return false;
 }
@@ -390,10 +228,7 @@ Float64 DistributedLoad::GetStartLocation() const noexcept { return m_StartLocat
 
 bool DistributedLoad::SetStartLocation(Float64 location)
 {
-   if (location < -1.0)
-   {
-      THROW_FEA2D(ReasonCode::InvalidDistLoadLocation);
-   }
+   PRECONDITIONX(Internals::IsValidLocation(location), _T("location must be a distance (0 or more) or a fraction (-1 to 0)"));
    if (m_StartLocation != location) { m_StartLocation = location; m_pModel->OnLoadingChanged(m_LoadingID); return true; }
    return false;
 }
@@ -402,10 +237,7 @@ Float64 DistributedLoad::GetEndLocation() const noexcept { return m_EndLocation;
 
 bool DistributedLoad::SetEndLocation(Float64 location)
 {
-   if (location < -1.0)
-   {
-      THROW_FEA2D(ReasonCode::InvalidDistLoadLocation);
-   }
+   PRECONDITIONX(Internals::IsValidLocation(location), _T("location must be a distance (0 or more) or a fraction (-1 to 0)"));
    if (m_EndLocation != location) { m_EndLocation = location; m_pModel->OnLoadingChanged(m_LoadingID); return true; }
    return false;
 }

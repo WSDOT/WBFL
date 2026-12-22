@@ -46,11 +46,6 @@ namespace WBFL
       /// applies here (private constructor and destructor, Loading as the
       /// only friend). See the Pimpl design note in PointLoad.h for why
       /// this doesn't inherit from Internals::MbrLoad directly.
-      ///
-      /// Unlike PointLoad/DistributedLoad, MemberStrain's GetForceVector
-      /// looks up the referenced member's EA/EI from the member itself
-      /// rather than taking them as parameters like the other load types
-      /// do - so it needs a Model* to resolve the member by ID.
       class FEA2DCLASS MemberStrain
       {
       public:
@@ -71,9 +66,11 @@ namespace WBFL
          /// the start joint; in [-1.0, 0.0) it's a fraction of the member
          /// length.
          Float64 GetStartLocation() const noexcept;
-         bool SetStartLocation(Float64 location) noexcept;
+         /// location must be a finite number, -1 or more (precondition).
+         bool SetStartLocation(Float64 location);
          Float64 GetEndLocation() const noexcept;
-         bool SetEndLocation(Float64 location) noexcept;
+         /// location must be a finite number, -1 or more (precondition).
+         bool SetEndLocation(Float64 location);
 
          /// Returns the ID of the Loading this load belongs to
          LoadCaseIDType GetLoadingID() const noexcept;
@@ -89,7 +86,7 @@ namespace WBFL
          /// into a Member's load list. Internal use only.
          Internals::MbrLoad* GetMbrLoad() const noexcept;
 
-         Model* m_pModel; // for resolving the referenced member's EA/EI in GetForceVector
+         Model* m_pModel; // for reporting this loadcase dirty on mutation (Model::OnLoadingChanged)
          LoadCaseIDType m_LoadingID;
          LoadIDType m_ID;
          MemberIDType m_MemberID;

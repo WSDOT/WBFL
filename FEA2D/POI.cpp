@@ -24,17 +24,15 @@
 #include <FEA2D\FEA2DLib.h>
 #include <FEA2D\POI.h>
 #include <FEA2D\Model.h>
-#include <FEA2D\XFEA2D.h>
+#include "MbrLoad.h"
+#include <System\Checks.h>
 
 using namespace WBFL::FEA2D;
 
 POI::POI(Model* pModel, PoiIDType id, MemberIDType memberID, Float64 location) :
    m_pModel(pModel), m_ID(id), m_MemberID(memberID), m_Location(location)
 {
-   if (location < -1.0)
-   {
-      THROW_FEA2D(ReasonCode::InvalidPoiLocation);
-   }
+   PRECONDITIONX(Internals::IsValidLocation(location), _T("location must be a distance (0 or more) or a fraction (-1 to 0)"));
 }
 
 PoiIDType POI::GetID() const noexcept
@@ -60,10 +58,7 @@ Float64 POI::GetLocation() const noexcept
 
 bool POI::SetLocation(Float64 location)
 {
-   if (location < -1.0)
-   {
-      THROW_FEA2D(ReasonCode::InvalidPoiLocation);
-   }
+   PRECONDITIONX(Internals::IsValidLocation(location), _T("location must be a distance (0 or more) or a fraction (-1 to 0)"));
    if (m_Location != location) { m_Location = location; m_pModel->InvalidatePOI(m_ID); return true; }
    return false;
 }

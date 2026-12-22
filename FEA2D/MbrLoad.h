@@ -23,15 +23,20 @@
 // Bridge_Support@wsdot.wa.gov
 ///////////////////////////////////////////////////////////////////////
 
-// Internal implementation detail. PointLoad, DistributedLoad, and
-// MemberStrain each implement this pure-virtual interface via a private
-// companion object (see the Pimpl design note in PointLoad.h); Member only
-// ever talks to its applied loads through this interface.
+// Internal implementation detail. PointLoad, DistributedLoad, and MemberStrain each implement this interface
+// via a private companion object (see the Pimpl design note in PointLoad.h); Member only ever talks to its
+// applied loads through this interface.
 
 #pragma once
 
 #include <WBFLTypes.h>
 #include <FEA2D\Enums.h>
+#include <FEA2D\Member.h>
+#include <FEA2D\XFEA2D.h>
+#include "Beam.h"
+
+#include <array>
+#include <cmath>
 
 namespace WBFL
 {
@@ -39,19 +44,68 @@ namespace WBFL
    {
       namespace Internals
       {
-         // pure virtual class for defining member loads to members
+         struct MemberProperties
+         {
+            Float64 Length = 0;
+            Float64 Angle = 0;
+            Float64 EA = 0;
+            Float64 EI = 0;
+         };
+
+         // Fx, Fy, Mz at a section
+         using SectionForces = std::array<Float64, 3>;
+
+         // A load on a member, in the member's coordinates
          class MbrLoad
          {
          public:
-            virtual void GetForceVector(long leftBC,long rightBC,Float64 Length,Float64 Angle,Float64 *vector) = 0;
-            virtual void GetInternalForces(Float64 x,Float64 Length,Float64 Angle,WBFL::FEA2D::MemberFaceType face,Float64* pFx,Float64* pFy,Float64* pMz) = 0;
-            virtual void GetDispVector(long leftBC,long rightBC,Float64 Length,Float64 Angle,Float64 EA, Float64 EI,Float64 *vector) = 0;
-            virtual void GetDeflection(Float64 x,long leftBC,long rightBC,Float64 Length,Float64 Angle,
-                                         Float64 EA,Float64 EI,
-                                         Float64* pdx,Float64* pdy,Float64* prz) = 0;
-            virtual void GetOriginForces(Float64 Length,Float64 Angle,Float64* pFx,Float64* pFy,Float64* pMz) = 0;
             virtual ~MbrLoad() = default;
+
+            // Reactions and end deflections for the given end conditions (BEAM_FIXED, BEAM_RELEASE_...)
+            virtual BeamEnds GetReactions(const MemberProperties& mbr, long leftBC, long rightBC) const = 0;
+            virtual BeamEnds GetEndDeflections(const MemberProperties& mbr, long leftBC, long rightBC) const = 0;
+
+            // Deflection at x if both ends are fixed
+            virtual BeamDeflection GetFixedEndDeflection(const MemberProperties& mbr, Float64 x) const = 0;
+
+            // Resultant at x of the part of the load that's left of x (Left face) or right of x (Right face)
+            virtual SectionForces GetInternalForces(const MemberProperties& mbr, Float64 x, MemberFaceType face) const = 0;
+
+            // Resultant at the start of the member of the whole load
+            virtual SectionForces GetOriginForces(const MemberProperties& mbr) const = 0;
          };
+
+         inline void Accumulate(BeamEnds& sum, const BeamEnds& values)
+         {
+            for (size_t i = 0; i < sum.size(); i++) sum[i] += values[i];
+         }
+
+         inline bool IsValidOrientation(LoadOrientation orientation)
+         {
+            return orientation == LoadOrientation::Global || orientation == LoadOrientation::Member || orientation == LoadOrientation::GlobalProjected;
+         }
+
+         inline bool IsValidDirection(LoadDirection direction)
+         {
+            return direction == LoadDirection::Fx || direction == LoadDirection::Fy;
+         }
+
+         // A distance from the start of the member (0 or more), or a fraction of its length (-1 to 0)
+         inline bool IsValidLocation(Float64 location)
+         {
+            return std::isfinite(location) && -1.0 <= location;
+         }
+
+         // The distance from the start of the member to a location on it. Throws XFEA2D if it's beyond the end.
+         inline Float64 GetLocationOnMember(const MemberProperties& mbr, Float64 location, MemberIDType memberID, LoadCaseIDType loadingID, LPCTSTR loadType, LoadIDType loadID)
+         {
+            const Float64 x = Member::GetRealLocation(mbr.Length, location);
+            if (x < 0.0)
+            {
+               THROW_FEA2D(OffMember, {{_T("member"), memberID}, {_T("length"), mbr.Length}, {_T("location"), location}, {_T("loading"), loadingID}, {loadType, loadID}});
+            }
+            return x;
+         }
       };
    };
 };

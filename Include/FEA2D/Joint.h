@@ -25,8 +25,10 @@
 #include <FEA2D\FEA2DExp.h>
 #include <FEA2D\Enums.h>
 #include <WBFLTypes.h>
-#include <set>
+#include <array>
 #include <memory>
+#include <utility>
+#include <vector>
 
 namespace WBFL
 {
@@ -99,27 +101,33 @@ namespace WBFL
          Joint(Model* pModel, JointIDType id, Float64 x = 0.0, Float64 y = 0.0);
          ~Joint() = default;
 
-         // fe analysis-related functions - internal use only, called by
-         // Model/Member during Model::EnsureAnalyzed()
-         void InitModel(LONG nGDOF, LONG nCDOF, LONG& nGDOFused, LONG& nCDOFused);
-         LONG GetGlobalDOF(LONG dof) const;
+         // Analysis functions, called by Model and Member
+
+         /// Name of a degree of freedom, for exception context
+         static LPCTSTR GetDirectionName(LONG dof) noexcept;
+
+         /// Numbers the free degrees of freedom starting with nextDOF. Returns the next number.
+         LONG InitModel(LONG nextDOF);
+         void Link(Member* pMember, MemberEndType end);
+
+         /// The number of a degree of freedom; -1 if it's supported
          LONG GetCondensedDOF(LONG dof) const;
 
          void ClearLoads();
          void ApplyLoad(const JointLoad* ld);
+         /// Throws XFEA2D (DisplacedFreeJoint) if a direction with a displacement isn't supported
          void ApplyLoad(const JointDisplacement* ld);
-         bool WasDeflectionLoadApplied() const noexcept { return m_dispLoadApplied; }
-         void GetFglobal(Float64* v) const;
+         const std::array<Float64, NumDof>& GetLoad() const noexcept;
+         const std::array<Float64, NumDof>& GetAppliedDeflection() const noexcept;
 
-         void SetDeflection(const Float64* disp);
-         void GetDeflection(Float64* disp) const;
+         /// Sets the deflection from the solution for the free degrees of freedom
+         void SetDeflection(const std::vector<Float64>& solution);
+         const std::array<Float64, NumDof>& GetDeflection() const noexcept;
 
-         void ComputeReactions();
-         void GetReactions(Float64* react) const;
-
-         void Link(Member* pel);
-
-         bool IsEquilibriumSatisfied(Float64 forceTolerance, Float64 momentTolerance);
+         /// Computes the reactions from the member end forces.
+         /// Throws XFEA2D (EquilibriumNotSatisfied) if a direction that isn't supported needs a reaction.
+         void ComputeReactions(Float64 forceTolerance, Float64 momentTolerance);
+         const std::array<Float64, NumDof>& GetReactions() const noexcept;
 
          Model* m_pModel; // for reporting structural changes (Model::OnStructuralChange)
          JointIDType m_ID;
@@ -127,15 +135,14 @@ namespace WBFL
          Float64 m_Y;
          long m_Releases; // a bit value of true means dof is free
 
-         LONG m_CondensedDOF[NumDof];  // Condensed DOF numbers
-         LONG m_GlobalDOF[NumDof];     // Global DOF numbers
-         Float64 m_jntLoad[NumDof];     // Joint loads
-         Float64 m_dispLoad[NumDof];    // Joint deflection load
-         bool m_dispLoadApplied;       // was applied?
-         Float64 m_Disp[NumDof];        // deflections
-         Float64 m_Reaction[NumDof];    // reactions
+         std::array<LONG, NumDof> m_CondensedDOF; // see GetCondensedDOF
+         std::vector<std::pair<Member*, MemberEndType>> m_AttachedMembers; // set by InitModel
 
-         std::set<Member*> m_AttachedMembers; // members attached to this joint - only valid during/after Compute()
+         // for the loading that's being analyzed
+         std::array<Float64, NumDof> m_Load{};
+         std::array<Float64, NumDof> m_AppliedDeflection{};
+         std::array<Float64, NumDof> m_Deflection{};
+         std::array<Float64, NumDof> m_Reaction{};
       };
    };
 };

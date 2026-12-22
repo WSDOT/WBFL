@@ -107,6 +107,10 @@
     </ClCompile>
     <ClCompile Include="TestIndexAccess.cpp" />
     <ClCompile Include="TestJoint.cpp" />
+    <ClCompile Include="TestChanges.cpp" />
+    <ClCompile Include="TestLoadErrors.cpp" />
+    <ClCompile Include="TestAnalysisErrors.cpp" />
+    <ClCompile Include="TestMemberSolutions.cpp" />
     <ClCompile Include="TestMember.cpp" />
     <ClCompile Include="TestJointLoad.cpp" />
     <ClCompile Include="TestJointDisplacement.cpp" />

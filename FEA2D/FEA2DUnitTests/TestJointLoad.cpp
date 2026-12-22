@@ -24,11 +24,11 @@ public:
       model.CreateMember(3, 2, 5, 110, 115);
 
       Loading& pLoading0 = model.CreateLoading(0);
-      ASSERT_THROWS(model.CreateLoading(0), ReasonCode::LoadingWithIdAlreadyExists);
+      ASSERT_PRECONDITION(model.CreateLoading(0), XProgrammingError::Reason::General);
       model.CreateLoading(3);
 
       JointLoad& pJointLoad0 = pLoading0.CreateJointLoad(0, 0, 23.2, 42.3, 52.3);
-      ASSERT_THROWS(pLoading0.CreateJointLoad(0, 0, 0, 0, 0), ReasonCode::JointLoadWithIdAlreadyExists);
+      ASSERT_PRECONDITION(pLoading0.CreateJointLoad(0, 0, 0, 0, 0), XProgrammingError::Reason::General);
       JointLoad& pJointLoad3 = pLoading0.CreateJointLoad(3, 5, 33, 44, 55);
 
       ASSERT_EQ(pJointLoad3.GetID(), 3);

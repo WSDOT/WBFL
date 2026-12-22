@@ -26,8 +26,8 @@ public:
 
       POI& pPOI0 = model.CreatePOI(0, 1, -.5); // member 1 doesn't exist either - also allowed
       POI& pPOI3 = model.CreatePOI(3, 4, 1.2);
-      ASSERT_THROWS(model.CreatePOI(3, 4, 1.2), ReasonCode::PoiWithIdAlreadyExists);
-      ASSERT_THROWS(model.CreatePOI(4, 4, -12.0), ReasonCode::InvalidPoiLocation);
+      ASSERT_PRECONDITION(model.CreatePOI(3, 4, 1.2), XProgrammingError::Reason::General);
+      ASSERT_PRECONDITION(model.CreatePOI(4, 4, -12.0), XProgrammingError::Reason::General);
 
       ASSERT_EQ(pPOI0.GetID(), 0);
       ASSERT_EQ(pPOI3.GetID(), 3);
@@ -44,7 +44,7 @@ public:
       ASSERT_EQ(pPOI3.GetLocation(), 23.3);
 
       pPOI3.SetLocation(-1.0);
-      ASSERT_THROWS(pPOI3.SetLocation(-1.01), ReasonCode::InvalidPoiLocation);
+      ASSERT_PRECONDITION(pPOI3.SetLocation(-1.01), XProgrammingError::Reason::General);
    }
 };
 } // namespace FEA2DUnitTests

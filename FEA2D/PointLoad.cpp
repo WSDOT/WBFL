@@ -28,21 +28,11 @@
 #include <FEA2D\XFEA2D.h>
 #include "Beam.h"
 #include "MbrLoad.h"
+#include <System\Checks.h>
 
 #include <cmath>
 
 using namespace WBFL::FEA2D;
-
-namespace
-{
-   void CheckLoadOrientation(LoadOrientation orientation)
-   {
-      if (orientation != LoadOrientation::Global && orientation != LoadOrientation::Member && orientation != LoadOrientation::GlobalProjected)
-      {
-         THROW_FEA2D(ReasonCode::InvalidLoadOrientation);
-      }
-   }
-}
 
 // MbrLoadView - implements the internal MbrLoad interface by reading back
 // through the owning PointLoad's fields. See the Pimpl design note in
@@ -52,74 +42,30 @@ class PointLoad::MbrLoadView : public Internals::MbrLoad
 public:
    explicit MbrLoadView(const PointLoad* pOwner) : m_pOwner(pOwner) {}
 
-   void GetForceVector(long leftBC, long rightBC, Float64 Length, Float64 Angle, Float64* vector) override
+   Internals::BeamEnds GetReactions(const Internals::MemberProperties& mbr, long leftBC, long rightBC) const override
    {
-      Float64 La;
-      GetRealLoadLocation(Length, &La);
-
-      vector[0] = vector[1] = vector[2] = vector[3] = vector[4] = vector[5] = 0;
-
-      Float64 Px, Py, Mz;
-      GetLoadComponents(Angle, &Px, &Py, &Mz);
-
-      Float64 Fx1, Fy1, Mz1, Fx2, Fy2, Mz2;
-      if (Px != 0.0)
-      {
-         Internals::ConcLdBeam Pbeam(Px, La, Internals::Beam::ForceX, Length, 1, 1, leftBC, rightBC);
-         Pbeam.GetReactions(Fx1, Fy1, Mz1, Fx2, Fy2, Mz2);
-         vector[0] += Fx1; vector[1] += Fy1; vector[2] += Mz1;
-         vector[3] += Fx2; vector[4] += Fy2; vector[5] += Mz2;
-      }
-
-      if (Py != 0.0)
-      {
-         Internals::ConcLdBeam Vbeam(Py, La, Internals::Beam::ForceY, Length, 1, 1, leftBC, rightBC);
-         Vbeam.GetReactions(Fx1, Fy1, Mz1, Fx2, Fy2, Mz2);
-         vector[0] += Fx1; vector[1] += Fy1; vector[2] += Mz1;
-         vector[3] += Fx2; vector[4] += Fy2; vector[5] += Mz2;
-      }
-
-      if (Mz != 0.0)
-      {
-         Internals::ConcLdBeam Mbeam(Mz, La, Internals::Beam::MomentZ, Length, 1, 1, leftBC, rightBC);
-         Mbeam.GetReactions(Fx1, Fy1, Mz1, Fx2, Fy2, Mz2);
-         vector[0] += Fx1; vector[1] += Fy1; vector[2] += Mz1;
-         vector[3] += Fx2; vector[4] += Fy2; vector[5] += Mz2;
-      }
+      Internals::BeamEnds sum{};
+      ForEachComponent(mbr, leftBC, rightBC, [&](const auto& beam) { Internals::Accumulate(sum, beam.GetReactions()); });
+      return sum;
    }
 
-   void GetDispVector(long leftBC, long rightBC, Float64 Length, Float64 Angle, Float64 EA, Float64 EI, Float64* vector) override
+   Internals::BeamEnds GetEndDeflections(const Internals::MemberProperties& mbr, long leftBC, long rightBC) const override
    {
-      Float64 La;
-      GetRealLoadLocation(Length, &La);
-
-      vector[0] = vector[1] = vector[2] = vector[3] = vector[4] = vector[5] = 0;
-
-      Float64 Px, Py, Mz;
-      GetLoadComponents(Angle, &Px, &Py, &Mz);
-      Internals::ConcLdBeam Pbeam(Px, La, Internals::Beam::ForceX, Length, EA, EI, leftBC, rightBC);
-      Internals::ConcLdBeam Vbeam(Py, La, Internals::Beam::ForceY, Length, EA, EI, leftBC, rightBC);
-      Internals::ConcLdBeam Mbeam(Mz, La, Internals::Beam::MomentZ, Length, EA, EI, leftBC, rightBC);
-
-      Float64 Dx1, Dy1, Rz1, Dx2, Dy2, Rz2;
-
-      Pbeam.GetDeflections(Dx1, Dy1, Rz1, Dx2, Dy2, Rz2);
-      vector[0] += Dx1; vector[1] += Dy1; vector[2] += Rz1;
-      vector[3] += Dx2; vector[4] += Dy2; vector[5] += Rz2;
-
-      Vbeam.GetDeflections(Dx1, Dy1, Rz1, Dx2, Dy2, Rz2);
-      vector[0] += Dx1; vector[1] += Dy1; vector[2] += Rz1;
-      vector[3] += Dx2; vector[4] += Dy2; vector[5] += Rz2;
-
-      Mbeam.GetDeflections(Dx1, Dy1, Rz1, Dx2, Dy2, Rz2);
-      vector[0] += Dx1; vector[1] += Dy1; vector[2] += Rz1;
-      vector[3] += Dx2; vector[4] += Dy2; vector[5] += Rz2;
+      Internals::BeamEnds sum{};
+      ForEachComponent(mbr, leftBC, rightBC, [&](const auto& beam) { Internals::Accumulate(sum, beam.GetDeflections()); });
+      return sum;
    }
 
-   void GetInternalForces(Float64 x, Float64 Length, Float64 Angle, MemberFaceType face, Float64* pFx, Float64* pFy, Float64* pMz) override
+   Internals::BeamDeflection GetFixedEndDeflection(const Internals::MemberProperties& mbr, Float64 x) const override
    {
-      Float64 La;
-      GetRealLoadLocation(Length, &La);
+      Internals::BeamDeflection sum;
+      ForEachComponent(mbr, Internals::BEAM_FIXED, Internals::BEAM_FIXED, [&](const auto& beam) { sum += beam.GetFixedEndDeflection(x); });
+      return sum;
+   }
+
+   Internals::SectionForces GetInternalForces(const Internals::MemberProperties& mbr, Float64 x, MemberFaceType face) const override
+   {
+      const Float64 La = GetLoadLocation(mbr);
 
       const Float64 L_EPS = 1.0e-10; // TRICKY: tolerance is very finicky
                                       // found that 1.0e-07 was too loose and 1.0e-15 too tight
@@ -130,114 +76,53 @@ public:
       if (((face == MemberFaceType::Left) && (x <= La + L_EPS)) ||
           ((face == MemberFaceType::Right) && (x >= La - L_EPS)))
       {
-         *pFx = 0; *pFy = 0; *pMz = 0;
-         return;
+         return { 0, 0, 0 };
       }
 
-      Float64 Px, Py, Mo;
-      GetLoadComponents(Angle, &Px, &Py, &Mo);
-
-      *pFx = Px;
-      *pFy = Py;
-      *pMz = Mo + Py * (La - x);
+      const auto [Px, Py, Mz] = GetLoadComponents(mbr.Angle);
+      return { Px, Py, Mz + Py * (La - x) };
    }
 
-   void GetDeflection(Float64 x, long leftBC, long rightBC, Float64 Length, Float64 Angle, Float64 EA, Float64 EI, Float64* pdx, Float64* pdy, Float64* prz) override
+   Internals::SectionForces GetOriginForces(const Internals::MemberProperties& mbr) const override
    {
-      Float64 La;
-      GetRealLoadLocation(Length, &La);
-
-      *pdx = 0; *pdy = 0; *prz = 0;
-
-      Float64 Px, Py, Mz;
-      GetLoadComponents(Angle, &Px, &Py, &Mz);
-      Internals::ConcLdBeam Pbeam(Px, La, Internals::Beam::ForceX, Length, EA, EI, leftBC, rightBC);
-      Internals::ConcLdBeam Vbeam(Py, La, Internals::Beam::ForceY, Length, EA, EI, leftBC, rightBC);
-      Internals::ConcLdBeam Mbeam(Mz, La, Internals::Beam::MomentZ, Length, EA, EI, leftBC, rightBC);
-
-      Float64 Dx, Dy, Rz;
-
-      Pbeam.GetDeflection(x, Dx, Dy, Rz);
-      *pdx += Dx; *pdy += Dy; *prz += Rz;
-
-      Vbeam.GetDeflection(x, Dx, Dy, Rz);
-      *pdx += Dx; *pdy += Dy; *prz += Rz;
-
-      Mbeam.GetDeflection(x, Dx, Dy, Rz);
-      *pdx += Dx; *pdy += Dy; *prz += Rz;
-   }
-
-   void GetOriginForces(Float64 Length, Float64 Angle, Float64* pFx, Float64* pFy, Float64* pMz) override
-   {
-      Float64 La;
-      GetRealLoadLocation(Length, &La);
-
-      Float64 Px, Py, Mo;
-      GetLoadComponents(Angle, &Px, &Py, &Mo);
-
-      *pFx = Px;
-      *pFy = Py;
-      *pMz = Mo + Py * La;
+      const auto [Px, Py, Mz] = GetLoadComponents(mbr.Angle);
+      return { Px, Py, Mz + Py * GetLoadLocation(mbr) };
    }
 
 private:
    const PointLoad* m_pOwner;
 
-   void GetLoadComponents(Float64 Angle, Float64* pPx, Float64* pPy, Float64* pMz) const
+   // Calls fn with the solution for each component of the load that isn't zero
+   template <class Fn>
+   void ForEachComponent(const Internals::MemberProperties& mbr, long leftBC, long rightBC, Fn fn) const
    {
-      LoadOrientation orientation = m_pOwner->m_Orientation;
-      Float64 Fx = m_pOwner->m_Fx;
-      Float64 Fy = m_pOwner->m_Fy;
-
-      // Fx component
-      if (orientation == LoadOrientation::Global || orientation == LoadOrientation::GlobalProjected)
-      {
-         *pPx = Fx * cos(Angle);
-         *pPy = -Fx * sin(Angle);
-      }
-      else
-      {
-         *pPx = Fx;
-         *pPy = 0;
-      }
-
-      // Fy component
-      if (orientation == LoadOrientation::Global || orientation == LoadOrientation::GlobalProjected)
-      {
-         *pPx += Fy * sin(Angle);
-         *pPy += Fy * cos(Angle);
-      }
-      else
-      {
-         *pPy += Fy;
-      }
-
-      // Mz component
-      *pMz = m_pOwner->m_Mz;
+      using Internals::ConcLdBeam;
+      const Float64 La = GetLoadLocation(mbr);
+      const auto [Px, Py, Mz] = GetLoadComponents(mbr.Angle);
+      if (Px != 0.0) fn(ConcLdBeam(Px, La, ConcLdBeam::LoadDir::ForceX, mbr.Length, mbr.EA, mbr.EI, leftBC, rightBC));
+      if (Py != 0.0) fn(ConcLdBeam(Py, La, ConcLdBeam::LoadDir::ForceY, mbr.Length, mbr.EA, mbr.EI, leftBC, rightBC));
+      if (Mz != 0.0) fn(ConcLdBeam(Mz, La, ConcLdBeam::LoadDir::MomentZ, mbr.Length, mbr.EA, mbr.EI, leftBC, rightBC));
    }
 
-   void GetRealLoadLocation(Float64 length, Float64* pLoc) const
+   // The load in the member's coordinates
+   Internals::SectionForces GetLoadComponents(Float64 angle) const
    {
-      CHECK(length >= -1.0);
-
-      Float64 loc = Member::GetRealLocation(length, m_pOwner->m_Location);
-
-      if (loc == -1.0)
+      const Float64 Fx = m_pOwner->m_Fx;
+      const Float64 Fy = m_pOwner->m_Fy;
+      if (m_pOwner->m_Orientation == LoadOrientation::Member)
       {
-         // we're in errorland
-         if (m_pOwner->m_Location < 0.0)
-         {
-            // fractional error
-            THROW_FEA2D(ReasonCode::FractionalValueOutOfRange);
-         }
-         else
-         {
-            // explicit location error
-            THROW_FEA2D(ReasonCode::PointLoadOffGirderEnd);
-         }
+         return { Fx, Fy, m_pOwner->m_Mz };
       }
 
-      *pLoc = loc;
+      // there's no difference between global and global projected for a point load
+      const Float64 c = cos(angle);
+      const Float64 s = sin(angle);
+      return { Fx * c + Fy * s, -Fx * s + Fy * c, m_pOwner->m_Mz };
+   }
+
+   Float64 GetLoadLocation(const Internals::MemberProperties& mbr) const
+   {
+      return Internals::GetLocationOnMember(mbr, m_pOwner->m_Location, m_pOwner->m_MemberID, m_pOwner->m_LoadingID, _T("point load"), m_pOwner->m_ID);
    }
 };
 
@@ -245,7 +130,8 @@ PointLoad::PointLoad(Model* pModel, LoadCaseIDType loadingID, LoadIDType id, Mem
    m_pModel(pModel), m_LoadingID(loadingID), m_ID(id), m_MemberID(memberID), m_Orientation(orientation), m_Location(location), m_Fx(Fx), m_Fy(Fy), m_Mz(Mz),
    m_pMbrLoadView(std::make_unique<MbrLoadView>(this))
 {
-   CheckLoadOrientation(orientation);
+   PRECONDITIONX(Internals::IsValidLocation(location), _T("location must be a distance (0 or more) or a fraction (-1 to 0)"));
+   PRECONDITIONX(Internals::IsValidOrientation(orientation), _T("orientation must be a LoadOrientation value"));
 }
 
 PointLoad::~PointLoad() = default;
@@ -264,7 +150,7 @@ LoadOrientation PointLoad::GetOrientation() const noexcept { return m_Orientatio
 
 bool PointLoad::SetOrientation(LoadOrientation orientation)
 {
-   CheckLoadOrientation(orientation);
+   PRECONDITIONX(Internals::IsValidOrientation(orientation), _T("orientation must be a LoadOrientation value"));
    if (m_Orientation != orientation) { m_Orientation = orientation; m_pModel->OnLoadingChanged(m_LoadingID); return true; }
    return false;
 }
@@ -273,11 +159,7 @@ Float64 PointLoad::GetLocation() const noexcept { return m_Location; }
 
 bool PointLoad::SetLocation(Float64 location)
 {
-   if (location < -1.0)
-   {
-      THROW_FEA2D(ReasonCode::InvalidPointLoadLocation);
-   }
-
+   PRECONDITIONX(Internals::IsValidLocation(location), _T("location must be a distance (0 or more) or a fraction (-1 to 0)"));
    if (m_Location != location) { m_Location = location; m_pModel->OnLoadingChanged(m_LoadingID); return true; }
    return false;
 }

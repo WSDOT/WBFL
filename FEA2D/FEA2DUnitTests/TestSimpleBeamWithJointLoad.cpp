@@ -66,8 +66,8 @@ public:
       ASSERT_TRUE(IsEqual(rz, 2.2857142857143));
 
       // test error handling
-      ASSERT_THROWS(model.ComputeJointDeflections(1, 8, &dx, &dy, &rz), ReasonCode::LoadingNotFound);
-      ASSERT_THROWS(model.ComputeJointDeflections(0, 11, &dx, &dy, &rz), ReasonCode::JointNotFound);
+      ASSERT_PRECONDITION(model.ComputeJointDeflections(1, 8, &dx, &dy, &rz), XProgrammingError::Reason::NotFound);
+      ASSERT_PRECONDITION(model.ComputeJointDeflections(0, 11, &dx, &dy, &rz), XProgrammingError::Reason::NotFound);
 
       Float64 sfx, sfy, smz, efx, efy, emz;
       model.ComputeMemberForces(0, 1, LoadOrientation::Member, &sfx, &sfy, &smz, &efx, &efy, &emz);
@@ -101,10 +101,10 @@ public:
       ASSERT_TRUE(IsEqual(emz, 0.0));
 
       // load case doesn't exist
-      ASSERT_THROWS(model.ComputeMemberForces(1, 2, LoadOrientation::Member, &sfx, &sfy, &smz, &efx, &efy, &emz), ReasonCode::LoadingNotFound);
-      ASSERT_THROWS(model.ComputeMemberForces(0, 4, LoadOrientation::Member, &sfx, &sfy, &smz, &efx, &efy, &emz), ReasonCode::MemberNotFound);
-      ASSERT_THROWS(model.ComputeMemberForces(1, 2, LoadOrientation::Global, &sfx, &sfy, &smz, &efx, &efy, &emz), ReasonCode::LoadingNotFound);
-      ASSERT_THROWS(model.ComputeMemberForces(0, 4, LoadOrientation::Member, &sfx, &sfy, &smz, &efx, &efy, &emz), ReasonCode::MemberNotFound);
+      ASSERT_PRECONDITION(model.ComputeMemberForces(1, 2, LoadOrientation::Member, &sfx, &sfy, &smz, &efx, &efy, &emz), XProgrammingError::Reason::NotFound);
+      ASSERT_PRECONDITION(model.ComputeMemberForces(0, 4, LoadOrientation::Member, &sfx, &sfy, &smz, &efx, &efy, &emz), XProgrammingError::Reason::NotFound);
+      ASSERT_PRECONDITION(model.ComputeMemberForces(1, 2, LoadOrientation::Global, &sfx, &sfy, &smz, &efx, &efy, &emz), XProgrammingError::Reason::NotFound);
+      ASSERT_PRECONDITION(model.ComputeMemberForces(0, 4, LoadOrientation::Member, &sfx, &sfy, &smz, &efx, &efy, &emz), XProgrammingError::Reason::NotFound);
 
       Float64 fx, fy, mz;
       model.ComputeReactions(0, 0, &fx, &fy, &mz);
@@ -120,8 +120,8 @@ public:
       ASSERT_TRUE(IsEqual(fy, 2.0));
       ASSERT_TRUE(IsEqual(mz, 0.0));
 
-      ASSERT_THROWS(model.ComputeReactions(1, 8, &fx, &fy, &mz), ReasonCode::LoadingNotFound);
-      ASSERT_THROWS(model.ComputeReactions(0, 12, &fx, &fy, &mz), ReasonCode::JointNotFound);
+      ASSERT_PRECONDITION(model.ComputeReactions(1, 8, &fx, &fy, &mz), XProgrammingError::Reason::NotFound);
+      ASSERT_PRECONDITION(model.ComputeReactions(0, 12, &fx, &fy, &mz), XProgrammingError::Reason::NotFound);
 
       Float64 sdx, sdy, srz, edx, edy, erz;
       model.ComputeMemberDeflections(0, 1, &sdx, &sdy, &srz, &edx, &edy, &erz);
@@ -139,8 +139,8 @@ public:
       ASSERT_TRUE(IsEqual(edy, 0.0));
       ASSERT_TRUE(IsEqual(erz, 2.2857142857143));
 
-      ASSERT_THROWS(model.ComputeMemberDeflections(1, 2, &sdx, &sdy, &srz, &edx, &edy, &erz), ReasonCode::LoadingNotFound);
-      ASSERT_THROWS(model.ComputeMemberDeflections(0, 21, &sdx, &sdy, &srz, &edx, &edy, &erz), ReasonCode::MemberNotFound);
+      ASSERT_PRECONDITION(model.ComputeMemberDeflections(1, 2, &sdx, &sdy, &srz, &edx, &edy, &erz), XProgrammingError::Reason::NotFound);
+      ASSERT_PRECONDITION(model.ComputeMemberDeflections(0, 21, &sdx, &sdy, &srz, &edx, &edy, &erz), XProgrammingError::Reason::NotFound);
 
       // POI's at 1/4 points of member 2 - these results are calculated on the fly
       model.CreatePOI(20, 2, 0.0);
@@ -148,7 +148,7 @@ public:
       model.CreatePOI(22, 2, 4.0);
 
       // poi that doesn't exist
-      ASSERT_THROWS(model.ComputePOIDeflections(0, 13, LoadOrientation::Member, &dx, &dy, &rz), ReasonCode::PoiNotFound);
+      ASSERT_PRECONDITION(model.ComputePOIDeflections(0, 13, LoadOrientation::Member, &dx, &dy, &rz), XProgrammingError::Reason::NotFound);
 
       model.ComputePOIDeflections(0, 10, LoadOrientation::Member, &dx, &dy, &rz);
       ASSERT_TRUE(IsEqual(dx, 0.0));
@@ -200,8 +200,8 @@ public:
       ASSERT_TRUE(IsEqual(dy, 0.0));
       ASSERT_TRUE(IsEqual(rz, 2.2857142857143));
 
-      ASSERT_THROWS(model.ComputePOIDeflections(10, 22, LoadOrientation::Member, &dx, &dy, &rz), ReasonCode::LoadingNotFound);
-      ASSERT_THROWS(model.ComputePOIDeflections(0, 32, LoadOrientation::Member, &dx, &dy, &rz), ReasonCode::PoiNotFound);
+      ASSERT_PRECONDITION(model.ComputePOIDeflections(10, 22, LoadOrientation::Member, &dx, &dy, &rz), XProgrammingError::Reason::NotFound);
+      ASSERT_PRECONDITION(model.ComputePOIDeflections(0, 32, LoadOrientation::Member, &dx, &dy, &rz), XProgrammingError::Reason::NotFound);
 
       model.ComputePOIForces(0, 10, MemberFaceType::Left, LoadOrientation::Global, &fx, &fy, &mz);
       ASSERT_TRUE(IsEqual(fx, 0.0));
@@ -288,8 +288,8 @@ public:
       ASSERT_TRUE(IsEqual(fy, -2.0));
       ASSERT_TRUE(IsEqual(mz, -4.0));
 
-      ASSERT_THROWS(model.ComputePOIForces(10, 25, MemberFaceType::Right, LoadOrientation::Member, &fx, &fy, &mz), ReasonCode::LoadingNotFound);
-      ASSERT_THROWS(model.ComputePOIForces(0, 32, MemberFaceType::Right, LoadOrientation::Member, &fx, &fy, &mz), ReasonCode::PoiNotFound);
+      ASSERT_PRECONDITION(model.ComputePOIForces(10, 25, MemberFaceType::Right, LoadOrientation::Member, &fx, &fy, &mz), XProgrammingError::Reason::NotFound);
+      ASSERT_PRECONDITION(model.ComputePOIForces(0, 32, MemberFaceType::Right, LoadOrientation::Member, &fx, &fy, &mz), XProgrammingError::Reason::NotFound);
 
       //////////////////////////////////////////////////////////////////////////////////
       // add a new load case with a horizontal load at the middle
@@ -578,8 +578,8 @@ public:
       ASSERT_TRUE(IsEqual(fy, 1.41421356));
       ASSERT_TRUE(IsEqual(mz, 0.0));
 
-      ASSERT_THROWS(model.ComputeReactions(1, 8, &fx, &fy, &mz), ReasonCode::LoadingNotFound);
-      ASSERT_THROWS(model.ComputeReactions(0, 12, &fx, &fy, &mz), ReasonCode::JointNotFound);
+      ASSERT_PRECONDITION(model.ComputeReactions(1, 8, &fx, &fy, &mz), XProgrammingError::Reason::NotFound);
+      ASSERT_PRECONDITION(model.ComputeReactions(0, 12, &fx, &fy, &mz), XProgrammingError::Reason::NotFound);
 
       model.ComputeMemberDeflections(0, 1, &sdx, &sdy, &srz, &edx, &edy, &erz);
       ASSERT_TRUE(IsEqual(sdx, 0.0));

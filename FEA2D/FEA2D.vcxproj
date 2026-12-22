@@ -156,7 +156,6 @@
     </ClCompile>
     <ClCompile Include="XFEA2D.cpp" />
     <ClCompile Include="SymBandedMatrix.cpp" />
-    <ClCompile Include="Matrix.cpp" />
     <ClCompile Include="Beam.cpp" />
     <ClCompile Include="JointLoad.cpp" />
     <ClCompile Include="JointDisplacement.cpp" />
@@ -189,7 +188,6 @@
     <ClInclude Include="SymBandedMatrix.h" />
     <ClInclude Include="Matrix.h" />
     <ClInclude Include="Beam.h" />
-    <ClInclude Include="Result.h" />
     <ClInclude Include="MbrLoad.h" />
     <ClInclude Include="MemberImpl.h" />
     <ClInclude Include="ModelImpl.h" />

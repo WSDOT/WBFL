@@ -55,14 +55,14 @@ namespace WBFL
          /// the start joint; in [-1.0, 0.0) it's a fraction of the member
          /// length.
          Float64 GetLocation() const noexcept;
-         /// Throws XFEA2D(ReasonCode::InvalidPoiLocation) if location < -1.0.
+         /// location must be a finite number, -1 or more (precondition).
          bool SetLocation(Float64 location);
 
       private:
          friend class Model;
          friend struct std::default_delete<POI>; // see the design note in Joint.h
 
-         /// Throws XFEA2D(ReasonCode::InvalidPoiLocation) if location < -1.0.
+         /// location must be a finite number, -1 or more (precondition).
          POI(Model* pModel, PoiIDType id, MemberIDType memberID, Float64 location);
          ~POI() = default;
 

@@ -20,7 +20,7 @@ public:
       model.CreateJoint(2, 22, 32);
       model.CreateJoint(4, 44, 34);
       model.CreateJoint(5, 55, 35);
-      ASSERT_THROWS(model.CreateJoint(5, 55, 35), ReasonCode::JointWithIdAlreadyExists);
+      ASSERT_PRECONDITION(model.CreateJoint(5, 55, 35), XProgrammingError::Reason::General);
 
       // grab a joint by id and check its data
       Joint* pj2r = model.FindJoint(2);

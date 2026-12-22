@@ -9,8 +9,7 @@
 // crashing or returning garbage. Analyze() isn't part of the public
 // interface (see the design note on Model::EnsureAnalyzed() in
 // FEA2D\Model.cpp) - every query transparently analyzes on demand, so the
-// factoring/back-substitution failures are asserted against a query
-// method instead.
+// failures are asserted against a query method instead.
 #include "pch.h"
 
 namespace FEA2DUnitTests
@@ -44,7 +43,7 @@ public:
       Float64 dx, dy, rz;
 
       // no boundary conditions - we're flying through space
-      ASSERT_THROWS(model.ComputeJointDeflections(0, 2, &dx, &dy, &rz), ReasonCode::MatrixFactoring);
+      ASSERT_THROWS(model.ComputeJointDeflections(0, 2, &dx, &dy, &rz), XFEA2D::Reason::UnstableStructure);
 
       // support end, should now be cantilever - ok
       pJoint1.Support();
@@ -52,7 +51,7 @@ public:
 
       // now a floppy cantilever
       pJoint1.ReleaseDof(JointReleaseType::Mz);
-      ASSERT_THROWS(model.ComputeJointDeflections(0, 2, &dx, &dy, &rz), ReasonCode::MatrixBackSubstitution);
+      ASSERT_THROWS(model.ComputeJointDeflections(0, 2, &dx, &dy, &rz), XFEA2D::Reason::UnstableStructure);
 
       // now pin-pin
       pJoint3.Support();
@@ -61,19 +60,19 @@ public:
 
       // put a hinge in the end of member 1
       pMember1.ReleaseEnd(MemberEndType::End, MemberReleaseType::Mz);
-      ASSERT_THROWS(model.ComputeJointDeflections(0, 2, &dx, &dy, &rz), ReasonCode::MatrixBackSubstitution);
+      ASSERT_THROWS(model.ComputeJointDeflections(0, 2, &dx, &dy, &rz), XFEA2D::Reason::UnstableStructure);
 
       pMember1.ReleaseEnd(MemberEndType::End, MemberReleaseType::None);
       model.ComputeJointDeflections(0, 2, &dx, &dy, &rz);
 
       // pin at a released dof
       pMember1.ReleaseEnd(MemberEndType::Start, MemberReleaseType::Mz);
-      ASSERT_THROWS(model.ComputeJointDeflections(0, 2, &dx, &dy, &rz), ReasonCode::MatrixFactoring);
+      ASSERT_THROWS(model.ComputeJointDeflections(0, 2, &dx, &dy, &rz), XFEA2D::Reason::UnstableStructure);
 
       // pin at start of member 2
       pMember1.ReleaseEnd(MemberEndType::Start, MemberReleaseType::None);
       pMember2.ReleaseEnd(MemberEndType::Start, MemberReleaseType::Mz);
-      ASSERT_THROWS(model.ComputeJointDeflections(0, 2, &dx, &dy, &rz), ReasonCode::MatrixBackSubstitution);
+      ASSERT_THROWS(model.ComputeJointDeflections(0, 2, &dx, &dy, &rz), XFEA2D::Reason::UnstableStructure);
    }
 };
 } // namespace FEA2DUnitTests

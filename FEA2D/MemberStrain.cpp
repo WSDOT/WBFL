@@ -28,6 +28,9 @@
 #include <FEA2D\XFEA2D.h>
 #include "Beam.h"
 #include "MbrLoad.h"
+#include <System\Checks.h>
+
+#include <algorithm>
 
 using namespace WBFL::FEA2D;
 
@@ -39,102 +42,37 @@ class MemberStrain::MbrLoadView : public Internals::MbrLoad
 public:
    explicit MbrLoadView(const MemberStrain* pOwner) : m_pOwner(pOwner) {}
 
-   void GetForceVector(long leftBC, long rightBC, Float64 Length, Float64 Angle, Float64* vector) override
+   Internals::BeamEnds GetReactions(const Internals::MemberProperties& mbr, long leftBC, long rightBC) const override
    {
-      Float64 La, Lb;
-      GetLocalData(Angle, Length, &La, &Lb);
-
-      // Member strain loads need the referenced member's own EA/EI - unlike
-      // PointLoad/DistributedLoad, which are handed EA/EI by the caller.
-      Member* pmbr = m_pOwner->m_pModel->FindMember(m_pOwner->m_MemberID);
-      CHECK(pmbr != nullptr);
-      Float64 ea = pmbr->GetEA();
-      Float64 ei = pmbr->GetEI();
-
-      Internals::UniformMemberDistortionBeam beam(m_pOwner->m_AxialStrain, m_pOwner->m_CurvatureStrain, La, Lb, Length, ea, ei, leftBC, rightBC);
-      Float64 fxl, fyl, mzl, fxr, fyr, mzr;
-      beam.GetReactions(fxl, fyl, mzl, fxr, fyr, mzr);
-
-      vector[0] = fxl; vector[1] = fyl; vector[2] = mzl;
-      vector[3] = fxr; vector[4] = fyr; vector[5] = mzr;
+      return MakeBeam(mbr, leftBC, rightBC).GetReactions();
    }
 
-   void GetDispVector(long leftBC, long rightBC, Float64 Length, Float64 Angle, Float64 EA, Float64 EI, Float64* vector) override
+   Internals::BeamEnds GetEndDeflections(const Internals::MemberProperties& mbr, long leftBC, long rightBC) const override
    {
-      Float64 La, Lb;
-      GetLocalData(Angle, Length, &La, &Lb);
-
-      Internals::UniformMemberDistortionBeam beam(m_pOwner->m_AxialStrain, m_pOwner->m_CurvatureStrain, La, Lb, Length, EA, EI, leftBC, rightBC);
-      Float64 dxl, dyl, rzl, dxr, dyr, rzr;
-      beam.GetDeflections(dxl, dyl, rzl, dxr, dyr, rzr);
-
-      vector[0] = dxl; vector[1] = dyl; vector[2] = rzl;
-      vector[3] = dxr; vector[4] = dyr; vector[5] = rzr;
+      return MakeBeam(mbr, leftBC, rightBC).GetDeflections();
    }
 
-   void GetInternalForces(Float64 x, Float64 Length, Float64 Angle, MemberFaceType face, Float64* pFx, Float64* pFy, Float64* pMz) override
+   Internals::BeamDeflection GetFixedEndDeflection(const Internals::MemberProperties& mbr, Float64 x) const override
    {
-      *pFx = 0; *pFy = 0; *pMz = 0;
+      return MakeBeam(mbr, Internals::BEAM_FIXED, Internals::BEAM_FIXED).GetDeflection(x);
    }
 
-   void GetDeflection(Float64 x, long leftBC, long rightBC, Float64 Length, Float64 Angle, Float64 EA, Float64 EI, Float64* pdx, Float64* pdy, Float64* prz) override
-   {
-      Float64 La, Lb;
-      GetLocalData(Angle, Length, &La, &Lb);
-
-      Internals::UniformMemberDistortionBeam beam(m_pOwner->m_AxialStrain, m_pOwner->m_CurvatureStrain, La, Lb, Length, EA, EI, leftBC, rightBC);
-      beam.GetDeflection(x, *pdx, *pdy, *prz);
-   }
-
-   void GetOriginForces(Float64 Length, Float64 Angle, Float64* pFx, Float64* pFy, Float64* pMz) override
-   {
-      *pFx = 0; *pFy = 0; *pMz = 0;
-   }
+   // A strain isn't a force
+   Internals::SectionForces GetInternalForces(const Internals::MemberProperties&, Float64, MemberFaceType) const override { return {}; }
+   Internals::SectionForces GetOriginForces(const Internals::MemberProperties&) const override { return {}; }
 
 private:
    const MemberStrain* m_pOwner;
 
-   void GetLocalData(Float64 Angle, Float64 length, Float64* pStartLoc, Float64* pEndLoc) const
+   Internals::UniformMemberDistortionBeam MakeBeam(const Internals::MemberProperties& mbr, long leftBC, long rightBC) const
    {
-      CHECK(length >= -1.0);
+      const auto GetLocation = [&](Float64 location)
+      {
+         return Internals::GetLocationOnMember(mbr, location, m_pOwner->m_MemberID, m_pOwner->m_LoadingID, _T("member strain"), m_pOwner->m_ID);
+      };
 
-      Float64 startloc = Member::GetRealLocation(length, m_pOwner->m_StartLocation);
-      if (startloc == -1.0)
-      {
-         if (m_pOwner->m_StartLocation < 0.0)
-         {
-            THROW_FEA2D(ReasonCode::FractionalValueOutOfRange);
-         }
-         else
-         {
-            THROW_FEA2D(ReasonCode::StrainLoadOffGirderEnd);
-         }
-      }
-
-      Float64 endloc = Member::GetRealLocation(length, m_pOwner->m_EndLocation);
-      if (endloc == -1.0)
-      {
-         if (m_pOwner->m_EndLocation < 0.0)
-         {
-            THROW_FEA2D(ReasonCode::FractionalValueOutOfRange);
-         }
-         else
-         {
-            THROW_FEA2D(ReasonCode::StrainLoadOffGirderEnd);
-         }
-      }
-
-      // flip values if user entered start>end
-      if (endloc < startloc)
-      {
-         *pStartLoc = endloc;
-         *pEndLoc = startloc;
-      }
-      else
-      {
-         *pStartLoc = startloc;
-         *pEndLoc = endloc;
-      }
+      const auto [La, Lb] = std::minmax({ GetLocation(m_pOwner->m_StartLocation), GetLocation(m_pOwner->m_EndLocation) });
+      return { m_pOwner->m_AxialStrain, m_pOwner->m_CurvatureStrain, La, Lb, mbr.Length, mbr.EA, mbr.EI, leftBC, rightBC };
    }
 };
 
@@ -143,6 +81,8 @@ MemberStrain::MemberStrain(Model* pModel, LoadCaseIDType loadingID, LoadIDType i
    m_AxialStrain(axialStrain), m_CurvatureStrain(curvatureStrain), m_StartLocation(xStart), m_EndLocation(xEnd),
    m_pMbrLoadView(std::make_unique<MbrLoadView>(this))
 {
+   PRECONDITIONX(Internals::IsValidLocation(xStart), _T("xStart must be a distance (0 or more) or a fraction (-1 to 0)"));
+   PRECONDITIONX(Internals::IsValidLocation(xEnd), _T("xEnd must be a distance (0 or more) or a fraction (-1 to 0)"));
 }
 
 MemberStrain::~MemberStrain() = default;
@@ -163,9 +103,19 @@ Float64 MemberStrain::GetCurvatureStrain() const noexcept { return m_CurvatureSt
 bool MemberStrain::SetCurvatureStrain(Float64 strain) noexcept { if (m_CurvatureStrain != strain) { m_CurvatureStrain = strain; m_pModel->OnLoadingChanged(m_LoadingID); return true; } return false; }
 
 Float64 MemberStrain::GetStartLocation() const noexcept { return m_StartLocation; }
-bool MemberStrain::SetStartLocation(Float64 location) noexcept { if (m_StartLocation != location) { m_StartLocation = location; m_pModel->OnLoadingChanged(m_LoadingID); return true; } return false; }
+bool MemberStrain::SetStartLocation(Float64 location)
+{
+   PRECONDITIONX(Internals::IsValidLocation(location), _T("location must be a distance (0 or more) or a fraction (-1 to 0)"));
+   if (m_StartLocation != location) { m_StartLocation = location; m_pModel->OnLoadingChanged(m_LoadingID); return true; }
+   return false;
+}
 Float64 MemberStrain::GetEndLocation() const noexcept { return m_EndLocation; }
-bool MemberStrain::SetEndLocation(Float64 location) noexcept { if (m_EndLocation != location) { m_EndLocation = location; m_pModel->OnLoadingChanged(m_LoadingID); return true; } return false; }
+bool MemberStrain::SetEndLocation(Float64 location)
+{
+   PRECONDITIONX(Internals::IsValidLocation(location), _T("location must be a distance (0 or more) or a fraction (-1 to 0)"));
+   if (m_EndLocation != location) { m_EndLocation = location; m_pModel->OnLoadingChanged(m_LoadingID); return true; }
+   return false;
+}
 
 LoadCaseIDType MemberStrain::GetLoadingID() const noexcept { return m_LoadingID; }
 

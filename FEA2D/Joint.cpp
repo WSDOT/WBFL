@@ -28,6 +28,7 @@
 #include <FEA2D\XFEA2D.h>
 #include <FEA2D\Member.h>
 #include <FEA2D\Model.h>
+#include <System\Checks.h>
 
 #include <MathEx.h>
 
@@ -35,22 +36,14 @@ using namespace WBFL::FEA2D;
 
 namespace
 {
-   constexpr long jrtNone = 0;
-   constexpr long jrtFx = 1;
-   constexpr long jrtFy = 2;
-   constexpr long jrtMz = 4;
-   constexpr long jrtAll = 7;
+   constexpr long ALL_FIXED = static_cast<long>(JointReleaseType::None);
+   constexpr long ALL_FREE = static_cast<long>(JointReleaseType::All);
 }
 
 Joint::Joint(Model* pModel, JointIDType id, Float64 x, Float64 y) :
-   m_pModel(pModel), m_ID(id), m_X(x), m_Y(y), m_Releases(jrtAll), m_dispLoadApplied(false)
+   m_pModel(pModel), m_ID(id), m_X(x), m_Y(y), m_Releases(ALL_FREE)
 {
-   for (int i = 0; i < NumDof; i++)
-   {
-      m_CondensedDOF[i] = -1;
-      m_GlobalDOF[i] = -1;
-   }
-   ClearLoads();
+   m_CondensedDOF.fill(-1);
 }
 
 JointIDType Joint::GetID() const noexcept
@@ -92,45 +85,40 @@ bool Joint::SetY(Float64 y) noexcept
 
 bool Joint::IsDofReleased(JointReleaseType rel) const noexcept
 {
-   long relFlag = static_cast<long>(rel);
-   if (relFlag == jrtNone)
+   if (rel == JointReleaseType::None)
    {
-      return m_Releases == jrtNone;
+      return m_Releases == ALL_FIXED;
    }
-   else
-   {
-      long st = m_Releases & relFlag;
-      return st == relFlag;
-   }
+
+   const long relFlag = static_cast<long>(rel);
+   return (m_Releases & relFlag) == relFlag;
 }
 
 bool Joint::IsDofSupported(JointReleaseType rel) const noexcept
 {
-   long relFlag = static_cast<long>(rel);
-   if (relFlag == jrtNone)
+   if (rel == JointReleaseType::None)
    {
       return IsDofReleased(JointReleaseType::All);
    }
-   else if (relFlag == jrtAll)
+
+   if (rel == JointReleaseType::All)
    {
       return IsDofReleased(JointReleaseType::None);
    }
-   else
-   {
-      return !IsDofReleased(rel);
-   }
+
+   return !IsDofReleased(rel);
 }
 
 bool Joint::IsSupport() const noexcept
 {
-   return m_Releases != jrtAll;
+   return m_Releases != ALL_FREE;
 }
 
 bool Joint::Support() noexcept
 {
-   if (m_Releases != jrtNone)
+   if (m_Releases != ALL_FIXED)
    {
-      m_Releases = jrtNone;
+      m_Releases = ALL_FIXED;
       m_pModel->OnStructuralChange();
       return true;
    }
@@ -139,9 +127,9 @@ bool Joint::Support() noexcept
 
 bool Joint::Free() noexcept
 {
-   if (m_Releases != jrtAll)
+   if (m_Releases != ALL_FREE)
    {
-      m_Releases = jrtAll;
+      m_Releases = ALL_FREE;
       m_pModel->OnStructuralChange();
       return true;
    }
@@ -159,213 +147,119 @@ bool Joint::ReleaseDof(JointReleaseType rel) noexcept
    return false;
 }
 
-void Joint::InitModel(LONG nGDOF, LONG nCDOF, LONG& nGDOFused, LONG& nCDOFused)
+LPCTSTR Joint::GetDirectionName(LONG dof) noexcept
 {
-   // Not attached to any elements yet
+   static constexpr LPCTSTR names[NumDof] = { _T("X"), _T("Y"), _T("rotation") };
+   return names[dof];
+}
+
+LONG Joint::InitModel(LONG nextDOF)
+{
+   // Members link themselves to their joints after all joints are initialized
    m_AttachedMembers.clear();
 
-   // no results yet
-   ClearLoads();
-
-   LONG count = 0;
    for (LONG i = 0; i < NumDof; i++)
    {
-      m_GlobalDOF[i] = nGDOF + i;
-
-      LONG n = 1 << i;
-      if ((n & m_Releases) == n) // this dof is free
-      {
-         m_CondensedDOF[i] = nCDOF;
-         nCDOF++;
-         count++;
-      }
-      else
-      {
-         m_CondensedDOF[i] = -1;
-      }
+      const bool bIsFree = (m_Releases & (1 << i)) != 0;
+      m_CondensedDOF[i] = bIsFree ? nextDOF++ : -1;
    }
 
-   nGDOFused = NumDof;
-   nCDOFused = count;
+   return nextDOF;
+}
+
+void Joint::Link(Member* pMember, MemberEndType end)
+{
+   m_AttachedMembers.emplace_back(pMember, end);
 }
 
 LONG Joint::GetCondensedDOF(LONG dof) const
 {
-   if (dof < 0 || dof > 2)
-   {
-      CHECK(false);
-      THROW_FEA2D(ReasonCode::InvalidCondensedDof);
-   }
-
+   CHECK(0 <= dof && dof < NumDof);
    return m_CondensedDOF[dof];
-}
-
-LONG Joint::GetGlobalDOF(LONG dof) const
-{
-   if (dof < 0 || dof > 2)
-   {
-      CHECK(false);
-      THROW_FEA2D(ReasonCode::InvalidGlobalDof);
-   }
-
-   return m_GlobalDOF[dof];
 }
 
 void Joint::ClearLoads()
 {
-   m_jntLoad[0] = 0;
-   m_jntLoad[1] = 0;
-   m_jntLoad[2] = 0;
-
-   m_dispLoadApplied = false;
-   m_dispLoad[0] = 0;
-   m_dispLoad[1] = 0;
-   m_dispLoad[2] = 0;
-
-   m_Reaction[0] = 0;
-   m_Reaction[1] = 0;
-   m_Reaction[2] = 0;
-
-   m_Disp[0] = 0;
-   m_Disp[1] = 0;
-   m_Disp[2] = 0;
+   m_Load.fill(0.0);
+   m_AppliedDeflection.fill(0.0);
+   m_Reaction.fill(0.0);
+   m_Deflection.fill(0.0);
 }
 
 void Joint::ApplyLoad(const JointLoad* ld)
 {
    Float64 fx, fy, mz;
    ld->GetForce(&fx, &fy, &mz);
-   m_jntLoad[0] += fx;
-   m_jntLoad[1] += fy;
-   m_jntLoad[2] += mz;
+   m_Load[0] += fx;
+   m_Load[1] += fy;
+   m_Load[2] += mz;
 }
 
 void Joint::ApplyLoad(const JointDisplacement* ld)
 {
-   // Deflections cannot be applied to released dofs
-   Float64 dx, dy, rz;
-   ld->GetDeflection(&dx, &dy, &rz);
-   if ((dx != 0.0 && m_CondensedDOF[0] != -1) ||
-       (dy != 0.0 && m_CondensedDOF[1] != -1) ||
-       (rz != 0.0 && m_CondensedDOF[2] != -1))
+   std::array<Float64, NumDof> d;
+   ld->GetDeflection(&d[0], &d[1], &d[2]);
+   for (LONG i = 0; i < NumDof; i++)
    {
-      THROW_FEA2D(ReasonCode::JointDispToFixedDofOnly);
+      if (d[i] != 0.0 && m_CondensedDOF[i] != -1)
+      {
+         THROW_FEA2D(DisplacedFreeJoint, {{_T("joint"), m_ID}, {_T("direction"), GetDirectionName(i)}, {_T("loading"), ld->GetLoadingID()}, {_T("joint displacement"), ld->GetID()}});
+      }
+      m_AppliedDeflection[i] += d[i];
+   }
+}
+
+const std::array<Float64, Joint::NumDof>& Joint::GetLoad() const noexcept
+{
+   return m_Load;
+}
+
+const std::array<Float64, Joint::NumDof>& Joint::GetAppliedDeflection() const noexcept
+{
+   return m_AppliedDeflection;
+}
+
+void Joint::SetDeflection(const std::vector<Float64>& solution)
+{
+   for (LONG i = 0; i < NumDof; i++)
+   {
+      m_Deflection[i] = (m_CondensedDOF[i] == -1) ? m_AppliedDeflection[i] : solution[m_CondensedDOF[i]];
+   }
+}
+
+const std::array<Float64, Joint::NumDof>& Joint::GetDeflection() const noexcept
+{
+   return m_Deflection;
+}
+
+void Joint::ComputeReactions(Float64 forceTolerance, Float64 momentTolerance)
+{
+   // The member end forces are what the joint applies to the members, so what isn't
+   // applied to the joint by its loads has to come from its supports.
+   m_Reaction.fill(0.0);
+   for (const auto& [pMember, end] : m_AttachedMembers)
+   {
+      const auto force = pMember->GetGlobalEndForces(end);
+      for (LONG i = 0; i < NumDof; i++) m_Reaction[i] += force[i];
    }
 
-   m_dispLoadApplied = true;
-   m_dispLoad[0] += dx;
-   m_dispLoad[1] += dy;
-   m_dispLoad[2] += rz;
-}
-
-void Joint::GetFglobal(Float64* v) const
-{
-   v[0] = m_jntLoad[0];
-   v[1] = m_jntLoad[1];
-   v[2] = m_jntLoad[2];
-}
-
-void Joint::SetDeflection(const Float64* disp)
-{
-   m_Disp[0] = disp[0];
-   m_Disp[1] = disp[1];
-   m_Disp[2] = disp[2];
-
-   // this is a bit tricky and underhanded here, but set deflection
-   // values to those prescribed by settlement loads if applied
-   if (m_dispLoadApplied)
+   for (LONG i = 0; i < NumDof; i++)
    {
-      for (int i = 0; i < NumDof; i++)
+      m_Reaction[i] -= m_Load[i];
+
+      if (m_CondensedDOF[i] != -1)
       {
-         if (m_dispLoad[i] != 0.0)
+         // There's no support in this direction, so the joint must be in equilibrium without one
+         if (!IsZero(m_Reaction[i], i < 2 ? forceTolerance : momentTolerance))
          {
-            CHECK(m_Disp[i] == 0.0); // if a deflection load was applied, this node
-                                     // had better be fixed and the solution must be zero
-            m_Disp[i] = m_dispLoad[i];
+            THROW_FEA2D(EquilibriumNotSatisfied, {{_T("joint"), m_ID}, {_T("direction"), GetDirectionName(i)}, {_T("unbalanced force"), m_Reaction[i]}});
          }
+         m_Reaction[i] = 0.0;
       }
    }
 }
 
-void Joint::GetDeflection(Float64* disp) const
+const std::array<Float64, Joint::NumDof>& Joint::GetReactions() const noexcept
 {
-   for (int i = 0; i < NumDof; i++)
-      disp[i] = m_Disp[i];
-}
-
-void Joint::ComputeReactions()
-{
-   // Reactions = unbalanced member forces + loads applied directly to this joint
-   m_Reaction[0] = 0;
-   m_Reaction[1] = 0;
-   m_Reaction[2] = 0;
-
-   for (Member* ele : m_AttachedMembers)
-   {
-      JointIDType jntnum = ele->GetJointNum(this);
-      Float64 react[3];
-      ele->GetGlobalJntForces(jntnum, react);
-      m_Reaction[0] += react[0];
-      m_Reaction[1] += react[1];
-      m_Reaction[2] += react[2];
-   }
-   m_Reaction[0] -= m_jntLoad[0];
-   m_Reaction[1] -= m_jntLoad[1];
-   m_Reaction[2] -= m_jntLoad[2];
-}
-
-void Joint::GetReactions(Float64* react) const
-{
-   for (int i = 0; i < NumDof; i++)
-      react[i] = m_Reaction[i];
-}
-
-void Joint::Link(Member* pel)
-{
-   m_AttachedMembers.insert(pel);
-}
-
-bool Joint::IsEquilibriumSatisfied(Float64 forceTolerance, Float64 momentTolerance)
-{
-   // External forces
-   Float64 fx = m_Reaction[0] + m_jntLoad[0];
-   Float64 fy = m_Reaction[1] + m_jntLoad[1];
-   Float64 mz = m_Reaction[2] + m_jntLoad[2];
-
-   // Internal forces
-   Float64 Fx = 0, Fy = 0, Mz = 0;
-   for (Member* ele : m_AttachedMembers)
-   {
-      JointIDType jntId = ele->GetJointNum(this);
-      Float64 eleEndForce[3];
-      ele->GetGlobalJntForces(jntId, eleEndForce);
-      Fx += eleEndForce[0];
-      Fy += eleEndForce[1];
-      Mz += eleEndForce[2];
-   }
-
-   Fx -= fx;
-   Fy -= fy;
-   Mz -= mz;
-
-   // Check equilibrium
-   if (!IsZero(Fx, forceTolerance))
-   {
-      CHECK(false);
-      return false;
-   }
-
-   if (!IsZero(Fy, forceTolerance))
-   {
-      CHECK(false);
-      return false;
-   }
-
-   if (!IsZero(Mz, momentTolerance))
-   {
-      CHECK(false);
-      return false;
-   }
-
-   return true;
+   return m_Reaction;
 }

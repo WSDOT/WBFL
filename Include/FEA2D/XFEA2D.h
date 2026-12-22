@@ -20,99 +20,46 @@
 // Transportation, Bridge and Structures Office, P.O. Box  47340,
 // Olympia, WA 98503, USA or e-mail Bridge_Support@wsdot.wa.gov
 ///////////////////////////////////////////////////////////////////////
+
 #pragma once
 
 #include <FEA2D/FEA2DExp.h>
 #include <System/Exception.h>
 
-#define THROW_FEA2D(reason) throw XFEA2D(reason,_T(__FILE__),__LINE__)
-
 namespace WBFL
 {
    namespace FEA2D
    {
-      /// Numeric reason codes for XFEA2D. Catch XFEA2D and compare
-      /// GetReasonCode() against these names; nothing depends on the
-      /// numeric values.
-      enum class ReasonCode
+      /// Reasons for XFEA2D: the model or a loading can't be analyzed, or a file can't be read or written.
+      /// Mistakes in calling the library (an ID that's already used or doesn't exist, a stiffness that isn't positive)
+      /// are failed preconditions (WBFL::System::XProgrammingError), not XFEA2D.
+      enum class XFEA2DReason
       {
-         MemberHasSameJoints = 512,
-         MemberJointNotExists = 513,
-         MemberWithIdAlreadyExists = 514,
-         JointWithIdAlreadyExists = 515,
-         StiffnessMustBePositive = 516,
-         JointLoadWithIdAlreadyExists = 517,
-         PointLoadWithIdAlreadyExists = 518,
-         LoadingWithIdAlreadyExists = 519,
-         InvalidPointLoadLocation = 520,
-         InvalidPoiLocation = 521,
-         PoiWithIdAlreadyExists = 522,
-         PointLoadOffGirderEnd = 523,
-         FractionalValueOutOfRange = 524,
-         ZeroLengthMember = 525,
-         JointEquilibriumNotSatisfied = 526,
-         MemberEquilibriumNotSatisfied = 527,
-         PoiReferencesMemberNotExists = 528,
-         PoiFractionalOutOfRange = 529,
-         PoiLocatedOffMemberEnd = 530,
-         JointNotFound = 531,
-         LoadingNotFound = 532,
-         MemberNotFound = 533,
-         PoiNotFound = 534,
-         SolvingGlobalStiffness = 535,
-         InvalidGlobalDof = 536,
-         InvalidCondensedDof = 537,
-         JointLoadRefJointNotExists = 538,
-         PointLoadRefMemberNotExists = 539,
-         JointDispWithIdAlreadyExists = 540,
-         JointDispRefJointNotExists = 541,
-         JointDispToFixedDofOnly = 542,
-         MatrixBackSubstitution = 543,
-         MatrixFactoring = 544,
-         StrainLoadOffGirderEnd = 546,
-         DistLoadOffGirderEnd = 545,
-         DistLoadBBeforeA = 547,
-         DistLoadRefMemberNotExists = 548,
-         InvalidDistLoadLocation = 549,
-         DistLoadWithIdAlreadyExists = 550,
-         InvalidLoadOrientation = 551,
-         MemberStrainWithIdAlreadyExists = 552,
-         ModelHasNoJoints = 553,
-         ModelHasNoMembers = 554,
-
-         // Persistence (Model::Save/Load) failures
-         PersistenceIOError = 600,      // an IStructuredSave2/Load2 call itself failed
-         PersistenceBadVersion = 601,   // STRLOAD_E_BADVERSION equivalent - file too new
-         PersistenceInvalidFormat = 602,// STRLOAD_E_INVALIDFORMAT equivalent - corrupt/truncated
+         InvalidModel,            ///< The structure can't be analyzed; the cause (WBFL::System::XValidation) lists everything that's wrong with it
+         MissingJoint,            ///< A member or load refers to a joint that isn't in the model; context: joint, and the member or load
+         MissingMember,           ///< A load or POI refers to a member that isn't in the model; context: member, and the load or POI
+         ZeroLengthMember,        ///< A member's joints are at the same place; context: member
+         OffMember,               ///< A load or POI is beyond the end of its member; context: member, location, and the load or POI
+         DisplacedFreeJoint,      ///< A joint displacement is applied in a direction that isn't supported; context: joint, joint displacement
+         UnstableStructure,       ///< The structure or a member of it can move without resistance; context: joint and direction, or member
+         EquilibriumNotSatisfied, ///< The solution isn't in equilibrium: the structure is unstable or nearly so; context: joint or member
+         LoadFailed,              ///< The model couldn't be read; the cause has the details
+         SaveFailed,              ///< The model couldn't be written; the cause has the details
+         BadVersion,              ///< The file was saved by a newer version of FEA2D
+         InvalidFormat            ///< The file isn't valid: something is missing, or a value can't be used; context: item
       };
 
-      /// A FEA2D modeling or solution error has occurred
-      class FEA2DCLASS XFEA2D : public WBFL::System::XBase
+      /// @brief A FEA2D model can't be analyzed, or can't be read or written
+      class FEA2DCLASS XFEA2D : public WBFL::System::XBaseT<XFEA2D, XFEA2DReason>
       {
       public:
-         XFEA2D() = default;
-         XFEA2D(const XFEA2D&) = default;
+         using Reason = XFEA2DReason;
+         using XBaseT::XBaseT;
 
-         /// Constructs the exception. Prefer the THROW_FEA2D(reason) macro over
-         /// calling this directly - it supplies the file and line automatically.
-         XFEA2D(ReasonCode reason, const std::_tstring& file, Uint32 line);
-         virtual ~XFEA2D() = default;
-
-         XFEA2D& operator=(const XFEA2D&) = default;
-
-         /// Returns the numeric ReasonCode this exception was constructed
-         /// with, as an Int32.
-         virtual Int32 GetReason() const noexcept override;
-
-         /// Returns the ReasonCode this exception was constructed with.
-         ReasonCode GetReasonCode() const noexcept;
-
-         /// Returns the base class error message with a description of the
-         /// reason code appended.
-         virtual std::_tstring GetErrorMessage() const override;
-
-      private:
-         ReasonCode m_Reason = ReasonCode::ModelHasNoJoints;
+         std::_tstring GetReasonText() const override;
       };
    };
 };
+
+/// Throws XFEA2D, e.g. THROW_FEA2D(ZeroLengthMember, {{_T("member"), memberID}});
+#define THROW_FEA2D(reason, ...) WBFL_THROW(WBFL::FEA2D::XFEA2D, reason, __VA_ARGS__)

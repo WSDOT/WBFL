@@ -20,13 +20,12 @@
 ///////////////////////////////////////////////////////////////////////
 
 // Internal implementation detail, not part of the public FEA2D API
-// (lives in FEA2D\ rather than Include\FEA2D\).
 
 #pragma once
 
-#include <ostream>
 #include <WBFLTypes.h>
-#include <System\Checks.h>
+#include <optional>
+#include <vector>
 
 namespace WBFL
 {
@@ -34,107 +33,31 @@ namespace WBFL
    {
       namespace Internals
       {
-         // Hokey class to represent a symmetric banded matrix.
-         // Optimized and specialized for the FEA2D library
+         // A symmetric banded matrix, for solving [K]{x} = {F}: Resize, Add the values, Factor once, then
+         // Solve for as many right hand sides as needed. Only the upper triangle is stored.
          class SymBandedMatrix
          {
          public:
-            // exception class that is thrown if Factor or Solve routines go awry.
-            class SymBandedSolverException
-            {
-            public:
-               SymBandedSolverException(LONG dof) :
-                  m_OffendingDof(dof)
-               {}
-               LONG m_OffendingDof;
-            };
+            // Sets the size and fills the matrix with zeros
+            void Resize(LONG size, LONG bandWidth);
 
-         protected:
-            LONG m_Size;
-            LONG m_BandWidth;
-            Float64** m_ppMatrix;
-            Float64* m_pData; // our memory
+            // Adds to a value in the upper triangle (row <= col), within the band width
+            void Add(LONG row, LONG col, Float64 value);
 
-         public:
-            SymBandedMatrix(LONG size, LONG bandWidth);
-            SymBandedMatrix();
+            // Factors the matrix. Returns the row where it isn't positive definite, or nothing if it is.
+            std::optional<LONG> Factor();
 
-            // m_ppMatrix/m_pData are raw-owned (see Resize()/Clear() in the
-            // .cpp) - this class predates std::vector and is left alone here
-            // (it's the hot-path global stiffness matrix; a storage rewrite
-            // needs its own performance verification, tracked separately).
-            // Nothing in this codebase copies or moves a SymBandedMatrix
-            // today, so rather than let the compiler silently generate a
-            // shallow-copying copy ctor/assignment (a double-free
-            // waiting to happen), every special member this class doesn't
-            // actually support is explicitly deleted - an attempt to copy
-            // or move one is now a compile error instead of a latent bug.
-            SymBandedMatrix(const SymBandedMatrix&) = delete;
-            SymBandedMatrix& operator=(const SymBandedMatrix&) = delete;
-            SymBandedMatrix(SymBandedMatrix&&) = delete;
-            SymBandedMatrix& operator=(SymBandedMatrix&&) = delete;
-
-            virtual ~SymBandedMatrix();
-
-            void Resize(LONG size, LONG bw);
-            void Zero(); // zero out all elements
+            // Replaces F with the solution. Factor must have succeeded.
+            void Solve(std::vector<Float64>& F) const;
 
          private:
-            void Clear();
-            // map row, col to storage
-            void MapIndex(LONG row, LONG col, LONG* pi, LONG* pj) const
-            {
-               CHECK(row >= 0 && col >= 0);
-               LONG ti = row;
-               LONG tj = col - row;
-               if (tj < 0)
-               {
-                  // on lower triangle - transpose
-                  ti = col;
-                  tj = row - col;
-               }
-               CHECK(ti < m_Size);
-               CHECK(tj < m_Size);
-               *pi = ti;
-               *pj = tj;
-            }
+            // The diagonal and the values to the right of it
+            Float64* GetRow(LONG row) { return m_Values.data() + static_cast<size_t>(row) * m_BandWidth; }
+            const Float64* GetRow(LONG row) const { return m_Values.data() + static_cast<size_t>(row) * m_BandWidth; }
 
-         public:
-            void Factor();
-            void Solve(Float64* F);
-
-            LONG NumRows() const;
-            LONG NumColumns() const;
-            LONG BandWidth() const;
-
-            // accessor functions
-            Float64 operator()(LONG row, LONG col) const
-            {
-               LONG i, j;
-               MapIndex(row, col, &i, &j);
-               if (j < m_BandWidth)
-                  return m_ppMatrix[i][j];
-               else
-                  return 0.0;
-            }
-
-            void SumVal(LONG row, LONG col, Float64& val)
-            {
-               LONG i, j;
-               MapIndex(row, col, &i, &j);
-               CHECK(j < m_BandWidth); // can't set value beyond stated bandwidth
-               m_ppMatrix[i][j] += val;
-            }
-
-            void SetVal(LONG row, LONG col, Float64& val)
-            {
-               LONG i, j;
-               MapIndex(row, col, &i, &j);
-               CHECK(j < m_BandWidth); // can't set value beyond stated bandwidth
-               m_ppMatrix[i][j] = val;
-            }
-
-            friend std::_tostream& operator<<(std::_tostream& os, SymBandedMatrix& m);
+            LONG m_Size = 0;
+            LONG m_BandWidth = 0;
+            std::vector<Float64> m_Values;
          };
       };
    };

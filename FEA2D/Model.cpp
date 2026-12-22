@@ -23,17 +23,31 @@
 
 #include <FEA2D\FEA2DLib.h>
 #include "ModelImpl.h"
+#include "MbrLoad.h"
 #include <FEA2D\XFEA2D.h>
+
+#include <System\Checks.h>
+#include <MathEx.h>
+#include <System\ValidationReport.h>
 
 #include <cmath>
 #include <cstdlib>
-#include <MathEx.h>
 
 using namespace WBFL::FEA2D;
 
 namespace
 {
-   constexpr Float64 EPS = 0.10; // default equilibrium tolerance
+   // Rotates the x and y components of a result from a member's coordinates to global coordinates.
+   // The third component is about z, so it's the same in both.
+   void RotateToGlobal(Float64 angle, Float64* pX, Float64* pY)
+   {
+      const Float64 c = cos(angle);
+      const Float64 s = sin(angle);
+      const Float64 x = *pX;
+      const Float64 y = *pY;
+      *pX = x * c - y * s;
+      *pY = x * s + y * c;
+   }
 }
 
 Model::Model() :
@@ -50,19 +64,13 @@ void Model::Clear() noexcept
    m_Loadings.clear();
    m_POIs.clear();
 
-   ClearAnalysis();
-
-   // a cleared model is like a freshly-constructed one: nothing to solve yet
-   m_pImpl->m_bStructuralDirty = true;
-   m_pImpl->m_DirtyLoadings.clear();
+   // back to how a new model is, including the name and tolerances
+   *m_pImpl = ModelImpl();
 }
 
 Joint& Model::CreateJoint(JointIDType id, Float64 x, Float64 y)
 {
-   if (m_Joints.find(id) != m_Joints.end())
-   {
-      THROW_FEA2D(ReasonCode::JointWithIdAlreadyExists);
-   }
+   PRECONDITIONX(m_Joints.count(id) == 0, _T("the model already has a joint with this ID"));
 
    auto joint = std::unique_ptr<Joint>(new Joint(this, id, x, y));
    Joint* pJoint = joint.get();
@@ -112,19 +120,10 @@ IndexType Model::GetJointCount() const noexcept
 
 Member& Model::CreateMember(MemberIDType id, JointIDType startJoint, JointIDType endJoint, Float64 EA, Float64 EI)
 {
-   // reject a member whose start and end joints are the same.
-   // Member::GetLength() also checks this lazily (for a member whose
-   // joints were changed post-creation via SetStartJoint/SetEndJoint), but
-   // Create() itself must reject it immediately too.
-   if (startJoint == endJoint)
-   {
-      THROW_FEA2D(ReasonCode::MemberHasSameJoints);
-   }
-
-   if (m_Members.find(id) != m_Members.end())
-   {
-      THROW_FEA2D(ReasonCode::MemberWithIdAlreadyExists);
-   }
+   PRECONDITIONX(startJoint != endJoint, _T("a member can't start and end at the same joint"));
+   PRECONDITION(0.0 < EA);
+   PRECONDITION(0.0 < EI);
+   PRECONDITIONX(m_Members.count(id) == 0, _T("the model already has a member with this ID"));
 
    auto member = std::unique_ptr<Member>(new Member(this, id, startJoint, endJoint, EA, EI));
    Member* pMember = member.get();
@@ -187,15 +186,11 @@ std::vector<MemberIDType> Model::GetAttachedMembers(JointIDType jointId) const
 
 Loading& Model::CreateLoading(LoadCaseIDType id)
 {
-   if (m_Loadings.find(id) != m_Loadings.end())
-   {
-      THROW_FEA2D(ReasonCode::LoadingWithIdAlreadyExists);
-   }
+   PRECONDITIONX(m_Loadings.count(id) == 0, _T("the model already has a loading with this ID"));
 
    auto loading = std::unique_ptr<Loading>(new Loading(this, id));
    Loading* pLoading = loading.get();
    m_Loadings.emplace(id, std::move(loading));
-   OnLoadingChanged(id);
    return *pLoading;
 }
 
@@ -219,16 +214,8 @@ bool Model::RemoveLoading(LoadCaseIDType id)
    bool removed = m_Loadings.erase(id) != 0;
    if (removed)
    {
-      // this loadcase no longer exists - drop it from the dirty set (no
-      // longer anything to solve) and purge any stale cached results for
-      // it, so a query against a removed-then-different-loading-recreated
-      // id can't accidentally see stale data, and a query against a
-      // removed-and-never-recreated id throws LoadingNotFound instead of
-      // silently returning what used to be there
-      m_pImpl->m_DirtyLoadings.erase(id);
-      for (auto& [jid, array] : m_pImpl->m_JntResults) { array->Remove(id); }
-      for (auto& [mid, array] : m_pImpl->m_MbrResults) { array->Remove(id); }
-      InvalidateCachedPoiResults(id);
+      // a loading that's created later with the same ID must not get these results
+      OnLoadingChanged(id);
    }
    return removed;
 }
@@ -238,11 +225,7 @@ void Model::ClearLoadings() noexcept
    if (!m_Loadings.empty())
    {
       m_Loadings.clear();
-      m_pImpl->m_DirtyLoadings.clear();
-      m_pImpl->m_JntResults.clear();
-      m_pImpl->m_MbrResults.clear();
-      m_pImpl->m_PoiResults.clear();
-      m_pImpl->m_SimplePOIResultCache.ClearCache();
+      m_pImpl->ClearResults();
    }
 }
 
@@ -253,12 +236,9 @@ IndexType Model::GetLoadingCount() const noexcept
 
 POI& Model::CreatePOI(PoiIDType id, MemberIDType memberID, Float64 location)
 {
-   if (m_POIs.find(id) != m_POIs.end())
-   {
-      THROW_FEA2D(ReasonCode::PoiWithIdAlreadyExists);
-   }
+   PRECONDITIONX(m_POIs.count(id) == 0, _T("the model already has a POI with this ID"));
 
-   auto poi = std::unique_ptr<POI>(new POI(this, id, memberID, location)); // may itself throw InvalidPoiLocation
+   auto poi = std::unique_ptr<POI>(new POI(this, id, memberID, location));
    POI* pPOI = poi.get();
    m_POIs.emplace(id, std::move(poi));
    return *pPOI;
@@ -284,10 +264,7 @@ bool Model::RemovePOI(PoiIDType id)
    bool removed = m_POIs.erase(id) != 0;
    if (removed)
    {
-      // drop any cached result for the now-gone POI, so a later query
-      // against a removed-and-recreated id can't see stale data (and a
-      // query against a removed id throws PoiNotFound rather than serving
-      // whatever was last cached for it)
+      // a POI that's created later with the same ID must not get these results
       InvalidatePOI(id);
    }
    return removed;
@@ -296,8 +273,8 @@ bool Model::RemovePOI(PoiIDType id)
 void Model::ClearPOIs() noexcept
 {
    m_POIs.clear();
-   m_pImpl->m_PoiResults.clear();
-   m_pImpl->m_SimplePOIResultCache.ClearCache();
+   for (auto& [lc, results] : m_pImpl->m_Results) results.POIs.clear();
+   m_pImpl->m_LastPoiResult.reset();
 }
 
 IndexType Model::GetPOICount() const noexcept
@@ -306,34 +283,25 @@ IndexType Model::GetPOICount() const noexcept
 }
 
 ////////////////////////////////////////////////////////////////////////////////
-/////////// Dirty-notification hooks (see EnsureAnalyzed() below) //////////////
+/////////// Change notifications: results that aren't current are removed //////
 ////////////////////////////////////////////////////////////////////////////////
 
 void Model::OnStructuralChange() const noexcept
 {
-   m_pImpl->m_bStructuralDirty = true;
+   m_pImpl->m_bFactored = false;
+   m_pImpl->ClearResults();
 }
 
 void Model::OnLoadingChanged(LoadCaseIDType lc) const noexcept
 {
-   m_pImpl->m_DirtyLoadings.insert(lc);
+   m_pImpl->m_Results.erase(lc);
+   m_pImpl->m_LastPoiResult.reset();
 }
 
 void Model::InvalidatePOI(PoiIDType id) const noexcept
 {
-   m_pImpl->m_PoiResults.erase(id);
-   // cheap and always correct to drop unconditionally rather than checking
-   // whether the 1-slot cache happens to hold this POI right now
-   m_pImpl->m_SimplePOIResultCache.ClearCache();
-}
-
-void Model::InvalidateCachedPoiResults(LoadCaseIDType lc) const noexcept
-{
-   for (auto& [id, array] : m_pImpl->m_PoiResults)
-   {
-      array->Remove(lc);
-   }
-   m_pImpl->m_SimplePOIResultCache.ClearCache();
+   for (auto& [lc, results] : m_pImpl->m_Results) results.POIs.erase(id);
+   m_pImpl->m_LastPoiResult.reset();
 }
 
 Float64 Model::GetForceEquilibriumTolerance() const noexcept
@@ -367,116 +335,119 @@ void Model::SetName(const std::_tstring& name)
 }
 
 ////////////////////////////////////////////////////////////////////////////////
-/////////// FEM Analysis Related Functions /////////////////////////////////////
+/////////// Analysis ///////////////////////////////////////////////////////////
 ////////////////////////////////////////////////////////////////////////////////
 
-// [K][d]=[F]: K only depends on the structure (joints/members/releases/
-// EA/EI), not on any loading, so it only needs assembling and factoring
-// once per structural change (StiffnessAnalysis()/FemAnalysis() below,
-// gated on m_bStructuralDirty) - every loading after that is a cheap
-// back-substitution against the already-factored K (the m_K.Solve() call
-// in the loop below), not a re-factorization. A structural change
-// invalidates every loading's stored results (the DOF numbering itself
-// changed), which is why it also repopulates m_DirtyLoadings with every
-// loading id; a loading-only change (a load added/removed/edited) only
-// needs that one loading's entry in m_DirtyLoadings.
-void Model::EnsureAnalyzed() const
+// [K]{d} = {F}: K depends only on the structure (joints, members, releases, EA and EI), so it's assembled and
+// factored once, and then each loading is a back substitution with the factored K. Only the loading that's asked
+// for is analyzed, so a loading that can't be analyzed doesn't affect the others.
+void Model::EnsureAnalyzed(LoadCaseIDType lc) const
 {
-   if (m_pImpl->m_bStructuralDirty)
+   if (m_pImpl->m_Results.count(lc) != 0) return;
+
+   if (!m_pImpl->m_bFactored)
    {
       CheckModel();
-      StiffnessAnalysis(); // reassembles + factors K; also clears every stored result (ClearAnalysis())
-      m_pImpl->m_bStructuralDirty = false;
-
-      m_pImpl->m_DirtyLoadings.clear();
-      for (const auto& [lc, pLoading] : m_Loadings)
-      {
-         m_pImpl->m_DirtyLoadings.insert(lc);
-      }
+      InitModel();
+      FactorStiffness();
+      m_pImpl->m_bFactored = true;
    }
 
-   if (m_pImpl->m_DirtyLoadings.empty())
-   {
-      return;
-   }
-
-   for (LoadCaseIDType lc : m_pImpl->m_DirtyLoadings)
-   {
-      Loading* pLoading = FindLoading(lc);
-      CHECK(pLoading != nullptr); // RemoveLoading/ClearLoadings drop removed ids from m_DirtyLoadings
-
-      ClearLoads();
-      pLoading->ApplyLoads(this);
-
-      if (0 < m_pImpl->m_NumCondensedDOF)
-      {
-         AssembleGlobalForceVector();
-
-         try
-         {
-            m_pImpl->m_K.Solve(m_pImpl->m_pF);
-         }
-         catch (Internals::SymBandedMatrix::SymBandedSolverException&)
-         {
-            THROW_FEA2D(ReasonCode::MatrixBackSubstitution);
-         }
-
-         ApplyJntDeflections();
-      }
-      else
-      {
-         SolveDeflectionsClassical();
-      }
-
-      ComputeAllMemberResults();
-      ComputeAllJointReactions();
-      CheckEquilibrium();
-      StoreJntResults(lc);
-      StoreMbrResults(lc);
-      InvalidateCachedPoiResults(lc); // these results just got replaced - any cached POI result derived from the old ones is stale
-   }
-   m_pImpl->m_DirtyLoadings.clear();
+   AnalyzeLoading(lc);
 }
 
 void Model::CheckModel() const
 {
-   // must have at least two joints to have a model
-   if (m_Joints.size() < 2)
+   const auto CheckSize = [this](WBFL::System::ValidationReport& report)
    {
-      THROW_FEA2D(ReasonCode::ModelHasNoJoints);
-   }
+      if (m_Joints.size() < 2)
+      {
+         report.AddError(_T("FEA2D.TooFewJoints"), _T("The model must have at least two joints"), {{_T("joints"), m_Joints.size()}});
+      }
 
-   // must have at least one member
-   if (m_Members.size() < 1)
+      if (m_Members.empty())
+      {
+         report.AddError(_T("FEA2D.NoMembers"), _T("The model must have at least one member"));
+      }
+   };
+
+   const auto CheckMembers = [this](WBFL::System::ValidationReport& report)
    {
-      THROW_FEA2D(ReasonCode::ModelHasNoMembers);
+      for (const auto& [id, pMember] : m_Members)
+      {
+         const JointIDType jointIDs[] = { pMember->GetStartJoint(), pMember->GetEndJoint() };
+         const Joint* joints[] = { FindJoint(jointIDs[0]), FindJoint(jointIDs[1]) };
+         for (int i = 0; i < 2; i++)
+         {
+            if (joints[i] == nullptr)
+            {
+               report.AddError(_T("FEA2D.MissingJoint"), _T("A member refers to a joint that isn't in the model"), {{_T("member"), id}, {_T("joint"), jointIDs[i]}});
+            }
+         }
+
+         if (joints[0] && joints[1] && joints[0]->GetX() == joints[1]->GetX() && joints[0]->GetY() == joints[1]->GetY())
+         {
+            report.AddError(_T("FEA2D.ZeroLengthMember"), _T("A member has zero length"), {{_T("member"), id}});
+         }
+      }
+   };
+
+   WBFL::System::ValidationReport report;
+   report.Tier(CheckSize) && report.Tier(CheckMembers);
+   WBFL::System::ThrowIfErrors<XFEA2D>(report, XFEA2D::Reason::InvalidModel, _T(__FILE__), __LINE__);
+}
+
+void Model::InitModel() const
+{
+   LONG nDOF = 0;
+   m_pImpl->m_MaxMemberLength = 0;
+   for (const auto& [id, pJoint] : m_Joints)
+   {
+      nDOF = pJoint->InitModel(nDOF);
+   }
+   m_pImpl->m_NumDOF = nDOF;
+
+   for (const auto& [id, pMember] : m_Members)
+   {
+      pMember->InitModel();
+      m_pImpl->m_MaxMemberLength = Max(m_pImpl->m_MaxMemberLength, pMember->GetLength());
    }
 }
 
-void Model::StiffnessAnalysis() const
+void Model::FactorStiffness() const
 {
-   ClearAnalysis();
-   InitModel();
+   if (m_pImpl->m_NumDOF == 0) return; // every joint is fixed
 
-   if (0 < m_pImpl->m_NumCondensedDOF)
+   m_pImpl->m_K.Resize(m_pImpl->m_NumDOF, ComputeBandWidth());
+   for (const auto& [id, pMember] : m_Members)
    {
-      FemAnalysis();
+      for (LONG i = 0; i < Member::TotalDOF; i++)
+      {
+         const LONG row = pMember->GetCondensedDOF(i);
+         for (LONG j = 0; j < Member::TotalDOF; j++)
+         {
+            const LONG col = pMember->GetCondensedDOF(j);
+            if (0 <= row && row <= col) // only the upper triangle is stored
+            {
+               m_pImpl->m_K.Add(row, col, pMember->GetKglobal(i, j));
+            }
+         }
+      }
    }
-}
 
-void Model::FemAnalysis() const
-{
-   m_pImpl->m_BandWidth = ComputeBandWidth();
-
-   AssembleGlobalStiffnessMatrix();
-
-   try
+   const auto unstableDOF = m_pImpl->m_K.Factor();
+   if (unstableDOF)
    {
-      m_pImpl->m_K.Factor();
-   }
-   catch (Internals::SymBandedMatrix::SymBandedSolverException&)
-   {
-      THROW_FEA2D(ReasonCode::MatrixFactoring);
+      for (const auto& [id, pJoint] : m_Joints)
+      {
+         for (LONG i = 0; i < Joint::NumDof; i++)
+         {
+            if (pJoint->GetCondensedDOF(i) == *unstableDOF)
+            {
+               THROW_FEA2D(UnstableStructure, {{_T("joint"), id}, {_T("direction"), Joint::GetDirectionName(i)}});
+            }
+         }
+      }
    }
 }
 
@@ -485,16 +456,15 @@ LONG Model::ComputeBandWidth() const
    LONG bw = 1;
    for (const auto& [id, pMember] : m_Members)
    {
-      LONG nDOF = pMember->GetNumDOF();
-      for (LONG j = 0; j < nDOF; j++)
+      for (LONG j = 0; j < Member::TotalDOF; j++)
       {
-         for (LONG k = 0; k < nDOF; k++)
+         for (LONG k = 0; k < Member::TotalDOF; k++)
          {
-            LONG dof1 = pMember->GetCondensedDOF(j);
-            LONG dof2 = pMember->GetCondensedDOF(k);
+            const LONG dof1 = pMember->GetCondensedDOF(j);
+            const LONG dof2 = pMember->GetCondensedDOF(k);
             if (dof1 >= 0 && dof2 >= 0)
             {
-               bw = Max(bw, (LONG)(std::abs(dof1 - dof2) + 1));
+               bw = Max(bw, static_cast<LONG>(std::abs(dof1 - dof2) + 1));
             }
          }
       }
@@ -503,275 +473,63 @@ LONG Model::ComputeBandWidth() const
    return bw;
 }
 
-void Model::InitModel() const
+void Model::AnalyzeLoading(LoadCaseIDType lc) const
 {
-   // Initialize joints by assigning global and condensed dof numbers
-   m_pImpl->m_NumCondensedDOF = 0;
-   m_pImpl->m_NumGlobalDOF = 0;
+   // Joints and members hold the loads and results of one loading at a time
+   for (const auto& [id, pJoint] : m_Joints) pJoint->ClearLoads();
+   for (const auto& [id, pMember] : m_Members) pMember->ClearLoads();
+   FindLoading(lc)->ApplyLoads(this);
 
-   for (auto& [id, pJoint] : m_Joints)
+   // Assemble the force vector. Also keep track of the largest force and moment, for the equilibrium tolerances.
+   std::vector<Float64> F(m_pImpl->m_NumDOF, 0.0);
+   Float64 maxForce = 0;
+   Float64 maxMoment = 0;
+   const auto AddForce = [&](LONG i, LONG dof, Float64 force)
    {
-      LONG nGDOFused, nCDOFused;
-      pJoint->InitModel(m_pImpl->m_NumGlobalDOF, m_pImpl->m_NumCondensedDOF, nGDOFused, nCDOFused);
-      m_pImpl->m_NumGlobalDOF += nGDOFused;
-      m_pImpl->m_NumCondensedDOF += nCDOFused;
+      Float64& maximum = (i % Joint::NumDof < 2) ? maxForce : maxMoment;
+      maximum = Max(maximum, fabs(force));
+      if (0 <= dof) F[dof] += force;
+   };
+
+   for (const auto& [id, pJoint] : m_Joints)
+   {
+      const auto& f = pJoint->GetLoad();
+      for (LONG i = 0; i < Joint::NumDof; i++) AddForce(i, pJoint->GetCondensedDOF(i), f[i]);
    }
 
-   // Allow all the members a chance to initialize themselves
-   for (auto& [id, pMember] : m_Members)
+   for (const auto& [id, pMember] : m_Members)
    {
-      pMember->InitModel();
-   }
-}
-
-void Model::ClearLoads() const
-{
-   for (auto& [id, pJoint] : m_Joints)
-   {
-      pJoint->ClearLoads();
+      const auto f = pMember->AssembleF();
+      for (LONG i = 0; i < Member::TotalDOF; i++) AddForce(i, pMember->GetCondensedDOF(i), f[i]);
    }
 
-   for (auto& [id, pMember] : m_Members)
+   // Solve
+   if (0 < m_pImpl->m_NumDOF)
    {
-      pMember->ClearLoads();
-   }
-}
-
-void Model::ClearAnalysis() const noexcept
-{
-   m_pImpl->m_JntResults.clear();
-   m_pImpl->m_MbrResults.clear();
-   m_pImpl->m_PoiResults.clear();
-   m_pImpl->m_SimplePOIResultCache.ClearCache();
-
-   m_pImpl->FreeFGlobal();
-
-   m_pImpl->m_BandWidth = -1;
-   m_pImpl->m_NumGlobalDOF = -1;
-   m_pImpl->m_NumCondensedDOF = -1;
-}
-
-void Model::AssembleGlobalStiffnessMatrix() const
-{
-   m_pImpl->m_K.Resize(m_pImpl->m_NumCondensedDOF, m_pImpl->m_BandWidth);
-   m_pImpl->m_K.Zero();
-
-   for (auto& [id, pMember] : m_Members)
-   {
-      LONG dof = pMember->GetNumDOF();
-
-      for (LONG i = 0; i < dof; i++)
-      {
-         for (LONG j = 0; j < dof; j++)
-         {
-            LONG CDOFi = pMember->GetCondensedDOF(i);
-            LONG CDOFj = pMember->GetCondensedDOF(j);
-
-            if (CDOFi >= 0 && CDOFj >= 0 && CDOFj >= CDOFi) // only map symmetrical values (upper triangle)
-            {
-               Float64 k = pMember->GetKglobal(i, j);
-               m_pImpl->m_K.SumVal(CDOFi, CDOFj, k);
-            }
-         }
-      }
-   }
-}
-
-void Model::AssembleGlobalForceVector() const
-{
-   if (m_pImpl->m_pF == nullptr)
-   {
-      m_pImpl->m_pF = new Float64[m_pImpl->m_NumCondensedDOF];
+      m_pImpl->m_K.Solve(F);
    }
 
-   for (LONG i = 0; i < m_pImpl->m_NumCondensedDOF; i++)
+   for (const auto& [id, pJoint] : m_Joints) pJoint->SetDeflection(F);
+   for (const auto& [id, pMember] : m_Members) pMember->ComputeResults();
+
+   // The imbalance from rounding is in proportion to the loads, so a fixed tolerance alone is too small for large loads
+   constexpr Float64 RELATIVE_TOLERANCE = 1.0e-3;
+   const Float64 forceTolerance = Max(m_pImpl->m_ForceEquilibriumTolerance, RELATIVE_TOLERANCE * Max(maxForce, maxMoment / m_pImpl->m_MaxMemberLength));
+   const Float64 momentTolerance = Max(m_pImpl->m_MomentEquilibriumTolerance, RELATIVE_TOLERANCE * Max(maxMoment, maxForce * m_pImpl->m_MaxMemberLength));
+   for (const auto& [id, pMember] : m_Members) pMember->CheckEquilibrium(forceTolerance, momentTolerance);
+   for (const auto& [id, pJoint] : m_Joints) pJoint->ComputeReactions(forceTolerance, momentTolerance);
+
+   // Store the results. They are complete before they are added to the model's.
+   ModelImpl::LoadingResults results;
+   for (const auto& [id, pJoint] : m_Joints)
    {
-      m_pImpl->m_pF[i] = 0.0;
+      results.Joints.emplace(id, ModelImpl::JointResult{ pJoint->GetReactions(), pJoint->GetDeflection() });
    }
-
-   AssembleJointLoads();
-   AssembleElementLoads();
-}
-
-void Model::AssembleJointLoads() const
-{
-   Float64 f[Joint::NumDof];
-
-   for (auto& [id, pJoint] : m_Joints)
+   for (const auto& [id, pMember] : m_Members)
    {
-      pJoint->GetFglobal(f);
-
-      for (LONG i = 0; i < Joint::NumDof; i++)
-      {
-         LONG dof = pJoint->GetCondensedDOF(i);
-         if (dof >= 0)
-         {
-            m_pImpl->m_pF[dof] += f[i];
-         }
-      }
+      results.Members.emplace(id, ModelImpl::MemberResult{ pMember->GetForces(), pMember->GetDeflections() });
    }
-}
-
-void Model::AssembleElementLoads() const
-{
-   Float64 f[Member::TotalDOF];
-
-   for (auto& [id, pMember] : m_Members)
-   {
-      LONG ndof = pMember->GetNumDOF();
-
-      // Each member has to assemble its force vector in global coordinates
-      // before it can be integrated into the global force vector.
-      pMember->AssembleF();
-      pMember->GetFglobal(f);
-
-      for (LONG dof = 0; dof < ndof; dof++)
-      {
-         LONG cdof = pMember->GetCondensedDOF(dof);
-         if (cdof >= 0)
-         {
-            m_pImpl->m_pF[cdof] += f[dof];
-         }
-      }
-   }
-}
-
-void Model::ApplyJntDeflections() const
-{
-   Float64 disp[Joint::NumDof];
-
-   for (auto& [id, pJoint] : m_Joints)
-   {
-      for (LONG dof = 0; dof < Joint::NumDof; dof++)
-      {
-         LONG cdof = pJoint->GetCondensedDOF(dof);
-         disp[dof] = (cdof < 0) ? 0.0 : m_pImpl->m_pF[cdof];
-      }
-
-      // Apply the deflection to the joint for use in further results processing.
-      pJoint->SetDeflection(disp);
-   }
-}
-
-void Model::ComputeAllMemberResults() const
-{
-   for (auto& [id, pMember] : m_Members)
-   {
-      pMember->ComputeResults();
-   }
-}
-
-void Model::ComputeAllJointReactions() const
-{
-   for (auto& [id, pJoint] : m_Joints)
-   {
-      pJoint->ComputeReactions();
-   }
-}
-
-void Model::SolveDeflectionsClassical() const
-{
-   // Since all global dof's are constrained, all global deflections are
-   // zero. Individual members adjust their own end rotations based on
-   // member end boundary conditions (see Member::ComputeDeflections).
-   const Float64 disp[3] = { 0, 0, 0 };
-
-   for (auto& [id, pJoint] : m_Joints)
-   {
-      pJoint->SetDeflection(disp);
-   }
-}
-
-void Model::CheckEquilibrium() const
-{
-   Float64 forceTol = m_pImpl->m_ForceEquilibriumTolerance;
-   Float64 momentTol = m_pImpl->m_MomentEquilibriumTolerance;
-
-   for (auto& [id, pJoint] : m_Joints)
-   {
-      if (!pJoint->IsEquilibriumSatisfied(forceTol, momentTol))
-      {
-         THROW_FEA2D(ReasonCode::JointEquilibriumNotSatisfied);
-      }
-   }
-
-   for (auto& [id, pMember] : m_Members)
-   {
-      if (!pMember->IsEquilibriumSatisfied(forceTol, momentTol))
-      {
-         THROW_FEA2D(ReasonCode::MemberEquilibriumNotSatisfied);
-      }
-   }
-}
-
-//////////// Results storage and retrieval
-
-void Model::StoreJntResults(LoadCaseIDType lc) const
-{
-   Float64 force[Joint::NumDof];
-   Float64 disp[Joint::NumDof];
-
-   for (auto& [id, pJoint] : m_Joints)
-   {
-      pJoint->GetReactions(force);
-      pJoint->GetDeflection(disp);
-
-      auto it = m_pImpl->m_JntResults.find(id);
-      ModelImpl::JntResultArray* array;
-      if (it != m_pImpl->m_JntResults.end())
-      {
-         array = it->second.get();
-      }
-      else
-      {
-         auto newArray = std::make_unique<ModelImpl::JntResultArray>(id);
-         array = newArray.get();
-         m_pImpl->m_JntResults.emplace(id, std::move(newArray));
-      }
-
-      ModelImpl::JntResult* pres = array->Find(lc);
-      if (pres != nullptr)
-      {
-         pres->SetActions(force, disp);
-      }
-      else
-      {
-         ModelImpl::JntResult result(lc, force, disp);
-         array->Add(result);
-      }
-   }
-}
-
-void Model::StoreMbrResults(LoadCaseIDType lc) const
-{
-   for (auto& [id, pMember] : m_Members)
-   {
-      auto it = m_pImpl->m_MbrResults.find(id);
-      ModelImpl::MbrResultArray* array;
-      if (it != m_pImpl->m_MbrResults.end())
-      {
-         array = it->second.get();
-      }
-      else
-      {
-         auto newArray = std::make_unique<ModelImpl::MbrResultArray>(id);
-         array = newArray.get();
-         m_pImpl->m_MbrResults.emplace(id, std::move(newArray));
-      }
-
-      ModelImpl::MbrResult result(lc);
-      pMember->GetResults(&result);
-
-      ModelImpl::MbrResult* pres = array->Find(lc);
-      if (pres != nullptr)
-      {
-         *pres = result;
-      }
-      else
-      {
-         array->Add(result);
-      }
-   }
+   m_pImpl->m_Results.emplace(lc, std::move(results));
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -780,315 +538,151 @@ void Model::StoreMbrResults(LoadCaseIDType lc) const
 
 void Model::ComputeJointDeflections(LoadCaseIDType lc, JointIDType jointId, Float64* pDx, Float64* pDy, Float64* pRz) const
 {
-   EnsureAnalyzed();
+   PRECONDITION_FOUND(FindLoading(lc), lc);
+   PRECONDITION_FOUND(FindJoint(jointId), jointId);
+   EnsureAnalyzed(lc);
 
-   auto it = m_pImpl->m_JntResults.find(jointId);
-   if (it == m_pImpl->m_JntResults.end())
-   {
-      THROW_FEA2D(ReasonCode::JointNotFound);
-   }
-
-   const ModelImpl::JntResult* result = it->second->Find(lc);
-   if (result == nullptr)
-   {
-      THROW_FEA2D(ReasonCode::LoadingNotFound);
-   }
-
-   *pDx = result->GetDeflection(0);
-   *pDy = result->GetDeflection(1);
-   *pRz = result->GetDeflection(2);
+   const auto& d = m_pImpl->m_Results.at(lc).Joints.at(jointId).Deflection;
+   *pDx = d[0];
+   *pDy = d[1];
+   *pRz = d[2];
 }
 
 void Model::ComputeMemberDeflections(LoadCaseIDType lc, MemberIDType memberId, Float64* pStartDx, Float64* pStartDy, Float64* pStartRz, Float64* pEndDx, Float64* pEndDy, Float64* pEndRz) const
 {
-   EnsureAnalyzed();
+   PRECONDITION_FOUND(FindLoading(lc), lc);
+   PRECONDITION_FOUND(FindMember(memberId), memberId);
+   EnsureAnalyzed(lc);
 
-   auto it = m_pImpl->m_MbrResults.find(memberId);
-   if (it == m_pImpl->m_MbrResults.end())
-   {
-      THROW_FEA2D(ReasonCode::MemberNotFound);
-   }
-
-   const ModelImpl::MbrResult* result = it->second->Find(lc);
-   if (result == nullptr)
-   {
-      THROW_FEA2D(ReasonCode::LoadingNotFound);
-   }
-
-   *pStartDx = result->GetDeflection(0);
-   *pStartDy = result->GetDeflection(1);
-   *pStartRz = result->GetDeflection(2);
-   *pEndDx = result->GetDeflection(3);
-   *pEndDy = result->GetDeflection(4);
-   *pEndRz = result->GetDeflection(5);
+   const auto& d = m_pImpl->m_Results.at(lc).Members.at(memberId).Deflection;
+   *pStartDx = d[0];
+   *pStartDy = d[1];
+   *pStartRz = d[2];
+   *pEndDx = d[3];
+   *pEndDy = d[4];
+   *pEndRz = d[5];
 }
 
 void Model::ComputeReactions(LoadCaseIDType lc, JointIDType jointId, Float64* pFx, Float64* pFy, Float64* pMz) const
 {
-   EnsureAnalyzed();
+   PRECONDITION_FOUND(FindLoading(lc), lc);
+   PRECONDITION_FOUND(FindJoint(jointId), jointId);
+   EnsureAnalyzed(lc);
 
-   auto it = m_pImpl->m_JntResults.find(jointId);
-   if (it == m_pImpl->m_JntResults.end())
-   {
-      THROW_FEA2D(ReasonCode::JointNotFound);
-   }
-
-   const ModelImpl::JntResult* result = it->second->Find(lc);
-   if (result == nullptr)
-   {
-      THROW_FEA2D(ReasonCode::LoadingNotFound);
-   }
-
-   *pFx = result->GetForce(0);
-   *pFy = result->GetForce(1);
-   *pMz = result->GetForce(2);
+   const auto& r = m_pImpl->m_Results.at(lc).Joints.at(jointId).Reaction;
+   *pFx = r[0];
+   *pFy = r[1];
+   *pMz = r[2];
 }
 
 void Model::ComputeMemberForces(LoadCaseIDType lc, MemberIDType memberId, LoadOrientation orientation, Float64* pStartFx, Float64* pStartFy, Float64* pStartMz, Float64* pEndFx, Float64* pEndFy, Float64* pEndMz) const
 {
-   EnsureAnalyzed();
+   PRECONDITION_FOUND(FindLoading(lc), lc);
+   PRECONDITION_FOUND(FindMember(memberId), memberId);
+   PRECONDITIONX(Internals::IsValidOrientation(orientation), _T("orientation must be a LoadOrientation value"));
+   EnsureAnalyzed(lc);
 
-   auto it = m_pImpl->m_MbrResults.find(memberId);
-   if (it == m_pImpl->m_MbrResults.end())
+   const auto& f = m_pImpl->m_Results.at(lc).Members.at(memberId).Force;
+   *pStartFx = f[0];
+   *pStartFy = f[1];
+   *pStartMz = f[2];
+   *pEndFx = f[3];
+   *pEndFy = f[4];
+   *pEndMz = f[5];
+
+   if (orientation != LoadOrientation::Member)
    {
-      THROW_FEA2D(ReasonCode::MemberNotFound);
-   }
-
-   const ModelImpl::MbrResult* result = it->second->Find(lc);
-   if (result == nullptr)
-   {
-      THROW_FEA2D(ReasonCode::LoadingNotFound);
-   }
-
-   if (orientation == LoadOrientation::Member)
-   {
-      // member results are stored in local coords
-      *pStartFx = result->GetForce(0);
-      *pStartFy = result->GetForce(1);
-      *pStartMz = result->GetForce(2);
-      *pEndFx = result->GetForce(3);
-      *pEndFy = result->GetForce(4);
-      *pEndMz = result->GetForce(5);
-   }
-   else
-   {
-      if (orientation != LoadOrientation::Global && orientation != LoadOrientation::GlobalProjected)
-      {
-         THROW_FEA2D(ReasonCode::InvalidLoadOrientation);
-      }
-
-      // orient results into global coords - get orientation of member and
-      // rotate results into global coordinates
-      Member* mbr = FindMember(memberId);
-      CHECK(mbr != nullptr); // the lookup above (m_pImpl->m_MbrResults) should have caught a missing member already
-
-      Float64 ang = mbr->GetAngle();
-      Float64 c = cos(ang);
-      Float64 s = sin(ang);
-
-      Float64 fx = result->GetForce(0);
-      Float64 fy = result->GetForce(1);
-      *pStartFx = fx * c - fy * s;
-      *pStartFy = fx * s + fy * c;
-      *pStartMz = result->GetForce(2);
-
-      fx = result->GetForce(3);
-      fy = result->GetForce(4);
-      *pEndFx = fx * c - fy * s;
-      *pEndFy = fx * s + fy * c;
-      *pEndMz = result->GetForce(5);
+      const Float64 angle = FindMember(memberId)->GetAngle();
+      RotateToGlobal(angle, pStartFx, pStartFy);
+      RotateToGlobal(angle, pEndFx, pEndFy);
    }
 }
 
-void Model::GetPoiResult(LoadCaseIDType lc, PoiIDType poiId, Float64 force[6], Float64 disp[3]) const
+const Model::PoiResult& Model::GetPoiResult(LoadCaseIDType lc, const POI& poi) const
 {
-   // look in the simple (negative-load-case) cache first
-   if (m_pImpl->m_SimplePOIResultCache.IsHit(poiId, lc))
+   const PoiIDType poiID = poi.GetID();
+   const MemberIDType memberID = poi.GetMemberID();
+
+   if (m_pImpl->m_LastPoiResult && m_pImpl->m_LastPoiResult->LoadingID == lc && m_pImpl->m_LastPoiResult->PoiID == poiID)
    {
-      const ModelImpl::PoiResult& cached = m_pImpl->m_SimplePOIResultCache.m_PoiResult;
-      for (int i = 0; i < 6; i++) force[i] = cached.GetForce(i);
-      for (int i = 0; i < 3; i++) disp[i] = cached.GetDeflection(i);
-      return;
+      return m_pImpl->m_LastPoiResult->Result;
    }
 
-   // then the long-term (positive-load-case) cache
-   auto poiIt = m_pImpl->m_PoiResults.find(poiId);
-   if (poiIt != m_pImpl->m_PoiResults.end())
+   auto& loadingResults = m_pImpl->m_Results.at(lc);
+   const auto found = loadingResults.POIs.find(poiID);
+   if (found != loadingResults.POIs.end())
    {
-      const ModelImpl::PoiResult* cached = poiIt->second->Find(lc);
-      if (cached != nullptr)
-      {
-         for (int i = 0; i < 6; i++) force[i] = cached->GetForce(i);
-         for (int i = 0; i < 3; i++) disp[i] = cached->GetDeflection(i);
-         return;
-      }
+      return found->second;
    }
 
-   // not cached - compute it now
-   POI* poi = FindPOI(poiId);
-   if (poi == nullptr)
+   Member* pMember = FindMember(memberID);
+   if (pMember == nullptr)
    {
-      THROW_FEA2D(ReasonCode::PoiNotFound);
+      THROW_FEA2D(MissingMember, {{_T("member"), memberID}, {_T("POI"), poiID}});
    }
 
-   MemberIDType mid = poi->GetMemberID();
-   Member* mbr = FindMember(mid);
-   if (mbr == nullptr)
+   const Float64 x = pMember->GetRealLocation(poi.GetLocation());
+   if (x < 0.0)
    {
-      THROW_FEA2D(ReasonCode::PoiReferencesMemberNotExists);
+      THROW_FEA2D(OffMember, {{_T("member"), memberID}, {_T("length"), pMember->GetLength()}, {_T("location"), poi.GetLocation()}, {_T("POI"), poiID}});
    }
 
-   Loading* loading = FindLoading(lc);
-   if (loading == nullptr)
-   {
-      THROW_FEA2D(ReasonCode::LoadingNotFound);
-   }
+   // restore the member to its solution for this loading
+   const auto& memberResult = loadingResults.Members.at(memberID);
+   pMember->ClearLoads();
+   FindLoading(lc)->ApplyLoads(pMember);
+   pMember->SetResults(memberResult.Force, memberResult.Deflection);
 
-   auto mrit = m_pImpl->m_MbrResults.find(mid);
-   if (mrit == m_pImpl->m_MbrResults.end())
-   {
-      THROW_FEA2D(ReasonCode::MemberNotFound);
-   }
-   const ModelImpl::MbrResult* mbrResult = mrit->second->Find(lc);
-   if (mbrResult == nullptr)
-   {
-      THROW_FEA2D(ReasonCode::LoadingNotFound);
-   }
-
-   Float64 pl = poi->GetLocation();
-   Float64 poiloc = mbr->GetRealLocation(pl);
-   if (poiloc == -1.0)
-   {
-      if (pl < 0.0)
-      {
-         THROW_FEA2D(ReasonCode::PoiFractionalOutOfRange);
-      }
-      else
-      {
-         THROW_FEA2D(ReasonCode::PoiLocatedOffMemberEnd);
-      }
-   }
-
-   // restore member state to the solution for this loading, then pull
-   // internal forces/deflection at the POI location
-   mbr->ClearLoads();
-   loading->ApplyLoads(mbr);
-   mbr->SetResults(*mbrResult);
-
-   mbr->GetInternalForces(poiloc, MemberFaceType::Left, force);
-   mbr->GetInternalForces(poiloc, MemberFaceType::Right, &force[3]);
+   PoiResult result{ pMember->GetInternalForces(x, MemberFaceType::Left), pMember->GetInternalForces(x, MemberFaceType::Right), pMember->GetDeflection(x) };
 
    // reverse sign of forces to comply with sign conventions
-   for (int i = 0; i < 6; i++)
+   for (Float64& f : result.LeftForce) f = -f;
+   for (Float64& f : result.RightForce) f = -f;
+
+   if (lc < 0)
    {
-      force[i] = -1.0 * force[i];
+      m_pImpl->m_LastPoiResult = ModelImpl::LastPoiResult{ lc, poiID, result };
+      return m_pImpl->m_LastPoiResult->Result;
    }
 
-   mbr->GetDeflection(poiloc, disp);
-
-   ModelImpl::PoiResult result(lc, force, disp);
-
-   if (0 < lc)
-   {
-      // positive load cases get long-term caching
-      auto it2 = m_pImpl->m_PoiResults.find(poiId);
-      ModelImpl::PoiResultArray* array;
-      if (it2 != m_pImpl->m_PoiResults.end())
-      {
-         array = it2->second.get();
-      }
-      else
-      {
-         auto newArray = std::make_unique<ModelImpl::PoiResultArray>(poiId);
-         array = newArray.get();
-         m_pImpl->m_PoiResults.emplace(poiId, std::move(newArray));
-      }
-
-      ModelImpl::PoiResult* pres = array->Find(lc);
-      if (pres != nullptr)
-      {
-         *pres = result;
-      }
-      else
-      {
-         array->Add(result);
-      }
-   }
-   else
-   {
-      // negative load cases go in the simple cache to avoid container overhead
-      m_pImpl->m_SimplePOIResultCache.Update(poiId, lc, result);
-   }
+   return loadingResults.POIs.emplace(poiID, result).first->second;
 }
 
 void Model::ComputePOIDeflections(LoadCaseIDType lc, PoiIDType poiId, LoadOrientation orientation, Float64* pDx, Float64* pDy, Float64* pRz) const
 {
-   EnsureAnalyzed();
+   const POI* pPOI = FindPOI(poiId);
+   PRECONDITION_FOUND(FindLoading(lc), lc);
+   PRECONDITION_FOUND(pPOI, poiId);
+   PRECONDITIONX(Internals::IsValidOrientation(orientation), _T("orientation must be a LoadOrientation value"));
+   EnsureAnalyzed(lc);
 
-   Float64 force[6], disp[3];
-   GetPoiResult(lc, poiId, force, disp);
+   const auto& d = GetPoiResult(lc, *pPOI).Deflection;
+   *pDx = d[0];
+   *pDy = d[1];
+   *pRz = d[2];
 
-   if (orientation == LoadOrientation::Member)
+   if (orientation != LoadOrientation::Member)
    {
-      *pDx = disp[0];
-      *pDy = disp[1];
-      *pRz = disp[2];
-   }
-   else if (orientation == LoadOrientation::Global || orientation == LoadOrientation::GlobalProjected)
-   {
-      POI* poi = FindPOI(poiId);
-      CHECK(poi != nullptr); // GetPoiResult above already validated this
-      Member* mbr = FindMember(poi->GetMemberID());
-      CHECK(mbr != nullptr);
-
-      Float64 ang = mbr->GetAngle();
-      Float64 c = cos(ang);
-      Float64 s = sin(ang);
-
-      *pDx = disp[0] * c - disp[1] * s;
-      *pDy = disp[0] * s + disp[1] * c;
-      *pRz = disp[2];
-   }
-   else
-   {
-      THROW_FEA2D(ReasonCode::InvalidLoadOrientation);
+      RotateToGlobal(FindMember(pPOI->GetMemberID())->GetAngle(), pDx, pDy);
    }
 }
 
 void Model::ComputePOIForces(LoadCaseIDType lc, PoiIDType poiId, MemberFaceType face, LoadOrientation orientation, Float64* pFx, Float64* pFy, Float64* pMz) const
 {
-   EnsureAnalyzed();
+   const POI* pPOI = FindPOI(poiId);
+   PRECONDITION_FOUND(FindLoading(lc), lc);
+   PRECONDITION_FOUND(pPOI, poiId);
+   PRECONDITIONX(Internals::IsValidOrientation(orientation), _T("orientation must be a LoadOrientation value"));
+   EnsureAnalyzed(lc);
 
-   Float64 force[6], disp[3];
-   GetPoiResult(lc, poiId, force, disp);
+   const auto& result = GetPoiResult(lc, *pPOI);
+   const auto& f = (face == MemberFaceType::Left) ? result.LeftForce : result.RightForce;
+   *pFx = f[0];
+   *pFy = f[1];
+   *pMz = f[2];
 
-   int offset = (face == MemberFaceType::Left) ? 0 : 3;
-
-   if (orientation == LoadOrientation::Member)
+   if (orientation != LoadOrientation::Member)
    {
-      *pFx = force[0 + offset];
-      *pFy = force[1 + offset];
-      *pMz = force[2 + offset];
-   }
-   else if (orientation == LoadOrientation::Global || orientation == LoadOrientation::GlobalProjected)
-   {
-      POI* poi = FindPOI(poiId);
-      CHECK(poi != nullptr); // GetPoiResult above already validated this
-      Member* mbr = FindMember(poi->GetMemberID());
-      CHECK(mbr != nullptr);
-
-      Float64 ang = mbr->GetAngle();
-      Float64 c = cos(ang);
-      Float64 s = sin(ang);
-
-      Float64 lfx = force[0 + offset];
-      Float64 lfy = force[1 + offset];
-      *pFx = lfx * c - lfy * s;
-      *pFy = lfx * s + lfy * c;
-      *pMz = force[2 + offset];
-   }
-   else
-   {
-      THROW_FEA2D(ReasonCode::InvalidLoadOrientation);
+      RotateToGlobal(FindMember(pPOI->GetMemberID())->GetAngle(), pFx, pFy);
    }
 }

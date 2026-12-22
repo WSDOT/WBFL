@@ -1228,10 +1228,6 @@ void CAnalysisModel::GenerateLoadsForLoadGroup(BSTR loadGroup)
    {
       ATLASSERT(false);
    }
-   catch(WBFL::FEA2D::XFEA2D&)
-   {
-      ATLASSERT(false);
-   }
 }
 
 void CAnalysisModel::GeneratePointLoadsForLoadGroup(BSTR loadGroup, WBFL::FEA2D::Loading* femLoading, bool *wereLoadsApplied)
@@ -1309,14 +1305,7 @@ void CAnalysisModel::GeneratePointLoadsForLoadGroup(BSTR loadGroup, WBFL::FEA2D:
             }
 
             // found the joint, now apply the load
-            try
-            {
-               femLoading->CreateJointLoad(il, joint_id, fx, fy, mz);
-            }
-            catch(WBFL::FEA2D::XFEA2D&)
-            {
-               THROW_LBAMA(POINT_LOAD_UNKNOWN);
-            }
+            femLoading->CreateJointLoad(il, joint_id, fx, fy, mz);
          }
          else
          {
@@ -1338,34 +1327,27 @@ void CAnalysisModel::GeneratePointLoadsForLoadGroup(BSTR loadGroup, WBFL::FEA2D:
                THROW_LBAMA_MSG(POINT_LOAD_LOC,msg);
             }
 
-            try
+            if (mltLeftEnd==mbl_type || mltInternal==mbl_type  || mltRightEnd==mbl_type)
             {
-               if (mltLeftEnd==mbl_type || mltInternal==mbl_type  || mltRightEnd==mbl_type)
-               {
-                  // to lbam member so map to fem member
-                  femLoading->CreatePointLoad(il,fem_id, fem_loc, fx, fy, mz,WBFL::FEA2D::LoadOrientation::Global);
-               }
-               else if (mltStraddle==mbl_type)
-               {
-                  // load straddles two members. need to apply joint load
-                  // get joint id - straddle always returns member to right of location
-                  WBFL::FEA2D::Member* member = m_pFem2d->FindMember(fem_id);
+               // to lbam member so map to fem member
+               femLoading->CreatePointLoad(il,fem_id, fem_loc, fx, fy, mz,WBFL::FEA2D::LoadOrientation::Global);
+            }
+            else if (mltStraddle==mbl_type)
+            {
+               // load straddles two members. need to apply joint load
+               // get joint id - straddle always returns member to right of location
+               WBFL::FEA2D::Member* member = m_pFem2d->FindMember(fem_id);
 
-                  JointIDType joint_id;
-                  if ( IsZero(location) )
-                     joint_id = member->GetStartJoint();
-                  else
-                     joint_id = member->GetEndJoint();
-
-                  femLoading->CreateJointLoad(il, joint_id, fx, fy, mz);
-               }
+               JointIDType joint_id;
+               if ( IsZero(location) )
+                  joint_id = member->GetStartJoint();
                else
-                  THROW_HR(E_FAIL); // should be impossible
+                  joint_id = member->GetEndJoint();
+
+               femLoading->CreateJointLoad(il, joint_id, fx, fy, mz);
             }
-            catch(WBFL::FEA2D::XFEA2D&)
-            {
-               THROW_LBAMA(POINT_LOAD_UNKNOWN);
-            }
+            else
+               THROW_HR(E_FAIL); // should be impossible
          }
       }
    }
@@ -4969,14 +4951,7 @@ void CAnalysisModel::GenerateInfluenceLoads()
 
 
       // apply joint load
-      try
-      {
-         fem_influence_loading.CreatePointLoad(infl_locn.m_FemLoadCaseID, infl_locn.m_FemMemberID, infl_locn.m_FemMemberLoc, 0.0, P, 0.0, WBFL::FEA2D::LoadOrientation::Global);
-      }
-      catch(WBFL::FEA2D::XFEA2D&)
-      {
-         THROW_LBAMA(POINT_LOAD_UNKNOWN);
-      }
+      fem_influence_loading.CreatePointLoad(infl_locn.m_FemLoadCaseID, infl_locn.m_FemMemberID, infl_locn.m_FemMemberLoc, 0.0, P, 0.0, WBFL::FEA2D::LoadOrientation::Global);
 
 //      ATLTRACE(_T("member %d, mbrLoc = %f, globalLoc=%f, femLc=%d\n"), infl_locn.m_FemMemberId, infl_locn.m_FemMemberLoc, infl_locn.m_GlobalX, infl_locn.m_FemLcId );
    }
@@ -5965,14 +5940,11 @@ void CAnalysisModel::DealWithFem2dExceptions()
    }
    catch (WBFL::FEA2D::XFEA2D& re)
    {
-      WBFL::FEA2D::ReasonCode reason = re.GetReasonCode();
+      const auto reason = re.GetReasonCode();
 
-      if(reason==WBFL::FEA2D::ReasonCode::JointEquilibriumNotSatisfied ||
-         reason==WBFL::FEA2D::ReasonCode::MemberEquilibriumNotSatisfied ||
-         reason==WBFL::FEA2D::ReasonCode::SolvingGlobalStiffness ||
-         reason==WBFL::FEA2D::ReasonCode::MatrixBackSubstitution ||
-         reason==WBFL::FEA2D::ReasonCode::MatrixFactoring ||
-         reason==WBFL::FEA2D::ReasonCode::JointDispToFixedDofOnly)
+      if (reason == WBFL::FEA2D::XFEA2D::Reason::UnstableStructure ||
+          reason == WBFL::FEA2D::XFEA2D::Reason::EquilibriumNotSatisfied ||
+          reason == WBFL::FEA2D::XFEA2D::Reason::DisplacedFreeJoint)
       {
          // instability
          CComBSTR msg = ::CreateErrorMsg1S(IDS_E_INSTABILITY, m_Stage);

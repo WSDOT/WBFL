@@ -58,21 +58,21 @@ namespace WBFL
          bool SetMemberID(MemberIDType id) noexcept;
 
          LoadOrientation GetOrientation() const noexcept;
-         /// Throws XFEA2D(ReasonCode::InvalidLoadOrientation) for an
-         /// out-of-range enum value.
+         /// orientation must be a LoadOrientation value (precondition).
          bool SetOrientation(LoadOrientation orientation);
 
          LoadDirection GetDirection() const noexcept;
-         bool SetDirection(LoadDirection direction) noexcept;
+         /// direction must be a LoadDirection value (precondition).
+         bool SetDirection(LoadDirection direction);
 
          /// Locations along the member: >= 0 is an absolute distance from
          /// the start joint; in [-1.0, 0.0) it's a fraction of the member
          /// length.
          Float64 GetStartLocation() const noexcept;
-         /// Throws XFEA2D(ReasonCode::InvalidDistLoadLocation) if newVal < -1.0.
+         /// location must be a finite number, -1 or more (precondition).
          bool SetStartLocation(Float64 location);
          Float64 GetEndLocation() const noexcept;
-         /// Throws XFEA2D(ReasonCode::InvalidDistLoadLocation) if newVal < -1.0.
+         /// location must be a finite number, -1 or more (precondition).
          bool SetEndLocation(Float64 location);
 
          Float64 GetWStart() const noexcept;

@@ -36,5 +36,5 @@ auto* pJoint = model.GetJointByIndex(0);
 ## Exceptions to the rule
 
 - **Wrappers around MFC follow MFC.** EAF classes that mimic or wrap MFC (toolbars, menus, accelerators, windows) keep MFC's names, return types and behaviour, including null and -1 results. For example, `GetToolBar(id)` returns null when the toolbar doesn't exist, as `CFrameWnd::GetControlBar` does.
-- **IDs that come from the user's model.** Where the IDs are the user's data (for example the points, paths and alignments of a CoordGeom `Model`), a `Get...` with an unknown ID throws the library's own exception (`XCoordGeom`, `XUnit`, `XFEA2D`) rather than failing a precondition, because the mistake is in the input, not in the program.
+- **IDs that come from the user's model.** Where the IDs are the user's data (for example the points, paths and alignments of a CoordGeom `Model`), a `Get...` with an unknown ID throws the library's own exception (`XCoordGeom`, `XUnit`) rather than failing a precondition, because the mistake is in the input, not in the program.
 - **COM libraries** keep their IDL interface names. They adopt this convention when they are ported to native C++.

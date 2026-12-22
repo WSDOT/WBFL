@@ -48,14 +48,14 @@ namespace WBFL
       /// POI, and exposes one natural signature per result-query type.
       ///
       /// There is no explicit "analyze now" step in this public API. Build
-      /// the model, apply loads, and ask for results - the first query
-      /// after a change transparently (re)factors the stiffness matrix if
-      /// the structure changed, and (re)solves only the loadings whose
-      /// loads actually changed, caching everything else. See the design
-      /// note on EnsureAnalyzed() in Model.cpp for how that's done cheaply:
-      /// [K][d]=[F] means K only needs factoring once per structural
-      /// change, and each loading after that is a cheap back-substitution,
-      /// not a full re-factorization.
+      /// the model, apply loads, and ask for results. The first query after
+      /// the structure changes factors its stiffness matrix, and the first
+      /// query for a loading after it or the structure changes analyzes that
+      /// loading. Results are kept until something they depend on changes.
+      ///
+      /// IDs must be unique when something is created, and must exist when results are asked for. Those
+      /// are preconditions: a violation throws WBFL::System::XProgrammingError. A model or loading that
+      /// can't be analyzed throws XFEA2D.
       ///
       /// Index-based access iterates the underlying std::map in key (ID)
       /// order.
@@ -67,11 +67,12 @@ namespace WBFL
          Model(const Model&) = delete;
          Model& operator=(const Model&) = delete;
 
-         /// Removes every joint, member, loading, and POI, and discards any
-         /// stored analysis results.
+         /// Makes the model like a new one: removes everything in it, and
+         /// resets its name and equilibrium tolerances.
          void Clear() noexcept;
 
          // Joints
+         /// The model must not have a joint with this ID (precondition)
          Joint& CreateJoint(JointIDType id, Float64 x = 0.0, Float64 y = 0.0);
          Joint* FindJoint(JointIDType id) const noexcept;
          Joint* GetJointByIndex(IndexType index) const; ///< The index must be less than the item count (precondition)
@@ -80,6 +81,8 @@ namespace WBFL
          IndexType GetJointCount() const noexcept;
 
          // Members
+         /// The model must not have a member with this ID, the joints must be different, and EA and EI must be
+         /// greater than 0 (preconditions). The joints can be created later.
          Member& CreateMember(MemberIDType id, JointIDType startJoint, JointIDType endJoint, Float64 EA, Float64 EI);
          Member* FindMember(MemberIDType id) const noexcept;
          Member* GetMemberByIndex(IndexType index) const; ///< The index must be less than the item count (precondition)
@@ -93,6 +96,7 @@ namespace WBFL
          std::vector<MemberIDType> GetAttachedMembers(JointIDType jointId) const;
 
          // Loadings
+         /// The model must not have a loading with this ID (precondition)
          Loading& CreateLoading(LoadCaseIDType id);
          Loading* FindLoading(LoadCaseIDType id) const noexcept;
          Loading* GetLoadingByIndex(IndexType index) const; ///< The index must be less than the item count (precondition)
@@ -101,6 +105,8 @@ namespace WBFL
          IndexType GetLoadingCount() const noexcept;
 
          // POIs
+         /// The model must not have a POI with this ID, and the location must be a distance from the start of the
+         /// member (0 or more) or a fraction of its length (-1 to 0) (preconditions). The member can be created later.
          POI& CreatePOI(PoiIDType id, MemberIDType memberID, Float64 location);
          POI* FindPOI(PoiIDType id) const noexcept;
          POI* GetPOIByIndex(IndexType index) const; ///< The index must be less than the item count (precondition)
@@ -108,8 +114,9 @@ namespace WBFL
          void ClearPOIs() noexcept;
          IndexType GetPOICount() const noexcept;
 
-         // Equilibrium check tolerances (used to sanity-check the solution
-         // after solving; default is 0.10 for both)
+         // Tolerances for checking that the solution is in equilibrium: the largest unbalanced force and moment
+         // that are allowed (0.10 by default). An imbalance of up to 0.1% of the largest load is always allowed,
+         // because rounding is in proportion to the loads.
          Float64 GetForceEquilibriumTolerance() const noexcept;
          void SetForceEquilibriumTolerance(Float64 tol) noexcept;
          Float64 GetMomentEquilibriumTolerance() const noexcept;
@@ -125,25 +132,23 @@ namespace WBFL
          /// in the on-disk format (version 3) of the former Fem2d COM library
          /// (unit/property names and version numbers unchanged, so existing
          /// saved files stay loadable). Throws XFEA2D
-         /// (ReasonCode::PersistenceIOError) if a storage call fails.
+         /// (SaveFailed) if it can't be written.
          void Save(WBFL::System::IStructuredSave* psave) const;
          /// Replaces the model's entire contents by deserializing from an
          /// already-open WBFL::System::IStructuredLoad (implicitly Clear()s
-         /// first). Reads version 1/2/3 files. Throws XFEA2D
-         /// (ReasonCode::PersistenceBadVersion / PersistenceInvalidFormat /
-         /// PersistenceIOError) on a malformed or unreadable file.
+         /// first). Reads version 1/2/3 files. If it can't be
+         /// read, throws XFEA2D (LoadFailed, BadVersion or InvalidFormat) and leaves
+         /// the model empty.
          void Load(WBFL::System::IStructuredLoad* pload);
 
-         // Results - one natural signature per query type. Each
-         // of these transparently brings the model up to date first (see
-         // the class-level note above) - throws XFEA2D if the model has
-         // fewer than two joints or no members (ModelHasNoJoints /
-         // ModelHasNoMembers), if the structure is unstable (MatrixFactoring
-         // / MatrixBackSubstitution), if equilibrium isn't satisfied within
-         // tolerance after solving (Joint/MemberEquilibriumNotSatisfied -
-         // normally indicates a numerical/modeling bug, not a user input
-         // error), or LoadingNotFound/JointNotFound/MemberNotFound if that
-         // Loading/Joint/Member doesn't exist.
+         // Results. Each function analyzes the loading first, if necessary (see the class description).
+         //
+         // The loading, the joint, member or POI must be in the model, and orientation must be valid (preconditions).
+         //
+         // Throws XFEA2D if the loading can't be analyzed: something is wrong with the structure (InvalidModel) or with
+         // the loading (MissingJoint, MissingMember, OffMember, DisplacedFreeJoint), or the structure is unstable
+         // (UnstableStructure, or EquilibriumNotSatisfied if it's so nearly unstable that the solution isn't
+         // accurate). For POIs, also if the POI isn't on a member (MissingMember, OffMember).
          void ComputeJointDeflections(LoadCaseIDType lc, JointIDType jointId, Float64* pDx, Float64* pDy, Float64* pRz) const;
          void ComputeMemberDeflections(LoadCaseIDType lc, MemberIDType memberId, Float64* pStartDx, Float64* pStartDy, Float64* pStartRz, Float64* pEndDx, Float64* pEndDy, Float64* pEndRz) const;
          void ComputeReactions(LoadCaseIDType lc, JointIDType jointId, Float64* pFx, Float64* pFy, Float64* pMz) const;
@@ -170,58 +175,24 @@ namespace WBFL
          std::map<LoadCaseIDType, std::unique_ptr<Loading>> m_Loadings;
          std::map<PoiIDType, std::unique_ptr<POI>> m_POIs;
 
-         // Dirty-notification hooks - called by the entity graph's mutators
-         // (Joint/Member's structural setters; Loading's Create*/Remove*/
-         // Clear*; the individual load types' value setters) when they
-         // return true. Deliberately not a general observer/event system -
-         // just enough state for EnsureAnalyzed() to know what's stale.
+         // Change notifications, called by everything in the model when it changes. They remove
+         // the results that depend on what changed.
          void OnStructuralChange() const noexcept;
          void OnLoadingChanged(LoadCaseIDType lc) const noexcept;
-         /// A POI's own location/member changed - its cached result (every
-         /// loadcase) is stale, independent of any loading's dirty state.
          void InvalidatePOI(PoiIDType id) const noexcept;
 
-         /// Brings the model up to date: (re)factors the stiffness matrix
-         /// if the structure changed since the last call, then (re)solves
-         /// and stores results for whichever loadings are still dirty
-         /// (freshly created, changed, or invalidated by a structural
-         /// change). Called at the top of every ComputeXxx method below -
-         /// see the class-level design note. Logically const: from a
-         /// caller's perspective the model's answers are unchanged, this
-         /// only fills in memoized derived state. Physically achieved
-         /// without `mutable` because m_pImpl and the four entity maps
-         /// above are all unique_ptr-indirected, which doesn't propagate
-         /// constness to the pointee - so every method this calls is
-         /// itself const, all the way down.
-         void EnsureAnalyzed() const;
+         // Makes sure that there are current results for a loading. This is const because it only fills in what
+         // was already determined by the model: from outside, the model doesn't change.
+         void EnsureAnalyzed(LoadCaseIDType lc) const;
          void CheckModel() const;
-         void StiffnessAnalysis() const;
-         void FemAnalysis() const;
-         LONG ComputeBandWidth() const;
          void InitModel() const;
-         void ClearLoads() const;
-         void ClearAnalysis() const noexcept;
-         void AssembleGlobalStiffnessMatrix() const;
-         void AssembleGlobalForceVector() const;
-         void AssembleJointLoads() const;
-         void AssembleElementLoads() const;
-         void ApplyJntDeflections() const;
-         void ComputeAllMemberResults() const;
-         void ComputeAllJointReactions() const;
-         void CheckEquilibrium() const;
-         void SolveDeflectionsClassical() const;
-         void StoreJntResults(LoadCaseIDType lc) const;
-         void StoreMbrResults(LoadCaseIDType lc) const;
-         /// Drops any cached POI result for lc (every POI) - called after
-         /// (re)solving lc, since those results were computed from the
-         /// member results this just replaced.
-         void InvalidateCachedPoiResults(LoadCaseIDType lc) const noexcept;
-         /// Fills force[6] (left-face fx,fy,mz then right-face fx,fy,mz)
-         /// and disp[3] (dx,dy,rz) for a POI, computing and caching the
-         /// result on demand if it isn't already cached. Returns the
-         /// values directly instead of a pointer into the (internal-only-
-         /// typed) cache, so this stays nameable in the public header.
-         void GetPoiResult(LoadCaseIDType lc, PoiIDType poiId, Float64 force[6], Float64 disp[3]) const;
+         void FactorStiffness() const;
+         LONG ComputeBandWidth() const;
+         void AnalyzeLoading(LoadCaseIDType lc) const;
+
+         // Computes a POI's result, or gets it if it was computed before. The loading must be analyzed.
+         struct PoiResult;
+         const PoiResult& GetPoiResult(LoadCaseIDType lc, const POI& poi) const;
 
          class ModelImpl;
          std::unique_ptr<ModelImpl> m_pImpl;

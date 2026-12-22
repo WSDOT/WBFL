@@ -24,11 +24,11 @@ public:
       model.CreateMember(3, 2, 5, 110, 115);
 
       Loading& pLoading0 = model.CreateLoading(0);
-      ASSERT_THROWS(model.CreateLoading(0), ReasonCode::LoadingWithIdAlreadyExists);
+      ASSERT_PRECONDITION(model.CreateLoading(0), XProgrammingError::Reason::General);
       model.CreateLoading(3);
 
       pLoading0.CreateDistributedLoad(0, 0, LoadDirection::Fy, 0.0, 23.2, 42.3, 52.3, LoadOrientation::Member);
-      ASSERT_THROWS(pLoading0.CreateDistributedLoad(0, 0, LoadDirection::Fx, 0, 0, 0, 0, LoadOrientation::Member), ReasonCode::DistLoadWithIdAlreadyExists);
+      ASSERT_PRECONDITION(pLoading0.CreateDistributedLoad(0, 0, LoadDirection::Fx, 0, 0, 0, 0, LoadOrientation::Member), XProgrammingError::Reason::General);
       DistributedLoad& pDistLoad3 = pLoading0.CreateDistributedLoad(3, 5, LoadDirection::Fy, 1.0, 33.0, 44.0, 55.0, LoadOrientation::Member);
 
       ASSERT_EQ(pDistLoad3.GetID(), 3);
@@ -48,12 +48,12 @@ public:
       ASSERT_EQ(pDistLoad3.GetStartLocation(), 1.0);
       pDistLoad3.SetStartLocation(-.45);
       ASSERT_EQ(pDistLoad3.GetStartLocation(), -.45);
-      ASSERT_THROWS(pDistLoad3.SetStartLocation(-4), ReasonCode::InvalidDistLoadLocation);
+      ASSERT_PRECONDITION(pDistLoad3.SetStartLocation(-4), XProgrammingError::Reason::General);
 
       ASSERT_EQ(pDistLoad3.GetEndLocation(), 33.0);
       pDistLoad3.SetEndLocation(-.65);
       ASSERT_EQ(pDistLoad3.GetEndLocation(), -.65);
-      ASSERT_THROWS(pDistLoad3.SetEndLocation(-4), ReasonCode::InvalidDistLoadLocation);
+      ASSERT_PRECONDITION(pDistLoad3.SetEndLocation(-4), XProgrammingError::Reason::General);
 
       ASSERT_EQ(pDistLoad3.GetWStart(), 44.0);
       pDistLoad3.SetWStart(-.45);

@@ -50,6 +50,10 @@ namespace WBFL
       ///
       /// Index-based access iterates the underlying std::map in key (ID)
       /// order - see the same note on Model.h.
+      ///
+      /// The Create... functions have preconditions: the loading must not have a load of the same type with the same
+      /// ID, and locations and orientations must be valid (see the load classes). The joint or member doesn't
+      /// have to exist until results are asked for.
       class FEA2DCLASS Loading
       {
       public:
@@ -105,20 +109,11 @@ namespace WBFL
          Loading(Model* pModel, LoadCaseIDType id);
          ~Loading() = default;
 
-         // Applies every load in this Loading to the model - joint
-         // loads/displacements to their referenced joints, point
-         // loads/distributed loads/member strains to their referenced
-         // members. Throws XFEA2D if a load references a joint/member that
-         // doesn't exist. Called by Model::EnsureAnalyzed(). Takes a const
-         // Model* since EnsureAnalyzed() is itself const (see the design
-         // note there) - the lookups this does (FindJoint/FindMember) are
-         // already const, and mutation happens through the Joint*/Member*
-         // they return, which unique_ptr indirection keeps mutable
-         // regardless of the Model's own constness.
-         void ApplyLoads(const Model* pModel);
-         // Narrower variant: applies only the point loads/distributed
-         // loads/member strains in this Loading that reference pMember.
-         void ApplyLoads(Member* pMember);
+         // Applies every load to its joint or member. Throws XFEA2D if the joint or member isn't in the model
+         // (MissingJoint, MissingMember), or if a displaced joint isn't supported (DisplacedFreeJoint).
+         void ApplyLoads(const Model* pModel) const;
+         // Applies the loads that are on one member to it
+         void ApplyLoads(Member* pMember) const;
 
          Model* m_pModel;
          LoadCaseIDType m_ID;

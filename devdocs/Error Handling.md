@@ -95,7 +95,7 @@ C++ can't name a class's nested type in its own base-class list, so the enum is 
 ~~~
 namespace WBFL::FEA2D
 {
-   enum class XFEA2DReason { EmptyModel, MissingJoint, MissingMember, NoConvergence };
+   enum class XFEA2DReason { InvalidModel, MissingJoint, MissingMember, UnstableStructure /* ... */ };
 
    class FEA2DCLASS XFEA2D : public WBFL::System::XBaseT<XFEA2D, XFEA2DReason>
    {
@@ -131,11 +131,26 @@ A class built on `XBaseT` can itself be the `Base` of another (EAF's `XUnwind` a
 
 **WBFL code never throws `std::` exceptions itself** (`std::invalid_argument`, `std::runtime_error`, ...). A string is all they carry: no reason, context, file or line.
 
+### No pass/fail results
+
+**A function returns only if it did its job. Otherwise it throws.** A `bool` that reports success is easy to ignore (a Release build does so silently when the call is in `VERIFY`), says nothing about what went wrong, and lets the caller carry on without the result. The same goes for `HRESULT`s and status codes.
+
+| Instead of returning `false` when | Do this |
+|---|---|
+| the caller broke the contract (unknown ID, wrong state) | `PRECONDITION`; return `void` or the result |
+| the input is bad, or the request can't be done | throw, with a reason and context; return `void` or the result |
+| there isn't one, and that's a normal outcome | `Find...()` returning `std::optional`, `nullptr` or `INVALID_INDEX`, not a `bool` with an output argument |
+| nothing (the function always returns `true`) | return `void` |
+
+Return `bool` only for an **answer**: a yes/no question (`IsSupported()`, `Passed()`), whether an event was handled, OK or Cancel in a dialog, or whether there was something to remove. The comment says what the answer is, not "true if successful".
+
+Interfaces that others dictate (MFC overrides, COM) keep their return types. The code behind them follows this rule and translates at the edge.
+
 ### Catching
 
 - **Throw by value, catch by `const` reference.** Never throw or catch a pointer. The only exception is MFC's `CException` types, which MFC throws by pointer; they stay in the UI layer and are released with `pEx->Delete()`, never `delete`.
 - `catch (...)` only at a boundary, and in RAII guards that rethrow.
-- A function that reports failure as `bool` or `std::optional` catches the **specific** exception, never everything.
+- A function that turns a failure into an empty result (`std::optional`), or into the result an MFC or COM interface requires, catches the **specific** exception, never everything.
 - Rethrow with `throw;`, never `throw e;` (which copies and can slice).
 - Translate with the cause attached: the application's exception takes the current exception as its cause.
 - **Don't log what you throw or rethrow.** Only the boundary that ends the exception's journey logs it.

@@ -24,11 +24,11 @@ public:
       model.CreateMember(3, 2, 5, 110, 115);
 
       Loading& pLoading0 = model.CreateLoading(0);
-      ASSERT_THROWS(model.CreateLoading(0), ReasonCode::LoadingWithIdAlreadyExists);
+      ASSERT_PRECONDITION(model.CreateLoading(0), XProgrammingError::Reason::General);
       model.CreateLoading(3);
 
       pLoading0.CreatePointLoad(0, 0, 0.0, 23.2, 42.3, 52.3, LoadOrientation::Member);
-      ASSERT_THROWS(pLoading0.CreatePointLoad(0, 0, 0, 0, 0, 0, LoadOrientation::Member), ReasonCode::PointLoadWithIdAlreadyExists);
+      ASSERT_PRECONDITION(pLoading0.CreatePointLoad(0, 0, 0, 0, 0, 0, LoadOrientation::Member), XProgrammingError::Reason::General);
       PointLoad& pPointLoad3 = pLoading0.CreatePointLoad(3, 5, 1.0, 33.0, 44.0, 55.0, LoadOrientation::Member);
 
       ASSERT_EQ(pLoading0.GetPointLoadCount(), 2u);
@@ -46,7 +46,7 @@ public:
       ASSERT_EQ(pPointLoad3.GetLocation(), 1.0);
       pPointLoad3.SetLocation(-.4);
       ASSERT_EQ(pPointLoad3.GetLocation(), -.4);
-      ASSERT_THROWS(pPointLoad3.SetLocation(-4), ReasonCode::InvalidPointLoadLocation);
+      ASSERT_PRECONDITION(pPointLoad3.SetLocation(-4), XProgrammingError::Reason::General);
 
       ASSERT_EQ(pPointLoad3.GetFx(), 33);
       ASSERT_EQ(pPointLoad3.GetFy(), 44);

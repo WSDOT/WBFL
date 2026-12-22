@@ -29,12 +29,13 @@ model.FindJoint(3)->Support();
 model.CreateMember(1, 1, 2, 1e9, 1e7);
 model.CreateMember(2, 2, 3, 1e9, 1e7);
 
+// Locations are distances from the start of the member (0 or more), or fractions of its length (-1 to 0).
 // A point of interest at midspan of member 1 - cheaper to query than adding a joint there
-model.CreatePOI(1, 1, 0.5);
+model.CreatePOI(1, 1, -0.5);
 
 // A loading with a point load applied to member 1
 Loading& loading = model.CreateLoading(1);
-loading.CreatePointLoad(1, /*memberID*/ 1, /*location*/ 0.5, /*Fx*/ 0.0, /*Fy*/ -10.0, /*Mz*/ 0.0);
+loading.CreatePointLoad(1, /*memberID*/ 1, /*location*/ -0.5, /*Fx*/ 0.0, /*Fy*/ -10.0, /*Mz*/ 0.0);
 
 // Ask for results - there is no explicit "Analyze" step
 Float64 dx, dy, rz;
@@ -54,12 +55,13 @@ pMember->ReleaseEnd(MemberEndType::Start, MemberReleaseType::Mz); // pinned at t
 
 Joint* pJoint = model.FindJoint(2);
 pJoint->Support();
-pJoint->ReleaseDof(JointReleaseType::Mz); // a roller that also permits rotation
+pJoint->ReleaseDof(JointReleaseType::Mz); // a pin
+pJoint->ReleaseDof(JointReleaseType::Fx); // and now a roller
 ~~~
 
 ## Persistence
 
-A `Model` saves and loads through the native `WBFL::System::IStructuredSave`/`IStructuredLoad` interfaces - no COM involved:
+A `Model` saves and loads through the `WBFL::System::IStructuredSave`/`IStructuredLoad` interfaces:
 
 ~~~
 #include <System\FileStream.h>
@@ -75,8 +77,6 @@ A `Model` saves and loads through the native `WBFL::System::IStructuredSave`/`IS
    save.EndSave();
 }
 
-model.Clear();
-
 {
    WBFL::System::FileStream file;
    file.open(L"model.xml", /*read*/ true);
@@ -84,6 +84,35 @@ model.Clear();
    load.BeginLoad(&file);
    model.Load(&load);
    load.EndLoad();
+}
+~~~
+
+If a file can't be read, or something in it isn't valid, `Load` throws `XFEA2D` and leaves the model empty.
+
+## Errors
+
+Mistakes in the calling program, such as creating two joints with the same ID, asking for results at a joint that isn't in the model, or a stiffness that isn't positive, are precondition failures: `WBFL::System::XProgrammingError` is thrown. Don't catch it to handle the mistake; prevent it.
+
+A model that's built correctly can still be one that can't be analyzed. The `ComputeXxx` methods then throw `XFEA2D`:
+
+| Reason | Meaning |
+|--------|---------|
+| `InvalidModel` | The structure isn't complete: there are too few joints or members, a member's joint is missing, or a member has no length. The exception's cause is a `WBFL::System::XValidation` with a report that lists every problem. |
+| `MissingJoint`, `MissingMember` | A load or POI refers to a joint or member that isn't in the model. |
+| `OffMember` | A load or POI is beyond the end of its member. |
+| `DisplacedFreeJoint` | A `JointDisplacement` moves a joint in a direction that isn't supported. |
+| `UnstableStructure` | The structure can move without resistance. The context has the joint and direction where the solution found it, or the member that can slide because both of its ends are released axially. |
+| `EquilibriumNotSatisfied` | The solution isn't in equilibrium with the loads, because the structure is nearly unstable, a member is very short compared with the others (such as 1 mm in a 40 m span, where double precision runs out of digits), or a load isn't a number. |
+
+~~~
+try
+{
+   model.ComputeReactions(1, 1, &fx, &fy, &mz);
+}
+catch (const XFEA2D& e)
+{
+   if (e.GetReasonCode() == XFEA2D::Reason::UnstableStructure) { /* tell the user */ }
+   else throw;
 }
 ~~~
 

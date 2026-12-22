@@ -34,6 +34,7 @@
 
 #include <FEA2D\FEA2DLib.h>
 #include "ModelImpl.h"
+#include "MbrLoad.h"
 #include <FEA2D\XFEA2D.h>
 
 #include <System\XStructuredSave.h>
@@ -45,48 +46,97 @@ using WBFL::System::IStructuredLoad;
 
 namespace
 {
-   void chk(bool ok)
+   // Everything that's read is checked here, because the Create... methods treat bad values as programming errors
+
+   // Throws if the file doesn't have what's expected, or if a value in it can't be used
+   void Check(bool ok, LPCTSTR item)
    {
       if (!ok)
       {
-         THROW_FEA2D(ReasonCode::PersistenceInvalidFormat);
+         THROW_FEA2D(InvalidFormat, {{_T("item"), item}});
       }
    }
 
-   void checkVersion(Float64 actual, Float64 expected)
+   void BeginUnit(IStructuredLoad* pload, LPCTSTR name)
    {
-      if (actual != expected)
+      Check(pload->BeginUnit(name), name);
+   }
+
+   void EndUnit(IStructuredLoad* pload, LPCTSTR name)
+   {
+      Check(pload->EndUnit(), name);
+   }
+
+   // Throws if the unit was written by a newer version. Returns its version.
+   Float64 CheckVersion(IStructuredLoad* pload, Float64 newest)
+   {
+      const Float64 version = pload->GetVersion();
+      if (newest < version)
       {
-         THROW_FEA2D(ReasonCode::PersistenceBadVersion);
+         THROW_FEA2D(BadVersion, {{_T("version"), version}, {_T("newest version"), newest}});
       }
+      return version;
+   }
+
+   template <class T>
+   T GetProperty(IStructuredLoad* pload, LPCTSTR name)
+   {
+      T value;
+      Check(pload->Property(name, &value), name);
+      return value;
    }
 
    long getLong(IStructuredLoad* pload, LPCTSTR name)
    {
-      long v;
-      chk(pload->Property(name, &v));
-      return v;
+      return GetProperty<long>(pload, name);
    }
 
    IndexType getCount(IStructuredLoad* pload)
    {
-      ULONG v;
-      chk(pload->Property(_T("Count"), &v));
-      return v;
+      return GetProperty<ULONG>(pload, _T("Count"));
+   }
+
+   // A combination of flags; allFlags has all that are valid
+   long getFlags(IStructuredLoad* pload, LPCTSTR name, long allFlags)
+   {
+      const long value = getLong(pload, name);
+      Check((value & ~allFlags) == 0, name);
+      return value;
    }
 
    Float64 getDbl(IStructuredLoad* pload, LPCTSTR name)
    {
-      Float64 v;
-      chk(pload->Property(name, &v));
-      return v;
+      const Float64 value = GetProperty<Float64>(pload, name);
+      Check(std::isfinite(value), name);
+      return value;
    }
 
-   std::_tstring getBstr(IStructuredLoad* pload, LPCTSTR name)
+   Float64 getStiffness(IStructuredLoad* pload, LPCTSTR name)
    {
-      std::_tstring v;
-      chk(pload->Property(name, &v));
-      return v;
+      const Float64 value = getDbl(pload, name);
+      Check(0.0 < value, name);
+      return value;
+   }
+
+   Float64 getLocation(IStructuredLoad* pload, LPCTSTR name)
+   {
+      const Float64 value = getDbl(pload, name);
+      Check(Internals::IsValidLocation(value), name);
+      return value;
+   }
+
+   LoadOrientation getOrientation(IStructuredLoad* pload)
+   {
+      const auto value = static_cast<LoadOrientation>(getLong(pload, _T("Orientation")));
+      Check(Internals::IsValidOrientation(value), _T("Orientation"));
+      return value;
+   }
+
+   LoadDirection getDirection(IStructuredLoad* pload)
+   {
+      const auto value = static_cast<LoadDirection>(getLong(pload, _T("Direction")));
+      Check(Internals::IsValidDirection(value), _T("Direction"));
+      return value;
    }
 
    void putLong(IStructuredSave* psave, LPCTSTR name, long val)
@@ -128,16 +178,16 @@ namespace
 
    void LoadJoint(IStructuredLoad* pload, Model& model)
    {
-      chk(pload->BeginUnit(_T("Joint")));
-      Float64 ver = pload->GetVersion();
-      checkVersion(ver, 1.0);
+      BeginUnit(pload, _T("Joint"));
+      CheckVersion(pload, 1.0);
 
       JointIDType id = (JointIDType)getLong(pload, _T("ID"));
       Float64 x = getDbl(pload, _T("X"));
       Float64 y = getDbl(pload, _T("Y"));
-      long releases = getLong(pload, _T("Supports"));
+      long releases = getFlags(pload, _T("Supports"), static_cast<long>(JointReleaseType::All));
 
-      chk(pload->EndUnit());
+      EndUnit(pload, _T("Joint"));
+      Check(model.FindJoint(id) == nullptr, _T("ID"));
 
       Joint& j = model.CreateJoint(id, x, y);
       j.Support();
@@ -169,36 +219,33 @@ namespace
 
    void LoadMember(IStructuredLoad* pload, Model& model)
    {
-      chk(pload->BeginUnit(_T("Member")));
-      Float64 ver = pload->GetVersion();
-      if (2.0 < ver)
-      {
-         THROW_FEA2D(ReasonCode::PersistenceBadVersion);
-      }
+      BeginUnit(pload, _T("Member"));
+      const Float64 ver = CheckVersion(pload, 2.0);
 
       MemberIDType id = (MemberIDType)getLong(pload, _T("ID"));
       JointIDType startJnt = (JointIDType)getLong(pload, _T("StartJoint"));
       JointIDType endJnt = (JointIDType)getLong(pload, _T("EndJoint"));
-      Float64 ea = getDbl(pload, _T("EA"));
-      Float64 ei = getDbl(pload, _T("EI"));
+      Float64 ea = getStiffness(pload, _T("EA"));
+      Float64 ei = getStiffness(pload, _T("EI"));
 
       long startRel, endRel;
       if (ver < 2.0)
       {
          // v1: a single bool per end, meaning "Mz released"
-         bool bStart, bEnd;
-         chk(pload->Property(_T("StartRelease"), &bStart));
-         startRel = bStart ? (long)MemberReleaseType::Mz : (long)MemberReleaseType::None;
-         chk(pload->Property(_T("EndRelease"), &bEnd));
-         endRel = bEnd ? (long)MemberReleaseType::Mz : (long)MemberReleaseType::None;
+         const long Mz = static_cast<long>(MemberReleaseType::Mz);
+         startRel = GetProperty<bool>(pload, _T("StartRelease")) ? Mz : 0;
+         endRel = GetProperty<bool>(pload, _T("EndRelease")) ? Mz : 0;
       }
       else
       {
-         startRel = getLong(pload, _T("StartRelease"));
-         endRel = getLong(pload, _T("EndRelease"));
+         const long all = static_cast<long>(MemberReleaseType::Mz) | static_cast<long>(MemberReleaseType::Fx);
+         startRel = getFlags(pload, _T("StartRelease"), all);
+         endRel = getFlags(pload, _T("EndRelease"), all);
       }
 
-      chk(pload->EndUnit());
+      EndUnit(pload, _T("Member"));
+      Check(model.FindMember(id) == nullptr, _T("ID"));
+      Check(startJnt != endJnt, _T("EndJoint"));
 
       Member& mbr = model.CreateMember(id, startJnt, endJnt, ea, ei);
       if (startRel & (long)MemberReleaseType::Mz) mbr.ReleaseEnd(MemberEndType::Start, MemberReleaseType::Mz);
@@ -218,15 +265,15 @@ namespace
 
    void LoadPOI(IStructuredLoad* pload, Model& model)
    {
-      chk(pload->BeginUnit(_T("POI")));
-      Float64 ver = pload->GetVersion();
-      checkVersion(ver, 1.0);
+      BeginUnit(pload, _T("POI"));
+      CheckVersion(pload, 1.0);
 
       PoiIDType id = (PoiIDType)getLong(pload, _T("ID"));
       MemberIDType mbr = (MemberIDType)getLong(pload, _T("MemberID"));
-      Float64 loc = getDbl(pload, _T("Location"));
+      Float64 loc = getLocation(pload, _T("Location"));
 
-      chk(pload->EndUnit());
+      EndUnit(pload, _T("POI"));
+      Check(model.FindPOI(id) == nullptr, _T("ID"));
 
       model.CreatePOI(id, mbr, loc);
    }
@@ -244,9 +291,8 @@ namespace
 
    void LoadJointLoad(IStructuredLoad* pload, Loading& loading)
    {
-      chk(pload->BeginUnit(_T("JointLoad")));
-      Float64 ver = pload->GetVersion();
-      checkVersion(ver, 1.0);
+      BeginUnit(pload, _T("JointLoad"));
+      CheckVersion(pload, 1.0);
 
       LoadIDType id = (LoadIDType)getLong(pload, _T("ID"));
       JointIDType jnt = (JointIDType)getLong(pload, _T("JointID"));
@@ -254,7 +300,8 @@ namespace
       Float64 fy = getDbl(pload, _T("Fy"));
       Float64 mz = getDbl(pload, _T("Mz"));
 
-      chk(pload->EndUnit());
+      EndUnit(pload, _T("JointLoad"));
+      Check(loading.FindJointLoad(id) == nullptr, _T("ID"));
       loading.CreateJointLoad(id, jnt, fx, fy, mz);
    }
 
@@ -272,9 +319,8 @@ namespace
 
    void LoadJointDisplacement(IStructuredLoad* pload, Loading& loading)
    {
-      chk(pload->BeginUnit(_T("JointDeflection")));
-      Float64 ver = pload->GetVersion();
-      checkVersion(ver, 1.0);
+      BeginUnit(pload, _T("JointDeflection"));
+      CheckVersion(pload, 1.0);
 
       LoadIDType id = (LoadIDType)getLong(pload, _T("ID"));
       JointIDType jnt = (JointIDType)getLong(pload, _T("JointID"));
@@ -282,7 +328,8 @@ namespace
       Float64 dy = getDbl(pload, _T("Dy"));
       Float64 rz = getDbl(pload, _T("Rz"));
 
-      chk(pload->EndUnit());
+      EndUnit(pload, _T("JointDeflection"));
+      Check(loading.FindJointDisplacement(id) == nullptr, _T("ID"));
       loading.CreateJointDisplacement(id, jnt, dx, dy, rz);
    }
 
@@ -301,19 +348,19 @@ namespace
 
    void LoadPointLoad(IStructuredLoad* pload, Loading& loading)
    {
-      chk(pload->BeginUnit(_T("PointLoad")));
-      Float64 ver = pload->GetVersion();
-      checkVersion(ver, 1.0);
+      BeginUnit(pload, _T("PointLoad"));
+      CheckVersion(pload, 1.0);
 
       LoadIDType id = (LoadIDType)getLong(pload, _T("ID"));
       MemberIDType mbr = (MemberIDType)getLong(pload, _T("MemberID"));
-      LoadOrientation ori = (LoadOrientation)getLong(pload, _T("Orientation"));
-      Float64 loc = getDbl(pload, _T("Location"));
+      LoadOrientation ori = getOrientation(pload);
+      Float64 loc = getLocation(pload, _T("Location"));
       Float64 fx = getDbl(pload, _T("Fx"));
       Float64 fy = getDbl(pload, _T("Fy"));
       Float64 mz = getDbl(pload, _T("Mz"));
 
-      chk(pload->EndUnit());
+      EndUnit(pload, _T("PointLoad"));
+      Check(loading.FindPointLoad(id) == nullptr, _T("ID"));
       loading.CreatePointLoad(id, mbr, loc, fx, fy, mz, ori);
    }
 
@@ -333,20 +380,20 @@ namespace
 
    void LoadDistributedLoad(IStructuredLoad* pload, Loading& loading)
    {
-      chk(pload->BeginUnit(_T("DistributedLoad")));
-      Float64 ver = pload->GetVersion();
-      checkVersion(ver, 1.0);
+      BeginUnit(pload, _T("DistributedLoad"));
+      CheckVersion(pload, 1.0);
 
       LoadIDType id = (LoadIDType)getLong(pload, _T("ID"));
       MemberIDType mbr = (MemberIDType)getLong(pload, _T("MemberID"));
-      LoadOrientation ori = (LoadOrientation)getLong(pload, _T("Orientation"));
-      LoadDirection dir = (LoadDirection)getLong(pload, _T("Direction"));
-      Float64 startLoc = getDbl(pload, _T("StartLocation"));
-      Float64 endLoc = getDbl(pload, _T("EndLocation"));
+      LoadOrientation ori = getOrientation(pload);
+      LoadDirection dir = getDirection(pload);
+      Float64 startLoc = getLocation(pload, _T("StartLocation"));
+      Float64 endLoc = getLocation(pload, _T("EndLocation"));
       Float64 wStart = getDbl(pload, _T("WStart"));
       Float64 wEnd = getDbl(pload, _T("WEnd"));
 
-      chk(pload->EndUnit());
+      EndUnit(pload, _T("DistributedLoad"));
+      Check(loading.FindDistributedLoad(id) == nullptr, _T("ID"));
       loading.CreateDistributedLoad(id, mbr, dir, startLoc, endLoc, wStart, wEnd, ori);
    }
 
@@ -364,18 +411,18 @@ namespace
 
    void LoadMemberStrain(IStructuredLoad* pload, Loading& loading)
    {
-      chk(pload->BeginUnit(_T("MemberStrain")));
-      Float64 ver = pload->GetVersion();
-      checkVersion(ver, 1.0);
+      BeginUnit(pload, _T("MemberStrain"));
+      CheckVersion(pload, 1.0);
 
       LoadIDType id = (LoadIDType)getLong(pload, _T("ID"));
       MemberIDType mbr = (MemberIDType)getLong(pload, _T("MemberID"));
       Float64 axial = getDbl(pload, _T("AxialStrain"));
       Float64 curvature = getDbl(pload, _T("CurvatureStrain"));
-      Float64 startLoc = getDbl(pload, _T("StartLocation"));
-      Float64 endLoc = getDbl(pload, _T("EndLocation"));
+      Float64 startLoc = getLocation(pload, _T("StartLocation"));
+      Float64 endLoc = getLocation(pload, _T("EndLocation"));
 
-      chk(pload->EndUnit());
+      EndUnit(pload, _T("MemberStrain"));
+      Check(loading.FindMemberStrain(id) == nullptr, _T("ID"));
       loading.CreateMemberStrain(id, mbr, startLoc, endLoc, axial, curvature);
    }
 
@@ -403,9 +450,8 @@ namespace
    template <typename Owner, typename LoadFn>
    void LoadCollection(IStructuredLoad* pload, LPCTSTR name, Owner& owner, LoadFn fn)
    {
-      chk(pload->BeginUnit(name));
-      Float64 ver = pload->GetVersion();
-      checkVersion(ver, 1.0);
+      BeginUnit(pload, name);
+      CheckVersion(pload, 1.0);
 
       IndexType count = getCount(pload);
       for (IndexType i = 0; i < count; i++)
@@ -413,7 +459,7 @@ namespace
          fn(pload, owner);
       }
 
-      chk(pload->EndUnit());
+      EndUnit(pload, name);
    }
 
    //
@@ -458,46 +504,23 @@ namespace
       psave->EndUnit();
    }
 
-   void LoadLoadingSubCollectionHeader(IStructuredLoad* pload, LPCTSTR name, IndexType* pCount)
-   {
-      chk(pload->BeginUnit(name));
-      Float64 ver = pload->GetVersion();
-      checkVersion(ver, 1.0);
-      *pCount = getCount(pload);
-   }
-
    void LoadLoading(IStructuredLoad* pload, Model& model)
    {
-      chk(pload->BeginUnit(_T("Loading")));
-      Float64 ver = pload->GetVersion();
-      checkVersion(ver, 1.0);
+      BeginUnit(pload, _T("Loading"));
+      CheckVersion(pload, 1.0);
 
       LoadCaseIDType id = (LoadCaseIDType)getLong(pload, _T("ID"));
+      Check(model.FindLoading(id) == nullptr, _T("ID"));
       Loading& loading = model.CreateLoading(id);
 
       // sub-collection order is part of the on-disk format and must not change
-      IndexType count;
-      LoadLoadingSubCollectionHeader(pload, _T("JointLoads"), &count);
-      for (IndexType i = 0; i < count; i++) LoadJointLoad(pload, loading);
-      chk(pload->EndUnit());
+      LoadCollection(pload, _T("JointLoads"), loading, LoadJointLoad);
+      LoadCollection(pload, _T("DistributedLoads"), loading, LoadDistributedLoad);
+      LoadCollection(pload, _T("MemberStrains"), loading, LoadMemberStrain);
+      LoadCollection(pload, _T("JointDeflections"), loading, LoadJointDisplacement);
+      LoadCollection(pload, _T("PointLoads"), loading, LoadPointLoad);
 
-      LoadLoadingSubCollectionHeader(pload, _T("DistributedLoads"), &count);
-      for (IndexType i = 0; i < count; i++) LoadDistributedLoad(pload, loading);
-      chk(pload->EndUnit());
-
-      LoadLoadingSubCollectionHeader(pload, _T("MemberStrains"), &count);
-      for (IndexType i = 0; i < count; i++) LoadMemberStrain(pload, loading);
-      chk(pload->EndUnit());
-
-      LoadLoadingSubCollectionHeader(pload, _T("JointDeflections"), &count);
-      for (IndexType i = 0; i < count; i++) LoadJointDisplacement(pload, loading);
-      chk(pload->EndUnit());
-
-      LoadLoadingSubCollectionHeader(pload, _T("PointLoads"), &count);
-      for (IndexType i = 0; i < count; i++) LoadPointLoad(pload, loading);
-      chk(pload->EndUnit());
-
-      chk(pload->EndUnit());
+      EndUnit(pload, _T("Loading"));
    }
 }
 
@@ -525,8 +548,8 @@ void Model::Save(IStructuredSave* psave) const
    }
    catch (const WBFL::System::XStructuredSave&)
    {
-      THROW_FEA2D(ReasonCode::PersistenceIOError);
-   }
+      throw XFEA2D(XFEA2D::Reason::SaveFailed, _T(__FILE__), __LINE__, {}, std::current_exception());
+   } // coverage: every path above throws
 }
 
 void Model::Load(IStructuredLoad* pload)
@@ -537,17 +560,13 @@ void Model::Load(IStructuredLoad* pload)
 
       static constexpr Float64 MY_VER = 3.0;
 
-      chk(pload->BeginUnit(_T("Fem2d")));
+      BeginUnit(pload, _T("Fem2d"));
 
-      Float64 ver = pload->GetVersion();
-      if (MY_VER < ver)
-      {
-         THROW_FEA2D(ReasonCode::PersistenceBadVersion);
-      }
+      const Float64 ver = CheckVersion(pload, MY_VER);
 
       if (1.0 < ver) // Name was added in v2
       {
-         m_pImpl->m_Name = getBstr(pload, _T("Name"));
+         m_pImpl->m_Name = GetProperty<std::_tstring>(pload, _T("Name"));
       }
 
       if (ver < 3.0)
@@ -569,21 +588,17 @@ void Model::Load(IStructuredLoad* pload)
       LoadCollection(pload, _T("POIs"), *this, LoadPOI);
       LoadCollection(pload, _T("Loadings"), *this, LoadLoading);
 
-      chk(pload->EndUnit());
+      EndUnit(pload, _T("Fem2d"));
    }
    catch (const WBFL::System::XStructuredLoad&)
    {
-      // don't leave a partially-loaded model on failure - Clear() is
-      // noexcept, so this can't throw out from under the conversion below
+      // don't leave a partially-loaded model
       Clear();
-      THROW_FEA2D(ReasonCode::PersistenceIOError);
-   }
+      throw XFEA2D(XFEA2D::Reason::LoadFailed, _T(__FILE__), __LINE__, {}, std::current_exception());
+   } // coverage: every path above throws
    catch (...)
    {
-      // covers XFEA2D thrown by chk()/checkVersion()/the entity Create*
-      // calls above - same reasoning as the XStructuredLoad handler, but
-      // rethrown unchanged rather than converted
       Clear();
       throw;
-   }
+   } // coverage: every path above throws
 }

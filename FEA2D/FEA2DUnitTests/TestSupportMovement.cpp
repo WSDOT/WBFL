@@ -194,7 +194,7 @@ public:
       pLoading.CreateJointDisplacement(5, 2, -0.3, 0.0, 0.0);
 
       Float64 dx, dy, rz;
-      ASSERT_THROWS(model.ComputeJointDeflections(0, 1, &dx, &dy, &rz), ReasonCode::JointDispToFixedDofOnly);
+      ASSERT_THROWS(model.ComputeJointDeflections(0, 1, &dx, &dy, &rz), XFEA2D::Reason::DisplacedFreeJoint);
       ASSERT_TRUE(pLoading.RemoveJointDisplacement(5));
 
       model.ComputeJointDeflections(0, 1, &dx, &dy, &rz);

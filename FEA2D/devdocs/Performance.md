@@ -4,7 +4,7 @@ FEA2D is designed to be a lightweight, efficient component. There are a couple o
 
 ## Joint Numbering
 
-The engine uses a banded-Cholesky based solver and does not optimize bandwidth prior to solution. This means it's up to the client program to create models with as little bandwidth as possible: the goal is to minimize the maximum difference between joint IDs across the members in the model. Joint numbering matters; member numbering does not.
+The engine uses a banded solver and does not optimize bandwidth prior to solution. This means it's up to the client program to create models with as little bandwidth as possible: the goal is to minimize the maximum difference between joint IDs across the members in the model. Joint numbering matters; member numbering does not.
 
 Here is an example of a structure using a poor joint numbering scheme:
 

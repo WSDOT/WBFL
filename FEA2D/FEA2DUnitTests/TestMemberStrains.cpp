@@ -24,11 +24,11 @@ public:
       model.CreateMember(3, 2, 5, 110, 115);
 
       Loading& pLoading0 = model.CreateLoading(2);
-      ASSERT_THROWS(model.CreateLoading(2), ReasonCode::LoadingWithIdAlreadyExists);
+      ASSERT_PRECONDITION(model.CreateLoading(2), XProgrammingError::Reason::General);
       model.CreateLoading(3);
 
       pLoading0.CreateMemberStrain(0, 0, 0.0, -1.0, 42.3, 52.3);
-      ASSERT_THROWS(pLoading0.CreateMemberStrain(0, 0, 0.0, -1.0, 0, 0), ReasonCode::MemberStrainWithIdAlreadyExists);
+      ASSERT_PRECONDITION(pLoading0.CreateMemberStrain(0, 0, 0.0, -1.0, 0, 0), XProgrammingError::Reason::General);
       MemberStrain& pMemberStrain3 = pLoading0.CreateMemberStrain(3, 5, 0.0, -1.0, 33.0, 44.0);
 
       ASSERT_EQ(pLoading0.GetMemberStrainCount(), 2u);

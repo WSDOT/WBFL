@@ -45,10 +45,7 @@ LoadCaseIDType Loading::GetID() const noexcept
 //
 JointLoad& Loading::CreateJointLoad(LoadIDType id, JointIDType jointID, Float64 Fx, Float64 Fy, Float64 Mz)
 {
-   if (m_JointLoads.find(id) != m_JointLoads.end())
-   {
-      THROW_FEA2D(ReasonCode::JointLoadWithIdAlreadyExists);
-   }
+   PRECONDITIONX(m_JointLoads.count(id) == 0, _T("the loading already has a joint load with this ID"));
 
    auto load = std::unique_ptr<JointLoad>(new JointLoad(m_pModel, m_ID, id, jointID, Fx, Fy, Mz));
    JointLoad* pLoad = load.get();
@@ -97,10 +94,7 @@ IndexType Loading::GetJointLoadCount() const noexcept
 //
 JointDisplacement& Loading::CreateJointDisplacement(LoadIDType id, JointIDType jointID, Float64 Dx, Float64 Dy, Float64 Rz)
 {
-   if (m_JointDisplacements.find(id) != m_JointDisplacements.end())
-   {
-      THROW_FEA2D(ReasonCode::JointDispWithIdAlreadyExists);
-   }
+   PRECONDITIONX(m_JointDisplacements.count(id) == 0, _T("the loading already has a joint displacement with this ID"));
 
    auto load = std::unique_ptr<JointDisplacement>(new JointDisplacement(m_pModel, m_ID, id, jointID, Dx, Dy, Rz));
    JointDisplacement* pLoad = load.get();
@@ -149,10 +143,7 @@ IndexType Loading::GetJointDisplacementCount() const noexcept
 //
 PointLoad& Loading::CreatePointLoad(LoadIDType id, MemberIDType memberID, Float64 location, Float64 Fx, Float64 Fy, Float64 Mz, LoadOrientation orientation)
 {
-   if (m_PointLoads.find(id) != m_PointLoads.end())
-   {
-      THROW_FEA2D(ReasonCode::PointLoadWithIdAlreadyExists);
-   }
+   PRECONDITIONX(m_PointLoads.count(id) == 0, _T("the loading already has a point load with this ID"));
 
    auto load = std::unique_ptr<PointLoad>(new PointLoad(m_pModel, m_ID, id, memberID, location, Fx, Fy, Mz, orientation));
    PointLoad* pLoad = load.get();
@@ -201,10 +192,7 @@ IndexType Loading::GetPointLoadCount() const noexcept
 //
 DistributedLoad& Loading::CreateDistributedLoad(LoadIDType id, MemberIDType memberID, LoadDirection direction, Float64 startLocation, Float64 endLocation, Float64 wStart, Float64 wEnd, LoadOrientation orientation)
 {
-   if (m_DistributedLoads.find(id) != m_DistributedLoads.end())
-   {
-      THROW_FEA2D(ReasonCode::DistLoadWithIdAlreadyExists);
-   }
+   PRECONDITIONX(m_DistributedLoads.count(id) == 0, _T("the loading already has a distributed load with this ID"));
 
    auto load = std::unique_ptr<DistributedLoad>(new DistributedLoad(m_pModel, m_ID, id, memberID, direction, startLocation, endLocation, wStart, wEnd, orientation));
    DistributedLoad* pLoad = load.get();
@@ -253,10 +241,7 @@ IndexType Loading::GetDistributedLoadCount() const noexcept
 //
 MemberStrain& Loading::CreateMemberStrain(LoadIDType id, MemberIDType memberID, Float64 startLocation, Float64 endLocation, Float64 axialStrain, Float64 curvatureStrain)
 {
-   if (m_MemberStrains.find(id) != m_MemberStrains.end())
-   {
-      THROW_FEA2D(ReasonCode::MemberStrainWithIdAlreadyExists);
-   }
+   PRECONDITIONX(m_MemberStrains.count(id) == 0, _T("the loading already has a member strain with this ID"));
 
    auto load = std::unique_ptr<MemberStrain>(new MemberStrain(m_pModel, m_ID, id, memberID, startLocation, endLocation, axialStrain, curvatureStrain));
    MemberStrain* pLoad = load.get();
@@ -303,100 +288,65 @@ IndexType Loading::GetMemberStrainCount() const noexcept
 //
 // Fem-related functions
 //
-void Loading::ApplyLoads(const Model* pModel)
+void Loading::ApplyLoads(const Model* pModel) const
 {
-   // apply joint loads
-   for (auto& [id, jntLd] : m_JointLoads)
+   const auto GetJoint = [&](JointIDType jointID, LPCTSTR loadType, LoadIDType loadID)
    {
-      JointIDType jointId = jntLd->GetJointID();
-      Joint* jnt = pModel->FindJoint(jointId);
-      if (jnt == nullptr)
+      Joint* pJoint = pModel->FindJoint(jointID);
+      if (pJoint == nullptr)
       {
-         THROW_FEA2D(ReasonCode::JointLoadRefJointNotExists);
+         THROW_FEA2D(MissingJoint, {{_T("joint"), jointID}, {_T("loading"), m_ID}, {loadType, loadID}});
       }
+      return pJoint;
+   };
 
-      jnt->ApplyLoad(jntLd.get());
+   const auto GetMember = [&](MemberIDType memberID, LPCTSTR loadType, LoadIDType loadID)
+   {
+      Member* pMember = pModel->FindMember(memberID);
+      if (pMember == nullptr)
+      {
+         THROW_FEA2D(MissingMember, {{_T("member"), memberID}, {_T("loading"), m_ID}, {loadType, loadID}});
+      }
+      return pMember;
+   };
+
+   for (const auto& [id, pLoad] : m_JointLoads)
+   {
+      GetJoint(pLoad->GetJointID(), _T("joint load"), id)->ApplyLoad(pLoad.get());
    }
 
-   // apply joint deflections
-   for (auto& [id, jntDisp] : m_JointDisplacements)
+   for (const auto& [id, pLoad] : m_JointDisplacements)
    {
-      JointIDType jointId = jntDisp->GetJointID();
-      Joint* jnt = pModel->FindJoint(jointId);
-      if (jnt == nullptr)
-      {
-         THROW_FEA2D(ReasonCode::JointDispRefJointNotExists);
-      }
-
-      jnt->ApplyLoad(jntDisp.get());
+      GetJoint(pLoad->GetJointID(), _T("joint displacement"), id)->ApplyLoad(pLoad.get());
    }
 
-   // point loads applied to members
-   for (auto& [id, ptLd] : m_PointLoads)
+   for (const auto& [id, pLoad] : m_PointLoads)
    {
-      MemberIDType memberId = ptLd->GetMemberID();
-      Member* mbr = pModel->FindMember(memberId);
-      if (mbr == nullptr)
-      {
-         THROW_FEA2D(ReasonCode::PointLoadRefMemberNotExists);
-      }
-
-      mbr->ApplyLoad(ptLd->GetMbrLoad());
+      GetMember(pLoad->GetMemberID(), _T("point load"), id)->ApplyLoad(pLoad->GetMbrLoad());
    }
 
-   // distributed loads applied to members
-   for (auto& [id, dstLd] : m_DistributedLoads)
+   for (const auto& [id, pLoad] : m_DistributedLoads)
    {
-      MemberIDType memberId = dstLd->GetMemberID();
-      Member* mbr = pModel->FindMember(memberId);
-      if (mbr == nullptr)
-      {
-         THROW_FEA2D(ReasonCode::DistLoadRefMemberNotExists);
-      }
-
-      mbr->ApplyLoad(dstLd->GetMbrLoad());
+      GetMember(pLoad->GetMemberID(), _T("distributed load"), id)->ApplyLoad(pLoad->GetMbrLoad());
    }
 
-   // member strains
-   for (auto& [id, ms] : m_MemberStrains)
+   for (const auto& [id, pLoad] : m_MemberStrains)
    {
-      MemberIDType memberId = ms->GetMemberID();
-      Member* mbr = pModel->FindMember(memberId);
-      if (mbr == nullptr)
-      {
-         THROW_FEA2D(ReasonCode::PointLoadRefMemberNotExists); // matches CLoading::ApplyLoads, which (re)uses this same reason code for member strains
-      }
-
-      mbr->ApplyLoad(ms->GetMbrLoad());
+      GetMember(pLoad->GetMemberID(), _T("member strain"), id)->ApplyLoad(pLoad->GetMbrLoad());
    }
 }
 
-// apply loads to a single member
-void Loading::ApplyLoads(Member* pMember)
+void Loading::ApplyLoads(Member* pMember) const
 {
-   MemberIDType mid = pMember->GetID();
-
-   for (auto& [id, ptLd] : m_PointLoads)
+   const auto Apply = [pMember](const auto& loads)
    {
-      if (ptLd->GetMemberID() == mid)
+      for (const auto& [id, pLoad] : loads)
       {
-         pMember->ApplyLoad(ptLd->GetMbrLoad());
+         if (pLoad->GetMemberID() == pMember->GetID()) pMember->ApplyLoad(pLoad->GetMbrLoad());
       }
-   }
+   };
 
-   for (auto& [id, dstLd] : m_DistributedLoads)
-   {
-      if (dstLd->GetMemberID() == mid)
-      {
-         pMember->ApplyLoad(dstLd->GetMbrLoad());
-      }
-   }
-
-   for (auto& [id, ms] : m_MemberStrains)
-   {
-      if (ms->GetMemberID() == mid)
-      {
-         pMember->ApplyLoad(ms->GetMbrLoad());
-      }
-   }
+   Apply(m_PointLoads);
+   Apply(m_DistributedLoads);
+   Apply(m_MemberStrains);
 }

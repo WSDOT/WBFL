@@ -76,26 +76,5 @@ namespace WBFL
          Left = 0,
          Right = 1
       };
-
-      /// Joint-level degree of freedom, for the scripting-client result
-      /// surface.
-      enum class JointDOF
-      {
-         Dx = 0,
-         Dy = 1,
-         Rz = 2
-      };
-
-      /// Member-level degree of freedom (start/end x/y/rotation), for the
-      /// scripting-client result surface.
-      enum class MemberDOF
-      {
-         DxStart = 0,
-         DyStart = 1,
-         RzStart = 2,
-         DxEnd = 3,
-         DyEnd = 4,
-         RzEnd = 5
-      };
    };
 };
