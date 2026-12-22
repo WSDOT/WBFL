@@ -27,15 +27,13 @@
 
 using namespace WBFL::LRFD;
 
-XRangeOfApplicability::XRangeOfApplicability(Reason reason,LPCTSTR msg,LPCTSTR file, Uint32 line) :
-   WBFL::System::XBase( file, line ),
-m_Reason( reason ),
-m_Message( msg )
+XRangeOfApplicability::XRangeOfApplicability(Reason reason, const std::_tstring& file, Uint32 line, const std::_tstring& reasonText) :
+   XBaseT(reason, file, line),
+   m_ReasonText(reasonText)
 {
 }
 
-std::_tstring XRangeOfApplicability::GetErrorMessage() const
+std::_tstring XRangeOfApplicability::GetReasonText() const
 {
-   return m_Message;
+   return m_ReasonText;
 }
-

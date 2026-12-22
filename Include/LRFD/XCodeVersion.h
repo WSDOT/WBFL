@@ -31,24 +31,20 @@ namespace WBFL
 {
    namespace LRFD
    {
-      /// @brief Exception object thrown when the current code version is not supported by a function or a class.
-      class LRFDCLASS XCodeVersion : public WBFL::System::XBase
+      /// Reasons for XCodeVersion
+      enum class XCodeVersionReason
+      {
+         BadVersion  ///< The function or class isn't available with the current edition
+      };
+
+      /// @brief The provisions of the current edition of the specification don't support a function or class
+      class LRFDCLASS XCodeVersion : public WBFL::System::XBaseT<XCodeVersion, XCodeVersionReason>
       {
       public:
-         enum class Reason { BadVersion };
+         using Reason = XCodeVersionReason;
+         using XBaseT::XBaseT;
 
-         XCodeVersion() = delete;
-         XCodeVersion(Reason reason, LPCTSTR file, Uint32 line);
-         XCodeVersion(const XCodeVersion& rOther) = default;
-         virtual ~XCodeVersion() = default;
-
-         XCodeVersion& operator=(const XCodeVersion& rOther) = default;
-
-         virtual Int32 GetReason() const noexcept override;
-         Reason GetReasonCode() const noexcept;
-
-      private:
-         Reason m_Reason;
+         std::_tstring GetReasonText() const override;
       };
    };
 };

@@ -49,16 +49,14 @@ LiveLoadDistributionFactorBase(gdr,Savg,gdrSpacings,leftOverhang,rightOverhang,N
    m_SkewAngle2  = skewAngle2;
 }
 
-bool LldfTypeHIJ::TestRangeOfApplicability(Location loc) const
+void LldfTypeHIJ::CheckRangeOfApplicability(Location loc) const
 {
    if (!DoCheckApplicablity())
-      return true;
+      return;
 
    bool bSISpec = (BDSManager::GetUnits() == BDSManager::Units::SI );
-   bool doThrow=true;
 
-   if (!InteriorMomentEquationRule(bSISpec, true))
-      return false;
+   InteriorMomentEquationRule(bSISpec, true);
 
    if (!IsZero(m_SkewAngle1) || !IsZero(m_SkewAngle2))
    {
@@ -66,33 +64,31 @@ bool LldfTypeHIJ::TestRangeOfApplicability(Location loc) const
       // however, Table 4.6.2.2.3c was not updated and therefore skew is still not applicable to this type of girder.
       if (BDSManager::GetEdition() < BDSManager::Edition::SeventhEdition2014)
       {
-         THROW_DF(XRangeOfApplicability, SkewAngle, _T("Skew corrections are not defined for this girder type. See 4.6.2.2.2e"));
+         WBFL_THROW(XRangeOfApplicability, SkewAngle, _T("Skew corrections are not defined for this girder type. See 4.6.2.2.2e"));
       }
       else
       {
-         THROW_DF(XRangeOfApplicability, SkewAngle, _T("Skew corrections are not defined for this girder type. See 4.6.2.2.3c"));
+         WBFL_THROW(XRangeOfApplicability, SkewAngle, _T("Skew corrections are not defined for this girder type. See 4.6.2.2.3c"));
       }
    }
 
    // This is not an out of range of applicability case... skew adjustment simply isn't applied in this case
    //Float64 skew_delta_max = WBFL::Units::ConvertToSysUnits( 10.0, WBFL::Units::Measure::Degree );
    //if ( skew_delta_max <= fabs(m_SkewAngle1 - m_SkewAngle2) )
-   //   THROW_DF( XRangeOfApplicability, SkewAngleDiff, "Excessive difference in skew angles. See Article 4.6.2.2.2e");
-
-   return true;
+   //   WBFL_THROW(XRangeOfApplicability, SkewAngleDiff, "Excessive difference in skew angles. See Article 4.6.2.2.2e");
 }
 
 bool LldfTypeHIJ::InteriorMomentEquationRule(bool bSISpec, bool doThrow) const
 {
    if ( 6 < m_Nl )
-      THROW_DF( XRangeOfApplicability, NumLanes, _T("Excessive number of lanes. See Table 4.6.2.2.2b-1"));
+      return NotApplicable(doThrow, XRangeOfApplicability::Reason::NumLanes, _T("Excessive number of lanes. See Table 4.6.2.2.2b-1"), _T(__FILE__), __LINE__);
 
    Float64 skew_max = WBFL::Units::ConvertToSysUnits( 45.0, WBFL::Units::Measure::Degree );
    if ( !IsLE(m_SkewAngle1,skew_max) || !IsLE(m_SkewAngle2,skew_max) )
-      THROW_DF( XRangeOfApplicability, SkewAngle, _T("Excessive skew angle. See Table 4.6.2.2.2b-1"));
+      return NotApplicable(doThrow, XRangeOfApplicability::Reason::SkewAngle, _T("Excessive skew angle. See Table 4.6.2.2.2b-1"), _T(__FILE__), __LINE__);
 
    if ( GetNb() < 4 )
-      THROW_DF( XRangeOfApplicability, NumGirders, _T("Number of girders is out of range. Must be >=4, see 4.6.2.2.1"));
+      return NotApplicable(doThrow, XRangeOfApplicability::Reason::NumGirders, _T("Number of girders is out of range. Must be >=4, see 4.6.2.2.1"), _T(__FILE__), __LINE__);
 
    return true;
 }
@@ -142,7 +138,7 @@ ILiveLoadDistributionFactor::DFResult LldfTypeHIJ::GetMomentDF_Int_1_Strength() 
          D = f*(11.5 - m_Nl + 1.4*m_Nl*pow(1-0.2*C,2));
       }
 
-      g.ControllingMethod = SPEC_EQN | S_OVER_D_METHOD;
+      g.ControllingMethod = { DFMethod::SpecEqn, DFMethod::SOverDMethod };
       g.EqnData.bWasUsed = true;
       g.EqnData.D = WBFL::Units::ConvertToSysUnits(D,bSI? WBFL::Units::Measure::Millimeter : WBFL::Units::Measure::Feet);;
       g.EqnData.C = C;
@@ -154,7 +150,7 @@ ILiveLoadDistributionFactor::DFResult LldfTypeHIJ::GetMomentDF_Int_1_Strength() 
    }
    else
    {
-      g.ControllingMethod = LEVER_RULE;
+      g.ControllingMethod = DFMethod::LeverRule;
       g.LeverRuleData = DistributeByLeverRuleEx(Location::IntGirder, NumLoadedLanes::One, true);
       g.mg = g.LeverRuleData.mg;
    }
@@ -162,7 +158,7 @@ ILiveLoadDistributionFactor::DFResult LldfTypeHIJ::GetMomentDF_Int_1_Strength() 
    Float64 skew = MomentSkewCorrectionFactor();
    if ( m_bSkewMoment )
    {
-      g.ControllingMethod |= MOMENT_SKEW_CORRECTION_APPLIED;
+      g.ControllingMethod.Set(DFMethod::MomentSkewCorrection);
    }
    g.SkewCorrectionFactor = skew;
    g.mg *= skew;
@@ -174,7 +170,7 @@ ILiveLoadDistributionFactor::DFResult LldfTypeHIJ::GetMomentDF_Int_2_Strength() 
 {
    ILiveLoadDistributionFactor::DFResult g = GetMomentDF_Int_1_Strength();
 
-   if (g.ControllingMethod & LEVER_RULE)
+   if (g.ControllingMethod.IsSet(DFMethod::LeverRule))
    {
       // needs to be multiple lane
       g.LeverRuleData = DistributeByLeverRuleEx(Location::IntGirder, NumLoadedLanes::TwoOrMore, true);
@@ -188,12 +184,12 @@ ILiveLoadDistributionFactor::DFResult LldfTypeHIJ::GetMomentDF_Ext_1_Strength() 
 {
    ILiveLoadDistributionFactor::DFResult g;
 
-   g.ControllingMethod = LEVER_RULE;
+   g.ControllingMethod = DFMethod::LeverRule;
    g.LeverRuleData = DistributeByLeverRuleEx(Location::ExtGirder, NumLoadedLanes::One, true);
    Float64 skew = MomentSkewCorrectionFactor();
    if ( m_bSkewMoment )
    {
-      g.ControllingMethod |= MOMENT_SKEW_CORRECTION_APPLIED;
+      g.ControllingMethod.Set(DFMethod::MomentSkewCorrection);
    }
    g.SkewCorrectionFactor = skew;
    g.mg = skew*g.LeverRuleData.mg;
@@ -205,13 +201,13 @@ ILiveLoadDistributionFactor::DFResult LldfTypeHIJ::GetMomentDF_Ext_2_Strength() 
 {
    ILiveLoadDistributionFactor::DFResult g;
 
-   g.ControllingMethod = LEVER_RULE;
+   g.ControllingMethod = DFMethod::LeverRule;
    g.LeverRuleData = DistributeByLeverRuleEx(Location::ExtGirder, NumLoadedLanes::TwoOrMore, true);
 
    Float64 skew = MomentSkewCorrectionFactor();
    if ( m_bSkewMoment )
    {
-      g.ControllingMethod |= MOMENT_SKEW_CORRECTION_APPLIED;
+      g.ControllingMethod.Set(DFMethod::MomentSkewCorrection);
    }
    g.SkewCorrectionFactor = skew;
    g.mg = skew*g.LeverRuleData.mg;
@@ -223,13 +219,13 @@ ILiveLoadDistributionFactor::DFResult LldfTypeHIJ::GetShearDF_Int_1_Strength() c
    ILiveLoadDistributionFactor::DFResult g;
 
 
-   g.ControllingMethod = LEVER_RULE;
+   g.ControllingMethod = DFMethod::LeverRule;
    g.LeverRuleData = DistributeByLeverRuleEx(Location::IntGirder, NumLoadedLanes::One, true);
 
    Float64 skew = ShearSkewCorrectionFactor();
    if ( m_bSkewShear )
    {
-      g.ControllingMethod |= SHEAR_SKEW_CORRECTION_APPLIED;
+      g.ControllingMethod.Set(DFMethod::ShearSkewCorrection);
    }
    g.SkewCorrectionFactor = skew;
    g.mg = skew*g.LeverRuleData.mg;
@@ -241,13 +237,13 @@ ILiveLoadDistributionFactor::DFResult  LldfTypeHIJ::GetShearDF_Int_2_Strength() 
 {
    ILiveLoadDistributionFactor::DFResult g;
 
-   g.ControllingMethod = LEVER_RULE;
+   g.ControllingMethod = DFMethod::LeverRule;
    g.LeverRuleData = DistributeByLeverRuleEx(Location::IntGirder, NumLoadedLanes::TwoOrMore, true);
 
    Float64 skew = ShearSkewCorrectionFactor();
    if ( m_bSkewShear )
    {
-      g.ControllingMethod |= SHEAR_SKEW_CORRECTION_APPLIED;
+      g.ControllingMethod.Set(DFMethod::ShearSkewCorrection);
    }
    g.SkewCorrectionFactor = skew;
    g.mg = skew*g.LeverRuleData.mg;
@@ -258,13 +254,13 @@ ILiveLoadDistributionFactor::DFResult LldfTypeHIJ::GetShearDF_Ext_1_Strength() c
 {
    ILiveLoadDistributionFactor::DFResult g;
 
-   g.ControllingMethod = LEVER_RULE;
+   g.ControllingMethod = DFMethod::LeverRule;
    g.LeverRuleData = DistributeByLeverRuleEx(Location::ExtGirder, NumLoadedLanes::One, true);
 
    Float64 skew = ShearSkewCorrectionFactor();
    if ( m_bSkewShear )
    {
-      g.ControllingMethod |= SHEAR_SKEW_CORRECTION_APPLIED;
+      g.ControllingMethod.Set(DFMethod::ShearSkewCorrection);
    }
    g.SkewCorrectionFactor = skew;
    g.mg = skew*g.LeverRuleData.mg;
@@ -276,13 +272,13 @@ ILiveLoadDistributionFactor::DFResult LldfTypeHIJ::GetShearDF_Ext_2_Strength() c
 {
    ILiveLoadDistributionFactor::DFResult g;
 
-   g.ControllingMethod = LEVER_RULE;
+   g.ControllingMethod = DFMethod::LeverRule;
    g.LeverRuleData = DistributeByLeverRuleEx(Location::ExtGirder, NumLoadedLanes::TwoOrMore, true);
 
    Float64 skew = ShearSkewCorrectionFactor();
    if ( m_bSkewShear )
    {
-      g.ControllingMethod |= SHEAR_SKEW_CORRECTION_APPLIED;
+      g.ControllingMethod.Set(DFMethod::ShearSkewCorrection);
    }
    g.SkewCorrectionFactor = skew;
    g.mg = skew*g.LeverRuleData.mg;

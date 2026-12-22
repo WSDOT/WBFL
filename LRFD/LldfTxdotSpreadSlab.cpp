@@ -43,55 +43,55 @@ LiveLoadDistributionFactorBase(gdr,Savg,gdrSpacings,leftOverhang,rightOverhang,N
    m_SkewAngle2  = skewAngle2;
 }
 
-bool TxdotLldfSpreadSlab::TestRangeOfApplicability(Location loc) const
+void TxdotLldfSpreadSlab::CheckRangeOfApplicability(Location loc) const
 {
 
    // only return if we are throwing for range error
    if (!DoCheckApplicablity())
-      return true;
+      return;
 
-   return DoTestRangeOfApplicability(true);
+   IsApplicable(true);
 }
 
-bool TxdotLldfSpreadSlab::DoTestRangeOfApplicability(bool doThrow) const
+bool TxdotLldfSpreadSlab::IsApplicable(bool doThrow) const
 {
    Float64 L = WBFL::Units::ConvertFromSysUnits(m_L,WBFL::Units::Measure::Feet);
 
    if ( IsLT(L, 31.0) )
-      THROW_DF( XRangeOfApplicability, SpanLength, _T("Span length is too short. Must be greater or equal to 31.0 ft"));
+      return NotApplicable(doThrow, XRangeOfApplicability::Reason::SpanLength, _T("Span length is too short. Must be greater or equal to 31.0 ft"), _T(__FILE__), __LINE__);
 
    if ( IsGT(51.0, L) )
-      THROW_DF( XRangeOfApplicability, SpanLength, _T("Span length is too long. Must be less than or equal to 51.0 ft"));
+      return NotApplicable(doThrow, XRangeOfApplicability::Reason::SpanLength, _T("Span length is too long. Must be less than or equal to 51.0 ft"), _T(__FILE__), __LINE__);
 
    Float64 S = WBFL::Units::ConvertFromSysUnits(m_Savg,WBFL::Units::Measure::Feet);
 
    if ( IsLT(S, 6.5) )
-      THROW_DF( XRangeOfApplicability, Spacing, _T("Girder spacing is too small. Must be greater than or equal to 6.5 ft"));
+      return NotApplicable(doThrow, XRangeOfApplicability::Reason::Spacing, _T("Girder spacing is too small. Must be greater than or equal to 6.5 ft"), _T(__FILE__), __LINE__);
 
    if ( IsGT(11.0, S) )
-      THROW_DF( XRangeOfApplicability, Spacing, _T("Girder spacing is too large. Must be less than or equal to 11.0 ft"));
+      return NotApplicable(doThrow, XRangeOfApplicability::Reason::Spacing, _T("Girder spacing is too large. Must be less than or equal to 11.0 ft"), _T(__FILE__), __LINE__);
 
    Float64 d = WBFL::Units::ConvertFromSysUnits(m_d,WBFL::Units::Measure::Inch);
 
    if ( IsLT(d, 12.0) )
-      THROW_DF( XRangeOfApplicability, GirderDepth, _T("Girder depth is too small. Must be greater than or equal to 12.0 in"));
+      return NotApplicable(doThrow, XRangeOfApplicability::Reason::GirderDepth, _T("Girder depth is too small. Must be greater than or equal to 12.0 in"), _T(__FILE__), __LINE__);
 
    if ( IsGT(21.0, d) )
-      THROW_DF( XRangeOfApplicability, GirderDepth, _T("Girder depth is too large. Must be less than or equal to 21.0 in"));
+      return NotApplicable(doThrow, XRangeOfApplicability::Reason::GirderDepth, _T("Girder depth is too large. Must be less than or equal to 21.0 in"), _T(__FILE__), __LINE__);
 
    Float64 ts = WBFL::Units::ConvertFromSysUnits(m_ts,WBFL::Units::Measure::Inch);
 
    if ( IsLT(ts, 8.0) )
-      THROW_DF( XRangeOfApplicability, GirderDepth, _T("Slab depth is too small. Must be greater than or equal to 8.0 in"));
+      return NotApplicable(doThrow, XRangeOfApplicability::Reason::SlabDepth, _T("Slab depth is too small. Must be greater than or equal to 8.0 in"), _T(__FILE__), __LINE__);
 
    if ( IsGT(8.5, ts) )
-      THROW_DF( XRangeOfApplicability, GirderDepth, _T("Slab depth is too large. Must be less than or equal to 8.5 in"));
+      return NotApplicable(doThrow, XRangeOfApplicability::Reason::SlabDepth, _T("Slab depth is too large. Must be less than or equal to 8.5 in"), _T(__FILE__), __LINE__);
 
    if ( !(IsZero(m_SkewAngle1) && IsZero(m_SkewAngle2)) )
-      THROW_DF( XRangeOfApplicability, SkewAngle, _T("Skew is non-zero, and skew corrections are not defined for this girder type. See TxDOT bridge design manual"));
+      return NotApplicable(doThrow, XRangeOfApplicability::Reason::SkewAngle, _T("Skew is non-zero, and skew corrections are not defined for this girder type. See TxDOT bridge design manual"), _T(__FILE__), __LINE__);
 
    if ( GetNb() < 3 )
-      THROW_DF(XRangeOfApplicability, NumGirders, _T("Number of girders is out of range (3<=Ng)."));
+      return NotApplicable(doThrow, XRangeOfApplicability::Reason::NumGirders, _T("Number of girders is out of range (3<=Ng)."), _T(__FILE__), __LINE__);
 
    return true;
 }
@@ -100,7 +100,7 @@ ILiveLoadDistributionFactor::DFResult TxdotLldfSpreadSlab::GetMomentDF_Int_1_Str
 {
    ILiveLoadDistributionFactor::DFResult g;
 
-   bool isAppl = DoTestRangeOfApplicability(false);
+   bool isAppl = IsApplicable(false);
    if (isAppl || m_RangeOfApplicabilityAction == RangeOfApplicabilityAction::Ignore)
    {
       Float64 L = WBFL::Units::ConvertFromSysUnits(m_L, WBFL::Units::Measure::Feet);
@@ -110,7 +110,7 @@ ILiveLoadDistributionFactor::DFResult TxdotLldfSpreadSlab::GetMomentDF_Int_1_Str
       if (GetNb() == 1)
       {
          // Single beam method counts on spacing which will be garbage
-         g.ControllingMethod = LANES_DIV_BEAMS;
+         g.ControllingMethod = DFMethod::LanesDivBeams;
          g = this->GetLanesBeamsMethod(this->m_Nl, this->m_Nb,true);
          g.mg = g.LanesBeamsData.mg;
       }
@@ -119,7 +119,7 @@ ILiveLoadDistributionFactor::DFResult TxdotLldfSpreadSlab::GetMomentDF_Int_1_Str
          Float64 mg = pow(S / 2.3, 0.35) * pow(S*d / (12.0*L*L), 0.25);
          g.EqnData.mg = mg;
          g.EqnData.bWasUsed = true;
-         g.ControllingMethod = SPEC_EQN;
+         g.ControllingMethod = DFMethod::SpecEqn;
 
          g.EqnData.m = Utility::GetMultiplePresenceFactor(1);
          g.SkewCorrectionFactor = 1.0;
@@ -130,7 +130,7 @@ ILiveLoadDistributionFactor::DFResult TxdotLldfSpreadSlab::GetMomentDF_Int_1_Str
    else
    {
       CHECK(m_RangeOfApplicabilityAction==RangeOfApplicabilityAction::IgnoreUseLeverRule); // only way we should ever get here
-      g.ControllingMethod = LEVER_RULE;
+      g.ControllingMethod = DFMethod::LeverRule;
       g.LeverRuleData = DistributeByLeverRuleEx(Location::IntGirder, NumLoadedLanes::One,true);
       g.SkewCorrectionFactor = 1.0;
       g.mg = g.LeverRuleData.mg;
@@ -143,7 +143,7 @@ ILiveLoadDistributionFactor::DFResult TxdotLldfSpreadSlab::GetMomentDF_Int_2_Str
 {
    ILiveLoadDistributionFactor::DFResult g;
 
-   bool isAppl = DoTestRangeOfApplicability(false);
+   bool isAppl = IsApplicable(false);
    if (isAppl || m_RangeOfApplicabilityAction == RangeOfApplicabilityAction::Ignore)
    {
       Float64 L = WBFL::Units::ConvertFromSysUnits(m_L, WBFL::Units::Measure::Feet);
@@ -153,7 +153,7 @@ ILiveLoadDistributionFactor::DFResult TxdotLldfSpreadSlab::GetMomentDF_Int_2_Str
       if (GetNb() == 1)
       {
          // Single beam method counts on spacing which will be garbage
-         g.ControllingMethod = LANES_DIV_BEAMS;
+         g.ControllingMethod = DFMethod::LanesDivBeams;
          g = this->GetLanesBeamsMethod(this->m_Nl, this->m_Nb,true);
          g.mg = g.LanesBeamsData.mg;
       }
@@ -162,7 +162,7 @@ ILiveLoadDistributionFactor::DFResult TxdotLldfSpreadSlab::GetMomentDF_Int_2_Str
          Float64 mg = pow(S / 6.3, 0.6) * pow(S*d / (12.0*L*L), 0.125);
          g.EqnData.mg = mg;
          g.EqnData.bWasUsed = true;
-         g.ControllingMethod = SPEC_EQN;
+         g.ControllingMethod = DFMethod::SpecEqn;
 
          g.EqnData.m = Utility::GetMultiplePresenceFactor(2);
          g.SkewCorrectionFactor = 1.0;
@@ -173,7 +173,7 @@ ILiveLoadDistributionFactor::DFResult TxdotLldfSpreadSlab::GetMomentDF_Int_2_Str
    else
    {
       CHECK(m_RangeOfApplicabilityAction== RangeOfApplicabilityAction::IgnoreUseLeverRule); // only way we should ever get here
-      g.ControllingMethod = LEVER_RULE;
+      g.ControllingMethod = DFMethod::LeverRule;
       g.LeverRuleData = DistributeByLeverRuleEx(Location::IntGirder, NumLoadedLanes::TwoOrMore,true);
       g.SkewCorrectionFactor = 1.0;
       g.mg = g.LeverRuleData.mg;
@@ -186,7 +186,7 @@ ILiveLoadDistributionFactor::DFResult TxdotLldfSpreadSlab::GetMomentDF_Ext_1_Str
 {
    ILiveLoadDistributionFactor::DFResult g;
 
-   bool isAppl = DoTestRangeOfApplicability(false);
+   bool isAppl = IsApplicable(false);
    if (isAppl || m_RangeOfApplicabilityAction == RangeOfApplicabilityAction::Ignore)
    {
       Float64 L = WBFL::Units::ConvertFromSysUnits(m_L, WBFL::Units::Measure::Feet);
@@ -196,7 +196,7 @@ ILiveLoadDistributionFactor::DFResult TxdotLldfSpreadSlab::GetMomentDF_Ext_1_Str
       if (GetNb() == 1)
       {
          // Single beam method counts on spacing which will be garbage
-         g.ControllingMethod = LANES_DIV_BEAMS;
+         g.ControllingMethod = DFMethod::LanesDivBeams;
          g = GetLanesBeamsMethod(m_Nl, m_Nb, true);
          g.mg = g.LanesBeamsData.mg;
       }
@@ -205,7 +205,7 @@ ILiveLoadDistributionFactor::DFResult TxdotLldfSpreadSlab::GetMomentDF_Ext_1_Str
          Float64 mg = pow(S / 1.7, 0.5) * pow(S*d / (12.0*L*L), 0.3);
          g.EqnData.mg = mg;
          g.EqnData.bWasUsed = true;
-         g.ControllingMethod = SPEC_EQN;
+         g.ControllingMethod = DFMethod::SpecEqn;
 
          g.EqnData.m = Utility::GetMultiplePresenceFactor(1);
 
@@ -217,7 +217,7 @@ ILiveLoadDistributionFactor::DFResult TxdotLldfSpreadSlab::GetMomentDF_Ext_1_Str
    else
    {
       CHECK(m_RangeOfApplicabilityAction== RangeOfApplicabilityAction::IgnoreUseLeverRule); // only way we should ever get here
-      g.ControllingMethod = LEVER_RULE;
+      g.ControllingMethod = DFMethod::LeverRule;
       g.LeverRuleData = DistributeByLeverRuleEx(Location::ExtGirder, NumLoadedLanes::One, true);
       g.SkewCorrectionFactor = 1.0;
       g.mg = g.LeverRuleData.mg;
@@ -228,7 +228,7 @@ ILiveLoadDistributionFactor::DFResult TxdotLldfSpreadSlab::GetMomentDF_Ext_1_Str
    if (g.mg < gint.mg)
    {
       g = gint;
-      g.ControllingMethod |= INTERIOR_OVERRIDE;
+      g.ControllingMethod.Set(DFMethod::InteriorOverride);
    }
 
    return g;
@@ -238,7 +238,7 @@ ILiveLoadDistributionFactor::DFResult TxdotLldfSpreadSlab::GetMomentDF_Ext_2_Str
 {
    ILiveLoadDistributionFactor::DFResult g;
 
-   bool isAppl = DoTestRangeOfApplicability(false);
+   bool isAppl = IsApplicable(false);
    if (isAppl || m_RangeOfApplicabilityAction == RangeOfApplicabilityAction::Ignore)
    {
       Float64 L = WBFL::Units::ConvertFromSysUnits(m_L, WBFL::Units::Measure::Feet);
@@ -248,7 +248,7 @@ ILiveLoadDistributionFactor::DFResult TxdotLldfSpreadSlab::GetMomentDF_Ext_2_Str
       if (GetNb() == 1)
       {
          // Single beam method counts on spacing which will be garbage
-         g.ControllingMethod = LANES_DIV_BEAMS;
+         g.ControllingMethod = DFMethod::LanesDivBeams;
          g = this->GetLanesBeamsMethod(this->m_Nl, this->m_Nb,true);
          g.mg = g.LanesBeamsData.mg;
       }
@@ -257,7 +257,7 @@ ILiveLoadDistributionFactor::DFResult TxdotLldfSpreadSlab::GetMomentDF_Ext_2_Str
          Float64 mg = pow(S / 9.0, 0.5) * pow(S*d / (12.0*L*L), 0.1);
          g.EqnData.mg = mg;
          g.EqnData.bWasUsed = true;
-         g.ControllingMethod = SPEC_EQN;
+         g.ControllingMethod = DFMethod::SpecEqn;
 
          g.EqnData.m = Utility::GetMultiplePresenceFactor(2);
 
@@ -269,7 +269,7 @@ ILiveLoadDistributionFactor::DFResult TxdotLldfSpreadSlab::GetMomentDF_Ext_2_Str
    else
    {
       CHECK(m_RangeOfApplicabilityAction== RangeOfApplicabilityAction::IgnoreUseLeverRule); // only way we should ever get here
-      g.ControllingMethod = LEVER_RULE;
+      g.ControllingMethod = DFMethod::LeverRule;
       g.LeverRuleData = DistributeByLeverRuleEx(Location::ExtGirder, NumLoadedLanes::TwoOrMore, true);
       g.SkewCorrectionFactor = 1.0;
       g.mg = g.LeverRuleData.mg;
@@ -280,7 +280,7 @@ ILiveLoadDistributionFactor::DFResult TxdotLldfSpreadSlab::GetMomentDF_Ext_2_Str
    if (g.mg < gint.mg)
    {
       g = gint;
-      g.ControllingMethod |= INTERIOR_OVERRIDE;
+      g.ControllingMethod.Set(DFMethod::InteriorOverride);
    }
 
    return g;
@@ -290,7 +290,7 @@ ILiveLoadDistributionFactor::DFResult TxdotLldfSpreadSlab::GetShearDF_Int_1_Stre
 {
    ILiveLoadDistributionFactor::DFResult g;
 
-   bool isAppl = DoTestRangeOfApplicability(false);
+   bool isAppl = IsApplicable(false);
    if (isAppl || m_RangeOfApplicabilityAction == RangeOfApplicabilityAction::Ignore)
    {
       Float64 L = WBFL::Units::ConvertFromSysUnits(m_L, WBFL::Units::Measure::Feet);
@@ -300,7 +300,7 @@ ILiveLoadDistributionFactor::DFResult TxdotLldfSpreadSlab::GetShearDF_Int_1_Stre
       if (GetNb() == 1)
       {
          // Single beam method counts on spacing which will be garbage
-         g.ControllingMethod = LANES_DIV_BEAMS;
+         g.ControllingMethod = DFMethod::LanesDivBeams;
          g = GetLanesBeamsMethod(m_Nl, m_Nb, true);
          g.mg = g.LanesBeamsData.mg;
       }
@@ -309,7 +309,7 @@ ILiveLoadDistributionFactor::DFResult TxdotLldfSpreadSlab::GetShearDF_Int_1_Stre
          Float64 mg = pow(S / 3.7, 0.65) * pow(d / (12.0*L), 0.25);
          g.EqnData.mg = mg;
          g.EqnData.bWasUsed = true;
-         g.ControllingMethod = SPEC_EQN;
+         g.ControllingMethod = DFMethod::SpecEqn;
 
          g.EqnData.m = Utility::GetMultiplePresenceFactor(1);
 
@@ -321,7 +321,7 @@ ILiveLoadDistributionFactor::DFResult TxdotLldfSpreadSlab::GetShearDF_Int_1_Stre
    else
    {
       CHECK(m_RangeOfApplicabilityAction== RangeOfApplicabilityAction::IgnoreUseLeverRule); // only way we should ever get here
-      g.ControllingMethod = LEVER_RULE;
+      g.ControllingMethod = DFMethod::LeverRule;
       g.LeverRuleData = DistributeByLeverRuleEx(Location::IntGirder, NumLoadedLanes::One, true);
       g.SkewCorrectionFactor = 1.0;
       g.mg = g.LeverRuleData.mg;
@@ -334,7 +334,7 @@ ILiveLoadDistributionFactor::DFResult TxdotLldfSpreadSlab::GetShearDF_Int_2_Stre
 {
    ILiveLoadDistributionFactor::DFResult g;
 
-   bool isAppl = DoTestRangeOfApplicability(false);
+   bool isAppl = IsApplicable(false);
    if (isAppl || m_RangeOfApplicabilityAction == RangeOfApplicabilityAction::Ignore)
    {
       Float64 L = WBFL::Units::ConvertFromSysUnits(m_L, WBFL::Units::Measure::Feet);
@@ -344,7 +344,7 @@ ILiveLoadDistributionFactor::DFResult TxdotLldfSpreadSlab::GetShearDF_Int_2_Stre
       if (GetNb() == 1)
       {
          // Single beam method counts on spacing which will be garbage
-         g.ControllingMethod = LANES_DIV_BEAMS;
+         g.ControllingMethod = DFMethod::LanesDivBeams;
          g = GetLanesBeamsMethod(m_Nl, m_Nb, true);
          g.mg = g.LanesBeamsData.mg;
       }
@@ -353,7 +353,7 @@ ILiveLoadDistributionFactor::DFResult TxdotLldfSpreadSlab::GetShearDF_Int_2_Stre
          Float64 mg = pow(S / 5.0, 0.9) * pow(d / (12.0*L), 0.2);
          g.EqnData.mg = mg;
          g.EqnData.bWasUsed = true;
-         g.ControllingMethod = SPEC_EQN;
+         g.ControllingMethod = DFMethod::SpecEqn;
 
          g.EqnData.m = Utility::GetMultiplePresenceFactor(2);
 
@@ -365,7 +365,7 @@ ILiveLoadDistributionFactor::DFResult TxdotLldfSpreadSlab::GetShearDF_Int_2_Stre
    else
    {
       CHECK(m_RangeOfApplicabilityAction== RangeOfApplicabilityAction::IgnoreUseLeverRule); // only way we should ever get here
-      g.ControllingMethod = LEVER_RULE;
+      g.ControllingMethod = DFMethod::LeverRule;
       g.LeverRuleData = DistributeByLeverRuleEx(Location::IntGirder, NumLoadedLanes::TwoOrMore, true);
       g.SkewCorrectionFactor = 1.0;
       g.mg = g.LeverRuleData.mg;
@@ -378,7 +378,7 @@ ILiveLoadDistributionFactor::DFResult TxdotLldfSpreadSlab::GetShearDF_Ext_1_Stre
 {
    ILiveLoadDistributionFactor::DFResult g;
 
-   bool isAppl = DoTestRangeOfApplicability(false);
+   bool isAppl = IsApplicable(false);
    if (isAppl || m_RangeOfApplicabilityAction == RangeOfApplicabilityAction::Ignore)
    {
       Float64 S = WBFL::Units::ConvertFromSysUnits(m_Savg, WBFL::Units::Measure::Feet);
@@ -386,7 +386,7 @@ ILiveLoadDistributionFactor::DFResult TxdotLldfSpreadSlab::GetShearDF_Ext_1_Stre
       if (GetNb() == 1)
       {
          // Single beam method counts on spacing which will be garbage
-         g.ControllingMethod = LANES_DIV_BEAMS;
+         g.ControllingMethod = DFMethod::LanesDivBeams;
          g = GetLanesBeamsMethod(m_Nl, m_Nb, true);
          g.mg = g.LanesBeamsData.mg;
       }
@@ -395,7 +395,7 @@ ILiveLoadDistributionFactor::DFResult TxdotLldfSpreadSlab::GetShearDF_Ext_1_Stre
          Float64 mg = pow(S / 15.7, 0.7);
          g.EqnData.mg = mg;
          g.EqnData.bWasUsed = true;
-         g.ControllingMethod = SPEC_EQN;
+         g.ControllingMethod = DFMethod::SpecEqn;
 
          g.EqnData.m = Utility::GetMultiplePresenceFactor(1);
 
@@ -407,7 +407,7 @@ ILiveLoadDistributionFactor::DFResult TxdotLldfSpreadSlab::GetShearDF_Ext_1_Stre
    else
    {
       CHECK(m_RangeOfApplicabilityAction== RangeOfApplicabilityAction::IgnoreUseLeverRule); // only way we should ever get here
-      g.ControllingMethod = LEVER_RULE;
+      g.ControllingMethod = DFMethod::LeverRule;
       g.LeverRuleData = DistributeByLeverRuleEx(Location::ExtGirder, NumLoadedLanes::One, true);
       g.SkewCorrectionFactor = 1.0;
       g.mg = g.LeverRuleData.mg;
@@ -418,7 +418,7 @@ ILiveLoadDistributionFactor::DFResult TxdotLldfSpreadSlab::GetShearDF_Ext_1_Stre
    if (g.mg < gint.mg)
    {
       g = gint;
-      g.ControllingMethod |= INTERIOR_OVERRIDE;
+      g.ControllingMethod.Set(DFMethod::InteriorOverride);
    }
 
    return g;
@@ -428,7 +428,7 @@ ILiveLoadDistributionFactor::DFResult TxdotLldfSpreadSlab::GetShearDF_Ext_2_Stre
 {
    ILiveLoadDistributionFactor::DFResult g;
 
-   bool isAppl = DoTestRangeOfApplicability(false);
+   bool isAppl = IsApplicable(false);
    if (isAppl || m_RangeOfApplicabilityAction == RangeOfApplicabilityAction::Ignore)
    {
       Float64 S = WBFL::Units::ConvertFromSysUnits(m_Savg, WBFL::Units::Measure::Feet);
@@ -436,7 +436,7 @@ ILiveLoadDistributionFactor::DFResult TxdotLldfSpreadSlab::GetShearDF_Ext_2_Stre
       if (GetNb() == 1)
       {
          // Single beam method counts on spacing which will be garbage
-         g.ControllingMethod = LANES_DIV_BEAMS;
+         g.ControllingMethod = DFMethod::LanesDivBeams;
          g = this->GetLanesBeamsMethod(this->m_Nl, this->m_Nb, true);
          g.mg = g.LanesBeamsData.mg;
       }
@@ -445,7 +445,7 @@ ILiveLoadDistributionFactor::DFResult TxdotLldfSpreadSlab::GetShearDF_Ext_2_Stre
          Float64 mg = pow(S / 19.0, 0.6);
          g.EqnData.mg = mg;
          g.EqnData.bWasUsed = true;
-         g.ControllingMethod = SPEC_EQN;
+         g.ControllingMethod = DFMethod::SpecEqn;
 
          g.EqnData.m = Utility::GetMultiplePresenceFactor(2);
 
@@ -457,7 +457,7 @@ ILiveLoadDistributionFactor::DFResult TxdotLldfSpreadSlab::GetShearDF_Ext_2_Stre
    else
    {
       CHECK(m_RangeOfApplicabilityAction== RangeOfApplicabilityAction::IgnoreUseLeverRule); // only way we should ever get here
-      g.ControllingMethod = LEVER_RULE;
+      g.ControllingMethod = DFMethod::LeverRule;
       g.LeverRuleData = DistributeByLeverRuleEx(Location::ExtGirder, NumLoadedLanes::TwoOrMore, true);
       g.SkewCorrectionFactor = 1.0;
       g.mg = g.LeverRuleData.mg;
@@ -468,7 +468,7 @@ ILiveLoadDistributionFactor::DFResult TxdotLldfSpreadSlab::GetShearDF_Ext_2_Stre
    if (g.mg < gint.mg)
    {
       g = gint;
-      g.ControllingMethod |= INTERIOR_OVERRIDE;
+      g.ControllingMethod.Set(DFMethod::InteriorOverride);
    }
 
    return g;

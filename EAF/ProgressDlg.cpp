@@ -39,6 +39,7 @@
 #include "stdafx.h"
 #include "ProgressDlg.h"
 #include <EAF\EAFProgress.h>
+#include <System\Flags.h>
 
 CProgressDlg::CProgressDlg(CWnd* pParent /*=nullptr*/)
 	: CDialog(CProgressDlg::IDD, pParent)
@@ -167,17 +168,17 @@ BOOL CProgressDlg::OnInitDialog()
    AFX_MANAGE_STATE(AfxGetAppModuleState());
    m_Animate.Open(IDR_ANIMATE);
 
-   if ( m_dwMask & PW_NOMESSAGE )
+   if ( WBFL::System::IsAnySet(m_dwMask, PW_NOMESSAGE) )
    {
       m_MessageCtrl.ShowWindow( SW_HIDE );
    }
 
-   if ( m_dwMask & PW_NOGAUGE )
+   if ( WBFL::System::IsAnySet(m_dwMask, PW_NOGAUGE) )
    {
       m_ProgressBar.ShowWindow( SW_HIDE );
    }
 
-   if ( m_dwMask & PW_NOCANCEL )
+   if ( WBFL::System::IsAnySet(m_dwMask, PW_NOCANCEL) )
    {
       m_Cancel.ShowWindow( SW_HIDE );
       m_Cancel.EnableWindow(FALSE);

@@ -52,7 +52,7 @@ namespace WBFL
          Float64 ShearSkewCorrectionFactor() const;
          Float64 GetKg() const;
 
-         virtual bool TestRangeOfApplicability(Location loc) const override;
+         virtual void CheckRangeOfApplicability(Location loc) const override;
          virtual DFResult GetMomentDF_Int_1_Strength() const override;
          virtual DFResult GetMomentDF_Int_2_Strength() const override;
          virtual DFResult GetMomentDF_Ext_1_Strength() const override;

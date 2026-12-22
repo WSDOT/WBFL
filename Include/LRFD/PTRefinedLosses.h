@@ -26,14 +26,13 @@
 
 #include <Lrfd\LrfdExp.h>
 #include <Lrfd\PsStrand.h>
-#include <Lrfd/BDSManagerListener.h>
 
 namespace WBFL
 {
    namespace LRFD
    {
       /// @brief Utility class for computing losses using the LRFD Refined Estimate Method for post-tension members.
-      class LRFDCLASS PTRefinedLosses : public BDSManagerListener
+      class LRFDCLASS PTRefinedLosses
       {
       public:
          PTRefinedLosses();
@@ -61,8 +60,6 @@ namespace WBFL
          ~PTRefinedLosses() = default;
 
          PTRefinedLosses& operator=(const PTRefinedLosses&) = default;
-
-         void OnUpdate();
 
          //------------------------------------------------------------------------
          Float64 ShrinkageLosses() const;

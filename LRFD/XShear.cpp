@@ -27,18 +27,12 @@
 
 using namespace WBFL::LRFD;
 
-XShear::XShear(Reason reason, LPCTSTR file, Uint32 line) :
-   WBFL::System::XBase(file,line),
-m_Reason( reason )
+std::_tstring XShear::GetReasonText() const
 {
-}
+   const auto reason = GetReasonCode();
+   if (reason == Reason::vfcOutOfRange) return _T("The shear stress ratio is out of range. A bigger section is needed");
+   if (reason == Reason::MaxIterExceeded) return _T("The solution did not converge");
+   if (reason == Reason::StrainOutOfRange) return _T("The strain is out of the range of the beta-theta table");
 
-Int32 XShear::GetReason() const noexcept
-{
-   return (Int32)m_Reason;
-}
-
-XShear::Reason XShear::GetReasonCode() const noexcept
-{
-   return m_Reason;
+   return XBaseT::GetReasonText();
 }

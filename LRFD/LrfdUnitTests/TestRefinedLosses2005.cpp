@@ -10,10 +10,8 @@ namespace LrfdUnitTests
 	{
 	public:
 		
-		TEST_METHOD(Test)
-		{
-         BDSAutoVersion av;
-
+      RefinedLosses2005 MakeLosses(RefinedLosses2005::RelaxationLossMethod relaxationMethod)
+      {
          std::shared_ptr<CreepCoefficient2005> pGirderCreep = std::make_shared<CreepCoefficient2005>();
          pGirderCreep->SetCuringMethod(CreepCoefficient2005::CuringMethod::Accelerated);
          pGirderCreep->SetCuringMethodTimeAdjustmentFactor(WBFL::Units::ConvertToSysUnits(7, WBFL::Units::Measure::Day));
@@ -35,7 +33,7 @@ namespace LrfdUnitTests
          pDeckCreep->SetK2(1.0);
 
 
-         RefinedLosses2005 loss(19.5072, // location along girder where losses are computed
+         return RefinedLosses2005(19.5072, // location along girder where losses are computed
             39.0144,    // girder length
             RefinedLosses2005::SectionPropertiesType::Gross,
             WBFL::Materials::PsStrand::Grade::Gr1860,
@@ -107,12 +105,17 @@ namespace LrfdUnitTests
             864000.00000000000,   // Time at hauling
             10368000.000000000,   // Time to deck placement
             172800000.00000000,   // Final time
-            false, true, RefinedLosses2005::RelaxationLossMethod::Refined,
+            false, true, relaxationMethod,
             std::shared_ptr<const CreepCoefficient2005>(pGirderCreep),
             std::shared_ptr<const CreepCoefficient2005>(pDeckCreep)
          );
+      }
 
-         BDSManager::RegisterListener(&loss);
+		TEST_METHOD(Test)
+		{
+         BDSAutoVersion av;
+
+         auto loss = MakeLosses(RefinedLosses2005::RelaxationLossMethod::Refined);
          BDSManager::SetEdition(BDSManager::Edition::ThirdEditionWith2005Interims);
          BDSManager::SetUnits(BDSManager::Units::US);
 
@@ -139,8 +142,65 @@ namespace LrfdUnitTests
          Assert::AreEqual(0., loss.TemporaryStrand_AfterDeckPlacement(), 0.00001);
          Assert::AreEqual(0., loss.TemporaryStrand_AfterSIDL(), 0.00001);
          Assert::AreEqual(0., loss.TemporaryStrand_Final(), 0.00001);
+      }
 
-         BDSManager::UnregisterListener(&loss);
+      void CheckThrows(XPsLosses::Reason reason, const RefinedLosses2005& loss)
+      {
+         try
+         {
+            loss.PermanentStrand_Final();
+         }
+         catch (const XPsLosses& e)
+         {
+            Assert::IsTrue(e.GetReasonCode() == reason);
+            return;
+         }
+         Assert::Fail(_T("XPsLosses wasn't thrown"));
+      }
+
+      TEST_METHOD(InvalidInput)
+      {
+         BDSAutoVersion av;
+         BDSManager::SetEdition(BDSManager::Edition::ThirdEditionWith2005Interims);
+         BDSManager::SetUnits(BDSManager::Units::US);
+
+         using Method = RefinedLosses2005::RelaxationLossMethod;
+         using WBFL::Materials::PsStrand;
+         using Reason = XPsLosses::Reason;
+
+         auto loss = MakeLosses(Method::Refined);
+         loss.SetFc(WBFL::Units::ConvertToSysUnits(3.9, WBFL::Units::Measure::KSI));
+         CheckThrows(Reason::fcOutOfRange, loss);
+         loss.SetFc(WBFL::Units::ConvertToSysUnits(15.1, WBFL::Units::Measure::KSI));
+         CheckThrows(Reason::fcOutOfRange, loss);
+
+         // The equations for relaxation are for a jacking stress of more than half of the ultimate strength of the strand
+         loss = MakeLosses(Method::Refined);
+         loss.SetFpjPermanent(WBFL::Units::ConvertToSysUnits(134, WBFL::Units::Measure::KSI));
+         CheckThrows(Reason::fpjOutOfRange, loss);
+         loss = MakeLosses(Method::Refined);
+         loss.SetFpjTemporary(WBFL::Units::ConvertToSysUnits(134, WBFL::Units::Measure::KSI));
+         CheckThrows(Reason::fpjOutOfRange, loss);
+         loss.SetTemporaryStrandGrade(PsStrand::Grade::Gr1725); // 250 ksi: 134 ksi is more than half
+         Assert::AreEqual(WBFL::LRFD::PsStrand::GetYieldStrength(PsStrand::Grade::Gr1725, PsStrand::Type::LowRelaxation), loss.GetFpyTemporary());
+         Assert::IsTrue(0 < loss.PermanentStrand_Final());
+         loss.SetPermanentStrandGrade(PsStrand::Grade::Gr1725);
+         loss.SetPermanentStrandType(PsStrand::Type::StressRelieved);
+         Assert::AreEqual(WBFL::LRFD::PsStrand::GetYieldStrength(PsStrand::Grade::Gr1725, PsStrand::Type::StressRelieved), loss.GetFpyPermanent());
+
+         // the lump sum relaxation loss is for low relaxation strands
+         loss = MakeLosses(Method::LumpSum);
+         Assert::IsTrue(0 < loss.PermanentStrand_Final());
+         loss.SetPermanentStrandType(PsStrand::Type::StressRelieved);
+         CheckThrows(Reason::StrandType, loss);
+         loss.SetTemporaryStrandType(PsStrand::Type::StressRelieved);
+         CheckThrows(Reason::StrandType, loss);
+
+         BDSManager::SetEdition(BDSManager::Edition::ThirdEdition2004); // before the method was in the specification
+         CheckThrows(Reason::Specification, MakeLosses(Method::Refined));
+
+         CreepCoefficient2005 creep;
+         Assert::ExpectException<XCreepCoefficient>([&]() { creep.GetCreepCoefficient(100, 1); });
       }
 	};
 }

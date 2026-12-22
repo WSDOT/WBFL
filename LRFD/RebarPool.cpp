@@ -25,6 +25,7 @@
 #include <Lrfd\LrfdLib.h>
 #include <Lrfd\RebarPool.h>
 #include <algorithm>
+#include <System\CheckedRead.h>
 
 using namespace WBFL::LRFD;
 
@@ -72,34 +73,39 @@ const Int16 gs_KeyMap[19] = {
 10   // 18
 };
 
-bool RebarPool::MapOldRebarKey(Int32 oldKey,WBFL::Materials::Rebar::Grade& grade,WBFL::Materials::Rebar::Type& type,WBFL::Materials::Rebar::Size& size)
+std::optional<RebarPool::OldRebar> RebarPool::FindOldRebar(Int32 oldKey) noexcept
 {
-   // old pool had A615 Grade 60 Steel so the keys were just the bar sizes
-   // this method returns the full set of rebar key parameters for the old keys
-   grade = WBFL::Materials::Rebar::Grade::Grade60;
-   type = WBFL::Materials::Rebar::Type::A615;
+   using Rebar = WBFL::Materials::Rebar;
+   auto bar = [](Rebar::Size size) { return OldRebar{ Rebar::Grade::Grade60, Rebar::Type::A615, size }; };
 
    switch(oldKey)
    {
-   case -1: size = WBFL::Materials::Rebar::Size::bsNone; break;
-   case 0:  size = WBFL::Materials::Rebar::Size::bsNone; break;
-   case 3:  size = WBFL::Materials::Rebar::Size::bs3;  break;
-   case 4:  size = WBFL::Materials::Rebar::Size::bs4;  break;
-   case 5:  size = WBFL::Materials::Rebar::Size::bs5;  break;
-   case 6:  size = WBFL::Materials::Rebar::Size::bs6;  break;
-   case 7:  size = WBFL::Materials::Rebar::Size::bs7;  break;
-   case 8:  size = WBFL::Materials::Rebar::Size::bs8;  break;
-   case 9:  size = WBFL::Materials::Rebar::Size::bs9;  break;
-   case 10: size = WBFL::Materials::Rebar::Size::bs10; break;
-   case 11: size = WBFL::Materials::Rebar::Size::bs11; break;
-   case 14: size = WBFL::Materials::Rebar::Size::bs14; break;
-   case 18: size = WBFL::Materials::Rebar::Size::bs18; break;
-   default:
-      CHECK(false);
-      return false;
+   case -1: return bar(Rebar::Size::bsNone);
+   case 0:  return bar(Rebar::Size::bsNone);
+   case 3:  return bar(Rebar::Size::bs3);
+   case 4:  return bar(Rebar::Size::bs4);
+   case 5:  return bar(Rebar::Size::bs5);
+   case 6:  return bar(Rebar::Size::bs6);
+   case 7:  return bar(Rebar::Size::bs7);
+   case 8:  return bar(Rebar::Size::bs8);
+   case 9:  return bar(Rebar::Size::bs9);
+   case 10: return bar(Rebar::Size::bs10);
+   case 11: return bar(Rebar::Size::bs11);
+   case 14: return bar(Rebar::Size::bs14);
+   case 18: return bar(Rebar::Size::bs18);
+   default: return std::nullopt;
    }
+}
 
-   return true;
+RebarPool::OldRebar RebarPool::ReadOldRebar(WBFL::System::IStructuredLoad* pLoad, LPCTSTR property, const std::source_location& where)
+{
+   auto key = WBFL::System::Read<Int32>(pLoad, property, where);
+   auto bar = FindOldRebar(key);
+   std::_tstring text = std::to_tstring(key);
+   if (!bar)
+      WBFL::System::ThrowLoadError(WBFL::System::XStructuredLoadReason::BadValue, pLoad, property, &text, _T("a bar number (3 to 11, 14 or 18), or 0 or -1 for no bar"), where);
+
+   return *bar;
 }
 
 std::_tstring RebarPool::GetMaterialName(WBFL::Materials::Rebar::Type type,WBFL::Materials::Rebar::Grade grade)

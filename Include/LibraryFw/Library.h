@@ -35,6 +35,7 @@
 #include <System\IStructuredSave.h>
 #include <System\IStructuredLoad.h>
 #include <System\XStructuredLoad.h>
+#include <System\Flags.h>
 
 namespace WBFL
 {
@@ -210,7 +211,7 @@ namespace WBFL
                   std::_tstring nam = pentry->GetName();
                   if (nam!=std::_tstring(key))
                   {
-                     hint |= Hint_EntryRenamed;
+                     WBFL::System::SetFlags(hint, Hint_EntryRenamed);
 
                      T* apentry = FindEntryPrv(nam.c_str());
                      if(apentry)

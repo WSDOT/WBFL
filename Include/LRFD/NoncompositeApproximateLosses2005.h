@@ -26,7 +26,6 @@
 
 #include <Lrfd\LrfdExp.h>
 #include <Lrfd\PsStrand.h>
-#include <Lrfd/BDSManagerListener.h>
 
 namespace WBFL
 {
@@ -37,7 +36,7 @@ namespace WBFL
       /// Sum Method introduced in the LRFD 3rd Edition with 2005 interims. This method
       /// is very similar to the pre-2005 losses, but is constrained to only non-composite
       /// sections.
-      class LRFDCLASS NoncompositeApproximateLosses2005 : public BDSManagerListener
+      class LRFDCLASS NoncompositeApproximateLosses2005
       {
       public:
          enum class BeamType { SolidSlab, BoxBeam, SingleT, DoubleT, TripleT, HollowCore, VoidedSlab};
@@ -68,8 +67,6 @@ namespace WBFL
          ~NoncompositeApproximateLosses2005() = default;
 
          NoncompositeApproximateLosses2005& operator=(const NoncompositeApproximateLosses2005&) = default;
-
-         void OnUpdate();
 
          Float64 ElasticShorteningLosses() const;
          Float64 RelaxationLossesAtXfer() const;

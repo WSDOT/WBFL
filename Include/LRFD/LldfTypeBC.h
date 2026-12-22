@@ -59,7 +59,7 @@ namespace WBFL
          Float64 m_SkewAngle1;
          Float64 m_SkewAngle2;
 
-         virtual bool TestRangeOfApplicability(Location loc) const override;
+         virtual void CheckRangeOfApplicability(Location loc) const override;
          virtual DFResult GetMomentDF_Int_1_Strength() const override;
          virtual DFResult GetMomentDF_Int_2_Strength() const override;
          virtual DFResult GetMomentDF_Ext_1_Strength() const override;
@@ -160,7 +160,7 @@ namespace WBFL
 
       protected:
          // TxDOT is more lax than aashto
-         virtual bool TestRangeOfApplicability(Location loc) const override;
+         virtual void CheckRangeOfApplicability(Location loc) const override;
    
          // Override this method so 90% of lever rule is applied to exterior beams for continuity.
          virtual ILiveLoadDistributionFactor::LeverRuleMethod DistributeByLeverRule(GirderIndexType beamNum,const std::vector<Float64>& Spacings, Float64 leftOverhang, Float64 rightOverhang,Float64 wLane,IndexType Nl,bool applyMpf) const override;

@@ -120,6 +120,9 @@
     <ClCompile Include="TestTypeG.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="TestDistributionFactorMethods.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="TestTypeHIJ.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -136,9 +139,6 @@
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="TestBDSManager.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="TestBDSManagerListener.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="TestXCodeVesrion.cpp">
@@ -160,9 +160,6 @@
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="TestMBEManager.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="TestMBEManagerListener.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
   </ItemGroup>

@@ -1,20 +1,11 @@
 #include "pch.h"
 #include "CppUnitTest.h"
+#include <System/ExpectThrow.h>
 
 using namespace Microsoft::VisualStudio::CppUnitTestFramework;
+using WBFL::System::ExpectThrow;
+using WBFL::System::XProgrammingError;
 using namespace WBFL::LRFD;
-
-class TestListener : public BDSManagerListener
-{
-public:
-   virtual void OnRegistered() { bOnRegister = true; }
-   virtual void OnUnregistered() { bOnUnregister = true; }
-   virtual void OnUpdate() { bOnUpdate = true; }
-
-   bool bOnRegister = false;
-   bool bOnUnregister = false;
-   bool bOnUpdate = false;
-};
 
 namespace LrfdUnitTests
 {
@@ -132,69 +123,50 @@ namespace LrfdUnitTests
          Assert::AreEqual(_T("AashtoLrfd2024"), BDSManager::GetEditionAsString(BDSManager::Edition::LastEdition, true));
          Assert::AreEqual(_T("10th Edition 2024"), BDSManager::GetEditionAsString(BDSManager::Edition::LastEdition, false));
 
-         Assert::IsTrue(BDSManager::GetEdition(_T("AashtoLrfd2024")) == BDSManager::Edition::TenthEdition2024);
-         Assert::IsTrue(BDSManager::GetEdition(_T("AashtoLrfd2020")) == BDSManager::Edition::NinthEdition2020);
-         Assert::IsTrue(BDSManager::GetEdition(_T("AashtoLrfd2017")) == BDSManager::Edition::EighthEdition2017);
-         Assert::IsTrue(BDSManager::GetEdition(_T("AashtoLrfd2016")) == BDSManager::Edition::SeventhEditionWith2016Interims);
-         Assert::IsTrue(BDSManager::GetEdition(_T("AashtoLrfd2015")) == BDSManager::Edition::SeventhEditionWith2015Interims);
-         Assert::IsTrue(BDSManager::GetEdition(_T("AashtoLrfd2014")) == BDSManager::Edition::SeventhEdition2014);
-         Assert::IsTrue(BDSManager::GetEdition(_T("AashtoLrfd2013")) == BDSManager::Edition::SixthEditionWith2013Interims);
-         Assert::IsTrue(BDSManager::GetEdition(_T("AashtoLrfd2012")) == BDSManager::Edition::SixthEdition2012);
-         Assert::IsTrue(BDSManager::GetEdition(_T("AashtoLrfd2010")) == BDSManager::Edition::FifthEdition2010);
-         Assert::IsTrue(BDSManager::GetEdition(_T("AashtoLrfd2009")) == BDSManager::Edition::FourthEditionWith2009Interims);
-         Assert::IsTrue(BDSManager::GetEdition(_T("AashtoLrfd2008")) == BDSManager::Edition::FourthEditionWith2008Interims);
-         Assert::IsTrue(BDSManager::GetEdition(_T("AashtoLrfd2007")) == BDSManager::Edition::FourthEdition2007);
-         Assert::IsTrue(BDSManager::GetEdition(_T("AashtoLrfd2006")) == BDSManager::Edition::ThirdEditionWith2006Interims);
-         Assert::IsTrue(BDSManager::GetEdition(_T("AashtoLrfd2005")) == BDSManager::Edition::ThirdEditionWith2005Interims);
-         Assert::IsTrue(BDSManager::GetEdition(_T("AashtoLrfd2004")) == BDSManager::Edition::ThirdEdition2004);
-         Assert::IsTrue(BDSManager::GetEdition(_T("AashtoLrfd2003")) == BDSManager::Edition::SecondEditionWith2003Interims);
-         Assert::IsTrue(BDSManager::GetEdition(_T("AashtoLrfd2002")) == BDSManager::Edition::SecondEditionWith2002Interims);
-         Assert::IsTrue(BDSManager::GetEdition(_T("AashtoLrfd2001")) == BDSManager::Edition::SecondEditionWith2001Interims);
-         Assert::IsTrue(BDSManager::GetEdition(_T("AashtoLrfd2000")) == BDSManager::Edition::SecondEditionWith2000Interims);
-         Assert::IsTrue(BDSManager::GetEdition(_T("AashtoLrfd1999")) == BDSManager::Edition::SecondEditionWith1999Interims);
-         Assert::IsTrue(BDSManager::GetEdition(_T("AashtoLrfd1998")) == BDSManager::Edition::SecondEdition1998);
-         Assert::IsTrue(BDSManager::GetEdition(_T("AashtoLrfd1997")) == BDSManager::Edition::FirstEditionWith1997Interims);
-         Assert::IsTrue(BDSManager::GetEdition(_T("AashtoLrfd1996")) == BDSManager::Edition::FirstEditionWith1996Interims);
-         Assert::IsTrue(BDSManager::GetEdition(_T("AashtoLrfd1994")) == BDSManager::Edition::FirstEdition1994);
+         Assert::IsTrue(BDSManager::FindEdition(_T("AashtoLrfd2024")) == BDSManager::Edition::TenthEdition2024);
+         Assert::IsTrue(BDSManager::FindEdition(_T("AashtoLrfd2020")) == BDSManager::Edition::NinthEdition2020);
+         Assert::IsTrue(BDSManager::FindEdition(_T("AashtoLrfd2017")) == BDSManager::Edition::EighthEdition2017);
+         Assert::IsTrue(BDSManager::FindEdition(_T("AashtoLrfd2016")) == BDSManager::Edition::SeventhEditionWith2016Interims);
+         Assert::IsTrue(BDSManager::FindEdition(_T("AashtoLrfd2015")) == BDSManager::Edition::SeventhEditionWith2015Interims);
+         Assert::IsTrue(BDSManager::FindEdition(_T("AashtoLrfd2014")) == BDSManager::Edition::SeventhEdition2014);
+         Assert::IsTrue(BDSManager::FindEdition(_T("AashtoLrfd2013")) == BDSManager::Edition::SixthEditionWith2013Interims);
+         Assert::IsTrue(BDSManager::FindEdition(_T("AashtoLrfd2012")) == BDSManager::Edition::SixthEdition2012);
+         Assert::IsTrue(BDSManager::FindEdition(_T("AashtoLrfd2010")) == BDSManager::Edition::FifthEdition2010);
+         Assert::IsTrue(BDSManager::FindEdition(_T("AashtoLrfd2009")) == BDSManager::Edition::FourthEditionWith2009Interims);
+         Assert::IsTrue(BDSManager::FindEdition(_T("AashtoLrfd2008")) == BDSManager::Edition::FourthEditionWith2008Interims);
+         Assert::IsTrue(BDSManager::FindEdition(_T("AashtoLrfd2007")) == BDSManager::Edition::FourthEdition2007);
+         Assert::IsTrue(BDSManager::FindEdition(_T("AashtoLrfd2006")) == BDSManager::Edition::ThirdEditionWith2006Interims);
+         Assert::IsTrue(BDSManager::FindEdition(_T("AashtoLrfd2005")) == BDSManager::Edition::ThirdEditionWith2005Interims);
+         Assert::IsTrue(BDSManager::FindEdition(_T("AashtoLrfd2004")) == BDSManager::Edition::ThirdEdition2004);
+         Assert::IsTrue(BDSManager::FindEdition(_T("AashtoLrfd2003")) == BDSManager::Edition::SecondEditionWith2003Interims);
+         Assert::IsTrue(BDSManager::FindEdition(_T("AashtoLrfd2002")) == BDSManager::Edition::SecondEditionWith2002Interims);
+         Assert::IsTrue(BDSManager::FindEdition(_T("AashtoLrfd2001")) == BDSManager::Edition::SecondEditionWith2001Interims);
+         Assert::IsTrue(BDSManager::FindEdition(_T("AashtoLrfd2000")) == BDSManager::Edition::SecondEditionWith2000Interims);
+         Assert::IsTrue(BDSManager::FindEdition(_T("AashtoLrfd1999")) == BDSManager::Edition::SecondEditionWith1999Interims);
+         Assert::IsTrue(BDSManager::FindEdition(_T("AashtoLrfd1998")) == BDSManager::Edition::SecondEdition1998);
+         Assert::IsTrue(BDSManager::FindEdition(_T("AashtoLrfd1997")) == BDSManager::Edition::FirstEditionWith1997Interims);
+         Assert::IsTrue(BDSManager::FindEdition(_T("AashtoLrfd1996")) == BDSManager::Edition::FirstEditionWith1996Interims);
+         Assert::IsTrue(BDSManager::FindEdition(_T("AashtoLrfd1994")) == BDSManager::Edition::FirstEdition1994);
 
-         Assert::ExpectException<std::invalid_argument>([]() {BDSManager::GetEdition(_T("BadVersion")); });
+         Assert::IsFalse(BDSManager::FindEdition(_T("BadVersion")).has_value());
+         Assert::IsFalse(BDSManager::FindEdition(_T("")).has_value());
 
 		}
 
-      TEST_METHOD(Listeners)
-      {
-          BDSAutoVersion av;
+		TEST_METHOD(EveryEditionRoundTrips)
+		{
+			// what is saved in a file has to come back as the same edition
+			const auto last = static_cast<int>(BDSManager::GetLatestEdition());
+			for (int i = 1; i <= last; i++)
+			{
+				const auto edition = static_cast<BDSManager::Edition>(i);
+				Assert::IsTrue(BDSManager::FindEdition(BDSManager::GetEditionAsString(edition, true)) == edition);
+			}
+		}
 
-         Assert::AreEqual((IndexType)0, BDSManager::ListenerCount());
-
-         TestListener listener;
-         Assert::IsFalse(listener.bOnRegister);
-         Assert::IsFalse(listener.bOnUnregister);
-         Assert::IsFalse(listener.bOnUpdate);
-
-         BDSManager::RegisterListener(&listener);
-         Assert::AreEqual((IndexType)1, BDSManager::ListenerCount());
-         Assert::IsTrue(listener.bOnRegister);
-         Assert::IsFalse(listener.bOnUnregister);
-         Assert::IsFalse(listener.bOnUpdate);
-
-         BDSManager::SetEdition(BDSManager::Edition::FifthEdition2010);
-         Assert::IsTrue(listener.bOnUpdate);
-
-         listener.bOnUpdate = false;
-         BDSManager::BeginDamage();
-         BDSManager::SetEdition(BDSManager::Edition::NinthEdition2020);
-         Assert::IsFalse(listener.bOnUpdate);
-         Assert::IsTrue(BDSManager::IsDamaged());
-         BDSManager::EndDamage();
-         Assert::IsTrue(listener.bOnUpdate);
-
-         Assert::IsFalse(listener.bOnUnregister);
-         BDSManager::UnregisterListener(&listener);
-         Assert::IsTrue(listener.bOnUnregister);
-
-         Assert::ExpectException<std::invalid_argument>([]() {BDSManager::UnregisterListener(nullptr); });
-         Assert::ExpectException<std::invalid_argument>([&]() {BDSManager::UnregisterListener(&listener); }); // not currently registered
-      }
+		TEST_METHOD(FindEdition_NullName_Precondition)
+		{
+			ExpectThrow<XProgrammingError>([] { (void)BDSManager::FindEdition(nullptr); });
+		}
 	};
 }

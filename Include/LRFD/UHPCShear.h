@@ -83,7 +83,14 @@ namespace WBFL
 
           UHPCShear& operator=(const UHPCShear&) = delete;
 
-         static bool ComputeShearResistanceParameters(UHPCShearData* pData);
+         enum class Result
+         {
+            Solved,   ///< The output parameters are computed
+            Fractured ///< The strain exceeds the crack localization strain, so the UHPC doesn't resist shear. fv and Theta are zero.
+         };
+
+         /// @brief Computes the output parameters. Throws XShear (MaxIterExceeded) if the solution doesn't converge; then fv and Theta are zero.
+         [[nodiscard]] static Result ComputeShearResistanceParameters(UHPCShearData* pData);
       };
    };
 };

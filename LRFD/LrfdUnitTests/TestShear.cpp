@@ -142,6 +142,31 @@ namespace LrfdUnitTests
 		}
 
 
+		TEST_METHOD(BetaTheta_StrainLimit)
+		{
+			// The calculated strain is more than 0.002 for every angle. The last column of the table is used
+			BDSAutoVersion av;
+			BDSManager::SetEdition(BDSManager::Edition::SecondEdition1998);
+			ShearData data;
+			data.Mu = 1.0e6;
+			data.Nu = 0;
+			data.Vu = 50;
+			data.phi = 0.9;
+			data.Vp = 0;
+			data.dv = 48;
+			data.bv = 6;
+			data.Es = 28000;
+			data.As = 1;
+			data.Eps = 28500;
+			data.Aps = 1;
+			data.Ec = 4000;
+			data.Ac = 500;
+			data.fpops = 189;
+			data.fc = 7;
+			Shear::ComputeThetaAndBeta(&data, Shear::Method::Tables);
+			Assert::AreEqual(0.002, data.ex, 1.0e-9);
+		}
+
 		TEST_METHOD(BetaTheta_WSDOT)
 		{
 			// LRFD Shear 2001 Interims, modified by WSDOT Design Memo 7-2001... Dated June 18, 2001

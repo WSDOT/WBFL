@@ -53,12 +53,11 @@ LiveLoadDistributionFactorBase(gdr,Savg,gdrSpacings,leftOverhang,rightOverhang,N
    m_SkewAngle2  = skewAngle2;
 }
 
-bool LldfTypeG::TestRangeOfApplicability(Location loc) const
+void LldfTypeG::CheckRangeOfApplicability(Location loc) const
 {
    if (!DoCheckApplicablity())
-      return true;
+      return;
 
-   bool doThrow=true;
    bool bSISpec = (BDSManager::GetUnits() == BDSManager::Units::SI );
 
    ExteriorMomentEquationRule(bSISpec, true);
@@ -66,7 +65,7 @@ bool LldfTypeG::TestRangeOfApplicability(Location loc) const
    // This is not an out of range of applicability case... skew adjustment simply isn't applied in this case
    //Float64 skew_delta_max = WBFL::Units::ConvertToSysUnits( 10.0, WBFL::Units::Measure::Degree );
    //if ( skew_delta_max <= fabs(m_SkewAngle1 - m_SkewAngle2) )
-   //   THROW_DF( XRangeOfApplicability, SkewAngleDiff, "Excessive difference in skew angles. See Article 4.6.2.2.2e");
+   //   WBFL_THROW(XRangeOfApplicability, SkewAngleDiff, "Excessive difference in skew angles. See Article 4.6.2.2.2e");
 
 
    if ( (m_bSkewMoment || m_bSkewShear) && (!IsZero(m_SkewAngle1) || !IsZero(m_SkewAngle2)) )
@@ -76,35 +75,33 @@ bool LldfTypeG::TestRangeOfApplicability(Location loc) const
       Float64 Lmax = bSISpec ? 37000 : 120;
       Float64 L = WBFL::Units::ConvertFromSysUnits(m_L,bSISpec?WBFL::Units::Measure::Millimeter:WBFL::Units::Measure::Feet);
       if ( L < Lmin || Lmax < L )
-         THROW_DF(XRangeOfApplicability, SpanLength, _T("Span Length (L) is out of range. See Table 4.6.2.2.3c-1"));
+         WBFL_THROW(XRangeOfApplicability, SpanLength, _T("Span Length (L) is out of range. See Table 4.6.2.2.3c-1"));
 
       Float64 dMin = bSISpec ?  430 : 17;
       Float64 dMax = bSISpec ? 1500 : 60;
       Float64 d = WBFL::Units::ConvertFromSysUnits(m_d,bSISpec?WBFL::Units::Measure::Millimeter:WBFL::Units::Measure::Inch);
       if ( d < dMin || dMax < d )
-         THROW_DF(XRangeOfApplicability, GirderDepth, _T("Depth (d) of beam is out of range. See Table 4.6.2.2.3c-1"));
+         WBFL_THROW(XRangeOfApplicability, GirderDepth, _T("Depth (d) of beam is out of range. See Table 4.6.2.2.3c-1"));
 
       Float64 bMin = bSISpec ?  900 : 35;
       Float64 bMax = bSISpec ? 1500 : 60;
       Float64 b = WBFL::Units::ConvertFromSysUnits(m_b,bSISpec?WBFL::Units::Measure::Millimeter:WBFL::Units::Measure::Inch);
       if ( b < bMin || bMax < b )
-         THROW_DF(XRangeOfApplicability, BeamWidth, _T("Width (b), of beam is out of range. See Table 4.6.2.2.3c-1"));
+         WBFL_THROW(XRangeOfApplicability, BeamWidth, _T("Width (b), of beam is out of range. See Table 4.6.2.2.3c-1"));
    }
-
-   return true;
 }
 
 bool LldfTypeG::InteriorMomentEquationRule(bool bSISpec, bool doThrow) const
 {
    if ( 6 < m_Nl )
-      THROW_DF( XRangeOfApplicability, NumLanes, _T("Excessive number of lanes. See Table 4.6.2.2.2b-1"));
+      return NotApplicable(doThrow, XRangeOfApplicability::Reason::NumLanes, _T("Excessive number of lanes. See Table 4.6.2.2.2b-1"), _T(__FILE__), __LINE__);
 
    if ( GetNb() < 4 )
-      THROW_DF( XRangeOfApplicability, NumGirders, _T("Number of girders is out of range. Must be >=4, see 4.6.2.2.1"));
+      return NotApplicable(doThrow, XRangeOfApplicability::Reason::NumGirders, _T("Number of girders is out of range. Must be >=4, see 4.6.2.2.1"), _T(__FILE__), __LINE__);
 
    Float64 skew_max = WBFL::Units::ConvertToSysUnits( 45.0, WBFL::Units::Measure::Degree );
    if ( m_bSkewMoment && (!IsLE(m_SkewAngle1,skew_max) || !IsLE(m_SkewAngle2,skew_max)) )
-      THROW_DF( XRangeOfApplicability, SkewAngle, _T("Excessive skew angle. See Table 4.6.2.2.2b-1"));
+      return NotApplicable(doThrow, XRangeOfApplicability::Reason::SkewAngle, _T("Excessive skew angle. See Table 4.6.2.2.2b-1"), _T(__FILE__), __LINE__);
 
    return true;
 }
@@ -118,7 +115,7 @@ bool LldfTypeG::ExteriorMomentEquationRule(bool bSISpec, bool doThrow) const
    Float64 de_raw = m_Side == DfSide::LeftSide ? m_LeftDe : m_RightDe;
 
    if ( de_max+1.0e-06 < de_raw )
-         THROW_DF( XRangeOfApplicability, CurbLineOffset, _T("Curb offset (de) is out of range. See Table 4.6.2.2.2d-1"));
+         return NotApplicable(doThrow, XRangeOfApplicability::Reason::CurbLineOffset, _T("Curb offset (de) is out of range. See Table 4.6.2.2.2d-1"), _T(__FILE__), __LINE__);
 
    return true;
 }
@@ -226,7 +223,7 @@ ILiveLoadDistributionFactor::DFResult LldfTypeG::GetMomentDF_Int_1_Strength() co
          D = f*(11.5 - m_Nl + 1.4*m_Nl*pow(1-0.2*C,2));
       }
 
-      g.ControllingMethod = SPEC_EQN | S_OVER_D_METHOD;
+      g.ControllingMethod = { DFMethod::SpecEqn, DFMethod::SOverDMethod };
       g.EqnData.bWasUsed = true;
       g.EqnData.e = 1.0;
       g.EqnData.D = WBFL::Units::ConvertToSysUnits(D, bSISpec? WBFL::Units::Measure::Millimeter : WBFL::Units::Measure::Feet);
@@ -240,7 +237,7 @@ ILiveLoadDistributionFactor::DFResult LldfTypeG::GetMomentDF_Int_1_Strength() co
    {
       // lever rule
       CHECK(m_RangeOfApplicabilityAction == RangeOfApplicabilityAction::IgnoreUseLeverRule); // only way we should ever get here
-      g.ControllingMethod = LEVER_RULE;
+      g.ControllingMethod = DFMethod::LeverRule;
       g.LeverRuleData = DistributeByLeverRuleEx(Location::IntGirder, NumLoadedLanes::One,true);
       g.mg = g.LeverRuleData.mg;
    }
@@ -248,7 +245,7 @@ ILiveLoadDistributionFactor::DFResult LldfTypeG::GetMomentDF_Int_1_Strength() co
    Float64 skew = MomentSkewCorrectionFactor();
    if ( m_bSkewMoment )
    {
-      g.ControllingMethod |= MOMENT_SKEW_CORRECTION_APPLIED;
+      g.ControllingMethod.Set(DFMethod::MomentSkewCorrection);
    }
    g.SkewCorrectionFactor = skew;
    g.mg *= skew;
@@ -281,13 +278,13 @@ ILiveLoadDistributionFactor::DFResult LldfTypeG::GetMomentDF_Ext_1_Strength() co
 
       g.EqnData.e = e;
       g.mg *= e;
-      g.ControllingMethod |= E_OVERRIDE;
+      g.ControllingMethod.Set(DFMethod::EOverride);
    }
    else
    {
       // lever rule
       CHECK(m_RangeOfApplicabilityAction == RangeOfApplicabilityAction::IgnoreUseLeverRule); // only way we should ever get here
-      g.ControllingMethod = LEVER_RULE;
+      g.ControllingMethod = DFMethod::LeverRule;
       g.LeverRuleData = DistributeByLeverRuleEx(Location::ExtGirder, NumLoadedLanes::One,true);
       g.mg = g.LeverRuleData.mg;
 
@@ -295,7 +292,7 @@ ILiveLoadDistributionFactor::DFResult LldfTypeG::GetMomentDF_Ext_1_Strength() co
       Float64 skew = MomentSkewCorrectionFactor();
       if ( m_bSkewMoment )
       {
-         g.ControllingMethod |= MOMENT_SKEW_CORRECTION_APPLIED;
+         g.ControllingMethod.Set(DFMethod::MomentSkewCorrection);
       }
       g.SkewCorrectionFactor = skew;
       g.mg *= skew;
@@ -326,20 +323,20 @@ ILiveLoadDistributionFactor::DFResult LldfTypeG::GetMomentDF_Ext_2_Strength() co
 
       g.EqnData.e = e;
       g.mg *= e;
-      g.ControllingMethod |= E_OVERRIDE;
+      g.ControllingMethod.Set(DFMethod::EOverride);
    }
    else
    {
       // lever rule
       CHECK(m_RangeOfApplicabilityAction == RangeOfApplicabilityAction::IgnoreUseLeverRule); // only way we should ever get here
-      g.ControllingMethod = LEVER_RULE;
+      g.ControllingMethod = DFMethod::LeverRule;
       g.LeverRuleData = DistributeByLeverRuleEx(Location::ExtGirder, NumLoadedLanes::TwoOrMore,true);
       g.mg = g.LeverRuleData.mg;
 
       Float64 skew = MomentSkewCorrectionFactor();
       if ( m_bSkewMoment )
       {
-         g.ControllingMethod |= MOMENT_SKEW_CORRECTION_APPLIED;
+         g.ControllingMethod.Set(DFMethod::MomentSkewCorrection);
       }
       g.SkewCorrectionFactor = skew;
       g.mg *= skew;
@@ -358,7 +355,7 @@ ILiveLoadDistributionFactor::DFResult LldfTypeG::GetShearDF_Int_1_Strength() con
    {
       if ( !IandJOutOfRangeRule(bSISpec) )
       {
-         g.ControllingMethod = SPEC_EQN;
+         g.ControllingMethod = DFMethod::SpecEqn;
          g.EqnData.bWasUsed = true;
 
          Float64 b = WBFL::Units::ConvertFromSysUnits(m_b,bSISpec?WBFL::Units::Measure::Millimeter:WBFL::Units::Measure::Inch);
@@ -377,7 +374,7 @@ ILiveLoadDistributionFactor::DFResult LldfTypeG::GetShearDF_Int_1_Strength() con
       else
       {
          g = GetMomentDF_Int_1_Strength();
-         g.ControllingMethod |= MOMENT_OVERRIDE;
+         g.ControllingMethod.Set(DFMethod::MomentOverride);
 
          // Need to remove moment skew factor and apply shear skew
          if (g.SkewCorrectionFactor != 1.0)
@@ -390,7 +387,7 @@ ILiveLoadDistributionFactor::DFResult LldfTypeG::GetShearDF_Int_1_Strength() con
    else
    {
       // default to lever rule
-      g.ControllingMethod = LEVER_RULE;
+      g.ControllingMethod = DFMethod::LeverRule;
       g.LeverRuleData = DistributeByLeverRuleEx(Location::IntGirder, NumLoadedLanes::One, true);
       g.mg = g.LeverRuleData.mg;
    }
@@ -398,7 +395,7 @@ ILiveLoadDistributionFactor::DFResult LldfTypeG::GetShearDF_Int_1_Strength() con
    Float64 skew = ShearSkewCorrectionFactor();
    if ( m_bSkewShear )
    {
-      g.ControllingMethod |= SHEAR_SKEW_CORRECTION_APPLIED;
+      g.ControllingMethod.Set(DFMethod::ShearSkewCorrection);
    }
    g.SkewCorrectionFactor = skew;
    g.mg *= skew;
@@ -416,7 +413,7 @@ ILiveLoadDistributionFactor::DFResult  LldfTypeG::GetShearDF_Int_2_Strength() co
    {
       if ( !IandJOutOfRangeRule(bSISpec) )
       {
-         g.ControllingMethod = SPEC_EQN;
+         g.ControllingMethod = DFMethod::SpecEqn;
          g.EqnData.bWasUsed = true;
 
          Float64 b = WBFL::Units::ConvertFromSysUnits(m_b,bSISpec?WBFL::Units::Measure::Millimeter:WBFL::Units::Measure::Inch);
@@ -440,7 +437,7 @@ ILiveLoadDistributionFactor::DFResult  LldfTypeG::GetShearDF_Int_2_Strength() co
       else
       {
          g = GetMomentDF_Int_2_Strength();
-         g.ControllingMethod |= MOMENT_OVERRIDE;
+         g.ControllingMethod.Set(DFMethod::MomentOverride);
 
          // Need to remove moment skew factor and apply shear skew
          if (g.SkewCorrectionFactor != 1.0)
@@ -453,7 +450,7 @@ ILiveLoadDistributionFactor::DFResult  LldfTypeG::GetShearDF_Int_2_Strength() co
    else
    {
       // default to lever rule
-      g.ControllingMethod = LEVER_RULE;
+      g.ControllingMethod = DFMethod::LeverRule;
       g.LeverRuleData = DistributeByLeverRuleEx(Location::IntGirder, NumLoadedLanes::TwoOrMore, true);
       g.mg = g.LeverRuleData.mg;
    }
@@ -461,7 +458,7 @@ ILiveLoadDistributionFactor::DFResult  LldfTypeG::GetShearDF_Int_2_Strength() co
    Float64 skew = ShearSkewCorrectionFactor();
    if ( m_bSkewShear )
    {
-      g.ControllingMethod |= SHEAR_SKEW_CORRECTION_APPLIED;
+      g.ControllingMethod.Set(DFMethod::ShearSkewCorrection);
    }
    g.SkewCorrectionFactor = skew;
    g.mg *= skew;
@@ -479,7 +476,7 @@ ILiveLoadDistributionFactor::DFResult LldfTypeG::GetShearDF_Ext_1_Strength() con
    {
       g = GetShearDF_Int_1_Strength(); // will use the moment LLDF if I and J rule is violated
 
-      if (g.ControllingMethod & SPEC_EQN)
+      if (g.ControllingMethod.IsSet(DFMethod::SpecEqn))
       {
          // only apply e factor to equation method
          bool bSISpec = ( BDSManager::GetUnits() == BDSManager::Units::SI );
@@ -491,7 +488,7 @@ ILiveLoadDistributionFactor::DFResult LldfTypeG::GetShearDF_Ext_1_Strength() con
          if ( e < 1 )
             e = 1.0;
 
-         g.ControllingMethod |= E_OVERRIDE;
+         g.ControllingMethod.Set(DFMethod::EOverride);
          g.EqnData.e = e;
          g.mg *= e;
       }
@@ -503,14 +500,14 @@ ILiveLoadDistributionFactor::DFResult LldfTypeG::GetShearDF_Ext_1_Strength() con
    else
    {
       // default to lever rule
-      g.ControllingMethod = LEVER_RULE;
+      g.ControllingMethod = DFMethod::LeverRule;
       g.LeverRuleData = DistributeByLeverRuleEx(Location::ExtGirder, NumLoadedLanes::One, true);
       g.mg = g.LeverRuleData.mg;
 
       Float64 skew = ShearSkewCorrectionFactor();
       if ( m_bSkewShear )
       {
-         g.ControllingMethod |= SHEAR_SKEW_CORRECTION_APPLIED;
+         g.ControllingMethod.Set(DFMethod::ShearSkewCorrection);
       }
       g.SkewCorrectionFactor = skew;
       g.mg *= skew;
@@ -529,7 +526,7 @@ ILiveLoadDistributionFactor::DFResult LldfTypeG::GetShearDF_Ext_2_Strength() con
    {
       g = GetShearDF_Int_2_Strength(); // will use the moment LLDF if I and J rule is violated
 
-      if (g.ControllingMethod & SPEC_EQN)
+      if (g.ControllingMethod.IsSet(DFMethod::SpecEqn))
       {
          // only use e factor for equation methods
          bool bSISpec = ( BDSManager::GetUnits() == BDSManager::Units::SI );
@@ -564,7 +561,7 @@ ILiveLoadDistributionFactor::DFResult LldfTypeG::GetShearDF_Ext_2_Strength() con
 
          g.EqnData.e = e;
          g.mg *= e;
-         g.ControllingMethod |= E_OVERRIDE;
+         g.ControllingMethod.Set(DFMethod::EOverride);
       }
       else
       {
@@ -574,14 +571,14 @@ ILiveLoadDistributionFactor::DFResult LldfTypeG::GetShearDF_Ext_2_Strength() con
    else
    {
       // default to lever rule
-      g.ControllingMethod = LEVER_RULE;
+      g.ControllingMethod = DFMethod::LeverRule;
       g.LeverRuleData = DistributeByLeverRuleEx(Location::ExtGirder, NumLoadedLanes::TwoOrMore, true);
       g.mg = g.LeverRuleData.mg;
 
       Float64 skew = ShearSkewCorrectionFactor();
       if ( m_bSkewShear )
       {
-         g.ControllingMethod |= SHEAR_SKEW_CORRECTION_APPLIED;
+         g.ControllingMethod.Set(DFMethod::ShearSkewCorrection);
       }
       g.SkewCorrectionFactor = skew;
       g.mg *= skew;
@@ -693,7 +690,7 @@ ILiveLoadDistributionFactor::DFResult LldfTypeF::GetMomentDF_Int_1_Strength() co
 
       Float64 mg = k*pow(b/(K*L),0.5)*pow(I/J,0.25);
 
-      g.ControllingMethod = SPEC_EQN;
+      g.ControllingMethod = DFMethod::SpecEqn;
       g.EqnData.bWasUsed = true;
       g.EqnData.e = 1.0;
       g.EqnData.m = Utility::GetMultiplePresenceFactor(1);
@@ -704,7 +701,7 @@ ILiveLoadDistributionFactor::DFResult LldfTypeF::GetMomentDF_Int_1_Strength() co
    {
       // lever rule
       CHECK(m_RangeOfApplicabilityAction == RangeOfApplicabilityAction::IgnoreUseLeverRule); // only way we should ever get here
-      g.ControllingMethod = LEVER_RULE;
+      g.ControllingMethod = DFMethod::LeverRule;
       g.LeverRuleData = DistributeByLeverRuleEx(Location::IntGirder, NumLoadedLanes::One, true);
       g.mg = g.LeverRuleData.mg;
    }
@@ -712,7 +709,7 @@ ILiveLoadDistributionFactor::DFResult LldfTypeF::GetMomentDF_Int_1_Strength() co
    Float64 skew = MomentSkewCorrectionFactor();
    if ( m_bSkewMoment )
    {
-      g.ControllingMethod |= MOMENT_SKEW_CORRECTION_APPLIED;
+      g.ControllingMethod.Set(DFMethod::MomentSkewCorrection);
    }
    g.SkewCorrectionFactor = skew;
    g.mg *= skew;
@@ -742,7 +739,7 @@ ILiveLoadDistributionFactor::DFResult LldfTypeF::GetMomentDF_Int_2_Strength() co
 
       Float64 mg = k*pow(b/K1,0.6)*pow(b/(K2*L),0.2)*pow(I/J,0.06);
 
-      g.ControllingMethod = SPEC_EQN;
+      g.ControllingMethod = DFMethod::SpecEqn;
       g.EqnData.e = 1.0;
       g.EqnData.bWasUsed = true;
       g.EqnData.m = Utility::GetMultiplePresenceFactor(2);
@@ -753,7 +750,7 @@ ILiveLoadDistributionFactor::DFResult LldfTypeF::GetMomentDF_Int_2_Strength() co
    {
       // lever rule
       CHECK(m_RangeOfApplicabilityAction == RangeOfApplicabilityAction::IgnoreUseLeverRule); // only way we should ever get here
-      g.ControllingMethod = LEVER_RULE;
+      g.ControllingMethod = DFMethod::LeverRule;
       g.LeverRuleData = DistributeByLeverRuleEx(Location::IntGirder, NumLoadedLanes::TwoOrMore, true);
       g.mg = g.LeverRuleData.mg;
    }
@@ -761,7 +758,7 @@ ILiveLoadDistributionFactor::DFResult LldfTypeF::GetMomentDF_Int_2_Strength() co
    Float64 skew = MomentSkewCorrectionFactor();
    if ( m_bSkewMoment )
    {
-      g.ControllingMethod |= MOMENT_SKEW_CORRECTION_APPLIED;
+      g.ControllingMethod.Set(DFMethod::MomentSkewCorrection);
    }
    g.SkewCorrectionFactor = skew;
    g.mg *= skew;
@@ -769,37 +766,35 @@ ILiveLoadDistributionFactor::DFResult LldfTypeF::GetMomentDF_Int_2_Strength() co
    return g;
 }
 
-bool LldfTypeF::TestRangeOfApplicability(Location loc) const
+void LldfTypeF::CheckRangeOfApplicability(Location loc) const
 {
    if (!DoCheckApplicablity())
-      return true;
+      return;
 
    bool bSISpec = (BDSManager::GetUnits() == BDSManager::Units::SI );
-   bool doThrow=true;
 
    // most rules are for exterior moment
-   ExteriorMomentEquationRule(bSISpec, doThrow);
+   ExteriorMomentEquationRule(bSISpec, true);
 
    // if we have skew
    if ( (m_bSkewMoment || m_bSkewShear) && (!IsZero(m_SkewAngle1) || !IsZero(m_SkewAngle2)) )
    {
       Float64 skew_max = WBFL::Units::ConvertToSysUnits( 60.0, WBFL::Units::Measure::Degree );
       if ( !IsLE(m_SkewAngle1,skew_max) || !IsLE(m_SkewAngle2,skew_max) )
-         THROW_DF( XRangeOfApplicability, SkewAngle, _T("Excessive skew angle. See Table 4.6.2.2.3c-1"));
+         WBFL_THROW(XRangeOfApplicability, SkewAngle, _T("Excessive skew angle. See Table 4.6.2.2.3c-1"));
 
       Float64 skew_delta_max = WBFL::Units::ConvertToSysUnits( 10.0, WBFL::Units::Measure::Degree );
       if ( skew_delta_max <= fabs(m_SkewAngle1 - m_SkewAngle2) )
-         THROW_DF( XRangeOfApplicability, SkewAngleDiff, _T("Excessive difference in skew angles. See Article 4.6.2.2.2e"));
+         WBFL_THROW(XRangeOfApplicability, SkewAngleDiff, _T("Excessive difference in skew angles. See Article 4.6.2.2.2e"));
 
       // the depth range is only appicable if Table 4.6.2.2.3c-1 is used
       Float64 dMin = bSISpec ?  430 : 17;
       Float64 dMax = bSISpec ? 1500 : 60;
       Float64 d = WBFL::Units::ConvertFromSysUnits(m_d,bSISpec?WBFL::Units::Measure::Millimeter:WBFL::Units::Measure::Inch);
       if ( d < dMin || dMax < d )
-         THROW_DF(XRangeOfApplicability, GirderDepth, _T("Depth (d) of beam is out of range. See Table 4.6.2.2.3c-1"));
+         WBFL_THROW(XRangeOfApplicability, GirderDepth, _T("Depth (d) of beam is out of range. See Table 4.6.2.2.3c-1"));
    }
    
-   return true;
 }
 
 bool LldfTypeF::InteriorMomentEquationRule(bool bSISpec, bool doThrow) const
@@ -808,17 +803,17 @@ bool LldfTypeF::InteriorMomentEquationRule(bool bSISpec, bool doThrow) const
    Float64 bMax = bSISpec ? 1500 : 60;
    Float64 b = WBFL::Units::ConvertFromSysUnits(m_b,bSISpec?WBFL::Units::Measure::Millimeter:WBFL::Units::Measure::Inch);
    if ( b < bMin || bMax < b )
-      THROW_DF(XRangeOfApplicability, BeamWidth, _T("Width (b), of beam is out of range. See Table 4.6.2.2.3a-1"));
+      return NotApplicable(doThrow, XRangeOfApplicability::Reason::BeamWidth, _T("Width (b), of beam is out of range. See Table 4.6.2.2.3a-1"), _T(__FILE__), __LINE__);
 
    Float64 Lmin = bSISpec ?  6000 :  20;
    Float64 Lmax = bSISpec ? 37000 : 120;
    Float64 L = WBFL::Units::ConvertFromSysUnits(m_L,bSISpec?WBFL::Units::Measure::Millimeter:WBFL::Units::Measure::Feet);
    if ( L < Lmin || Lmax < L )
-      THROW_DF(XRangeOfApplicability, SpanLength, _T("Span Length (L) is out of range. See Table 4.6.2.2.3a-1"));
+      return NotApplicable(doThrow, XRangeOfApplicability::Reason::SpanLength, _T("Span Length (L) is out of range. See Table 4.6.2.2.3a-1"), _T(__FILE__), __LINE__);
 
    GirderIndexType nb = GetNb();
    if ( nb < 5 || 20 < nb )
-      THROW_DF(XRangeOfApplicability, NumGirders, _T("Number of girders is out of range (5<=Ng<=20). See Table 4.6.2.2.3a-1"));
+      return NotApplicable(doThrow, XRangeOfApplicability::Reason::NumGirders, _T("Number of girders is out of range (5<=Ng<=20). See Table 4.6.2.2.3a-1"), _T(__FILE__), __LINE__);
 
    return true;
 }
@@ -879,17 +874,9 @@ ILiveLoadDistributionFactor::DFResult TxdotVoidedSlab::GetMomentDF_Ext_1_Strengt
    {
       // lever rule
       CHECK(m_RangeOfApplicabilityAction == RangeOfApplicabilityAction::IgnoreUseLeverRule); // only way we should ever get here
-      g.ControllingMethod = LEVER_RULE;
+      g.ControllingMethod = DFMethod::LeverRule;
       g.LeverRuleData = DistributeByLeverRuleEx(Location::ExtGirder, NumLoadedLanes::One, true);
       g.mg = g.LeverRuleData.mg;
-
-      Float64 skew = MomentSkewCorrectionFactor();
-      if ( m_bSkewMoment )
-      {
-         g.ControllingMethod |= MOMENT_SKEW_CORRECTION_APPLIED;
-      }
-      g.SkewCorrectionFactor = skew;
-      g.mg *= skew;
    }
    else
    {
@@ -936,20 +923,19 @@ ILiveLoadDistributionFactor::DFResult TxdotVoidedSlab::GetShearDF_Ext_2_Strength
    return g;
 }
 
-bool TxdotVoidedSlab::TestRangeOfApplicability(Location loc) const
+void TxdotVoidedSlab::CheckRangeOfApplicability(Location loc) const
 {
    if (!DoCheckApplicablity())
-      return true;
+      return;
 
-   bool doThrow=true;
    Float64 w2 = m_b/2.0; // half of girder width
    if (DfSide::LeftSide == m_Side && m_LeftCurbOverhang-w2 >  TOLERANCE ||
        DfSide::RightSide== m_Side && m_RightCurbOverhang-w2 > TOLERANCE)
    {
-      THROW_DF(XRangeOfApplicability, CurbLineOffset, _T("The TxDOT live load distribution factor method does not allow for deck overhangs on slab beams. To fix this you can input factors manually or change settings to ignore the range of applicability requirements."));
+      WBFL_THROW(XRangeOfApplicability, CurbLineOffset, _T("The TxDOT live load distribution factor method does not allow for deck overhangs on slab beams. To fix this you can input factors manually or change settings to ignore the range of applicability requirements."));
    }
 
-   return LldfTypeG::TestRangeOfApplicability(loc);
+   LldfTypeG::CheckRangeOfApplicability(loc);
 }
 
 bool TxdotVoidedSlab::InteriorMomentEquationRule(bool bSISpec, bool doThrow) const
@@ -961,22 +947,7 @@ bool TxdotVoidedSlab::InteriorMomentEquationRule(bool bSISpec, bool doThrow) con
    if (DfSide::LeftSide == m_Side && m_LeftCurbOverhang-w2 >  TOLERANCE ||
        DfSide::RightSide== m_Side && m_RightCurbOverhang-w2 > TOLERANCE)
    {
-      THROW_DF(XRangeOfApplicability, CurbLineOffset, _T("The TxDOT live load distribution factor method does not allow for deck overhangs on slab beams. To fix this you can input factors manually or change settings to ignore the range of applicability requirements."));
-   }
-
-   return true;
-}
-
-bool TxdotVoidedSlab::ExteriorMomentEquationRule(bool bSISpec, bool doThrow) const
-{
-   if (!LldfTypeG::ExteriorMomentEquationRule(bSISpec, doThrow))
-      return false;
-
-   Float64 w2 = m_b/2.0; // half of girder width
-   if (DfSide::LeftSide == m_Side && m_LeftCurbOverhang-w2 >  TOLERANCE ||
-       DfSide::RightSide== m_Side && m_RightCurbOverhang-w2 > TOLERANCE)
-   {
-      THROW_DF(XRangeOfApplicability, CurbLineOffset, _T("The TxDOT live load distribution factor method does not allow for deck overhangs on slab beams. To fix this you can input factors manually or change settings to ignore the range of applicability requirements."));
+      return NotApplicable(doThrow, XRangeOfApplicability::Reason::CurbLineOffset, _T("The TxDOT live load distribution factor method does not allow for deck overhangs on slab beams. To fix this you can input factors manually or change settings to ignore the range of applicability requirements."), _T(__FILE__), __LINE__);
    }
 
    return true;
@@ -1012,7 +983,7 @@ ILiveLoadDistributionFactor::DFResult TxdotLldfAdjacentBox::GetMomentDF_Ext_1_St
    if (gext.mg < gint.mg)
    {
       // exterior cannot exceed interior
-      gext.ControllingMethod |= INTERIOR_OVERRIDE;
+      gext.ControllingMethod.Set(DFMethod::InteriorOverride);
       gext.mg = gint.mg;
    }
 
@@ -1028,7 +999,7 @@ ILiveLoadDistributionFactor::DFResult TxdotLldfAdjacentBox::GetMomentDF_Ext_2_St
    if (gext.mg < gint.mg)
    {
       // exterior cannot exceed interior
-      gext.ControllingMethod |= INTERIOR_OVERRIDE;
+      gext.ControllingMethod.Set(DFMethod::InteriorOverride);
       gext.mg = gint.mg;
    }
 
@@ -1051,7 +1022,7 @@ ILiveLoadDistributionFactor::DFResult TxdotLldfAdjacentBox::GetBaseShearDF_Ext_1
       {
          g = GetShearDF_Int_1_Strength();
 
-         if (g.ControllingMethod & SPEC_EQN)
+         if (g.ControllingMethod.IsSet(DFMethod::SpecEqn))
          {
             // only apply e factor to equation method
             bool bSISpec = ( BDSManager::GetUnits() == BDSManager::Units::SI );
@@ -1063,7 +1034,7 @@ ILiveLoadDistributionFactor::DFResult TxdotLldfAdjacentBox::GetBaseShearDF_Ext_1
             if ( e < 1 )
                e = 1.0;
 
-            g.ControllingMethod |= E_OVERRIDE;
+            g.ControllingMethod.Set(DFMethod::EOverride);
             g.EqnData.e = e;
             g.mg *= e;
          }
@@ -1078,7 +1049,7 @@ ILiveLoadDistributionFactor::DFResult TxdotLldfAdjacentBox::GetBaseShearDF_Ext_1
          // consistant with the interior shear rule and use the moment factor if I/J is out of 
          // range. Yet another hole in the spec...
          g = GetMomentDF_Ext_1_Strength();
-         g.ControllingMethod |= MOMENT_OVERRIDE;
+         g.ControllingMethod.Set(DFMethod::MomentOverride);
 
          // Need to remove moment skew factor and apply shear skew
          g.mg /= g.SkewCorrectionFactor;
@@ -1087,7 +1058,7 @@ ILiveLoadDistributionFactor::DFResult TxdotLldfAdjacentBox::GetBaseShearDF_Ext_1
          Float64 skew = ShearSkewCorrectionFactor();
          if ( m_bSkewShear )
          {
-            g.ControllingMethod |= SHEAR_SKEW_CORRECTION_APPLIED;
+            g.ControllingMethod.Set(DFMethod::ShearSkewCorrection);
          }
          g.SkewCorrectionFactor = skew;
          g.mg *= skew;
@@ -1096,14 +1067,14 @@ ILiveLoadDistributionFactor::DFResult TxdotLldfAdjacentBox::GetBaseShearDF_Ext_1
    else
    {
       // default to lever rule
-      g.ControllingMethod = LEVER_RULE;
+      g.ControllingMethod = DFMethod::LeverRule;
       g.LeverRuleData = DistributeByLeverRuleEx(Location::ExtGirder, NumLoadedLanes::One, true);
       g.mg = g.LeverRuleData.mg;
 
       Float64 skew = ShearSkewCorrectionFactor();
       if ( m_bSkewShear )
       {
-         g.ControllingMethod |= SHEAR_SKEW_CORRECTION_APPLIED;
+         g.ControllingMethod.Set(DFMethod::ShearSkewCorrection);
       }
       g.SkewCorrectionFactor = skew;
       g.mg *= skew;
@@ -1121,7 +1092,7 @@ ILiveLoadDistributionFactor::DFResult TxdotLldfAdjacentBox::GetShearDF_Ext_1_Str
    if (gext.mg < gint.mg)
    {
       // exterior cannot exceed interior
-      gext.ControllingMethod |= INTERIOR_OVERRIDE;
+      gext.ControllingMethod.Set(DFMethod::InteriorOverride);
       gext.mg = gint.mg;
    }
 
@@ -1146,7 +1117,7 @@ ILiveLoadDistributionFactor::DFResult TxdotLldfAdjacentBox::GetBaseShearDF_Ext_2
 
          g = GetShearDF_Int_2_Strength();
 
-         if (g.ControllingMethod & SPEC_EQN)
+         if (g.ControllingMethod.IsSet(DFMethod::SpecEqn))
          {
             // only use e factor for equation methods
             bool bSISpec = ( BDSManager::GetUnits() == BDSManager::Units::SI );
@@ -1181,7 +1152,7 @@ ILiveLoadDistributionFactor::DFResult TxdotLldfAdjacentBox::GetBaseShearDF_Ext_2
 
             g.EqnData.e = e;
             g.mg *= e;
-            g.ControllingMethod |= E_OVERRIDE;
+            g.ControllingMethod.Set(DFMethod::EOverride);
          }
          else
          {
@@ -1194,7 +1165,7 @@ ILiveLoadDistributionFactor::DFResult TxdotLldfAdjacentBox::GetBaseShearDF_Ext_2
          // consistant with the interior shear rule and use the moment factor if I/J is out of 
          // range. Yet another hole in the spec...
          g = GetMomentDF_Ext_2_Strength();
-         g.ControllingMethod |= MOMENT_OVERRIDE;
+         g.ControllingMethod.Set(DFMethod::MomentOverride);
 
          // Need to remove moment skew factor and apply shear skew
          g.mg /= g.SkewCorrectionFactor;
@@ -1203,7 +1174,7 @@ ILiveLoadDistributionFactor::DFResult TxdotLldfAdjacentBox::GetBaseShearDF_Ext_2
          Float64 skew = ShearSkewCorrectionFactor();
          if ( m_bSkewShear )
          {
-            g.ControllingMethod |= SHEAR_SKEW_CORRECTION_APPLIED;
+            g.ControllingMethod.Set(DFMethod::ShearSkewCorrection);
          }
          g.SkewCorrectionFactor = skew;
          g.mg *= skew;
@@ -1212,14 +1183,14 @@ ILiveLoadDistributionFactor::DFResult TxdotLldfAdjacentBox::GetBaseShearDF_Ext_2
    else
    {
       // default to lever rule
-      g.ControllingMethod = LEVER_RULE;
+      g.ControllingMethod = DFMethod::LeverRule;
       g.LeverRuleData = DistributeByLeverRuleEx(Location::ExtGirder, NumLoadedLanes::TwoOrMore, true);
       g.mg = g.LeverRuleData.mg;
 
       Float64 skew = ShearSkewCorrectionFactor();
       if ( m_bSkewShear )
       {
-         g.ControllingMethod |= SHEAR_SKEW_CORRECTION_APPLIED;
+         g.ControllingMethod.Set(DFMethod::ShearSkewCorrection);
       }
       g.SkewCorrectionFactor = skew;
       g.mg *= skew;
@@ -1237,7 +1208,7 @@ ILiveLoadDistributionFactor::DFResult TxdotLldfAdjacentBox::GetShearDF_Ext_2_Str
    if (gext.mg < gint.mg)
    {
       // exterior cannot exceed interior
-      gext.ControllingMethod |= INTERIOR_OVERRIDE;
+      gext.ControllingMethod.Set(DFMethod::InteriorOverride);
       gext.mg = gint.mg;
    }
 

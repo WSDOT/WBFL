@@ -29,6 +29,7 @@
 #include <EAF\EAFSplashScreen.h>
 #include <EAF\EAFApp.h>
 #include <EAF\EAFUtilities.h>
+#include <System\Flags.h>
 
 
 
@@ -113,7 +114,7 @@ BOOL CEAFSplashScreen::PreTranslateAppMessage(MSG* pMsg)
 		return FALSE;
 
 	// If we get a keyboard or mouse message, hide the splash screen.
-   if ( m_Info.m_Style & CSS_HIDEONCLICK )
+   if ( WBFL::System::IsAnySet(m_Info.m_Style, CSS_HIDEONCLICK) )
    {
 	   if (pMsg->message == WM_KEYDOWN ||
 	       pMsg->message == WM_SYSKEYDOWN ||
@@ -154,7 +155,7 @@ BOOL CEAFSplashScreen::Create(CWnd *pWndParent)
 	wcx.lpszClassName = _T("EAFSplashScreen");
 	wcx.hIconSm = nullptr;
 
-	if (m_Info.m_Style & CSS_SHADOW)
+	if (WBFL::System::IsAnySet(m_Info.m_Style, CSS_SHADOW))
 		wcx.style|=CS_DROPSHADOW;
 
 	ATOM classAtom = RegisterClassEx(&wcx);
@@ -163,7 +164,7 @@ BOOL CEAFSplashScreen::Create(CWnd *pWndParent)
 
 	if (classAtom == 0)
 	{
-		if (m_Info.m_Style & CSS_SHADOW)
+		if (WBFL::System::IsAnySet(m_Info.m_Style, CSS_SHADOW))
 		{
 			wcx.style &= ~CS_DROPSHADOW;
 			classAtom = RegisterClassEx(&wcx);
@@ -205,12 +206,12 @@ BOOL CEAFSplashScreen::SetBitmap()
 	m_nBitmapWidth=bm.bmWidth;
 	m_nBitmapHeight=bm.bmHeight;
 	
-	if (m_Info.m_Style & CSS_CENTERSCREEN)
+	if (WBFL::System::IsAnySet(m_Info.m_Style, CSS_CENTERSCREEN))
 	{
 		m_nxPos=(GetSystemMetrics(SM_CXFULLSCREEN)-bm.bmWidth)/2;
 		m_nyPos=(GetSystemMetrics(SM_CYFULLSCREEN)-bm.bmHeight)/2;
 	}
-	else if (m_Info.m_Style & CSS_CENTERAPP)
+	else if (WBFL::System::IsAnySet(m_Info.m_Style, CSS_CENTERAPP))
 	{
 		CRect rcParentWindow;
 		ASSERT(m_pWndParent!=nullptr);
@@ -232,17 +233,17 @@ void CEAFSplashScreen::SetTextFont(LPCTSTR szFont,int nSize,int nStyle)
 	m_myFont.CreatePointFont(nSize,szFont);
 	m_myFont.GetLogFont(&lf);
 	
-	if (nStyle & CSS_TEXT_BOLD)
+	if (WBFL::System::IsAnySet(nStyle, CSS_TEXT_BOLD))
 		lf.lfWeight = FW_BOLD;
 	else
 		lf.lfWeight = FW_NORMAL;
 	
-	if (nStyle & CSS_TEXT_ITALIC)
+	if (WBFL::System::IsAnySet(nStyle, CSS_TEXT_ITALIC))
 		lf.lfItalic=TRUE;
 	else
 		lf.lfItalic=FALSE;
 	
-	if (nStyle & CSS_TEXT_UNDERLINE)
+	if (WBFL::System::IsAnySet(nStyle, CSS_TEXT_UNDERLINE))
 		lf.lfUnderline=TRUE;
 	else
 		lf.lfUnderline=FALSE;

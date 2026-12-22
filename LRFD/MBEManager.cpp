@@ -24,33 +24,11 @@
 
 #include <Lrfd\LrfdLib.h>
 #include <Lrfd/MBEManager.h>
-#include <Lrfd/MBEManagerListener.h>
-#include <algorithm>
 
 using namespace WBFL::LRFD;
 
 // Make the default, the most current version
 MBEManager::Edition MBEManager::ms_Edition = MBEManager::GetLatestEdition();
-bool MBEManager::ms_IsDamaged = false;
-
-MBEManager::Listeners MBEManager::ms_Listeners;
-
-
-void MBEManager::BeginDamage()
-{
-   ms_IsDamaged = true;
-}
-
-void MBEManager::EndDamage()
-{
-   ms_IsDamaged = false;
-   NotifyAllListeners();
-}
-
-bool MBEManager::IsDamaged()
-{
-   return ms_IsDamaged;
-}
 
 MBEManager::Edition MBEManager::SetEdition(Edition edition)
 {
@@ -59,7 +37,6 @@ MBEManager::Edition MBEManager::SetEdition(Edition edition)
 
    Edition temp = ms_Edition;
    ms_Edition = edition;
-   NotifyAllListeners();
    return temp;
 }
 
@@ -103,7 +80,7 @@ LPCTSTR MBEManager::GetEditionAsString(MBEManager::Edition edition,bool bAbbrevi
       return (bAbbreviated ? _T("LRFR2013") : _T("Second Edition 2011, with 2011-2013 interim provisions"));
 
    case Edition::SecondEditionWith2014Interims:
-      return (bAbbreviated ? _T("LRFR2015") : _T("Second Edition 2011, with 2011-2014 interim provisions"));
+      return (bAbbreviated ? _T("LRFR2014") : _T("Second Edition 2011, with 2011-2014 interim provisions"));
 
    case Edition::SecondEditionWith2015Interims:
       return (bAbbreviated ? _T("LRFR2015") : _T("Second Edition 2011, with 2011-2015 interim provisions"));
@@ -126,90 +103,16 @@ LPCTSTR MBEManager::GetEditionAsString(MBEManager::Edition edition,bool bAbbrevi
    }
 }
 
-MBEManager::Edition MBEManager::GetEdition(LPCTSTR strAbbrev)
+std::optional<MBEManager::Edition> MBEManager::FindEdition(LPCTSTR strAbbrev)
 {
-   std::_tstring strSpecVersion(strAbbrev);
-   if(strSpecVersion == _T("LRFR2008"))
+   PRECONDITION_NOT_NULL(strAbbrev);
+   using Value = std::underlying_type_t<Edition>;
+   for (Value i = static_cast<Value>(Edition::FirstEdition2008); i < static_cast<Value>(Edition::LastEdition); i++)
    {
-      return Edition::FirstEdition2008;
+      const Edition edition = static_cast<Edition>(i);
+      if (_tcscmp(GetEditionAsString(edition, true), strAbbrev) == 0)
+         return edition;
    }
-   else if(strSpecVersion == _T("LRFR2010"))
-   {
-      return Edition::FirstEditionWith2010Interims;
-   }
-   else if (strSpecVersion == _T("LRFR2011"))
-   {
-      return Edition::SecondEdition2011;
-   }
-   else if (strSpecVersion == _T("LRFR2011i"))
-   {
-      return Edition::SecondEditionWith2011Interims;
-   }
-   else if (strSpecVersion == _T("LRFR2013"))
-   {
-      return Edition::SecondEditionWith2013Interims;
-   }
-   else if (strSpecVersion == _T("LRFR2014"))
-   {
-      return Edition::SecondEditionWith2014Interims;
-   }
-   else if (strSpecVersion == _T("LRFR2015"))
-   {
-      return Edition::SecondEditionWith2015Interims;
-   }
-   else if (strSpecVersion == _T("LRFR2016"))
-   {
-      return Edition::SecondEditionWith2016Interims;
-   }
-   else if (strSpecVersion == _T("LRFR2018"))
-   {
-      return Edition::ThirdEdition2018;
-   }
-   else if (strSpecVersion == _T("LRFR2020"))
-   {
-      return Edition::ThirdEditionWith2020Interims;
-   }
-   else
-   {
-      CHECK(false);
-      throw std::invalid_argument("Invalid specification identifier");
-   }
-}
 
-void MBEManager::RegisterListener(MBEManagerListener* pListener)
-{
-   PRECONDITION(pListener != nullptr);
-   ms_Listeners.push_back( pListener );
-   pListener->OnRegistered();
-}
-
-void MBEManager::UnregisterListener(MBEManagerListener* pListener)
-{
-   Listeners::iterator found;
-   found = std::find( ms_Listeners.begin(), ms_Listeners.end(), pListener );
-   if ( found != ms_Listeners.end() )
-   {
-      pListener->OnUnregistered();
-      ms_Listeners.erase( found );
-   }
-   else
-   {
-      throw std::invalid_argument("Invalid listener or listener not registered");
-   }
-}
-
-IndexType MBEManager::ListenerCount()
-{
-   return ms_Listeners.size();
-}
-
-void MBEManager::NotifyAllListeners()
-{
-   if ( !IsDamaged() )
-   {
-      for (auto* listener : ms_Listeners)
-      {
-         listener->OnUpdate();
-      }
-   }
+   return std::nullopt;
 }

@@ -141,5 +141,44 @@ namespace LrfdUnitTests
 
          BDSManager::SetUnits(BDSManager::Units::SI);
       }
+
+		// 5 girders at 8.57 ft; the roadway width decides if TxDOT uses only the multi-lane factor
+		static TxDotLldfTypeBC CreateTxDOT(Float64 roadwayWidthFt)
+		{
+			const Float64 S = WBFL::Units::ConvertToSysUnits(8.57, WBFL::Units::Measure::Feet);
+			const Float64 de = WBFL::Units::ConvertToSysUnits(2.574, WBFL::Units::Measure::Feet);
+			const Float64 oh = WBFL::Units::ConvertToSysUnits(5.145, WBFL::Units::Measure::Feet);
+			const Float64 wLane = WBFL::Units::ConvertToSysUnits(12.0, WBFL::Units::Measure::Feet);
+			const Float64 L = WBFL::Units::ConvertToSysUnits(114., WBFL::Units::Measure::Feet);
+			const Float64 d = WBFL::Units::ConvertToSysUnits(48., WBFL::Units::Measure::Inch);
+			const Float64 w = WBFL::Units::ConvertToSysUnits(roadwayWidthFt, WBFL::Units::Measure::Feet);
+			return TxDotLldfTypeBC(0, S, std::vector<Float64>(4, S), oh, oh, 3, wLane, d, L, de, de, w, 0.0, 0.0, false, false);
+		}
+
+		TEST_METHOD(TxDOT_MultilaneFactorOverride)
+		{
+			using LLDF = ILiveLoadDistributionFactor;
+			BDSAutoVersion av;
+			BDSManager::SetUnits(BDSManager::Units::US);
+
+			for (Float64 width : { 19.0, 20.0, 40.0 })
+			{
+				const auto df = CreateTxDOT(width);
+				const bool bOverride = 20.0 <= width;
+
+				// strength: only the exterior girder with one loaded lane, on a wide roadway
+				Assert::AreEqual(bOverride, df.MomentDFEx(LLDF::Location::ExtGirder, LLDF::NumLoadedLanes::One, LimitState::StrengthI).ControllingMethod.IsSet(DFMethod::MultilaneFactorOverride));
+				Assert::AreEqual(bOverride, df.ShearDFEx(LLDF::Location::ExtGirder, LLDF::NumLoadedLanes::One, LimitState::StrengthI).ControllingMethod.IsSet(DFMethod::MultilaneFactorOverride));
+				Assert::IsFalse(df.MomentDFEx(LLDF::Location::IntGirder, LLDF::NumLoadedLanes::One, LimitState::StrengthI).ControllingMethod.IsSet(DFMethod::MultilaneFactorOverride));
+
+				// fatigue: never
+				for (auto location : { LLDF::Location::IntGirder, LLDF::Location::ExtGirder })
+				{
+					Assert::IsFalse(df.MomentDFEx(location, LLDF::NumLoadedLanes::One, LimitState::FatigueI).ControllingMethod.IsSet(DFMethod::MultilaneFactorOverride));
+					Assert::IsFalse(df.ShearDFEx(location, LLDF::NumLoadedLanes::One, LimitState::FatigueI).ControllingMethod.IsSet(DFMethod::MultilaneFactorOverride));
+					Assert::IsFalse(df.ReactionDFEx(location, LLDF::NumLoadedLanes::One, LimitState::FatigueI).ControllingMethod.IsSet(DFMethod::MultilaneFactorOverride));
+				}
+			}
+		}
 	};
 }

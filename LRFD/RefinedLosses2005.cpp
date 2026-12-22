@@ -587,7 +587,7 @@ void RefinedLosses2005::ValidateParameters() const
    // need to make sure spec version is ok
    if ( BDSManager::GetEdition() < BDSManager::Edition::ThirdEditionWith2005Interims )
    {
-      WBFL_LRFD_THROW(XPsLosses,Specification);
+      WBFL_THROW(XPsLosses, Specification);
    }
 
    bool is_si = (BDSManager::GetUnits() == BDSManager::Units::SI);
@@ -599,13 +599,13 @@ void RefinedLosses2005::ValidateParameters() const
    Float64 fcMax = (is_si ? WBFL::Units::ConvertToSysUnits(105.05, WBFL::Units::Measure::MPa) : WBFL::Units::ConvertToSysUnits(15.05, WBFL::Units::Measure::KSI));
    if ( m_Fc < fcMin || fcMax < m_Fc )
    {
-      WBFL_LRFD_THROW(XPsLosses,fcOutOfRange);
+      WBFL_THROW(XPsLosses, fcOutOfRange);
    }
 
    // strand type must be low relaxation if lump sum relaxation loss is used
    if ( m_RelaxationMethod == RelaxationLossMethod::LumpSum && m_TypePerm != WBFL::Materials::PsStrand::Type::LowRelaxation && m_TypeTemp != WBFL::Materials::PsStrand::Type::LowRelaxation )
    {
-      WBFL_LRFD_THROW(XPsLosses,StrandType);
+      WBFL_THROW(XPsLosses, StrandType);
    }
 }
 
@@ -666,7 +666,7 @@ void RefinedLosses2005::UpdateLongTermLosses() const
       // strand type must be low relaxation if lump sum relaxation loss is used
       if ( m_TypePerm != WBFL::Materials::PsStrand::Type::LowRelaxation )
       {
-         WBFL_LRFD_THROW(XPsLosses,StrandType);
+         WBFL_THROW(XPsLosses, StrandType);
       }
       m_dfpR1 = IsZero(fpt) ? 0 : WBFL::Units::ConvertToSysUnits(1.2,WBFL::Units::Measure::KSI);
       break;

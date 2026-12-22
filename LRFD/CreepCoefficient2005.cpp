@@ -196,7 +196,7 @@ void CreepCoefficient2005::Update() const
 {
    // need to make sure spec version is ok
    if ( BDSManager::GetEdition() < BDSManager::Edition::ThirdEditionWith2005Interims )
-      WBFL_LRFD_THROW(XCreepCoefficient,Specification);
+      WBFL_THROW(XCreepCoefficient, Specification);
 
    m_khc = ComputeKhc();
    m_kvs = ComputeKvs();

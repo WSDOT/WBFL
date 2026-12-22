@@ -25,17 +25,14 @@
 #pragma once
 
 #include <Lrfd\LrfdExp.h>
-#include <list>
+#include <optional>
 
 namespace WBFL
 {
    namespace LRFD
    {
-      class BDSManagerListener;
-
       /// @brief LRFD Bridge Design Specification (BDS) manager. This class is a global manager of the
-      /// LRFD specification currently in use. BDSManagerListener objects may
-      /// be registered and will receive notifications when the specification changes
+      /// LRFD specification currently in use.
       class LRFDCLASS BDSManager
       {
       public:
@@ -80,25 +77,6 @@ namespace WBFL
          BDSManager& operator=(const BDSManager&) = delete;
          ~BDSManager() = delete;
 
-         /// @brief Sets the version manager into damage state. In damage state listeners are not notified of 
-         /// changes until EndDamage is called
-         static void BeginDamage();
-
-         /// @brief Ends teh damaged state and notifies listeners of changes
-         static void EndDamage();
-
-         /// @brief Returns true if in the damaged stage
-         static bool IsDamaged();
-
-         /// @brief Registers a callback listener.
-         static void RegisterListener(BDSManagerListener* pListener);
-
-         /// @brief Unregisters a callback listener.
-         static void UnregisterListener(BDSManagerListener* pListener);
-
-         /// @brief Returns the listener count
-         static IndexType ListenerCount();
-
          /// @brief Sets the edition of the LRFD specification.  Returns the previous edition.
          /// If the specification units are SI and edition is set to 4th Edition 2007 or later, the
          /// units well be automatically set to US
@@ -134,18 +112,12 @@ namespace WBFL
          /// @brief Returns the name of the specification unit system as a string.
          static LPCTSTR GetUnitAsString();
 
-         /// @brief Returns the version from the abbreviated version string
-         static Edition GetEdition(LPCTSTR strAbbrev);
+         /// @brief Finds the edition with this abbreviated name (see GetEditionAsString). Empty if there isn't one, for example if the name is from a newer version of the software.
+         static std::optional<Edition> FindEdition(LPCTSTR strAbbrev);
 
       private:
          static Edition ms_Edition;
          static Units   ms_Units;
-         static bool    ms_bIsDamaged;
-
-         using Listeners = std::list<BDSManagerListener*, std::allocator<BDSManagerListener*>>;
-         static Listeners ms_Listeners;
-
-         static void NotifyAllListeners();
       };
 
       /// @brief Updates a specification reference number to the 8th Edition 2007 specification. 

@@ -25,7 +25,6 @@
 #pragma once
 
 #include <LRFD\LrfdExp.h>
-#include <Lrfd/BDSManagerListener.h>
 #include <LRFD\PsStrand.h>
 #include <LRFD\ElasticShortening.h>
 #include <LRFD\CreepCoefficient.h>
@@ -49,7 +48,7 @@ namespace WBFL
       /// @brief An abstract class for prestress loss calculation methods
       ///
       /// Strand eccentricities are measured from the centroid of the girder. X is positive to the right and Y is positive downward (strands below the centroid have a positive Y eccentricity).
-      class LRFDCLASS Losses : public BDSManagerListener
+      class LRFDCLASS Losses
       {
       public:
          /// @brief Identifies how temporary strands are used
@@ -134,9 +133,6 @@ namespace WBFL
                     bool bIgnoreInitialRelaxation, ///< if true, initialize relaxation is not computed
                     bool bValidateLosses ///< if true, ValidateLossParameters() is called and XPsLosses exceptions will be thrown if the loss parameters are not valid
          );
-
-         /// @brief Called by BDSManager whenever the code version or unit system changes
-         virtual void OnUpdate() override;
 
          void SetFc(Float64 fc);
          Float64 GetFc() const;
@@ -403,6 +399,7 @@ namespace WBFL
       protected:
          bool m_bValidateParameters;
          mutable bool m_IsDirty;
+         mutable bool m_bUpdating = false; // true while UpdateLosses is running
          void Init();
 
          void UpdateLosses() const;
@@ -443,6 +440,7 @@ namespace WBFL
          Float64 m_X;  // location along girder
          Float64 m_Lg; // length of girder
          Float64 m_Ep;
+         void UpdateStrandStrengths(); // from the grades and types
          Float64 m_FpuPerm;
          Float64 m_FpuTemp;
          Float64 m_FpjPerm; // jacking force of permanent strands at transfer
@@ -553,14 +551,14 @@ namespace WBFL
       inline void Losses::SetTempStrandUsage(Losses::TempStrandUsage usage) { m_TempStrandUsage = usage; m_IsDirty = true; }
       inline Losses::TempStrandUsage Losses::GetTempStrandUsage() const { return m_TempStrandUsage; }
 
-      inline void Losses::SetPermanentStrandType(WBFL::Materials::PsStrand::Type type) { m_TypePerm = type; m_IsDirty = true; }
+      inline void Losses::SetPermanentStrandType(WBFL::Materials::PsStrand::Type type) { m_TypePerm = type; UpdateStrandStrengths(); m_IsDirty = true; }
       inline WBFL::Materials::PsStrand::Type Losses::GetPermanentStrandType() const { return m_TypePerm; }
-      inline void Losses::SetTemporaryStrandType(WBFL::Materials::PsStrand::Type type) { m_TypeTemp = type; m_IsDirty = true; }
+      inline void Losses::SetTemporaryStrandType(WBFL::Materials::PsStrand::Type type) { m_TypeTemp = type; UpdateStrandStrengths(); m_IsDirty = true; }
       inline WBFL::Materials::PsStrand::Type Losses::GetTemporaryStrandType() const { return m_TypeTemp; }
 
-      inline void Losses::SetPermanentStrandGrade(WBFL::Materials::PsStrand::Grade gr) { m_GradePerm = gr; m_IsDirty = true; }
+      inline void Losses::SetPermanentStrandGrade(WBFL::Materials::PsStrand::Grade gr) { m_GradePerm = gr; UpdateStrandStrengths(); m_IsDirty = true; }
       inline WBFL::Materials::PsStrand::Grade Losses::GetPermanentStrandGrade() const { return m_GradePerm; }
-      inline void Losses::SetTemporaryStrandGrade(WBFL::Materials::PsStrand::Grade gr) { m_GradeTemp = gr; m_IsDirty = true; }
+      inline void Losses::SetTemporaryStrandGrade(WBFL::Materials::PsStrand::Grade gr) { m_GradeTemp = gr; UpdateStrandStrengths(); m_IsDirty = true; }
       inline WBFL::Materials::PsStrand::Grade Losses::GetTemporaryStrandGrade() const { return m_GradeTemp; }
 
       inline void Losses::SetPermanentStrandCoating(WBFL::Materials::PsStrand::Coating coating) { m_CoatingPerm = coating; m_IsDirty = true; }

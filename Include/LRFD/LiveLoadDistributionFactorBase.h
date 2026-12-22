@@ -24,6 +24,7 @@
 
 #pragma once
 
+#include <LRFD\XRangeOfApplicability.h>
 #include <Lrfd\LrfdExp.h>
 #include <Lrfd\ILiveLoadDistributionFactor.h>
 
@@ -31,10 +32,6 @@ namespace WBFL
 {
    namespace LRFD
    {
-      // NOTE: Use this inside of TestRangeOfApplicability() so it throws or returns a value 
-      //       depending on the need of the caller
-      #define THROW_DF(ex,code,extra) {if(doThrow) THROW_EX(ex,ex::Reason::code,extra); return false; }
-
       /// @brief A class with nifty utilities for computing common distribution factor stuff
       class LRFDCLASS LiveLoadDistributionFactorMixin
       {
@@ -138,7 +135,7 @@ namespace WBFL
          // Bridge-wide range of applicability issues (constants: LLDF_BWROA_*)
          Int32 m_BwRangeOfApplicability;
 
-         RangeOfApplicabilityAction m_RangeOfApplicabilityAction;
+         RangeOfApplicabilityAction m_RangeOfApplicabilityAction = RangeOfApplicabilityAction::Enforce;
 
          virtual bool DoCheckApplicablity() const
          {
@@ -146,7 +143,12 @@ namespace WBFL
          }
 
          /// @brief return true if test passes (we are within range)
-         virtual bool TestRangeOfApplicability(Location loc) const = 0;
+         /// @brief Throws XRangeOfApplicability if a parameter is out of range, unless DoCheckApplicablity() is false
+         virtual void CheckRangeOfApplicability(Location loc) const = 0;
+
+         /// @brief For the functions that answer whether an equation applies, and throw instead when bThrow is true.
+         /// Throws XRangeOfApplicability if bThrow is true, otherwise returns false
+         static bool NotApplicable(bool bThrow, XRangeOfApplicability::Reason reason, LPCTSTR reasonText, LPCTSTR file, Uint32 line);
 
          virtual DFResult GetMomentDF_Int_1_Strength() const = 0;
          virtual DFResult GetMomentDF_Int_2_Strength() const = 0;

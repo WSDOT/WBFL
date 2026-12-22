@@ -31,41 +31,37 @@ namespace WBFL
 {
    namespace LRFD
    {
-      /// @brief Range of applicability errors. Exception that is thrown when the range of applicability of live load distribution factors is violated.
-      class LRFDCLASS XRangeOfApplicability : public WBFL::System::XBase
+      /// Reasons for XRangeOfApplicability
+      enum class XRangeOfApplicabilityReason
+      {
+         Spacing,            ///< Girder spacing (S)
+         SlabDepth,          ///< Slab depth (ts)
+         SpanLength,         ///< Span length (L)
+         NumGirders,         ///< Number of girders (Nb)
+         CurbLineOffset,     ///< de
+         LongStiffness,      ///< Kg
+         SkewAngle,          ///< Excessive Skew Angle
+         SkewAngleDiff,      ///< Difference in skew angles between adjacent piers
+         GirderDepth,        ///< Girder depth (d)
+         NumLanes,           ///< Number of lanes (Nl)
+         TorsionalConstant,  ///< J
+         MomentOfInertia,    ///< I
+         BeamWidth           ///< b
+      };
+
+      /// @brief The range of applicability of live load distribution factors is violated.
+      /// The reason text says which limit, with its article or table, in words that can be shown to the user.
+      class LRFDCLASS XRangeOfApplicability : public WBFL::System::XBaseT<XRangeOfApplicability, XRangeOfApplicabilityReason>
       {
       public:
-         enum class Reason
-         {
-            Spacing,        // Girder spacing (S)
-            SlabDepth,      // Slab depth (ts)
-            SpanLength,     // Span length (L)
-            NumGirders,     // Number of girders (Nb)
-            CurbLineOffset, // de
-            LongStiffness,  // Kg
-            SkewAngle,      // Excessive Skew Angle
-            SkewAngleDiff,   // Difference in skew angles between adjacent piers
-            GirderDepth,    // Girder depth (d)
-            NumLanes,         // Number of lanes (Nl)
-            TorsionalConstant, // J
-            MomentOfInertia, // I
-            BeamWidth // b
-         };
+         using Reason = XRangeOfApplicabilityReason;
 
-         XRangeOfApplicability() = delete;
-         XRangeOfApplicability(Reason reason, LPCTSTR msg, LPCTSTR file, Uint32 line);
-         XRangeOfApplicability(const XRangeOfApplicability&) = default;
-         virtual ~XRangeOfApplicability() = default;
+         XRangeOfApplicability(Reason reason, const std::_tstring& file, Uint32 line, const std::_tstring& reasonText);
 
-         XRangeOfApplicability& operator=(const XRangeOfApplicability&) = default;
-
-         virtual Int32 GetReason() const noexcept override { return (Int32)m_Reason; }
-         XRangeOfApplicability::Reason GetReasonCode() const noexcept { return m_Reason; }
-         virtual std::_tstring GetErrorMessage() const override;
+         std::_tstring GetReasonText() const override;
 
       private:
-         Reason m_Reason;
-         std::_tstring m_Message;
+         std::_tstring m_ReasonText;
       };
    };
 };

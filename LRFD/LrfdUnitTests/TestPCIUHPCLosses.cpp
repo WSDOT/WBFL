@@ -113,8 +113,6 @@ namespace LrfdUnitTests
             std::shared_ptr<const CreepCoefficient2005>(pDeckCreep),
             true, false // UHPC Girder, no PCTT
          );
-
-         BDSManager::RegisterListener(&loss);
          BDSManager::SetEdition(BDSManager::Edition::NinthEdition2020);
          BDSManager::SetUnits(BDSManager::Units::US);
 
@@ -181,8 +179,6 @@ namespace LrfdUnitTests
 
          value = loss.TemporaryStrand_Final();
          Assert::IsTrue(IsEqual(value, 0.));
-
-         BDSManager::UnregisterListener(&loss);
       }
 	};
 }

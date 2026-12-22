@@ -27,18 +27,13 @@
 
 using namespace WBFL::LRFD;
 
-XPsLosses::XPsLosses(Reason reason, LPCTSTR file, Uint32 line) :
-   WBFL::System::XBase(file,line),
-m_Reason( reason )
+std::_tstring XPsLosses::GetReasonText() const
 {
-}
+   const auto reason = GetReasonCode();
+   if (reason == Reason::fpjOutOfRange) return _T("The jacking stress does not exceed 0.5fpu");
+   if (reason == Reason::fcOutOfRange) return _T("The concrete strength is out of range");
+   if (reason == Reason::Specification) return _T("The method isn't in the current edition of the specification");
+   if (reason == Reason::StrandType) return _T("The method doesn't support this type of strand");
 
-Int32 XPsLosses::GetReason() const noexcept
-{
-   return (Int32)m_Reason;
-}
-
-XPsLosses::Reason XPsLosses::GetReasonCode() const noexcept
-{
-   return m_Reason;
+   return XBaseT::GetReasonText();
 }

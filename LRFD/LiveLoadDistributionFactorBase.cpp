@@ -42,7 +42,7 @@ static void NegateMpf(ILiveLoadDistributionFactor::DFResult& g)
       g.LeverRuleData.mg /= mpf;
       g.LeverRuleData.m = 1.0;
 
-      if (g.ControllingMethod & LEVER_RULE)
+      if (g.ControllingMethod.IsSet(DFMethod::LeverRule))
       {
          g.mg /= mpf;
       }
@@ -54,7 +54,7 @@ static void NegateMpf(ILiveLoadDistributionFactor::DFResult& g)
       g.RigidData.mg /= mpf;
       g.RigidData.m = 1.0;
 
-      if (g.ControllingMethod & RIGID_METHOD)
+      if (g.ControllingMethod.IsSet(DFMethod::RigidMethod))
       {
          g.mg /= mpf;
       }
@@ -66,14 +66,14 @@ static void NegateMpf(ILiveLoadDistributionFactor::DFResult& g)
       g.LanesBeamsData.mg /= mpf;
       g.LanesBeamsData.m = 1.0;
 
-      if (g.ControllingMethod & LANES_DIV_BEAMS)
+      if (g.ControllingMethod.IsSet(DFMethod::LanesDivBeams))
       {
          g.mg /= mpf;
       }
    }
 
    // Check if equation method controlled
-   if (g.ControllingMethod & SPEC_EQN)
+   if (g.ControllingMethod.IsSet(DFMethod::SpecEqn))
    {
       Float64 mpf = Utility::GetMultiplePresenceFactor(1);
       g.mg /= mpf;
@@ -501,7 +501,7 @@ LiveLoadDistributionFactorBase::LiveLoadDistributionFactorBase(GirderIndexType g
     m_Nb = gdrSpacings.size()+1;
 
     // Compute which side our girder is on. Center leans to Left
-    m_Side = (gdr <= m_Nb/2) ? DfSide::LeftSide : DfSide::RightSide;
+    m_Side = (gdr < (m_Nb+1)/2) ? DfSide::LeftSide : DfSide::RightSide;
 }
 
 Float64 LiveLoadDistributionFactorBase::MomentDF(Location loc,NumLoadedLanes numLanes,LimitState ls) const
@@ -527,7 +527,7 @@ Float64 LiveLoadDistributionFactorBase::ReactionDF(Location loc,NumLoadedLanes n
 
 ILiveLoadDistributionFactor::DFResult LiveLoadDistributionFactorBase::MomentDFEx(Location loc,NumLoadedLanes numLanes,LimitState ls) const
 {
-   TestRangeOfApplicability(loc);
+   CheckRangeOfApplicability(loc);
 
    ILiveLoadDistributionFactor::DFResult g;
 
@@ -653,7 +653,7 @@ ILiveLoadDistributionFactor::DFResult LiveLoadDistributionFactorBase::MomentDFEx
 
 ILiveLoadDistributionFactor::DFResult LiveLoadDistributionFactorBase::ShearDFEx(Location loc,NumLoadedLanes numLanes,LimitState ls) const
 {
-   TestRangeOfApplicability(loc);
+   CheckRangeOfApplicability(loc);
 
    ILiveLoadDistributionFactor::DFResult g;
 
@@ -779,7 +779,7 @@ ILiveLoadDistributionFactor::DFResult LiveLoadDistributionFactorBase::ShearDFEx(
 
 ILiveLoadDistributionFactor::DFResult LiveLoadDistributionFactorBase::ReactionDFEx(Location loc,NumLoadedLanes numLanes,LimitState ls) const
 {
-   TestRangeOfApplicability(loc);
+   CheckRangeOfApplicability(loc);
 
    ILiveLoadDistributionFactor::DFResult g;
 
@@ -1017,14 +1017,14 @@ ILiveLoadDistributionFactor::LeverRuleMethod LiveLoadDistributionFactorBase::Dis
 ILiveLoadDistributionFactor::DFResult LiveLoadDistributionFactorBase::DistributeMomentByLeverRule(Location loc,NumLoadedLanes numLanes, bool applyMpf) const
 {
    ILiveLoadDistributionFactor::DFResult g;
-   g.ControllingMethod = LEVER_RULE;
+   g.ControllingMethod = DFMethod::LeverRule;
    g.LeverRuleData = DistributeByLeverRuleEx(loc, numLanes, applyMpf);
    g.mg = g.LeverRuleData.mg;
 
    Float64 skew = MomentSkewCorrectionFactor();
    if ( m_bSkewMoment )
    {
-      g.ControllingMethod |= MOMENT_SKEW_CORRECTION_APPLIED;
+      g.ControllingMethod.Set(DFMethod::MomentSkewCorrection);
    }
 
    g.SkewCorrectionFactor = skew;
@@ -1036,14 +1036,14 @@ ILiveLoadDistributionFactor::DFResult LiveLoadDistributionFactorBase::Distribute
 ILiveLoadDistributionFactor::DFResult LiveLoadDistributionFactorBase::DistributeShearByLeverRule(Location loc,NumLoadedLanes numLanes, bool applyMpf) const
 {
    ILiveLoadDistributionFactor::DFResult g;
-   g.ControllingMethod = LEVER_RULE;
+   g.ControllingMethod = DFMethod::LeverRule;
    g.LeverRuleData = DistributeByLeverRuleEx(loc, numLanes, applyMpf);
    g.mg = g.LeverRuleData.mg;
 
    Float64 skew = ShearSkewCorrectionFactor();
    if ( m_bSkewShear )
    {
-      g.ControllingMethod |= SHEAR_SKEW_CORRECTION_APPLIED;
+      g.ControllingMethod.Set(DFMethod::ShearSkewCorrection);
    }
 
    g.SkewCorrectionFactor = skew;
@@ -1107,12 +1107,12 @@ ILiveLoadDistributionFactor::LeverRuleMethod LiveLoadDistributionFactorMixin::Di
       // Single girder structure, use lanes/beams method 
       if (applyMpf)
       {
-         // Lanes beams method will max when Nl * MPF is maximized. 
+         // Lanes beams method will max when (loaded lanes) * MPF is maximized. 
          IndexType   nl_at_max = 0;
          Float64 mfmpf_max = 0.0;
          for (IndexType i = firstL; i < topL; i++)
          {
-            Float64 nfmpf = Nl * Utility::GetMultiplePresenceFactor(i);
+            Float64 nfmpf = i * Utility::GetMultiplePresenceFactor(i);
             if (mfmpf_max < nfmpf)
             {
                mfmpf_max = nfmpf;
@@ -1326,7 +1326,7 @@ ILiveLoadDistributionFactor::RigidMethod LiveLoadDistributionFactorMixin::Distri
    else
    {
       overhang = rightOverhang;
-      std::copy_backward(rSpacings.begin(),rSpacings.end(),lr_spacings.end());
+      std::reverse_copy(rSpacings.begin(),rSpacings.end(),lr_spacings.begin());
    }
 
 
@@ -1498,7 +1498,7 @@ ILiveLoadDistributionFactor::DFResult LiveLoadDistributionFactorMixin::GetLanesB
 {
    ILiveLoadDistributionFactor::DFResult g;
 
-   g.ControllingMethod = LANES_DIV_BEAMS;
+   g.ControllingMethod = DFMethod::LanesDivBeams;
    g.LanesBeamsData.bWasUsed = true;
    g.LanesBeamsData.Nb = Nb;
    g.LanesBeamsData.Nl = Nl;
@@ -1515,3 +1515,10 @@ ILiveLoadDistributionFactor::DFResult LiveLoadDistributionFactorMixin::GetLanesB
    return g;
 }
 
+bool LiveLoadDistributionFactorBase::NotApplicable(bool bThrow, XRangeOfApplicability::Reason reason, LPCTSTR reasonText, LPCTSTR file, Uint32 line)
+{
+   if (bThrow)
+      throw XRangeOfApplicability(reason, file, line, reasonText);
+
+   return false;
+}

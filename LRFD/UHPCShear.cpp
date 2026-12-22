@@ -25,9 +25,10 @@
 
 #include <Lrfd\LrfdLib.h>
 #include <Lrfd\UHPCShear.h>
+#include <Lrfd\XShear.h>
 #include <Units\Convert.h>
 #include <Math\BrentsRootFinder.h>
-#include <Math\FixedPointIteration.h>
+#include <Math\XRootFinder.h>
 #include <functional>
 #include <System\AutoVariable.h>
 
@@ -131,11 +132,30 @@ private:
 
 void Solve(UHPCShearData* pData)
 {
-   WBFL::Math::FixedPointIteration fpi;
-   pData->fv = fpi.Solve(std::function<Float64(Float64)>(fv_equation(pData)), IsZero(pData->AvS) ? 0.0 : pData->fy, FV_RELATIVE_TOLERANCE * pData->fy, 100000);
+   // The stress from GS Eq 1.7.3.4.1-4 decreases when the stress that goes into the other equations increases,
+   // so there is one solution between 0 and fy. (Using the result as the next guess doesn't always find it.
+   // With a lot of reinforcement, the guesses alternate between two values.)
+   fv_equation equation(pData);
+   std::function<Float64(Float64)> error([&equation](Float64 fv) { return equation(fv) - fv; });
+
+   if (error(0.0) <= 0)
+   {
+      pData->fv = 0.0;
+   }
+   else if (0 <= error(pData->fy))
+   {
+      pData->fv = pData->fy;
+   }
+   else
+   {
+      WBFL::Math::BrentsRootFinder root_finder;
+      pData->fv = root_finder.FindRootInRange(error, 0.0, pData->fy, FV_RELATIVE_TOLERANCE * pData->fy);
+   }
+
+   equation(pData->fv); // records theta and the strains of the solution
 }
 
-bool UHPCShear::ComputeShearResistanceParameters(UHPCShearData* pData)
+UHPCShear::Result UHPCShear::ComputeShearResistanceParameters(UHPCShearData* pData)
 {
    Float64 Mu = pData->Mu;
    Float64 Nu = pData->Nu;
@@ -180,7 +200,7 @@ bool UHPCShear::ComputeShearResistanceParameters(UHPCShearData* pData)
       // because the UHPC is fractured.
       pData->fv = 0;
       pData->Theta = 0;
-      return false;
+      return Result::Fractured;
    }
 
    // If there isn't any reinforcement (AvS = 0), force Es to be zero so when GS Eq. 1.7.3.4.1-4 is evaluated, fv,alpha = 0
@@ -191,12 +211,12 @@ bool UHPCShear::ComputeShearResistanceParameters(UHPCShearData* pData)
    {
       Solve(pData);
    }
-   catch (...)
+   catch (const WBFL::Math::XRootFinder&)
    {
       pData->fv = 0;
       pData->Theta = 0;
-      return false;
+      WBFL_THROW(XShear, MaxIterExceeded, {}, std::current_exception());
    }
 
-   return true;
+   return Result::Solved;
 }

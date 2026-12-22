@@ -38,6 +38,7 @@
 #include "ConfigureReportsDlg.h"
 
 #include <sstream> // for ostringstream
+#include <System\Flags.h>
 
 
 /////////////////////////////////////////////////////////////////////////////
@@ -1024,12 +1025,12 @@ void CEAFBrokerDocument::OnChangedFavoriteReports(BOOL bIsFavorites, BOOL bFromM
    {
       Uint32 mask = EAF_UIHINT_FAVORITES_MENU;
       Uint32 hintSettings = GetUIHintSettings();
-      if ( WBFL::System::Flags<Uint32>::IsClear(hintSettings,mask) )
+      if ( WBFL::System::IsNoneSet(hintSettings,mask) )
       {
          CString strText(_T("This menu item allows you to display only your favorite reports in the Reports menus, or display all available reports. The change will occur the next time you open a Report menu."));
          if ( EAFShowUIHints(strText) )
          {
-            WBFL::System::Flags<Uint32>::Set(&hintSettings,mask);
+            WBFL::System::SetFlags(hintSettings,mask);
             SetUIHintSettings(hintSettings);
          }
       }

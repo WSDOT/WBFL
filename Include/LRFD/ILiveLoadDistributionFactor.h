@@ -32,20 +32,24 @@ namespace WBFL
 {
    namespace LRFD
    {
-      // possible methods for calculating df's
-      constexpr int SPEC_EQN                          = 0x0001;
-      constexpr int LEVER_RULE                        = 0x0002;
-      constexpr int RIGID_METHOD                      = 0x0004;
-      constexpr int LANES_DIV_BEAMS                   = 0x0008; // number of lanes divided by number of beams
-      constexpr int SPECIAL_OVERRIDE                  = 0x0010; // special override for method in question 
-      constexpr int INTERIOR_OVERRIDE                 = 0x0020; // happens if interior factor is larger than exterior. this is always OR'ed
-      constexpr int MOMENT_OVERRIDE                   = 0x0040; // happens if shear factor is overriden by moment. this is always OR'ed
-      constexpr int E_OVERRIDE                        = 0x0080; // happens if e factor is used as multiplier with interior g for exterior
-      constexpr int S_OVER_D_METHOD                   = 0x0100; // factor was computed using S/D. Always combines with SPEC_EQN.
-      constexpr int LANES_BEAMS_OVERRIDE              = 0x0200; // Lanes beams method was used because factor was smaller than lanes beams
-      constexpr int OVERRIDE_USING_MULTILANE_FACTOR   = 0x0400; // TxDOT has a case for U Beams where the multi-lane factor is always used (no enveloping required)
-      constexpr int MOMENT_SKEW_CORRECTION_APPLIED    = 0x1000;
-      constexpr int SHEAR_SKEW_CORRECTION_APPLIED     = 0x2000;
+      /// @brief How a distribution factor was computed. DFResult::ControllingMethod is a set of these:
+      /// one of the methods, plus the overrides and corrections that were applied.
+      enum class DFMethod : Int16
+      {
+         SpecEqn                 = 0x0001, ///< Equation from the specification
+         LeverRule               = 0x0002, ///< Lever rule
+         RigidMethod             = 0x0004, ///< Rigid method
+         LanesDivBeams           = 0x0008, ///< Number of lanes divided by number of beams
+         SpecialOverride         = 0x0010, ///< Special override for the method in question
+         InteriorOverride        = 0x0020, ///< The interior factor is used because it is larger than the exterior factor
+         MomentOverride          = 0x0040, ///< The moment factor is used in place of the shear factor
+         EOverride               = 0x0080, ///< The e factor is multiplied by the interior factor to get the exterior factor
+         SOverDMethod            = 0x0100, ///< The factor was computed using S/D. Always with SpecEqn.
+         LanesBeamsOverride      = 0x0200, ///< The lanes/beams method was used because the factor was smaller than lanes/beams
+         MultilaneFactorOverride = 0x0400, ///< The multi-lane factor is always used, without enveloping (TxDOT U beams)
+         MomentSkewCorrection    = 0x1000, ///< The skew correction for moment was applied
+         ShearSkewCorrection     = 0x2000  ///< The skew correction for shear was applied
+      };
 
       /// @brief Indicates what to do with range of applicability:
       enum class RangeOfApplicabilityAction 
@@ -139,31 +143,31 @@ namespace WBFL
          {
             Float64 mg;                    // the answer
             Float64 SkewCorrectionFactor; 
-            Int16 ControllingMethod;     // how was it calc'd? (Bitwise OR value)
+            WBFL::System::FlagSet<DFMethod> ControllingMethod; // how it was computed
             EqnMethod       EqnData;
             LeverRuleMethod LeverRuleData;
             RigidMethod     RigidData;
             LanesBeamsMethod LanesBeamsData;
 
-            DFResult(): mg(-1.0), SkewCorrectionFactor(1.0), ControllingMethod(0)
+            DFResult(): mg(-1.0), SkewCorrectionFactor(1.0)
             {;}
 
             Float64 GetMultiplePresenceFactor() const
             {
                Float64 m;
-               if (WBFL::System::Flags<Int16>::IsSet(ControllingMethod, SPEC_EQN))
+               if (ControllingMethod.IsAnySet({ DFMethod::SpecEqn, DFMethod::SpecialOverride }))
                {
                   m = EqnData.m;
                }
-               else if (WBFL::System::Flags<Int16>::IsSet(ControllingMethod, LEVER_RULE))
+               else if (ControllingMethod.IsSet(DFMethod::LeverRule))
                {
                   m = LeverRuleData.m;
                }
-               else if (WBFL::System::Flags<Int16>::IsSet(ControllingMethod, RIGID_METHOD))
+               else if (ControllingMethod.IsSet(DFMethod::RigidMethod))
                {
                   m = RigidData.m;
                }
-               else if (WBFL::System::Flags<Int16>::IsSet(ControllingMethod, LANES_DIV_BEAMS))
+               else if (ControllingMethod.IsSet(DFMethod::LanesDivBeams))
                {
                   m = LanesBeamsData.m;
                }

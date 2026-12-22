@@ -27,7 +27,10 @@
 #include <Lrfd\LrfdExp.h>
 #include <Materials/Rebar.h>
 #include <map>
+#include <optional>
+#include <source_location>
 #include <System\SingletonKiller.h>
+#include <System\IStructuredLoad.h>
 
 namespace WBFL
 {
@@ -66,7 +69,21 @@ namespace WBFL
          // the rebar pool, returns -1
          Int32 GetRebarKey(const WBFL::Materials::Rebar* pRebar) const;
 
-         static bool MapOldRebarKey(Int32 oldKey,WBFL::Materials::Rebar::Grade& grade,WBFL::Materials::Rebar::Type& type,WBFL::Materials::Rebar::Size& size);
+         /// @brief A bar as described by a key in an old file
+         struct OldRebar
+         {
+            WBFL::Materials::Rebar::Grade Grade;
+            WBFL::Materials::Rebar::Type Type;
+            WBFL::Materials::Rebar::Size Size; ///< bsNone if the key means "no bar"
+         };
+
+         /// @brief Finds the bar for a key from an old file, when the pool only had A615 Grade 60 bars and the keys were the bar numbers.
+         /// Returns nothing if there isn't a bar with that key. The keys 0 and -1 mean "no bar".
+         static std::optional<OldRebar> FindOldRebar(Int32 oldKey) noexcept;
+
+         /// @brief Reads a required key from an old file and returns the bar. Throws XStructuredLoad if the property is missing
+         /// (MissingProperty) or if there isn't a bar with that key (BadValue), so a bar is never left out silently.
+         static OldRebar ReadOldRebar(WBFL::System::IStructuredLoad* pLoad, LPCTSTR property, const std::source_location& where = std::source_location::current());
 
          static std::_tstring GetMaterialName(WBFL::Materials::Rebar::Type type,WBFL::Materials::Rebar::Grade grade);
          static std::_tstring GetBarSize(WBFL::Materials::Rebar::Size size);

@@ -208,56 +208,36 @@ Float64 Rebar::GetTensileDevelopmentLength(const WBFL::Materials::Rebar& rebar, 
    return dl;
 }
 
+bool Rebar::IsValidHook(WBFL::Materials::Rebar::Size size,Usage usage,Hook hook)
+{
+   if (hook == Hook::hookNone)
+      return true;
+
+   if (usage == Usage::Longitudinal)
+      return hook == Hook::hook90 || hook == Hook::hook180;
+
+   if (usage == Usage::Transverse)
+      return (hook == Hook::hook90 || hook == Hook::hook135) && size <= WBFL::Materials::Rebar::Size::bs8;
+
+   CHECK(usage == Usage::Seismic);
+   return hook == Hook::hook135;
+}
+
 Float64 Rebar::GetHookExtension(WBFL::Materials::Rebar::Size size,Float64 db,Usage usage,Hook hook)
 {
 #pragma Reminder("WORKING HERE - Revise this method... the db should be implied from Size - maybe just pass in a Rebar object")
+   PRECONDITION(IsValidHook(size, usage, hook));
+
    if (hook == Hook::hookNone)
       return 0.0; // no hook, no extension
 
-   if ( usage == Usage::Longitudinal )
-   {
-      if ( hook == Hook::hook90 )
-      {
-         return 12*db;
-      }
-      else if ( hook == Hook::hook180 )
-      {
-         return Max(WBFL::Units::ConvertToSysUnits(2.5,WBFL::Units::Measure::Inch),4*db);
-      }
-   }
-   else if ( usage == Usage::Transverse )
-   {
-      if ( hook == Hook::hook90 )
-      {
-         if ( size <= WBFL::Materials::Rebar::Size::bs5 )
-         {
-            return 6*db;
-         }
-         else if ( WBFL::Materials::Rebar::Size::bs6 <= size && size <= WBFL::Materials::Rebar::Size::bs8 )
-         {
-            return 12*db;
-         }
-      }
-      else if ( hook == Hook::hook135 )
-      {
-         if ( size <= WBFL::Materials::Rebar::Size::bs8 )
-         {
-            return 6*db;
-         }
-      }
-   }
-   else
-   {
-      CHECK(usage == Usage::Seismic);
-      if ( hook == Hook::hook135 )
-      {
-         return Max(WBFL::Units::ConvertToSysUnits(3.0,WBFL::Units::Measure::Inch),6*db);
-      }
-   }
+   if (usage == Usage::Longitudinal)
+      return hook == Hook::hook90 ? 12*db : Max(WBFL::Units::ConvertToSysUnits(2.5,WBFL::Units::Measure::Inch),4*db);
 
-   throw std::invalid_argument("Invalid combination of usage and hook type.");
-   // See LRFD 5.10.2.1 for longitudinal standard hooks
-   return -9999999;
+   if (usage == Usage::Transverse)
+      return hook == Hook::hook90 && WBFL::Materials::Rebar::Size::bs5 < size ? 12*db : 6*db;
+
+   return Max(WBFL::Units::ConvertToSysUnits(3.0,WBFL::Units::Measure::Inch),6*db); // seismic
 }
 
 Float64 Rebar::GetBendDiameter(WBFL::Materials::Rebar::Size size,Float64 db,Usage usage,bool bFractional)

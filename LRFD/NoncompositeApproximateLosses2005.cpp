@@ -98,13 +98,6 @@ NoncompositeApproximateLosses2005::NoncompositeApproximateLosses2005(WBFL::Mater
    m_K     = K;
 }
 
-void NoncompositeApproximateLosses2005::OnUpdate()
-{
-   BDSManagerListener::OnUpdate();
-
-   // Nothing actually changes.
-}
-
 Float64 NoncompositeApproximateLosses2005::ElasticShorteningLosses() const
 {
    if ( m_IsDirty )
@@ -194,7 +187,7 @@ void NoncompositeApproximateLosses2005::Init()
 void NoncompositeApproximateLosses2005::UpdateLosses() const
 {
    if ( !IsZero( m_Fpj ) && !(0.5*m_Fpu < m_Fpj) )
-      WBFL_LRFD_THROW(XPsLosses,fpjOutOfRange);
+      WBFL_THROW(XPsLosses, fpjOutOfRange);
 
    bool is_si = (BDSManager::GetUnits() == BDSManager::Units::SI);
    // Use a values that are just out of spec to avoid throwing for boundary values
@@ -202,7 +195,7 @@ void NoncompositeApproximateLosses2005::UpdateLosses() const
    Float64 fcMin = (is_si ? WBFL::Units::ConvertToSysUnits( 27.95, WBFL::Units::Measure::MPa ) : WBFL::Units::ConvertToSysUnits( 3.95, WBFL::Units::Measure::KSI ) );
    Float64 fcMax = (is_si ? WBFL::Units::ConvertToSysUnits( 70.05, WBFL::Units::Measure::MPa ) : WBFL::Units::ConvertToSysUnits( 10.05, WBFL::Units::Measure::KSI ) );
    if ( m_Fc < fcMin || fcMax < m_Fc )
-      WBFL_LRFD_THROW(XPsLosses,fcOutOfRange);
+      WBFL_THROW(XPsLosses, fcOutOfRange);
 
    UpdateInitialLosses();
    UpdateLongTermLosses();
@@ -252,7 +245,7 @@ void NoncompositeApproximateLosses2005::UpdateLongTermLosses() const
    if (BDSManager::GetEdition() < BDSManager::Edition::ThirdEditionWith2005Interims || BDSManager::Edition::FourthEditionWith2009Interims < BDSManager::GetEdition())
    {
       // Introduced in 3rd edition 2005 and after 4th edition 2009
-      WBFL_LRFD_THROW(XPsLosses, Specification);
+      WBFL_THROW(XPsLosses, Specification);
    }
 
    if ( IsZero( m_Fpj ) )

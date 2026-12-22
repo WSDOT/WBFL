@@ -31,30 +31,23 @@ namespace WBFL
 {
    namespace LRFD
    {
-      /// @brief Exception object thrown when the PsLosses class encounters an exceptional condition.
-      class LRFDCLASS XPsLosses : public WBFL::System::XBase
+      /// Reasons for XPsLosses
+      enum class XPsLossesReason
+      {
+         fpjOutOfRange, ///< The jacking stress, fpj, does not exceed 0.5fpu (See 5.9.5.4.4b)
+         fcOutOfRange,  ///< f'c is outside of 28 MPa (4 KSI) to 70 MPa (10 KSI)
+         Specification, ///< The method isn't in the current edition
+         StrandType     ///< The method doesn't support this type of strand
+      };
+
+      /// @brief Prestress losses can't be computed
+      class LRFDCLASS XPsLosses : public WBFL::System::XBaseT<XPsLosses, XPsLossesReason>
       {
       public:
-         enum class Reason {
-            fpjOutOfRange,   // The jacking stress, fpj does not exceed 0.5fpu. (See 5.9.5.4.4b)
-            fcOutOfRange,    // 28MPa(4KSI) <= f'c <= 70MPa(10KSI)
-            Specification,   // wrong specification version
-            StrandType,      // wrong stand type
-            Unknown
-         };
+         using Reason = XPsLossesReason;
+         using XBaseT::XBaseT;
 
-         XPsLosses() = delete;
-         XPsLosses(Reason reason, LPCTSTR file, Uint32 line);
-         XPsLosses(const XPsLosses& rOther) = default;
-         virtual ~XPsLosses() = default;
-
-         XPsLosses& operator=(const XPsLosses&) = default;
-
-         virtual Int32 GetReason() const noexcept override;
-         Reason GetReasonCode() const noexcept;
-
-      private:
-         Reason m_Reason;
+         std::_tstring GetReasonText() const override;
       };
    };
 };

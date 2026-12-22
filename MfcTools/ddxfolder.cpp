@@ -26,6 +26,7 @@
 #include "resource.h"
 #include <MfcTools\ddxfolder.h>
 #include <MfcTools\choosedirdlg.h>
+#include <System\Flags.h>
 
 
 ///////////////////////////////// defines /////////////////////////////////////
@@ -174,7 +175,7 @@ void DDX_FolderValue(CDataExchange* pDX, CGetFolderControl& rCGetFolderControl, 
 void DDV_FolderControl(CDataExchange* pDX, CGetFolderControl& rCGetFolderControl, DWORD dwFlags)
 {
    AFX_MANAGE_STATE(AfxGetAppModuleState());
-	if (dwFlags & GFLDR_FOLDER_MUST_EXIST)
+	if (WBFL::System::IsAnySet(dwFlags, GFLDR_FOLDER_MUST_EXIST))
   {
     BOOL bFolderExists = FALSE;
     CString sFolder = rCGetFolderControl.GetFolder();

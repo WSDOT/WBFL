@@ -1,5 +1,7 @@
 #include "pch.h"
 #include "CppUnitTest.h"
+#include <System/CheckedRead.h>
+#include <System/XmlMutator.h>
 #include <System/ExpectThrow.h>
 
 using namespace Microsoft::VisualStudio::CppUnitTestFramework;
@@ -63,7 +65,7 @@ namespace LrfdUnitTests
 			Assert::IsTrue(e.GetReasonCode() == XProgrammingError::Reason::NotFound);
 		}
 
-		TEST_METHOD(MapOldRebarKey)
+		TEST_METHOD(FindOldRebar)
 		{
 			std::vector<Int32> old_keys{-1, 0, 3, 4, 5, 6, 7, 8, 9, 10, 11, 14, 18};
 			std::vector<WBFL::Materials::Rebar::Size> sizes{WBFL::Materials::Rebar::Size::bsNone, WBFL::Materials::Rebar::Size::bsNone, WBFL::Materials::Rebar::Size::bs3, WBFL::Materials::Rebar::Size::bs4, WBFL::Materials::Rebar::Size::bs5, WBFL::Materials::Rebar::Size::bs6, WBFL::Materials::Rebar::Size::bs7, WBFL::Materials::Rebar::Size::bs8, WBFL::Materials::Rebar::Size::bs9, WBFL::Materials::Rebar::Size::bs10, WBFL::Materials::Rebar::Size::bs11, WBFL::Materials::Rebar::Size::bs14, WBFL::Materials::Rebar::Size::bs18};
@@ -73,14 +75,48 @@ namespace LrfdUnitTests
 			auto size_iter = sizes.begin();
 			for (; key_iter != end; key_iter++, size_iter++)
 			{
-				WBFL::Materials::Rebar::Grade g;
-				WBFL::Materials::Rebar::Type t;
-				WBFL::Materials::Rebar::Size s;
-				Assert::IsTrue(RebarPool::MapOldRebarKey(*key_iter, g, t, s));
-				Assert::IsTrue(g == WBFL::Materials::Rebar::Grade::Grade60);
-				Assert::IsTrue(t == WBFL::Materials::Rebar::Type::A615);
-				Assert::IsTrue(s == *size_iter);
+				auto bar = RebarPool::FindOldRebar(*key_iter);
+				Assert::IsTrue(bar.has_value());
+				Assert::IsTrue(bar->Grade == WBFL::Materials::Rebar::Grade::Grade60);
+				Assert::IsTrue(bar->Type == WBFL::Materials::Rebar::Type::A615);
+				Assert::IsTrue(bar->Size == *size_iter);
 			}
+
+			// every other key is unknown, also the size codes of newer files
+			for (Int32 key = -5; key <= 5000; key++)
+			{
+				bool bKnown = std::find(old_keys.begin(), old_keys.end(), key) != old_keys.end();
+				Assert::AreEqual(bKnown, RebarPool::FindOldRebar(key).has_value());
+			}
+		}
+
+		TEST_METHOD(ReadOldRebar)
+		{
+			auto read = [](const std::string& body)
+			{
+				auto stream = WBFL::System::CreateMemoryStream("<?xml version=\"1.0\"?>\n<ShearZones version=\"2\">" + body + "</ShearZones>");
+				WBFL::System::StructuredLoadXml load;
+				load.BeginLoad(stream.get());
+				WBFL::System::BeginRequiredUnit(&load, _T("ShearZones"));
+				return RebarPool::ReadOldRebar(&load, _T("BarSize"));
+			};
+			using Rebar = WBFL::Materials::Rebar;
+			using WBFL::System::XStructuredLoad;
+
+			auto bar = read("<BarSize>5</BarSize>");
+			Assert::IsTrue(bar.Size == Rebar::Size::bs5 && bar.Type == Rebar::Type::A615 && bar.Grade == Rebar::Grade::Grade60);
+			Assert::IsTrue(read("<BarSize>-1</BarSize>").Size == Rebar::Size::bsNone);
+
+			// an unknown bar: the error says which property and value
+			auto e = ExpectThrow<XStructuredLoad>([&] { read("<BarSize>12</BarSize>"); });
+			Assert::IsTrue(e.GetReasonCode() == XStructuredLoad::Reason::BadValue);
+			auto field = [&e](LPCTSTR name) { for (const auto& f : e.GetContext()) { if (f.Name == name) return f.Value; } return std::_tstring(); };
+			Assert::AreEqual(std::_tstring(_T("BarSize")), field(_T("property")));
+			Assert::AreEqual(std::_tstring(_T("12")), field(_T("text")));
+
+			// the property isn't there
+			e = ExpectThrow<XStructuredLoad>([&] { read("<Other>5</Other>"); });
+			Assert::IsTrue(e.GetReasonCode() == XStructuredLoad::Reason::MissingProperty);
 		}
 	};
 }

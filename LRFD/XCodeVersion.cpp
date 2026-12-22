@@ -27,18 +27,10 @@
 
 using namespace WBFL::LRFD;
 
-XCodeVersion::XCodeVersion(Reason reason, LPCTSTR file, Uint32 line) :
-   WBFL::System::XBase(file,line),
-m_Reason( reason )
+std::_tstring XCodeVersion::GetReasonText() const
 {
-}
+   const auto reason = GetReasonCode();
+   if (reason == Reason::BadVersion) return _T("This isn't available with the current edition of the specification");
 
-Int32 XCodeVersion::GetReason() const noexcept
-{
-   return (Int32)m_Reason;
-}
-
-XCodeVersion::Reason XCodeVersion::GetReasonCode() const noexcept
-{
-   return m_Reason;
+   return XBaseT::GetReasonText();
 }

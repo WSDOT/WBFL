@@ -63,9 +63,7 @@
 #include <LRFD\StrandPool.h>
 #include <LRFD\Utility.h>
 #include <Lrfd/BDSManager.h>
-#include <Lrfd/BDSManagerListener.h>
 #include <Lrfd/MBEManager.h>
-#include <Lrfd/MBEManagerListener.h>
 #include <LRFD\CreepCoefficient.h>
 #include <LRFD\CreepCoefficient2005.h>
 #include <LRFD\PCIUHPCCreepCoefficient.h>

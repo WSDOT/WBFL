@@ -72,21 +72,21 @@ Float64 PsStrand::GetStressLimit(WBFL::Materials::PsStrand::Grade gr,WBFL::Mater
    {
    case Stage::Jacking:
         if ( !is_first_edition )
-           WBFL_LRFD_THROW( XCodeVersion, BadVersion );
+           WBFL_THROW(XCodeVersion, BadVersion);
 
         f_limit = ( type == WBFL::Materials::PsStrand::Type::LowRelaxation ? 0.78 : 0.72 ) * fpu;
         break;
 
    case Stage::BeforeTransfer:
         if ( is_first_edition )
-           WBFL_LRFD_THROW( XCodeVersion, BadVersion );
+           WBFL_THROW(XCodeVersion, BadVersion);
 
         f_limit = ( type == WBFL::Materials::PsStrand::Type::LowRelaxation ? 0.75 : 0.70 ) * fpu;
         break;
 
    case Stage::AfterTransfer:
         if ( !is_first_edition )
-           WBFL_LRFD_THROW( XCodeVersion, BadVersion );
+           WBFL_THROW(XCodeVersion, BadVersion);
 
         f_limit = ( type == WBFL::Materials::PsStrand::Type::LowRelaxation ? 0.74 : 0.70 ) * fpu;
         break;

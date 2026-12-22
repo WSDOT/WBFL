@@ -43,24 +43,21 @@ LiveLoadDistributionFactorBase(gdr,Savg,gdrSpacings,leftOverhang,rightOverhang,N
    m_SkewAngle2  = skewAngle2;
 }
 
-bool TxdotLldfMultiWeb::TestRangeOfApplicability(Location loc) const
+void TxdotLldfMultiWeb::CheckRangeOfApplicability(Location loc) const
 {
-   bool doThrow=true;
 
    // only return if we are throwing for range error
-   if ( !DoCheckApplicablity() && doThrow)
-      return true;
+   if ( !DoCheckApplicablity())
+      return;
 
    if ( 6 < m_Nl )
-      THROW_DF( XRangeOfApplicability, NumLanes, _T("Excessive number of lanes. See Table 4.6.2.2.2b-1"));
+      WBFL_THROW(XRangeOfApplicability, NumLanes, _T("Excessive number of lanes. See Table 4.6.2.2.2b-1"));
 
 //   if ( !IsZero(m_SkewAngle1) || !IsZero(m_SkewAngle2) )
-//      THROW_DF( XRangeOfApplicability, SkewAngle, "Skew corrections are not defined for this girder type. See 4.6.2.2.2e");
+//      WBFL_THROW(XRangeOfApplicability, SkewAngle, "Skew corrections are not defined for this girder type. See 4.6.2.2.2e");
 
    if ( GetNb() < 4 )
-      THROW_DF(XRangeOfApplicability, NumGirders, _T("Number of girders is out of range (4<=Ng). See Table 4.6.2.2.3a-1"));
-
-   return true;
+      WBFL_THROW(XRangeOfApplicability, NumGirders, _T("Number of girders is out of range (4<=Ng). See Table 4.6.2.2.3a-1"));
 }
 
 ILiveLoadDistributionFactor::DFResult TxdotLldfMultiWeb::GetMomentDF_Int_1_Strength() const
@@ -100,11 +97,11 @@ ILiveLoadDistributionFactor::DFResult TxdotLldfMultiWeb::GetMomentDF_Int_1_Stren
    {
       g.EqnData.mg = S/10.0;
       g.EqnData.bWasUsed = true;
-      g.ControllingMethod = SPECIAL_OVERRIDE;
+      g.ControllingMethod = DFMethod::SpecialOverride;
    }
    else
    {
-      g.ControllingMethod = SPEC_EQN | S_OVER_D_METHOD;
+      g.ControllingMethod = { DFMethod::SpecEqn, DFMethod::SOverDMethod };
       g.EqnData.bWasUsed = true;
       g.EqnData.D = WBFL::Units::ConvertToSysUnits(D,bSI? WBFL::Units::Measure::Millimeter : WBFL::Units::Measure::Feet);
       g.EqnData.C = C;
@@ -115,14 +112,7 @@ ILiveLoadDistributionFactor::DFResult TxdotLldfMultiWeb::GetMomentDF_Int_1_Stren
 
    g.EqnData.m = Utility::GetMultiplePresenceFactor(1);
 
-   Float64 skew = MomentSkewCorrectionFactor();
-   if ( m_bSkewMoment )
-   {
-      g.ControllingMethod |= MOMENT_SKEW_CORRECTION_APPLIED;
-   }
-
-   g.SkewCorrectionFactor = skew;
-   g.mg = skew*g.EqnData.mg;
+   g.mg = g.EqnData.mg; // no skew correction
 
    return g;
 }

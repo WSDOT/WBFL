@@ -27,6 +27,7 @@
 #include "resource.h"
 #include <MfcTools\ddxfile.h>
 #include <VersionHelpers.h>
+#include <System\Flags.h>
 
 
 
@@ -217,9 +218,9 @@ void CGetFilenameControl::Edit()
 
   //work out the flags to use
   DWORD dwFlags = OFN_HIDEREADONLY;
-  if (m_dwFlags & GF_OVERWRITEPROMPT)
+  if (WBFL::System::IsAnySet(m_dwFlags, GF_OVERWRITEPROMPT))
     dwFlags |= OFN_OVERWRITEPROMPT;
-  if (m_dwFlags & GF_FILEMUSTEXIST)
+  if (WBFL::System::IsAnySet(m_dwFlags, GF_FILEMUSTEXIST))
     dwFlags |= OFN_FILEMUSTEXIST;
                  
   CGetFileNameDialog dlg(TRUE, nullptr, nullptr, dwFlags, m_sExtFilter, GetParent());
@@ -228,7 +229,7 @@ void CGetFilenameControl::Edit()
   dlg.m_ofn.lpstrTitle = m_sDialogTitle;
   
   //uncomment the following line if you want to use the old style file open Scommon dialog
-  if (m_dwFlags & GF_OLD_STYLE_DIALOG)
+  if (WBFL::System::IsAnySet(m_dwFlags, GF_OLD_STYLE_DIALOG))
     dlg.m_ofn.Flags &= ~OFN_EXPLORER;
 
   //bring up the dialog and if hit ok set the text in this control to the new filename
@@ -276,7 +277,7 @@ void DDV_FilenameControl(CDataExchange* pDX, CGetFilenameControl& rCGetFilenameC
 
   BOOL bFileExists = FALSE;
   DWORD dwFlags = rCGetFilenameControl.GetFlags();
-	if (dwFlags & GF_FILEMUSTEXIST)
+	if (WBFL::System::IsAnySet(dwFlags, GF_FILEMUSTEXIST))
   {
     CString sFile;
     rCGetFilenameControl.GetWindowText(sFile);
@@ -300,7 +301,7 @@ void DDV_FilenameControl(CDataExchange* pDX, CGetFilenameControl& rCGetFilenameC
     }
   }
 
-	if (dwFlags & GF_OVERWRITEPROMPT)
+	if (WBFL::System::IsAnySet(dwFlags, GF_OVERWRITEPROMPT))
   {
     CString sFile;
     rCGetFilenameControl.GetWindowText(sFile);

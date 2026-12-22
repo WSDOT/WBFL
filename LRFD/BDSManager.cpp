@@ -25,34 +25,12 @@
 #include <Lrfd\LrfdLib.h>
 #include <System\Logger.h>
 #include <Lrfd/BDSManager.h>
-#include <Lrfd/BDSManagerListener.h>
-#include <algorithm>
 
 using namespace WBFL::LRFD;
 
 // Make the default, the most current version
 BDSManager::Edition BDSManager::ms_Edition = BDSManager::GetLatestEdition();
 BDSManager::Units   BDSManager::ms_Units   = BDSManager::Units::US;
-bool BDSManager::ms_bIsDamaged = false;
-
-using Listeners = std::list<BDSManagerListener*,std::allocator<BDSManagerListener*>>;
-Listeners BDSManager::ms_Listeners;
-
-void BDSManager::BeginDamage()
-{
-   ms_bIsDamaged = true;
-}
-
-void BDSManager::EndDamage()
-{
-   ms_bIsDamaged = false;
-   NotifyAllListeners();
-}
-
-bool BDSManager::IsDamaged()
-{
-   return ms_bIsDamaged;
-}
 
 BDSManager::Edition BDSManager::SetEdition(Edition edition)
 {
@@ -69,7 +47,6 @@ BDSManager::Edition BDSManager::SetEdition(Edition edition)
       ms_Units = BDSManager::Units::US;
    }
 
-   NotifyAllListeners();
    return temp;
 }
 
@@ -99,7 +76,6 @@ BDSManager::Units BDSManager::SetUnits(Units units)
       ms_Units = BDSManager::Units::US;
    }
 
-   NotifyAllListeners();
    return temp;
 }
 
@@ -211,146 +187,16 @@ LPCTSTR BDSManager::GetUnitAsString()
    return ( ms_Units == Units::SI ? _T("SI Units") : _T("Customary U.S. Units")) ;
 }
 
-BDSManager::Edition BDSManager::GetEdition(LPCTSTR strAbbrev)
+std::optional<BDSManager::Edition> BDSManager::FindEdition(LPCTSTR strAbbrev)
 {
-   std::_tstring tmp(strAbbrev);
-   if (tmp == _T("AashtoLrfd2024"))
+   PRECONDITION_NOT_NULL(strAbbrev);
+   using Value = std::underlying_type_t<Edition>;
+   for (Value i = static_cast<Value>(Edition::FirstEdition1994); i < static_cast<Value>(Edition::LastEdition); i++)
    {
-      return Edition::TenthEdition2024;
+      const Edition edition = static_cast<Edition>(i);
+      if (_tcscmp(GetEditionAsString(edition, true), strAbbrev) == 0)
+         return edition;
    }
-   else if (tmp == _T("AashtoLrfd2020"))
-   {
-      return Edition::NinthEdition2020;
-   }
-   else if(tmp==_T("AashtoLrfd2017"))
-   {
-      return Edition::EighthEdition2017;
-   }
-   else if(tmp==_T("AashtoLrfd2016"))
-   {
-      return Edition::SeventhEditionWith2016Interims;
-   }
-   else if(tmp==_T("AashtoLrfd2015"))
-   {
-      return Edition::SeventhEditionWith2015Interims;
-   }
-   else if(tmp==_T("AashtoLrfd2014"))
-   {
-      return Edition::SeventhEdition2014;
-   }
-   else if(tmp==_T("AashtoLrfd2013"))
-   {
-      return Edition::SixthEditionWith2013Interims;
-   }
-   else if(tmp==_T("AashtoLrfd2012"))
-   {
-      return Edition::SixthEdition2012;
-   }
-   else if(tmp==_T("AashtoLrfd2010"))
-   {
-      return Edition::FifthEdition2010;
-   }
-   else if(tmp==_T("AashtoLrfd2009"))
-   {
-      return Edition::FourthEditionWith2009Interims;
-   }
-   else if(tmp==_T("AashtoLrfd2008"))
-   {
-      return Edition::FourthEditionWith2008Interims;
-   }
-   else if(tmp==_T("AashtoLrfd2007"))
-   {
-      return Edition::FourthEdition2007;
-   }
-   else if(tmp==_T("AashtoLrfd2006"))
-   {
-      return Edition::ThirdEditionWith2006Interims;
-   }
-   else if(tmp==_T("AashtoLrfd2005"))
-   {
-      return Edition::ThirdEditionWith2005Interims;
-   }
-   else if(tmp==_T("AashtoLrfd2004"))
-   {
-      return Edition::ThirdEdition2004;
-   }
-   else if(tmp==_T("AashtoLrfd2003"))
-   {
-      return Edition::SecondEditionWith2003Interims;
-   }
-   else if(tmp==_T("AashtoLrfd2002"))
-   {
-      return Edition::SecondEditionWith2002Interims;
-   }
-   else if(tmp==_T("AashtoLrfd2001"))
-   {
-      return Edition::SecondEditionWith2001Interims;
-   }
-   else if(tmp==_T("AashtoLrfd2000"))
-   {
-      return Edition::SecondEditionWith2000Interims;
-   }
-   else if(tmp==_T("AashtoLrfd1999"))
-   {
-      return Edition::SecondEditionWith1999Interims;
-   }
-   else if(tmp==_T("AashtoLrfd1998"))
-   {
-      return Edition::SecondEdition1998;
-   }
-   else if(tmp==_T("AashtoLrfd1997"))
-   {
-      return Edition::FirstEditionWith1997Interims;
-   }
-   else if(tmp==_T("AashtoLrfd1996"))
-   {
-      return Edition::FirstEditionWith1996Interims;
-   }
-   else if (tmp==_T("AashtoLrfd1994"))
-   {
-      return Edition::FirstEdition1994;
-   }
-   else
-   {
-      CHECK(false);
-      throw std::invalid_argument("Invalid specification identifier");
-   }
-}
 
-void BDSManager::RegisterListener(BDSManagerListener* pListener)
-{
-   PRECONDITION(pListener != nullptr);
-   ms_Listeners.push_back( pListener );
-   pListener->OnRegistered();
-}
-
-void BDSManager::UnregisterListener(BDSManagerListener* pListener)
-{
-   Listeners::iterator found;
-   found = std::find( ms_Listeners.begin(), ms_Listeners.end(), pListener );
-   if ( found != ms_Listeners.end() )
-   {
-      pListener->OnUnregistered();
-      ms_Listeners.erase( found );
-   }
-   else
-   {
-      throw std::invalid_argument("Invalid listener or listener not registered");
-   }
-}
-
-IndexType BDSManager::ListenerCount()
-{
-   return ms_Listeners.size();
-}
-
-void BDSManager::NotifyAllListeners()
-{
-   if ( !IsDamaged() )
-   {
-      for (auto* listener : ms_Listeners)
-      {
-         listener->OnUpdate();
-      }
-   }
+   return std::nullopt;
 }

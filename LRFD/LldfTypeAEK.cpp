@@ -64,11 +64,11 @@ ILiveLoadDistributionFactor::DFResult LldfTypeAEK::GetMomentDF_Ext_1_Strength() 
       skew = MomentSkewCorrectionFactor();
       if ( g.mg < g.RigidData.mg*skew )
       {
-         g.ControllingMethod = RIGID_METHOD;
+         g.ControllingMethod = DFMethod::RigidMethod;
          g.EqnData.bWasUsed = false;
          if ( m_bSkewMoment )
          {
-            g.ControllingMethod |= MOMENT_SKEW_CORRECTION_APPLIED;
+            g.ControllingMethod.Set(DFMethod::MomentSkewCorrection);
          }
          g.mg = g.RigidData.mg*skew;
          g.SkewCorrectionFactor = skew;
@@ -93,11 +93,11 @@ ILiveLoadDistributionFactor::DFResult LldfTypeAEK::GetMomentDF_Ext_2_Strength() 
       skew = MomentSkewCorrectionFactor();
       if ( g.mg < g.RigidData.mg*skew )
       {
-         g.ControllingMethod = RIGID_METHOD;
+         g.ControllingMethod = DFMethod::RigidMethod;
          g.EqnData.bWasUsed = false;
          if ( m_bSkewMoment )
          {
-            g.ControllingMethod |= MOMENT_SKEW_CORRECTION_APPLIED;
+            g.ControllingMethod.Set(DFMethod::MomentSkewCorrection);
          }
          g.mg = g.RigidData.mg*skew;
          g.SkewCorrectionFactor = skew;
@@ -123,11 +123,11 @@ ILiveLoadDistributionFactor::DFResult LldfTypeAEK::GetShearDF_Ext_1_Strength() c
       skew = ShearSkewCorrectionFactor();
       if ( g.mg < g.RigidData.mg*skew )
       {
-         g.ControllingMethod = RIGID_METHOD;
+         g.ControllingMethod = DFMethod::RigidMethod;
          g.EqnData.bWasUsed = false;
          if ( m_bSkewShear )
          {
-            g.ControllingMethod |= SHEAR_SKEW_CORRECTION_APPLIED;
+            g.ControllingMethod.Set(DFMethod::ShearSkewCorrection);
          }
          g.mg = g.RigidData.mg*skew;
          g.SkewCorrectionFactor = skew;
@@ -152,11 +152,11 @@ ILiveLoadDistributionFactor::DFResult LldfTypeAEK::GetShearDF_Ext_2_Strength() c
          skew = ShearSkewCorrectionFactor();
          if ( g.mg < g.RigidData.mg*skew )
          {
-            g.ControllingMethod = RIGID_METHOD;
+            g.ControllingMethod = DFMethod::RigidMethod;
             g.EqnData.bWasUsed = false;
             if ( m_bSkewShear )
             {
-               g.ControllingMethod |= SHEAR_SKEW_CORRECTION_APPLIED;
+               g.ControllingMethod.Set(DFMethod::ShearSkewCorrection);
             }
             g.mg = g.RigidData.mg*skew;
             g.SkewCorrectionFactor = skew;
@@ -209,7 +209,7 @@ ILiveLoadDistributionFactor::DFResult WsdotLldfTypeAEK::GetMomentDF_Ext_1_Streng
    {
       // compare with lever rule with mpf=1.0
       ILiveLoadDistributionFactor::DFResult gext;
-      gext.ControllingMethod = LEVER_RULE;
+      gext.ControllingMethod = DFMethod::LeverRule;
       gext.LeverRuleData = DistributeByLeverRuleEx(Location::ExtGirder, NumLoadedLanes::One, true);
 
       Float64 skew = MomentSkewCorrectionFactor();
@@ -218,7 +218,7 @@ ILiveLoadDistributionFactor::DFResult WsdotLldfTypeAEK::GetMomentDF_Ext_1_Streng
       {
          if ( m_bSkewMoment )
          {
-            gext.ControllingMethod |= MOMENT_SKEW_CORRECTION_APPLIED;
+            gext.ControllingMethod.Set(DFMethod::MomentSkewCorrection);
          }
 
          gext.mg = gext.LeverRuleData.mg*skew;
@@ -228,12 +228,12 @@ ILiveLoadDistributionFactor::DFResult WsdotLldfTypeAEK::GetMomentDF_Ext_1_Streng
       }
       else
       {
-         gi.ControllingMethod |= INTERIOR_OVERRIDE;
+         gi.ControllingMethod.Set(DFMethod::InteriorOverride);
       }
    }
    else
    {
-      gi.ControllingMethod |= INTERIOR_OVERRIDE;
+      gi.ControllingMethod.Set(DFMethod::InteriorOverride);
    }
 
    return gi;
@@ -249,7 +249,7 @@ ILiveLoadDistributionFactor::DFResult WsdotLldfTypeAEK::GetMomentDF_Ext_2_Streng
       gext = LldfTypeAEKIJ::GetMomentDF_Ext_2_Strength();
 
       // Additional rule here is that we must exceed the interior value for both lever and equation cases
-      if (gext.ControllingMethod & SPEC_EQN)
+      if (gext.ControllingMethod.IsSet(DFMethod::SpecEqn))
       {
          gext.EqnData.m = Utility::GetMultiplePresenceFactor(2);
 
@@ -258,17 +258,17 @@ ILiveLoadDistributionFactor::DFResult WsdotLldfTypeAEK::GetMomentDF_Ext_2_Streng
            // interior controls, reset e to 1.0
             gext.mg /= gext.EqnData.e;
             gext.EqnData.e = 1.0;
-            gext.ControllingMethod |= INTERIOR_OVERRIDE;
-            gext.ControllingMethod ^=  E_OVERRIDE; // negate e override
+            gext.ControllingMethod.Set(DFMethod::InteriorOverride);
+            gext.ControllingMethod.Clear(DFMethod::EOverride); // negate e override
          }
       }
-      else if (gext.ControllingMethod & LEVER_RULE)
+      else if (gext.ControllingMethod.IsSet(DFMethod::LeverRule))
       {
          // We are into the lever rule, only additional rule here is that we must exceed the interior value
          ILiveLoadDistributionFactor::DFResult gint = LldfTypeAEKIJ::GetMomentDF_Int_2_Strength();
          if (gext.mg < gint.mg)
          {
-            gint.ControllingMethod |= INTERIOR_OVERRIDE;
+            gint.ControllingMethod.Set(DFMethod::InteriorOverride);
             gext = gint;
          }
       }
@@ -277,7 +277,7 @@ ILiveLoadDistributionFactor::DFResult WsdotLldfTypeAEK::GetMomentDF_Ext_2_Streng
    {
       // Use interior directly
       gext = GetMomentDF_Int_2_Strength();
-      gext.ControllingMethod |= INTERIOR_OVERRIDE;
+      gext.ControllingMethod.Set(DFMethod::InteriorOverride);
    }
 
    return gext;
@@ -292,7 +292,7 @@ ILiveLoadDistributionFactor::DFResult WsdotLldfTypeAEK::GetShearDF_Ext_1_Strengt
    {
       // compare with lever rule with mpf=1.0
       ILiveLoadDistributionFactor::DFResult gext;
-      gext.ControllingMethod = LEVER_RULE;
+      gext.ControllingMethod = DFMethod::LeverRule;
       gext.LeverRuleData = DistributeByLeverRuleEx(Location::ExtGirder, NumLoadedLanes::One, true);
 
       Float64 skew = ShearSkewCorrectionFactor();
@@ -301,7 +301,7 @@ ILiveLoadDistributionFactor::DFResult WsdotLldfTypeAEK::GetShearDF_Ext_1_Strengt
       {
          if ( m_bSkewShear )
          {
-            gext.ControllingMethod |= SHEAR_SKEW_CORRECTION_APPLIED;
+            gext.ControllingMethod.Set(DFMethod::ShearSkewCorrection);
          }
          gext.mg = gext.LeverRuleData.mg*skew;
          gext.SkewCorrectionFactor = skew;
@@ -310,12 +310,12 @@ ILiveLoadDistributionFactor::DFResult WsdotLldfTypeAEK::GetShearDF_Ext_1_Strengt
       }
       else
       {
-         gi.ControllingMethod |= INTERIOR_OVERRIDE;
+         gi.ControllingMethod.Set(DFMethod::InteriorOverride);
       }
    }
    else
    {
-      gi.ControllingMethod |= INTERIOR_OVERRIDE;
+      gi.ControllingMethod.Set(DFMethod::InteriorOverride);
    }
 
    return gi;
@@ -331,24 +331,24 @@ ILiveLoadDistributionFactor::DFResult WsdotLldfTypeAEK::GetShearDF_Ext_2_Strengt
       gext = LldfTypeAEKIJ::GetShearDF_Ext_2_Strength();
 
       // Additional rule here is that we must exceed the interior value for both lever and equation cases
-      if (gext.ControllingMethod & SPEC_EQN)
+      if (gext.ControllingMethod.IsSet(DFMethod::SpecEqn))
       {
          if (gext.EqnData.e < 1.0)
          {
            // interior controls, reset e to 1.0
             gext.mg /= gext.EqnData.e;
             gext.EqnData.e = 1.0;
-            gext.ControllingMethod |= INTERIOR_OVERRIDE;
-            gext.ControllingMethod ^=  E_OVERRIDE; // negate e override
+            gext.ControllingMethod.Set(DFMethod::InteriorOverride);
+            gext.ControllingMethod.Clear(DFMethod::EOverride); // negate e override
          }
          gext.EqnData.m = Utility::GetMultiplePresenceFactor(2);
       }
-      else if (gext.ControllingMethod & LEVER_RULE)
+      else if (gext.ControllingMethod.IsSet(DFMethod::LeverRule))
       {
          ILiveLoadDistributionFactor::DFResult gint = LldfTypeAEKIJ::GetShearDF_Int_2_Strength();
          if (gext.mg < gint.mg)
          {
-            gint.ControllingMethod |= INTERIOR_OVERRIDE;
+            gint.ControllingMethod.Set(DFMethod::InteriorOverride);
             gext = gint;
          }
       }
@@ -357,7 +357,7 @@ ILiveLoadDistributionFactor::DFResult WsdotLldfTypeAEK::GetShearDF_Ext_2_Strengt
    {
       // Use interior directly
       gext = GetShearDF_Int_2_Strength();
-      gext.ControllingMethod |= INTERIOR_OVERRIDE;
+      gext.ControllingMethod.Set(DFMethod::InteriorOverride);
    }
 
    return gext;

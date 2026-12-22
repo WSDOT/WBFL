@@ -451,7 +451,7 @@ Float64 LRFDTimeDependentConcrete::GetConcreteStrengthFactor() const
    // 2005 and later, kf is a function of the concrete strength at time of loading
    if (BDSManager::Edition::ThirdEditionWith2005Interims <= BDSManager::GetEdition())
    {
-      WBFL_LRFD_THROW(XCreepCoefficient, Specification);
+      WBFL_THROW(XCreepCoefficient, Specification);
    }
 
    Validate();

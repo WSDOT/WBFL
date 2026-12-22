@@ -8,13 +8,12 @@ class TestLLDF : public LiveLoadDistributionFactorBase
 {
 public:
 	using LiveLoadDistributionFactorBase::LiveLoadDistributionFactorBase;
-   bool m_bROA = true;
 
    virtual Float64 MomentSkewCorrectionFactor() const { return 0.75; }
    virtual Float64 ShearSkewCorrectionFactor() const { return 0.85; }
 
 protected:
-   virtual bool TestRangeOfApplicability(Location loc) const { return m_bROA; }
+   virtual void CheckRangeOfApplicability(Location loc) const {}
 
    virtual DFResult GetMomentDF_Int_1_Strength() const { DFResult result; result.mg = 1.0; return result; }
    virtual DFResult GetMomentDF_Int_2_Strength() const { DFResult result; result.mg = 2.0; return result; }
@@ -70,8 +69,8 @@ namespace LrfdUnitTests
          TestLLDF lldf(0, 8.0, std::vector<Float64>{8.0, 8.0, 8.0, 8.0, 8.0}, 7.0, 7.0, 4, 12.0, true, true);
 
          auto result = lldf.DistributeMomentByLeverRule(LiveLoadDistributionFactorBase::Location::ExtGirder, LiveLoadDistributionFactorBase::NumLoadedLanes::One, true);
-         Assert::IsTrue(result.ControllingMethod & LEVER_RULE);
-         Assert::IsTrue(result.ControllingMethod & MOMENT_SKEW_CORRECTION_APPLIED);
+         Assert::IsTrue(result.ControllingMethod.IsSet(DFMethod::LeverRule));
+         Assert::IsTrue(result.ControllingMethod.IsSet(DFMethod::MomentSkewCorrection));
          Assert::AreEqual(1.125, result.mg);
          Assert::AreEqual(0.75, result.SkewCorrectionFactor);
          Assert::IsTrue(result.LeverRuleData.bWasUsed);
@@ -82,8 +81,8 @@ namespace LrfdUnitTests
          Assert::AreEqual(1.5, result.LeverRuleData.mg);
 
          result = lldf.DistributeMomentByLeverRule(LiveLoadDistributionFactorBase::Location::IntGirder, LiveLoadDistributionFactorBase::NumLoadedLanes::One, true);
-         Assert::IsTrue(result.ControllingMethod & LEVER_RULE);
-         Assert::IsTrue(result.ControllingMethod & MOMENT_SKEW_CORRECTION_APPLIED);
+         Assert::IsTrue(result.ControllingMethod.IsSet(DFMethod::LeverRule));
+         Assert::IsTrue(result.ControllingMethod.IsSet(DFMethod::MomentSkewCorrection));
          Assert::AreEqual(0.5625, result.mg);
          Assert::AreEqual(0.75, result.SkewCorrectionFactor);
          Assert::IsTrue(result.LeverRuleData.bWasUsed);
@@ -94,8 +93,8 @@ namespace LrfdUnitTests
          Assert::AreEqual(0.75, result.LeverRuleData.mg);
 
          result = lldf.DistributeMomentByLeverRule(LiveLoadDistributionFactorBase::Location::ExtGirder, LiveLoadDistributionFactorBase::NumLoadedLanes::TwoOrMore, true);
-         Assert::IsTrue(result.ControllingMethod & LEVER_RULE);
-         Assert::IsTrue(result.ControllingMethod & MOMENT_SKEW_CORRECTION_APPLIED);
+         Assert::IsTrue(result.ControllingMethod.IsSet(DFMethod::LeverRule));
+         Assert::IsTrue(result.ControllingMethod.IsSet(DFMethod::MomentSkewCorrection));
          Assert::AreEqual(0.984375, result.mg);
          Assert::AreEqual(0.75, result.SkewCorrectionFactor);
          Assert::IsTrue(result.LeverRuleData.bWasUsed);
@@ -106,8 +105,8 @@ namespace LrfdUnitTests
          Assert::AreEqual(1.3125, result.LeverRuleData.mg);
 
          result = lldf.DistributeMomentByLeverRule(LiveLoadDistributionFactorBase::Location::IntGirder, LiveLoadDistributionFactorBase::NumLoadedLanes::TwoOrMore, true);
-         Assert::IsTrue(result.ControllingMethod & LEVER_RULE);
-         Assert::IsTrue(result.ControllingMethod & MOMENT_SKEW_CORRECTION_APPLIED);
+         Assert::IsTrue(result.ControllingMethod.IsSet(DFMethod::LeverRule));
+         Assert::IsTrue(result.ControllingMethod.IsSet(DFMethod::MomentSkewCorrection));
          Assert::AreEqual(0.65625, result.mg);
          Assert::AreEqual(0.75, result.SkewCorrectionFactor);
          Assert::IsTrue(result.LeverRuleData.bWasUsed);
@@ -128,8 +127,8 @@ namespace LrfdUnitTests
          TestLLDF lldf(0, 8.0, std::vector<Float64>{8.0, 8.0, 8.0, 8.0, 8.0}, 7.0, 7.0, 4, 12.0, true, true);
 
          auto result = lldf.DistributeShearByLeverRule(LiveLoadDistributionFactorBase::Location::ExtGirder, LiveLoadDistributionFactorBase::NumLoadedLanes::One, true);
-         Assert::IsTrue(result.ControllingMethod & LEVER_RULE);
-         Assert::IsTrue(result.ControllingMethod & SHEAR_SKEW_CORRECTION_APPLIED);
+         Assert::IsTrue(result.ControllingMethod.IsSet(DFMethod::LeverRule));
+         Assert::IsTrue(result.ControllingMethod.IsSet(DFMethod::ShearSkewCorrection));
          Assert::AreEqual(1.275, result.mg, 0.001);
          Assert::AreEqual(0.85, result.SkewCorrectionFactor);
          Assert::IsTrue(result.LeverRuleData.bWasUsed);
@@ -140,8 +139,8 @@ namespace LrfdUnitTests
          Assert::AreEqual(1.5, result.LeverRuleData.mg);
 
          result = lldf.DistributeShearByLeverRule(LiveLoadDistributionFactorBase::Location::IntGirder, LiveLoadDistributionFactorBase::NumLoadedLanes::One, true);
-         Assert::IsTrue(result.ControllingMethod & LEVER_RULE);
-         Assert::IsTrue(result.ControllingMethod & SHEAR_SKEW_CORRECTION_APPLIED);
+         Assert::IsTrue(result.ControllingMethod.IsSet(DFMethod::LeverRule));
+         Assert::IsTrue(result.ControllingMethod.IsSet(DFMethod::ShearSkewCorrection));
          Assert::AreEqual(0.6375, result.mg);
          Assert::AreEqual(0.85, result.SkewCorrectionFactor);
          Assert::IsTrue(result.LeverRuleData.bWasUsed);
@@ -152,8 +151,8 @@ namespace LrfdUnitTests
          Assert::AreEqual(0.75, result.LeverRuleData.mg);
 
          result = lldf.DistributeShearByLeverRule(LiveLoadDistributionFactorBase::Location::ExtGirder, LiveLoadDistributionFactorBase::NumLoadedLanes::TwoOrMore, true);
-         Assert::IsTrue(result.ControllingMethod & LEVER_RULE);
-         Assert::IsTrue(result.ControllingMethod & SHEAR_SKEW_CORRECTION_APPLIED);
+         Assert::IsTrue(result.ControllingMethod.IsSet(DFMethod::LeverRule));
+         Assert::IsTrue(result.ControllingMethod.IsSet(DFMethod::ShearSkewCorrection));
          Assert::AreEqual(1.115625, result.mg, 0.000001);
          Assert::AreEqual(0.85, result.SkewCorrectionFactor);
          Assert::IsTrue(result.LeverRuleData.bWasUsed);
@@ -164,8 +163,8 @@ namespace LrfdUnitTests
          Assert::AreEqual(1.3125, result.LeverRuleData.mg);
 
          result = lldf.DistributeShearByLeverRule(LiveLoadDistributionFactorBase::Location::IntGirder, LiveLoadDistributionFactorBase::NumLoadedLanes::TwoOrMore, true);
-         Assert::IsTrue(result.ControllingMethod & LEVER_RULE);
-         Assert::IsTrue(result.ControllingMethod & SHEAR_SKEW_CORRECTION_APPLIED);
+         Assert::IsTrue(result.ControllingMethod.IsSet(DFMethod::LeverRule));
+         Assert::IsTrue(result.ControllingMethod.IsSet(DFMethod::ShearSkewCorrection));
          Assert::AreEqual(0.74375, result.mg);
          Assert::AreEqual(0.85, result.SkewCorrectionFactor);
          Assert::IsTrue(result.LeverRuleData.bWasUsed);
@@ -186,8 +185,8 @@ namespace LrfdUnitTests
          TestLLDF lldf(0, 8.0, std::vector<Float64>{8.0, 8.0, 8.0, 8.0, 8.0}, 7.0, 7.0, 4, 12.0, true, true);
 
          auto result = lldf.DistributeReactionByLeverRule(LiveLoadDistributionFactorBase::Location::ExtGirder, LiveLoadDistributionFactorBase::NumLoadedLanes::One, true);
-         Assert::IsTrue(result.ControllingMethod & LEVER_RULE);
-         Assert::IsTrue(result.ControllingMethod & SHEAR_SKEW_CORRECTION_APPLIED);
+         Assert::IsTrue(result.ControllingMethod.IsSet(DFMethod::LeverRule));
+         Assert::IsTrue(result.ControllingMethod.IsSet(DFMethod::ShearSkewCorrection));
          Assert::AreEqual(1.275, result.mg, 0.001);
          Assert::AreEqual(0.85, result.SkewCorrectionFactor);
          Assert::IsTrue(result.LeverRuleData.bWasUsed);
@@ -198,8 +197,8 @@ namespace LrfdUnitTests
          Assert::AreEqual(1.5, result.LeverRuleData.mg);
 
          result = lldf.DistributeReactionByLeverRule(LiveLoadDistributionFactorBase::Location::IntGirder, LiveLoadDistributionFactorBase::NumLoadedLanes::One, true);
-         Assert::IsTrue(result.ControllingMethod & LEVER_RULE);
-         Assert::IsTrue(result.ControllingMethod & SHEAR_SKEW_CORRECTION_APPLIED);
+         Assert::IsTrue(result.ControllingMethod.IsSet(DFMethod::LeverRule));
+         Assert::IsTrue(result.ControllingMethod.IsSet(DFMethod::ShearSkewCorrection));
          Assert::AreEqual(0.6375, result.mg);
          Assert::AreEqual(0.85, result.SkewCorrectionFactor);
          Assert::IsTrue(result.LeverRuleData.bWasUsed);
@@ -210,8 +209,8 @@ namespace LrfdUnitTests
          Assert::AreEqual(0.75, result.LeverRuleData.mg);
 
          result = lldf.DistributeReactionByLeverRule(LiveLoadDistributionFactorBase::Location::ExtGirder, LiveLoadDistributionFactorBase::NumLoadedLanes::TwoOrMore, true);
-         Assert::IsTrue(result.ControllingMethod & LEVER_RULE);
-         Assert::IsTrue(result.ControllingMethod & SHEAR_SKEW_CORRECTION_APPLIED);
+         Assert::IsTrue(result.ControllingMethod.IsSet(DFMethod::LeverRule));
+         Assert::IsTrue(result.ControllingMethod.IsSet(DFMethod::ShearSkewCorrection));
          Assert::AreEqual(1.115625, result.mg, 0.000001);
          Assert::AreEqual(0.85, result.SkewCorrectionFactor);
          Assert::IsTrue(result.LeverRuleData.bWasUsed);
@@ -222,8 +221,8 @@ namespace LrfdUnitTests
          Assert::AreEqual(1.3125, result.LeverRuleData.mg);
 
          result = lldf.DistributeReactionByLeverRule(LiveLoadDistributionFactorBase::Location::IntGirder, LiveLoadDistributionFactorBase::NumLoadedLanes::TwoOrMore, true);
-         Assert::IsTrue(result.ControllingMethod & LEVER_RULE);
-         Assert::IsTrue(result.ControllingMethod & SHEAR_SKEW_CORRECTION_APPLIED);
+         Assert::IsTrue(result.ControllingMethod.IsSet(DFMethod::LeverRule));
+         Assert::IsTrue(result.ControllingMethod.IsSet(DFMethod::ShearSkewCorrection));
          Assert::AreEqual(0.74375, result.mg);
          Assert::AreEqual(0.85, result.SkewCorrectionFactor);
          Assert::IsTrue(result.LeverRuleData.bWasUsed);

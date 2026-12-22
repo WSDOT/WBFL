@@ -27,6 +27,7 @@
 #include <Lrfd\XPsLosses.h>
 #include <Lrfd/BDSManager.h>
 #include <Units\Convert.h>
+#include <System\AutoVariable.h>
 
 using namespace WBFL::LRFD;
 
@@ -135,10 +136,7 @@ Losses::Losses(Float64 x,
 
    m_Ep = PsStrand::GetModE();
 
-   m_FpuPerm = PsStrand::GetUltimateStrength(m_GradePerm);
-   m_FpyPerm = PsStrand::GetYieldStrength(m_GradePerm, m_TypePerm);
-   m_FpuTemp = PsStrand::GetUltimateStrength(m_GradeTemp);
-   m_FpyTemp = PsStrand::GetYieldStrength(m_GradeTemp, m_TypeTemp);
+   UpdateStrandStrengths();
 
    m_Mdlg = Mdlg;
    m_InputMadlg = Madlg;
@@ -215,10 +213,7 @@ Losses::Losses()
    m_AngleChange = 0.0;
 
    m_Ep                    = PsStrand::GetModE();
-   m_FpuPerm               = PsStrand::GetUltimateStrength( m_GradePerm );
-   m_FpyPerm               = PsStrand::GetYieldStrength( m_GradePerm, m_TypePerm );
-   m_FpuTemp               = PsStrand::GetUltimateStrength( m_GradeTemp );
-   m_FpyTemp               = PsStrand::GetYieldStrength( m_GradeTemp, m_TypeTemp );
+   UpdateStrandStrengths();
 
    m_Mdlg                  = 0;
    //m_Madlg                 = 0;
@@ -255,6 +250,14 @@ Losses::Losses()
    m_ti = 0;
 
    m_IsDirty               = true;
+}
+
+void Losses::UpdateStrandStrengths()
+{
+   m_FpuPerm = PsStrand::GetUltimateStrength(m_GradePerm);
+   m_FpyPerm = PsStrand::GetYieldStrength(m_GradePerm, m_TypePerm);
+   m_FpuTemp = PsStrand::GetUltimateStrength(m_GradeTemp);
+   m_FpyTemp = PsStrand::GetYieldStrength(m_GradeTemp, m_TypeTemp);
 }
 
 void Losses::Init()
@@ -295,13 +298,6 @@ void Losses::Init()
    m_dfpA = 0;
    m_dfpAT = 0;
    m_La = 0;
-}
-
-void Losses::OnUpdate()
-{
-   BDSManagerListener::OnUpdate(); // call base class
-
-   // Nothing actually changes.
 }
 
 Float64 Losses::GetFpyPermanent() const
@@ -1099,55 +1095,45 @@ Float64 Losses::GetDeltaFcdLL(Float64 Mllim) const
 
 void Losses::UpdateLosses() const
 {
-   static bool bUpdating = false;
+   // the updates call this object's own functions for intermediate results
+   if (m_bUpdating)
+      return;
 
-   if ( !bUpdating )
+   WBFL::System::AutoVariable<bool> updating(&m_bUpdating, true);
+
+   m_Madlg[WITH_ELASTIC_GAIN_REDUCTION] = 0;
+   m_Madlg[WITHOUT_ELASTIC_GAIN_REDUCTION] = 0;
+   for (const auto& [moment,elastic_gain_factor]: m_InputMadlg)
    {
-      bUpdating = true;
-
-      m_Madlg[WITH_ELASTIC_GAIN_REDUCTION] = 0;
-      m_Madlg[WITHOUT_ELASTIC_GAIN_REDUCTION] = 0;
-      for (const auto& [moment,elastic_gain_factor]: m_InputMadlg)
-      {
-         m_Madlg[WITH_ELASTIC_GAIN_REDUCTION] += moment * elastic_gain_factor; // moment*factor
-         m_Madlg[WITHOUT_ELASTIC_GAIN_REDUCTION] += moment; // moment
-      }
-
-      m_Msidl1[WITH_ELASTIC_GAIN_REDUCTION] = 0;
-      m_Msidl1[WITHOUT_ELASTIC_GAIN_REDUCTION] = 0;
-      for (const auto& [moment, elastic_gain_factor] : m_InputMsidl1)
-      {
-         m_Msidl1[WITH_ELASTIC_GAIN_REDUCTION] += moment * elastic_gain_factor;
-         m_Msidl1[WITHOUT_ELASTIC_GAIN_REDUCTION] += moment;
-      }
-
-      m_Msidl2[WITH_ELASTIC_GAIN_REDUCTION] = 0;
-      m_Msidl2[WITHOUT_ELASTIC_GAIN_REDUCTION] = 0;
-      for (const auto& [moment, elastic_gain_factor] : m_InputMsidl2)
-      {
-         m_Msidl2[WITH_ELASTIC_GAIN_REDUCTION] += moment * elastic_gain_factor;
-         m_Msidl2[WITHOUT_ELASTIC_GAIN_REDUCTION] += moment;
-      }
-
-      try
-      {
-         if ( m_bValidateParameters )
-         {
-            ValidateParameters();
-         }
-
-         UpdateInitialLosses();
-         UpdateHaulingLosses();
-         UpdateTemporaryStrandRemovalEffect();
-         UpdateLongTermLosses();
-      }
-      catch(...)
-      {
-         bUpdating = false;
-         throw;
-      }
-      bUpdating = false;
+      m_Madlg[WITH_ELASTIC_GAIN_REDUCTION] += moment * elastic_gain_factor; // moment*factor
+      m_Madlg[WITHOUT_ELASTIC_GAIN_REDUCTION] += moment; // moment
    }
+
+   m_Msidl1[WITH_ELASTIC_GAIN_REDUCTION] = 0;
+   m_Msidl1[WITHOUT_ELASTIC_GAIN_REDUCTION] = 0;
+   for (const auto& [moment, elastic_gain_factor] : m_InputMsidl1)
+   {
+      m_Msidl1[WITH_ELASTIC_GAIN_REDUCTION] += moment * elastic_gain_factor;
+      m_Msidl1[WITHOUT_ELASTIC_GAIN_REDUCTION] += moment;
+   }
+
+   m_Msidl2[WITH_ELASTIC_GAIN_REDUCTION] = 0;
+   m_Msidl2[WITHOUT_ELASTIC_GAIN_REDUCTION] = 0;
+   for (const auto& [moment, elastic_gain_factor] : m_InputMsidl2)
+   {
+      m_Msidl2[WITH_ELASTIC_GAIN_REDUCTION] += moment * elastic_gain_factor;
+      m_Msidl2[WITHOUT_ELASTIC_GAIN_REDUCTION] += moment;
+   }
+
+   if (m_bValidateParameters)
+   {
+      ValidateParameters();
+   }
+
+   UpdateInitialLosses();
+   UpdateHaulingLosses();
+   UpdateTemporaryStrandRemovalEffect();
+   UpdateLongTermLosses();
 
    m_IsDirty = false;
 }
@@ -1170,12 +1156,12 @@ void Losses::UpdateRelaxationBeforeTransfer() const
       // requirement per 2004 LRFD 5.9.5.4.4b
       if ( !IsZero( m_FpjPerm ) && !(0.5*m_FpuPerm < m_FpjPerm) )
       {
-         WBFL_LRFD_THROW(XPsLosses,fpjOutOfRange);
+         WBFL_THROW(XPsLosses, fpjOutOfRange);
       }
 
-      if ( !IsZero( m_FpjTemp ) && !(0.5*m_FpuPerm < m_FpjTemp) )
+      if ( !IsZero( m_FpjTemp ) && !(0.5*m_FpuTemp < m_FpjTemp) )
       {
-         WBFL_LRFD_THROW(XPsLosses,fpjOutOfRange);
+         WBFL_THROW(XPsLosses, fpjOutOfRange);
       }
 
       Float64 t_days = WBFL::Units::ConvertFromSysUnits( m_ti, WBFL::Units::Measure::Day );

@@ -31,26 +31,21 @@ namespace WBFL
 {
    namespace LRFD
    {
-      /// @brief Exception object thrown when the lrfdCreepCoefficient class can't compute
-      /// the creep coefficient.  This will only occur when the V/S ratio exceeds the
-      /// limit specified in the LRFD specification;
-      class LRFDCLASS XCreepCoefficient : public WBFL::System::XBase
+      /// Reasons for XCreepCoefficient
+      enum class XCreepCoefficientReason
+      {
+         VSRatio,       ///< The V/S ratio exceeds the limit in the specification
+         Specification  ///< The method isn't in the current edition
+      };
+
+      /// @brief The creep coefficient can't be computed
+      class LRFDCLASS XCreepCoefficient : public WBFL::System::XBaseT<XCreepCoefficient, XCreepCoefficientReason>
       {
       public:
-         enum class Reason { VSRatio, Specification };
+         using Reason = XCreepCoefficientReason;
+         using XBaseT::XBaseT;
 
-         XCreepCoefficient() = delete;
-         XCreepCoefficient(Reason reason, LPCTSTR file, Uint32 line);
-         XCreepCoefficient(const XCreepCoefficient&) = default;
-         virtual ~XCreepCoefficient() override = default;
-
-         XCreepCoefficient& operator=(const XCreepCoefficient&) = default;
-
-         virtual Int32 GetReason() const noexcept override;
-         Reason GetReasonCode() const noexcept;
-
-      private:
-         Reason m_Reason;
+         std::_tstring GetReasonText() const override;
       };
    };
 };

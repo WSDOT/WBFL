@@ -28,6 +28,7 @@
 
 #include <GeomModel/GeomOp2d.h>
 #include <GeomModel/Circle2d.h>
+#include <System\Flags.h>
 
 #define BACK_TANGENT    0x0001
 #define CIRCULAR_CURVE  0x0002
@@ -352,7 +353,7 @@ std::tuple<WBFL::Geometry::Point2d, Float64, bool>  CircularCurve::ProjectPoint(
    std::unique_ptr<WBFL::Geometry::Point2d> bkTangentPoint;
    Float64 bkTangentOffset;
    Float64 bkTangentDistance;
-   if (projection_region & BACK_TANGENT)
+   if (WBFL::System::IsAnySet(projection_region, BACK_TANGENT))
    {
       // point projects onto the back tangent
 
@@ -376,7 +377,7 @@ std::tuple<WBFL::Geometry::Point2d, Float64, bool>  CircularCurve::ProjectPoint(
    std::unique_ptr<WBFL::Geometry::Point2d> curvePoint;
    Float64 curveOffset;
    Float64 curveDistance;
-   if (projection_region & CIRCULAR_CURVE)
+   if (WBFL::System::IsAnySet(projection_region, CIRCULAR_CURVE))
    {
       // Create a line from center through the projected point
       // Intersect this line with the circular arc, finding the
@@ -415,7 +416,7 @@ std::tuple<WBFL::Geometry::Point2d, Float64, bool>  CircularCurve::ProjectPoint(
    std::unique_ptr<WBFL::Geometry::Point2d> fwdTangentPoint;
    Float64 fwdTangentOffset;
    Float64 fwdTangentDistance;
-   if (projection_region & FORWARD_TANGENT)
+   if (WBFL::System::IsAnySet(projection_region, FORWARD_TANGENT))
    {
       // point projects onto the forward tangent
 
@@ -655,13 +656,13 @@ int CircularCurve::ProjectionRegion(const WBFL::Geometry::Point2d& point) const
    Float64 x2 = xfrmPoint.X(); // X ordinate in coordinate system 2
 
    if (x1 < 0)
-      result |= BACK_TANGENT;
+      WBFL::System::SetFlags(result, BACK_TANGENT);
 
    if (0 < x2)
-      result |= FORWARD_TANGENT;
+      WBFL::System::SetFlags(result, FORWARD_TANGENT);
 
    if (0 <= x1 && x2 <= 0)
-      result |= CIRCULAR_CURVE;
+      WBFL::System::SetFlags(result, CIRCULAR_CURVE);
 
    return result;
 }

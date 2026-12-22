@@ -30,6 +30,7 @@
 
 #include <GeomModel/GeomOp2d.h>
 #include <GeomModel/Circle2d.h>
+#include <System\Flags.h>
 
 
 #define BACK_TANGENT    0x0001
@@ -350,7 +351,7 @@ std::tuple<WBFL::Geometry::Point2d, Float64, bool> TransitionCurve::ProjectPoint
    std::unique_ptr<WBFL::Geometry::Point2d> bkTangentPoint;
    Float64 bkTangentOffset;
    Float64 bkTangentDistance;
-   if (projection_region & BACK_TANGENT)
+   if (WBFL::System::IsAnySet(projection_region, BACK_TANGENT))
    {
       // point projects onto the back tangent
 
@@ -376,7 +377,7 @@ std::tuple<WBFL::Geometry::Point2d, Float64, bool> TransitionCurve::ProjectPoint
    std::unique_ptr<WBFL::Geometry::Point2d> curvePoint;
    Float64 curveOffset;
    Float64 curveDistance;
-   if (projection_region & TRANSITION_CURVE)
+   if (WBFL::System::IsAnySet(projection_region, TRANSITION_CURVE))
    {
       WBFL::Geometry::Point2d cp;
       std::tie(curveDistance,cp) = DoProjectPoint(point);
@@ -387,7 +388,7 @@ std::tuple<WBFL::Geometry::Point2d, Float64, bool> TransitionCurve::ProjectPoint
    std::unique_ptr<WBFL::Geometry::Point2d> fwdTangentPoint;
    Float64 fwdTangentOffset;
    Float64 fwdTangentDistance;
-   if (projection_region & FORWARD_TANGENT)
+   if (WBFL::System::IsAnySet(projection_region, FORWARD_TANGENT))
    {
       // point projects onto the forward tangent
 
@@ -608,13 +609,13 @@ int TransitionCurve::ProjectionRegion(const WBFL::Geometry::Point2d& point) cons
    Float64 x2 = xfrmPoint.X(); // X ordinate in coordinate system 2
 
    if (x1 < 0)
-      result |= BACK_TANGENT;
+      WBFL::System::SetFlags(result, BACK_TANGENT);
 
    if (0 < x2)
-      result |= FORWARD_TANGENT;
+      WBFL::System::SetFlags(result, FORWARD_TANGENT);
 
    if (0 <= x1 && x2 <= 0)
-      result |= TRANSITION_CURVE;
+      WBFL::System::SetFlags(result, TRANSITION_CURVE);
 
    return result;
 }

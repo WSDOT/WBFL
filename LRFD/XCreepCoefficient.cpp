@@ -27,18 +27,11 @@
 
 using namespace WBFL::LRFD;
 
-XCreepCoefficient::XCreepCoefficient(Reason reason, LPCTSTR file, Uint32 line) :
-   WBFL::System::XBase(file,line),
-m_Reason( reason )
+std::_tstring XCreepCoefficient::GetReasonText() const
 {
-}
+   const auto reason = GetReasonCode();
+   if (reason == Reason::VSRatio) return _T("The volume to surface area ratio exceeds the limit in the specification");
+   if (reason == Reason::Specification) return _T("The method isn't in the current edition of the specification");
 
-Int32 XCreepCoefficient::GetReason() const noexcept
-{
-   return (Int32)m_Reason;
-}
-
-XCreepCoefficient::Reason XCreepCoefficient::GetReasonCode() const noexcept
-{
-   return m_Reason;
+   return XBaseT::GetReasonText();
 }

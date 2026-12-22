@@ -66,6 +66,9 @@
     <ClCompile Include="TestSectionValue.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="TestFlags.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="TestTime.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>

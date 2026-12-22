@@ -1,7 +1,10 @@
 #include "pch.h"
 #include "CppUnitTest.h"
+#include <System/ExpectThrow.h>
 
 using namespace Microsoft::VisualStudio::CppUnitTestFramework;
+using WBFL::System::ExpectThrow;
+using WBFL::System::XProgrammingError;
 using namespace WBFL::LRFD;
 
 namespace LrfdUnitTests
@@ -192,21 +195,45 @@ namespace LrfdUnitTests
 			Assert::AreEqual(4.5, Rebar::GetHookExtension(WBFL::Materials::Rebar::Size::bs3, 0.375, Rebar::Usage::Longitudinal, Rebar::Hook::hook90));
 			Assert::AreEqual(2.5, Rebar::GetHookExtension(WBFL::Materials::Rebar::Size::bs3, 0.375, Rebar::Usage::Longitudinal, Rebar::Hook::hook180));
 			Assert::AreEqual(4.0, Rebar::GetHookExtension(WBFL::Materials::Rebar::Size::bs8, 1.000, Rebar::Usage::Longitudinal, Rebar::Hook::hook180));
-			Assert::ExpectException<std::invalid_argument>([](){ Rebar::GetHookExtension(WBFL::Materials::Rebar::Size::bs3, 0.375, Rebar::Usage::Longitudinal, Rebar::Hook::hook135); });
+			ExpectThrow<XProgrammingError>([] { Rebar::GetHookExtension(WBFL::Materials::Rebar::Size::bs3, 0.375, Rebar::Usage::Longitudinal, Rebar::Hook::hook135); });
 
 			Assert::AreEqual(3.75, Rebar::GetHookExtension(WBFL::Materials::Rebar::Size::bs5, 0.625, Rebar::Usage::Transverse, Rebar::Hook::hook90));
 			Assert::AreEqual(9.0, Rebar::GetHookExtension(WBFL::Materials::Rebar::Size::bs6, 0.750, Rebar::Usage::Transverse, Rebar::Hook::hook90));
 			Assert::AreEqual(12.0, Rebar::GetHookExtension(WBFL::Materials::Rebar::Size::bs8, 1.000, Rebar::Usage::Transverse, Rebar::Hook::hook90));
-			Assert::ExpectException<std::invalid_argument>([]() { Rebar::GetHookExtension(WBFL::Materials::Rebar::Size::bs9, 1.128, Rebar::Usage::Transverse, Rebar::Hook::hook90); });
+			ExpectThrow<XProgrammingError>([] { Rebar::GetHookExtension(WBFL::Materials::Rebar::Size::bs9, 1.128, Rebar::Usage::Transverse, Rebar::Hook::hook90); });
 			Assert::AreEqual(2.25, Rebar::GetHookExtension(WBFL::Materials::Rebar::Size::bs3, 0.375, Rebar::Usage::Transverse, Rebar::Hook::hook135));
 			Assert::AreEqual(6.0, Rebar::GetHookExtension(WBFL::Materials::Rebar::Size::bs8, 1.000, Rebar::Usage::Transverse, Rebar::Hook::hook135));
-			Assert::ExpectException<std::invalid_argument>([]() { Rebar::GetHookExtension(WBFL::Materials::Rebar::Size::bs9, 1.128, Rebar::Usage::Transverse, Rebar::Hook::hook135); });
-			Assert::ExpectException<std::invalid_argument>([]() { Rebar::GetHookExtension(WBFL::Materials::Rebar::Size::bs3, 0.375, Rebar::Usage::Transverse, Rebar::Hook::hook180); });
+			ExpectThrow<XProgrammingError>([] { Rebar::GetHookExtension(WBFL::Materials::Rebar::Size::bs9, 1.128, Rebar::Usage::Transverse, Rebar::Hook::hook135); });
+			ExpectThrow<XProgrammingError>([] { Rebar::GetHookExtension(WBFL::Materials::Rebar::Size::bs3, 0.375, Rebar::Usage::Transverse, Rebar::Hook::hook180); });
 
 			Assert::AreEqual(3.00, Rebar::GetHookExtension(WBFL::Materials::Rebar::Size::bs3, 0.375, Rebar::Usage::Seismic, Rebar::Hook::hook135));
 			Assert::AreEqual(3.75, Rebar::GetHookExtension(WBFL::Materials::Rebar::Size::bs5, 0.625, Rebar::Usage::Seismic, Rebar::Hook::hook135));
-			Assert::ExpectException<std::invalid_argument>([]() { Rebar::GetHookExtension(WBFL::Materials::Rebar::Size::bs3, 0.375, Rebar::Usage::Seismic, Rebar::Hook::hook90); });
-			Assert::ExpectException<std::invalid_argument>([]() { Rebar::GetHookExtension(WBFL::Materials::Rebar::Size::bs3, 0.375, Rebar::Usage::Seismic, Rebar::Hook::hook180); });
+			ExpectThrow<XProgrammingError>([] { Rebar::GetHookExtension(WBFL::Materials::Rebar::Size::bs3, 0.375, Rebar::Usage::Seismic, Rebar::Hook::hook90); });
+			ExpectThrow<XProgrammingError>([] { Rebar::GetHookExtension(WBFL::Materials::Rebar::Size::bs3, 0.375, Rebar::Usage::Seismic, Rebar::Hook::hook180); });
+		}
+
+		TEST_METHOD(ValidHooks)
+		{
+			using Size = WBFL::Materials::Rebar::Size;
+			for (auto size : { Size::bs3, Size::bs4, Size::bs5, Size::bs6, Size::bs7, Size::bs8, Size::bs9, Size::bs10, Size::bs11, Size::bs14, Size::bs18 })
+			{
+				for (auto usage : { Rebar::Usage::Longitudinal, Rebar::Usage::Transverse, Rebar::Usage::Seismic })
+					Assert::IsTrue(Rebar::IsValidHook(size, usage, Rebar::Hook::hookNone));
+
+				Assert::IsTrue(Rebar::IsValidHook(size, Rebar::Usage::Longitudinal, Rebar::Hook::hook90));
+				Assert::IsFalse(Rebar::IsValidHook(size, Rebar::Usage::Longitudinal, Rebar::Hook::hook135));
+				Assert::IsTrue(Rebar::IsValidHook(size, Rebar::Usage::Longitudinal, Rebar::Hook::hook180));
+
+				// stirrup and tie hooks are for #8 bars and smaller
+				const bool bSmall = size <= Size::bs8;
+				Assert::AreEqual(bSmall, Rebar::IsValidHook(size, Rebar::Usage::Transverse, Rebar::Hook::hook90));
+				Assert::AreEqual(bSmall, Rebar::IsValidHook(size, Rebar::Usage::Transverse, Rebar::Hook::hook135));
+				Assert::IsFalse(Rebar::IsValidHook(size, Rebar::Usage::Transverse, Rebar::Hook::hook180));
+
+				Assert::IsFalse(Rebar::IsValidHook(size, Rebar::Usage::Seismic, Rebar::Hook::hook90));
+				Assert::IsTrue(Rebar::IsValidHook(size, Rebar::Usage::Seismic, Rebar::Hook::hook135));
+				Assert::IsFalse(Rebar::IsValidHook(size, Rebar::Usage::Seismic, Rebar::Hook::hook180));
+			}
 		}
 
 		TEST_METHOD(BendDiameter)

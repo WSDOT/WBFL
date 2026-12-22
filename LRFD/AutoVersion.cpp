@@ -35,10 +35,9 @@ BDSAutoVersion::BDSAutoVersion()
 
 BDSAutoVersion::~BDSAutoVersion()
 {
-   BDSManager::BeginDamage();
-   BDSManager::SetUnits( m_Units );
+   // edition first: SI units can't be set while the edition is 4th Edition 2007 or later
    BDSManager::SetEdition(m_Edition);
-   BDSManager::EndDamage();
+   BDSManager::SetUnits(m_Units);
 }
 
 /////////////////
@@ -50,7 +49,5 @@ MBEAutoVersion::MBEAutoVersion()
 
 MBEAutoVersion::~MBEAutoVersion()
 {
-   MBEManager::BeginDamage();
    MBEManager::SetEdition(m_Edition);
-   MBEManager::EndDamage();
 }

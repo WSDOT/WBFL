@@ -92,7 +92,12 @@ namespace WBFL
          static Float64 GetTensileDevelopmentLength(const WBFL::Materials::Rebar& rebar, Float64 fc);
 
          //------------------------------------------------------------------------
+         // True if LRFD 5.10.2.1 and 5.10.2.2 define this hook for the bar size and usage. A bar without a hook is always valid.
+         static bool IsValidHook(WBFL::Materials::Rebar::Size size,Usage usage,Hook hook);
+
+         //------------------------------------------------------------------------
          // Returns the hook extension at the free end of the bar per LRFD 5.10.2.1 and 5.10.2.2
+         // The hook must be valid (see IsValidHook).
          static Float64 GetHookExtension(WBFL::Materials::Rebar::Size size,Float64 db,Usage usage,Hook hook);
 
          //------------------------------------------------------------------------

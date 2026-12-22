@@ -25,6 +25,7 @@
 #include <Reporter\StyleManager.h>
 
 #include <WBFLSTL.h>
+#include <System\Flags.h>
 
 std::_tstring rptStyleManager::ms_ReportTitleStyle           = _T("ReportTitle");
 std::_tstring rptStyleManager::ms_ReportSubtitleStyle        = _T("ReportSubtitle");
@@ -267,15 +268,15 @@ LPCTSTR rptStyleManager::GetTableCellStyle(Uint32 style)
       index |= 0x0001;
    }
    
-   if ( style & CJ_LEFT )
+   if ( WBFL::System::IsAnySet(style, CJ_LEFT) )
    {
       index |= 0x0000;
    }
-   else if ( style & CJ_RIGHT )
+   else if ( WBFL::System::IsAnySet(style, CJ_RIGHT) )
    {
       index |= 0x0002;
    }
-   else if ( style & CJ_CENTER )
+   else if ( WBFL::System::IsAnySet(style, CJ_CENTER) )
    {
       index |= 0x0004;
    }
@@ -308,15 +309,15 @@ LPCTSTR rptStyleManager::GetTableStripeRowCellStyle(Uint32 style)
       index |= 0x0001;
    }
    
-   if ( style & CJ_LEFT )
+   if ( WBFL::System::IsAnySet(style, CJ_LEFT) )
    {
       index |= 0x0000;
    }
-   else if ( style & CJ_RIGHT )
+   else if ( WBFL::System::IsAnySet(style, CJ_RIGHT) )
    {
       index |= 0x0002;
    }
-   else if ( style & CJ_CENTER )
+   else if ( WBFL::System::IsAnySet(style, CJ_CENTER) )
    {
       index |= 0x0004;
    }

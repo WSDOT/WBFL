@@ -62,7 +62,7 @@ namespace WBFL
          Float64 m_SkewAngle1;
          Float64 m_SkewAngle2;
 
-         virtual bool TestRangeOfApplicability(Location loc) const override;
+         virtual void CheckRangeOfApplicability(Location loc) const override;
 
          bool InteriorMomentEquationRule(bool bSISpec, bool doThrow) const;
 

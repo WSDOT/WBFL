@@ -105,8 +105,6 @@ namespace LrfdUnitTests
             std::shared_ptr<const CreepCoefficient2005>(std::dynamic_pointer_cast<const CreepCoefficient2005>(pGirderCreep)),
             std::shared_ptr<const CreepCoefficient2005>(pDeckCreep)
          );
-
-         BDSManager::RegisterListener(&loss);
          BDSManager::SetEdition(BDSManager::Edition::NinthEdition2020);
          BDSManager::SetUnits(BDSManager::Units::US);
 
@@ -133,8 +131,6 @@ namespace LrfdUnitTests
          Assert::AreEqual(0., loss.TemporaryStrand_AfterDeckPlacement(), 0.0001);
          Assert::AreEqual(0., loss.TemporaryStrand_AfterSIDL(), 0.0001);
          Assert::AreEqual(0., loss.TemporaryStrand_Final(), 0.0001);
-
-         BDSManager::UnregisterListener(&loss);
       }
 	};
 }

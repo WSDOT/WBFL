@@ -10,14 +10,14 @@ namespace LrfdUnitTests
 	{
 	public:
 		
-      NoncompositeApproximateLosses2005 GetLossModel(WBFL::Materials::PsStrand::Grade grade, WBFL::Materials::PsStrand::Type type, NoncompositeApproximateLosses2005::BeamType beamType, NoncompositeApproximateLosses2005::Level level)
+      NoncompositeApproximateLosses2005 GetLossModel(WBFL::Materials::PsStrand::Grade grade, WBFL::Materials::PsStrand::Type type, NoncompositeApproximateLosses2005::BeamType beamType, NoncompositeApproximateLosses2005::Level level, Float64 fpj = 1396186227.0505831)
       {
          NoncompositeApproximateLosses2005 loss(
             grade,
             type,
             beamType,
             level,
-            1396186227.0505831, // fpj permanent strands
+            fpj, // fpj permanent strands
             0.56485774124999988,   // area of girder
             0.23197765412628035,   // moment of inertia of girder Ixx
             0.80689655343184530,  // Centroid of girder measured from bottom
@@ -32,6 +32,14 @@ namespace LrfdUnitTests
             86400.000000000000   // Time until prestress transfer
             );
             return loss;
+      }
+
+      TEST_METHOD(JackingStressOutOfRange)
+      {
+         BDSAutoVersion av;
+         BDSManager::SetEdition(BDSManager::Edition::ThirdEditionWith2005Interims);
+         auto loss = GetLossModel(WBFL::Materials::PsStrand::Grade::Gr1860, WBFL::Materials::PsStrand::Type::LowRelaxation, NoncompositeApproximateLosses2005::BeamType::BoxBeam, NoncompositeApproximateLosses2005::Level::Average, WBFL::Units::ConvertToSysUnits(134, WBFL::Units::Measure::KSI));
+         Assert::ExpectException<XPsLosses>([&]() { loss.FinalLosses(); });
       }
 
       TEST_METHOD(BoxBeam)

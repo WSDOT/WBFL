@@ -109,13 +109,6 @@ PTRefinedLosses::PTRefinedLosses(WBFL::Materials::PsStrand::Grade gr,
    m_dfES  = dfES;
 }
 
-void PTRefinedLosses::OnUpdate()
-{
-   BDSManagerListener::OnUpdate();
-
-   // Nothing actually changes.
-}
- 
 Float64 PTRefinedLosses::ShrinkageLosses() const
 {
    if ( m_IsDirty )
@@ -192,7 +185,7 @@ void PTRefinedLosses::UpdateLongTermLosses() const
    if (BDSManager::Edition::ThirdEditionWith2005Interims < BDSManager::GetEdition())
    {
       // Removed in 3rd edition 2005
-      WBFL_LRFD_THROW(XPsLosses, Specification);
+      WBFL_THROW(XPsLosses, Specification);
    }
 
    if ( IsZero( m_Fpj ) )

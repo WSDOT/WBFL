@@ -29,5 +29,4 @@
 #include <memory>
 #include <Units\Convert.h>
 
-
-#define WBFL_LRFD_THROW(ex,code)          {throw ex(ex::Reason::code, _T(__FILE__), __LINE__ );}
+#include <System\Exception.h>

@@ -31,6 +31,23 @@ namespace LrfdUnitTests
 			Assert::IsTrue(units == BDSManager::GetUnits());
 		}
 
+		TEST_METHOD(LRFD_RestoresSIUnits)
+		{
+			BDSAutoVersion original;
+			BDSManager::SetEdition(BDSManager::Edition::SecondEdition1998);
+			BDSManager::SetUnits(BDSManager::Units::SI);
+
+			{
+				// this edition doesn't have SI units, so the units change to US
+				BDSAutoVersion av;
+				BDSManager::SetEdition(BDSManager::Edition::NinthEdition2020);
+				Assert::IsTrue(BDSManager::GetUnits() == BDSManager::Units::US);
+			}
+
+			Assert::IsTrue(BDSManager::GetEdition() == BDSManager::Edition::SecondEdition1998);
+			Assert::IsTrue(BDSManager::GetUnits() == BDSManager::Units::SI);
+		}
+
 		TEST_METHOD(LRFR)
 		{
 			auto version = MBEManager::GetEdition();

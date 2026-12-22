@@ -1,20 +1,11 @@
 #include "pch.h"
 #include "CppUnitTest.h"
+#include <System/ExpectThrow.h>
 
 using namespace Microsoft::VisualStudio::CppUnitTestFramework;
+using WBFL::System::ExpectThrow;
+using WBFL::System::XProgrammingError;
 using namespace WBFL::LRFD;
-
-class TestListener : public MBEManagerListener
-{
-public:
-   virtual void OnRegistered() { bOnRegister = true; }
-   virtual void OnUnregistered() { bOnUnregister = true; }
-   virtual void OnUpdate() { bOnUpdate = true; }
-
-   bool bOnRegister = false;
-   bool bOnUnregister = false;
-   bool bOnUpdate = false;
-};
 
 namespace LrfdUnitTests
 {
@@ -55,7 +46,7 @@ namespace LrfdUnitTests
          Assert::AreEqual(_T("LRFR2013"), MBEManager::GetEditionAsString(MBEManager::Edition::SecondEditionWith2013Interims, true));
          Assert::AreEqual(_T("Second Edition 2011, with 2011-2013 interim provisions"), MBEManager::GetEditionAsString(MBEManager::Edition::SecondEditionWith2013Interims, false));
 
-         Assert::AreEqual(_T("LRFR2015"), MBEManager::GetEditionAsString(MBEManager::Edition::SecondEditionWith2014Interims, true));
+         Assert::AreEqual(_T("LRFR2014"), MBEManager::GetEditionAsString(MBEManager::Edition::SecondEditionWith2014Interims, true));
          Assert::AreEqual(_T("Second Edition 2011, with 2011-2014 interim provisions"), MBEManager::GetEditionAsString(MBEManager::Edition::SecondEditionWith2014Interims, false));
 
          Assert::AreEqual(_T("LRFR2015"), MBEManager::GetEditionAsString(MBEManager::Edition::SecondEditionWith2015Interims, true));
@@ -76,55 +67,35 @@ namespace LrfdUnitTests
          Assert::AreEqual(_T("LRFR2020"), MBEManager::GetEditionAsString(MBEManager::Edition::LastEdition, true));
          Assert::AreEqual(_T("Third Edition 2018, with 2020 interim provisions"), MBEManager::GetEditionAsString(MBEManager::Edition::LastEdition, false));
 
-         Assert::IsTrue(MBEManager::GetEdition(_T("LRFR2008")) == MBEManager::Edition::FirstEdition2008);
-         Assert::IsTrue(MBEManager::GetEdition(_T("LRFR2010")) == MBEManager::Edition::FirstEditionWith2010Interims);
-         Assert::IsTrue(MBEManager::GetEdition(_T("LRFR2011")) == MBEManager::Edition::SecondEdition2011);
-         Assert::IsTrue(MBEManager::GetEdition(_T("LRFR2011i")) == MBEManager::Edition::SecondEditionWith2011Interims);
-         Assert::IsTrue(MBEManager::GetEdition(_T("LRFR2013")) == MBEManager::Edition::SecondEditionWith2013Interims);
-         Assert::IsTrue(MBEManager::GetEdition(_T("LRFR2014")) == MBEManager::Edition::SecondEditionWith2014Interims);
-         Assert::IsTrue(MBEManager::GetEdition(_T("LRFR2015")) == MBEManager::Edition::SecondEditionWith2015Interims);
-         Assert::IsTrue(MBEManager::GetEdition(_T("LRFR2016")) == MBEManager::Edition::SecondEditionWith2016Interims);
-         Assert::IsTrue(MBEManager::GetEdition(_T("LRFR2018")) == MBEManager::Edition::ThirdEdition2018);
-         Assert::IsTrue(MBEManager::GetEdition(_T("LRFR2020")) == MBEManager::Edition::ThirdEditionWith2020Interims);
+         Assert::IsTrue(MBEManager::FindEdition(_T("LRFR2008")) == MBEManager::Edition::FirstEdition2008);
+         Assert::IsTrue(MBEManager::FindEdition(_T("LRFR2010")) == MBEManager::Edition::FirstEditionWith2010Interims);
+         Assert::IsTrue(MBEManager::FindEdition(_T("LRFR2011")) == MBEManager::Edition::SecondEdition2011);
+         Assert::IsTrue(MBEManager::FindEdition(_T("LRFR2011i")) == MBEManager::Edition::SecondEditionWith2011Interims);
+         Assert::IsTrue(MBEManager::FindEdition(_T("LRFR2013")) == MBEManager::Edition::SecondEditionWith2013Interims);
+         Assert::IsTrue(MBEManager::FindEdition(_T("LRFR2014")) == MBEManager::Edition::SecondEditionWith2014Interims);
+         Assert::IsTrue(MBEManager::FindEdition(_T("LRFR2015")) == MBEManager::Edition::SecondEditionWith2015Interims);
+         Assert::IsTrue(MBEManager::FindEdition(_T("LRFR2016")) == MBEManager::Edition::SecondEditionWith2016Interims);
+         Assert::IsTrue(MBEManager::FindEdition(_T("LRFR2018")) == MBEManager::Edition::ThirdEdition2018);
+         Assert::IsTrue(MBEManager::FindEdition(_T("LRFR2020")) == MBEManager::Edition::ThirdEditionWith2020Interims);
 
-         Assert::ExpectException<std::invalid_argument>([]() {MBEManager::GetEdition(_T("BadVersion")); });
+         Assert::IsFalse(MBEManager::FindEdition(_T("BadVersion")).has_value());
+         Assert::IsFalse(MBEManager::FindEdition(_T("")).has_value());
       }
 
-      TEST_METHOD(Listeners)
-      {
-         MBEAutoVersion av;
+		TEST_METHOD(EveryEditionRoundTrips)
+		{
+			// what is saved in a file has to come back as the same edition
+			const auto last = static_cast<int>(MBEManager::GetLatestEdition());
+			for (int i = 1; i <= last; i++)
+			{
+				const auto edition = static_cast<MBEManager::Edition>(i);
+				Assert::IsTrue(MBEManager::FindEdition(MBEManager::GetEditionAsString(edition, true)) == edition);
+			}
+		}
 
-         Assert::AreEqual((IndexType)0, MBEManager::ListenerCount());
-
-         TestListener listener;
-         Assert::IsFalse(listener.bOnRegister);
-         Assert::IsFalse(listener.bOnUnregister);
-         Assert::IsFalse(listener.bOnUpdate);
-
-         MBEManager::RegisterListener(&listener);
-         Assert::AreEqual((IndexType)1, MBEManager::ListenerCount());
-         Assert::IsTrue(listener.bOnRegister);
-         Assert::IsFalse(listener.bOnUnregister);
-         Assert::IsFalse(listener.bOnUpdate);
-
-         MBEManager::SetEdition(MBEManager::Edition::FirstEditionWith2010Interims);
-         Assert::IsTrue(listener.bOnUpdate);
-
-         listener.bOnUpdate = false;
-         MBEManager::BeginDamage();
-         MBEManager::SetEdition(MBEManager::Edition::SecondEditionWith2016Interims);
-         Assert::IsFalse(listener.bOnUpdate);
-         Assert::IsTrue(MBEManager::IsDamaged());
-         MBEManager::EndDamage();
-         Assert::IsTrue(listener.bOnUpdate);
-
-         Assert::IsFalse(listener.bOnUnregister);
-         MBEManager::UnregisterListener(&listener);
-         Assert::IsTrue(listener.bOnUnregister);
-
-         Assert::ExpectException<std::invalid_argument>([]() {MBEManager::UnregisterListener(nullptr); });
-         Assert::ExpectException<std::invalid_argument>([&]() {MBEManager::UnregisterListener(&listener); }); // not currently registered
-      }
-
+		TEST_METHOD(FindEdition_NullName_Precondition)
+		{
+			ExpectThrow<XProgrammingError>([] { (void)MBEManager::FindEdition(nullptr); });
+		}
 	};
 }

@@ -36,7 +36,6 @@ using namespace WBFL::LRFD;
 
 
 // Helper functions
-void compute_theta_and_beta1(ShearData* pData);
 void compute_theta_and_beta2(ShearData* pData);
 void compute_theta_and_beta3(ShearData* pData,bool bWSDOT);
 void compute_theta_and_beta3_tbl1(ShearData* pData,bool bWSDOT);
@@ -44,11 +43,8 @@ void compute_theta_and_beta3_tbl2(ShearData* pData,bool bWSDOT);
 void compute_theta_and_beta4(ShearData* pData); // WSDOT method per June 18, 2001 Design Memo (7-2001)
 void compute_theta_and_beta5(ShearData* pData);
 Float64 compute_strain(ShearData* pData,Float64 theta);
-Float64 get_theta(Float64 vfc,Float64 ex);
 Float64 get_beta(Float64 vfc,Float64 ex);
-Float64 get_ex(Float64 vfc,Float64 theta);
 void get_row_index(Float64 vfc,Int16* pr1,Int16* pr2);
-void get_col_index(Int16 row,Float64 theta,Int16* pc1,Int16* pc2);
 void get_col_index(Float64 ex,Int16* pc1,Int16* pc2);
 void get_row_and_col_index(Float64 vfc,Float64 ex,
                            Int16* pr1,Int16* pr2,
@@ -282,16 +278,6 @@ void Shear::ComputeThetaAndBeta(ShearData* pData, Shear::Method method )
       method == Method::Tables ? compute_theta_and_beta3(pData,false) : compute_theta_and_beta5( pData );
    }
 
-
-// compute_theta_and_beta1 uses a much slower iteration...
-//   try
-//   {
-//      compute_theta_and_beta1( pData );
-//   }
-//   catch( XShear& )
-//   {
-//      compute_theta_and_beta2( pData );
-//   }
 }
 
 void Shear::ComputeVciVcw(ShearData* pData)
@@ -306,7 +292,7 @@ void Shear::ComputeVciVcw(ShearData* pData)
       pData->Vcw     = 0;
 
       // and throw an exception
-      WBFL_LRFD_THROW(XCodeVersion,BadVersion);
+      WBFL_THROW(XCodeVersion, BadVersion);
       return;
    }
 
@@ -448,119 +434,6 @@ void WsdotShear::ComputeThetaAndBeta(ShearData* pData,bool bEndRegion)
    }
 }
 
-void compute_theta_and_beta1(ShearData* pData)
-{
-   // Copy input data (this will make life a little easier)
-   Float64 Mu  = pData->Mu;
-   Float64 Nu  = pData->Nu;
-   Float64 Vu  = pData->Vu;
-   Float64 phi = pData->phi;
-   Float64 Vp  = pData->Vp;
-   Float64 dv  = pData->dv;
-   Float64 bv  = pData->bv;
-   Float64 Es  = pData->Es;
-   Float64 Kdb = pData->Kdb;
-   Float64 As  = pData->As;
-   Float64 Eps = pData->Eps;
-   Float64 Kds = pData->Kds;
-   Float64 Aps = pData->Aps;
-   Float64 EptSegment = pData->EptSegment;
-   Float64 AptSegment = pData->AptSegment;
-   Float64 EptGirder = pData->EptGirder;
-   Float64 AptGirder = pData->AptGirder;
-   Float64 Ec  = pData->Ec;
-   Float64 Ac  = pData->Ac;
-   Float64 fpops = pData->fpops;
-   Float64 fpoptSegment = pData->fpoptSegment;
-   Float64 fpoptGirder = pData->fpoptGirder;
-   Float64 fc  = pData->fc;
-
-   pData->Eqn = 0; // Not applicable
-
-   // Setup problem
-   const Float64 v = (Vu - phi*Vp)/(phi*bv*dv);
-   Float64 vfc = v/fc;
-
-   pData->vu = v;
-   pData->vufc = vfc;
-
-   if ( get_vfc(get_vfc_count()-1) < vfc )
-   {
-      vfc = get_vfc(get_vfc_count()-1);  // used to THROW(XShear,vfcOutOfRange);
-      WBFL_LOG(_T("WBFL.LRFD"), Debug, _T("v/fc > 0.25 - Setting to 0.25"));
-   }
-
-   if ( vfc < get_vfc(0) )
-   {
-      vfc = get_vfc(0);
-   }
-
-   Float64 theta;
-   Float64 theta_guess = 20.000;
-   const Float64 theta_tol = 0.1;
-   Int16 cIter = 0;
-   const Int16 max_iter = 100;
-   bool done = false;
-   Float64 ex = 0;
-
-   Float64 deja_vu_angle; // This is the angle that was used to compute
-                          // strain two iterations ago.  If it is the
-                          // same as the currently computed theta, then
-                          // we are most likely cycling and wont converge.
-   deja_vu_angle = theta_guess/2.;
-
-   // Iterate until theta is found
-   //WATCH( _T("*** Begin Iteration to find Theta ***") );
-   //WATCH( _T("   vfc      = ") << vfc );
-   while ( !done && (cIter < max_iter) )
-   {
-      cIter++;
-      ex = compute_strain(pData,theta_guess);
-      theta = get_theta(vfc,ex);
-      //WATCH( _T("theta_guess = ") << theta_guess );
-      //WATCH( _T("   ex       = ") << ex );
-      //WATCH( _T("theta       = ") << theta );
-
-      if ( IsEqual( theta, theta_guess, theta_tol) )
-      {
-         done = true;
-      }
-      else
-      {
-         // On even iterations, check the deja vu angle 
-         if ( cIter % 2 == 0 )
-         {
-            Float64 temp_theta = theta;
-            if ( IsEqual(theta,deja_vu_angle) )
-            {
-               // We're cycling (deja vu - we've used this theta guess before)
-               theta = (deja_vu_angle + theta_guess)/2.;
-               //WATCH( _T("*** deja vu *** ") << deja_vu_angle );
-            }
-
-            deja_vu_angle = temp_theta;
-         }
-
-         // Next guess
-         theta_guess = theta;
-      }
-   };
-
-   if ( max_iter <= cIter )
-   {
-      WBFL_LRFD_THROW(XShear,MaxIterExceeded);
-   }
-
-   CHECK( IsEqual( theta, theta_guess, theta_tol ) );
-
-   // Compute beta
-   Float64 beta = get_beta( vfc,ex );
-
-   pData->Theta = WBFL::Units::ConvertToSysUnits( theta, WBFL::Units::Measure::Degree );
-   pData->Beta  = beta;
-   pData->ex    = ex;
-}
-
 void compute_theta_and_beta2(ShearData* pData)
 {
    // Copy input data (this will make life a little easier)
@@ -675,7 +548,7 @@ void compute_theta_and_beta2(ShearData* pData)
 
    if ( !bFoundSolution )
    {
-      WBFL_LRFD_THROW(XShear,MaxIterExceeded);
+      WBFL_THROW(XShear, MaxIterExceeded); // coverage: the calculated strain is limited to the range of the table, so the lines intersect
    }
 
    if (pData->bLimitNetTensionStrainToPositiveValues && ex < 0)
@@ -1535,52 +1408,6 @@ Float64 compute_strain(ShearData* pData,Float64 theta)
    return ex;
 }
 
-Float64 get_theta(Float64 vfc,Float64 ex)
-{
-   Int16 row1, row2;
-   Int16 col1, col2;
-   
-   get_row_and_col_index(vfc,ex,&row1,&row2,&col1,&col2);
-   CHECK( 0 <= row1 && 0 <= row2 && 0 <= col1 && 0 <= col2 );
-
-   Float64 theta11;  // Theta on row 1, col 1
-   Float64 theta12;  // Theta on row 1, col 2
-   Float64 theta21;  // Theta on row 2, col 1
-   Float64 theta22;  // Theta on row 2, col 2
-   Float64 theta;
-
-   theta11 = get_beta_theta(row1,col1).Theta;
-   theta12 = get_beta_theta(row1,col2).Theta;
-   theta21 = get_beta_theta(row2,col1).Theta;
-   theta22 = get_beta_theta(row2,col2).Theta;
-
-   Float64 theta1; // Theta on row 1
-   Float64 theta2; // Theta on row 2
-
-   // Interpolate on row 1
-   Float64 a = ex - get_ex(col1);
-   Float64 l = get_beta_theta(row1,col1).Theta;
-   Float64 h = get_beta_theta(row1,col2).Theta;
-   Float64 delta = get_ex(col2) - get_ex(col1);
-   theta1 = LinInterp( a, l, h, delta );
-
-   // Interpolate on row 2
-   a = ex - get_ex(col1);
-   l = get_beta_theta(row2,col1).Theta;
-   h = get_beta_theta(row2,col2).Theta;
-   delta = get_ex(col2) - get_ex(col1);
-   theta2 = LinInterp( a, l, h, delta );
-
-   // Interpolate between rows
-   a = vfc - get_vfc(row1);
-   l = theta1;
-   h = theta2;
-   delta = get_vfc(row2) - get_vfc(row1);
-   theta = LinInterp(a, l, h, delta );
-
-   return theta;
-}
-
 Float64 get_beta(Float64 vfc,Float64 ex)
 {
    Int16 row1, row2;
@@ -1628,19 +1455,6 @@ Float64 get_beta(Float64 vfc,Float64 ex)
 }
 
 
-Float64 get_ex(Float64 vfc,Float64 theta)
-{
-   Int16 row1, row2;
-   Int16 col11, col12;
-   Int16 col21, col22;
-
-   get_row_index( vfc, &row1, &row2 );
-   get_col_index( row1, theta, &col11, &col12 );
-   get_col_index( row2, theta, &col21, &col22 );
-
-   return theta;
-}
-
 void get_row_index(Float64 vfc,Int16* pr1,Int16* pr2)
 {
    //
@@ -1683,45 +1497,6 @@ void get_row_index(Float64 vfc,Int16* pr1,Int16* pr2)
    CHECK( *pr1 != -1 && *pr2 != -1 );
 }
 
-void get_col_index(Int16 row,Float64 theta,Int16* pc1,Int16* pc2)
-{
-   //
-   // Sanity check the input
-   //
-
-   // ex is limited to 0.002.
-   CHECK( 0 <= row && row < get_vfc_count() );
-
-   // Don't pass nullptr pointers
-   CHECK( pc1 != 0 &&
-          pc2 != 0 );
-
-   // Initialize indexes
-   *pc1 = -1;
-   *pc2 = -1;
-
-   // Find the column index
-   for ( Int16 col = 0; col < get_ex_count()-1; col++ )
-   {
-      if ( InRange( get_beta_theta(row,col).Theta, theta, get_beta_theta(row,col+1).Theta ) )
-      {
-         *pc1 = col;
-         *pc2 = col+1;
-         break;
-      }
-   }
-
-   // Column indexes should not be the same
-   CHECK( *pc1 != *pc2 && *pc1 < *pc2 );
-
-   // At runtime we could get bad column indexes
-   // There are no lrfd provisions describing what to do when ex < -0.002
-   if ( *pc1 < 0 || *pc2 < 0 )
-   {
-      WBFL_LRFD_THROW(XShear,StrainOutOfRange);
-   }
-}
-
 void get_col_index(Float64 ex,Int16* pc1,Int16* pc2)
 {
    //
@@ -1752,11 +1527,9 @@ void get_col_index(Float64 ex,Int16* pc1,Int16* pc2)
    // Column indexes should not be the same
    CHECK( *pc1 != *pc2 && *pc1 < *pc2 );
 
-   // At runtime we could get bad column indexes
-   // There are no lrfd provisions describing what to do when ex < -0.002
    if ( *pc1 < 0 || *pc2 < 0 )
    {
-      WBFL_LRFD_THROW(XShear,StrainOutOfRange);
+      WBFL_THROW(XShear, StrainOutOfRange); // coverage: the strain is a solution inside of the table, or 0
    }
 }
 

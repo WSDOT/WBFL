@@ -33,6 +33,7 @@
 
 #include <GeomModel/GeomOp2d.h>
 #include <GeomModel/Circle2d.h>
+#include <System\Flags.h>
 
 static Float64 tolerance = 0.1;
 
@@ -964,7 +965,7 @@ std::tuple<WBFL::Geometry::Point2d, Float64, bool> CompoundCurve::ProjectPoint(c
    std::unique_ptr<WBFL::Geometry::Point2d> bkTangentPoint;
    Float64 bkTangentOffset;
    Float64 bkTangentDistance;
-   if (projection_region & BACK_TANGENT)
+   if (WBFL::System::IsAnySet(projection_region, BACK_TANGENT))
    {
       // point projects onto the back tangent
 
@@ -988,7 +989,7 @@ std::tuple<WBFL::Geometry::Point2d, Float64, bool> CompoundCurve::ProjectPoint(c
    std::unique_ptr<WBFL::Geometry::Point2d> entrySpiralPoint;
    Float64 entrySpiralOffset;
    Float64 entrySpiralDistance;
-   if (projection_region & ENTRY_SPIRAL)
+   if (WBFL::System::IsAnySet(projection_region, ENTRY_SPIRAL))
    {
       WBFL::Geometry::Point2d p;
       std::tie(entrySpiralDistance,p) = ProjectPointOnEntrySpiral(point);
@@ -999,7 +1000,7 @@ std::tuple<WBFL::Geometry::Point2d, Float64, bool> CompoundCurve::ProjectPoint(c
    std::unique_ptr<WBFL::Geometry::Point2d> curvePoint;
    Float64 curveOffset;
    Float64 curveDistance;
-   if (projection_region & CIRCULAR_CURVE)
+   if (WBFL::System::IsAnySet(projection_region, CIRCULAR_CURVE))
    {
       // Create a line from CCC through the projected point
       // Intersect this line with the circular arc, finding the
@@ -1041,7 +1042,7 @@ std::tuple<WBFL::Geometry::Point2d, Float64, bool> CompoundCurve::ProjectPoint(c
    std::unique_ptr<WBFL::Geometry::Point2d> exitSpiralPoint;
    Float64 exitSpiralOffset;
    Float64 exitSpiralDistance;
-   if (projection_region & EXIT_SPIRAL)
+   if (WBFL::System::IsAnySet(projection_region, EXIT_SPIRAL))
    {
       WBFL::Geometry::Point2d p;
       std::tie(exitSpiralDistance,p) = ProjectPointOnExitSpiral(point);
@@ -1052,7 +1053,7 @@ std::tuple<WBFL::Geometry::Point2d, Float64, bool> CompoundCurve::ProjectPoint(c
    std::unique_ptr<WBFL::Geometry::Point2d> fwdTangentPoint;
    Float64 fwdTangentOffset;
    Float64 fwdTangentDistance;
-   if (projection_region & FORWARD_TANGENT)
+   if (WBFL::System::IsAnySet(projection_region, FORWARD_TANGENT))
    {
       // point projects onto the forward tangent
 
@@ -1653,10 +1654,10 @@ int CompoundCurve::ProjectionRegion(const WBFL::Geometry::Point2d& point) const
       Float64 x2 = xfrmPoint.X(); // X ordinate in coordinate system 2
 
       if (x1 < 0)
-         result |= BACK_TANGENT;
+         WBFL::System::SetFlags(result, BACK_TANGENT);
 
       if (0 <= x1 && x2 <= 0)
-         result |= ENTRY_SPIRAL;
+         WBFL::System::SetFlags(result, ENTRY_SPIRAL);
    }
 
    if (0 < m_LsExit)
@@ -1679,10 +1680,10 @@ int CompoundCurve::ProjectionRegion(const WBFL::Geometry::Point2d& point) const
       Float64 x2 = xfrmPoint.X(); // X ordinate in coordinate system 2
 
       if (0 < x2)
-         result |= FORWARD_TANGENT;
+         WBFL::System::SetFlags(result, FORWARD_TANGENT);
 
       if (0 <= x1 && x2 <= 0)
-         result |= EXIT_SPIRAL;
+         WBFL::System::SetFlags(result, EXIT_SPIRAL);
    }
 
    // check circular curve
@@ -1705,13 +1706,13 @@ int CompoundCurve::ProjectionRegion(const WBFL::Geometry::Point2d& point) const
    Float64 x2 = xfrmPoint.X(); // X ordinate in coordinate system 2
 
    if (IsZero(m_LsEntry) && x1 < 0)
-      result |= BACK_TANGENT;
+      WBFL::System::SetFlags(result, BACK_TANGENT);
 
    if (IsZero(m_LsExit) && 0 < x2)
-      result |= FORWARD_TANGENT;
+      WBFL::System::SetFlags(result, FORWARD_TANGENT);
 
    if (0 <= x1 && x2 <= 0)
-      result |= CIRCULAR_CURVE;
+      WBFL::System::SetFlags(result, CIRCULAR_CURVE);
 
    return result;
 }

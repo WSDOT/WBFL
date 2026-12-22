@@ -25,17 +25,14 @@
 #pragma once
 
 #include <Lrfd\LrfdExp.h>
-#include <list>
+#include <optional>
 
 namespace WBFL
 {
    namespace LRFD
    {
-      class MBEManagerListener;
-
       /// @brief Manual for Bridge Evaluation (MBE) manager. This class is a global manager of the
-      /// MBE specification currently in use. MBEManagerListener objects may
-      /// be registered and will receive notifications when the specification changes
+      /// MBE specification currently in use.
       class LRFDCLASS MBEManager
       {
       public:
@@ -58,25 +55,6 @@ namespace WBFL
          MBEManager(const MBEManager&) = delete;
          MBEManager& operator=(const MBEManager&) = delete;
          ~MBEManager() = delete;
-
-         /// @brief Sets the version manager into damage state. In damage state listeners are not notified of 
-         /// changes until EndDamage is called
-         static void BeginDamage();
-
-         /// @brief Ends teh damaged state and notifies listeners of changes
-         static void EndDamage();
-
-         /// @brief Returns true if in the damaged stage
-         static bool IsDamaged();
-
-         /// @brief Registers a callback listener.
-         static void RegisterListener(MBEManagerListener* pListener);
-
-         /// @brief Unregisters a callback listener.
-         static void UnregisterListener(MBEManagerListener* pListener);
-
-         /// @brief Returns the listener count
-         static IndexType ListenerCount();
 
          /// @brief Sets the current edition of the LRFR specification.  Returns the previous edition.
          static Edition SetEdition(Edition edition);
@@ -101,16 +79,11 @@ namespace WBFL
          /// is a single word useful as a key
          static LPCTSTR GetEditionAsString(MBEManager::Edition version,bool bAbbreviated=false);
 
-         /// @brief Returns the version from the abbreviated version string
-         static Edition GetEdition(LPCTSTR strAbbrev);
+         /// @brief Finds the edition with this abbreviated name (see GetEditionAsString). Empty if there isn't one, for example if the name is from a newer version of the software.
+         static std::optional<Edition> FindEdition(LPCTSTR strAbbrev);
 
       private:
          static Edition ms_Edition;
-         static bool    ms_IsDamaged;
-         using Listeners = std::list<MBEManagerListener*,std::allocator<MBEManagerListener*>>;
-         static Listeners ms_Listeners;
-
-         static void NotifyAllListeners();
       };
    };
 };

@@ -124,7 +124,6 @@
     <ClCompile Include="TestLRFDConcreteBase.cpp" />
     <ClCompile Include="TestLRFDTimeDependentConcrete.cpp" />
     <ClCompile Include="TestMBEManager.cpp" />
-    <ClCompile Include="TestMBEManagerListener.cpp" />
     <ClCompile Include="TestLumpSumLosses.cpp" />
     <ClCompile Include="TestNoncompositeApproximateLosses2005.cpp" />
     <ClCompile Include="TestPCIUHPCCreepCoefficient.cpp" />
@@ -142,13 +141,13 @@
     <ClCompile Include="TestTypeAEKIJ.cpp" />
     <ClCompile Include="TestTypeBC.cpp" />
     <ClCompile Include="TestTypeG.cpp" />
+    <ClCompile Include="TestDistributionFactorMethods.cpp" />
     <ClCompile Include="TestTypeHIJ.cpp" />
     <ClCompile Include="TestUHPCCreepCoefficient.cpp" />
     <ClCompile Include="TestUHPCLosses.cpp" />
     <ClCompile Include="TestUHPCShear.cpp" />
     <ClCompile Include="TestUtility.cpp" />
     <ClCompile Include="TestBDSManager.cpp" />
-    <ClCompile Include="TestBDSManagerListener.cpp" />
     <ClCompile Include="TestXCodeVesrion.cpp" />
     <ClCompile Include="TestXCreepCoefficient.cpp" />
     <ClCompile Include="TestXPsLosses.cpp" />

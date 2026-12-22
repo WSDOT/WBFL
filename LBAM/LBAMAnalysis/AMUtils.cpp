@@ -25,6 +25,7 @@
 #include "AMUtils.h"
 #include "LBAMAnalysis.hh"
 #include "InfluenceLine.h"
+#include <System\Flags.h>
 
 
 SubNodeLoc::SubNodeLoc(Float64 locx, Float64 locy, SubNodeReason reason, ISegmentCrossSection* pSegmentCrossSection ):
@@ -43,13 +44,13 @@ bool SubNodeLoc::operator< (const SubNodeLoc& other) const
 
 bool SubNodeLoc::IsReason(SubNodeReason reason) const
 {
-   return (m_Reason & reason) != 0;
+   return WBFL::System::IsAnySet(m_Reason, reason);
 }
 
 void SubNodeLoc::Assimilate(const SubNodeLoc& rother)
 {
    // called when another node is too close to this one - take its traits
-   m_Reason  |= rother.m_Reason;
+   WBFL::System::SetFlags(m_Reason, rother.m_Reason);
 
    if (m_pSegmentCrossSection==nullptr)
    {
@@ -137,14 +138,14 @@ bool SuperNodeLoc::operator< (const SuperNodeLoc& other) const
 
 bool SuperNodeLoc::IsReason(SuperNodeReason reason) const
 {
-   return (m_Reason & reason) != 0;
+   return WBFL::System::IsAnySet(m_Reason, reason);
 }
 
 void SuperNodeLoc::Assimilate(SuperNodeLoc& rother, CondenseType side)
 {
    // called when another node is too close to this one - take its traits
-   m_Reason  |= rother.m_Reason;
-   m_Release |= rother.m_Release;
+   WBFL::System::SetFlags(m_Reason, rother.m_Reason);
+   WBFL::System::SetFlags(m_Release, rother.m_Release);
 
    ATLASSERT(m_CondenseType == notCondensed); // later logic will run into trouble if multiple short elements condensed together
    rother.m_CondenseType = side;
@@ -182,24 +183,24 @@ void SuperNodeLoc::SetRelease(MemberRelease rel)
    }
    else
    {
-      m_Release |= rel;
+      WBFL::System::SetFlags(m_Release, rel);
    }
 }
 
 bool SuperNodeLoc::IsPinned(Side side) const
 {
    if (side == ssLeft)
-      return (m_Release & mrLeftPinned) != 0;
+      return WBFL::System::IsAnySet(m_Release, mrLeftPinned);
    else
-      return (m_Release & mrRightPinned)!= 0;
+      return WBFL::System::IsAnySet(m_Release, mrRightPinned);
 }
 
 bool SuperNodeLoc::HasAxialRelease(Side side) const
 {
    if (side == ssLeft)
-      return (m_Release & mrLeftAxial) != 0;
+      return WBFL::System::IsAnySet(m_Release, mrLeftAxial);
    else
-      return (m_Release & mrRightAxial)!= 0;
+      return WBFL::System::IsAnySet(m_Release, mrRightAxial);
 }
 
 SubNodeLocs* SuperNodeLoc::GetSubNodeLocs()
@@ -1042,11 +1043,11 @@ SortedPoiMapTracker::PoiCoveredRes SortedPoiMapTracker::IsPoiCovered(Float64 glo
                }
                else if (loctype==mltLeftEnd)
                {
-                     intres |= Left;
+                     WBFL::System::SetFlags(intres, Left);
                }
                else if (loctype==mltRightEnd)
                {
-                     intres |= Right;
+                     WBFL::System::SetFlags(intres, Right);
                }
                else
                {

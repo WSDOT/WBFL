@@ -18,16 +18,16 @@ namespace LrfdUnitTests
 			result.RigidData.m = 3.0;
 			result.LanesBeamsData.m = 4.0;
 
-			result.ControllingMethod = SPEC_EQN;
+			result.ControllingMethod = DFMethod::SpecEqn;
 			Assert::AreEqual(1.0, result.GetMultiplePresenceFactor());
 
-			result.ControllingMethod = LEVER_RULE;
+			result.ControllingMethod = DFMethod::LeverRule;
 			Assert::AreEqual(2.0, result.GetMultiplePresenceFactor());
 
-			result.ControllingMethod = RIGID_METHOD;
+			result.ControllingMethod = DFMethod::RigidMethod;
 			Assert::AreEqual(3.0, result.GetMultiplePresenceFactor());
 
-			result.ControllingMethod = LANES_DIV_BEAMS;
+			result.ControllingMethod = DFMethod::LanesDivBeams;
 			Assert::AreEqual(4.0, result.GetMultiplePresenceFactor());
 
 		}

@@ -40,6 +40,7 @@
 #include "MFCToolBar.h"
 
 #include <ShellScalingApi.h> // needed for Per Monitor DPI information
+#include <System\Flags.h>
 
 
 /////////////////////////////////////////////////////////////////////////////
@@ -1259,16 +1260,16 @@ void CEAFMainFrame::SetToolBarState(CToolBar* pToolBar,BOOL bShow)
    }
 
    DWORD dwStyle = pToolBar->GetBarStyle();
-   BOOL bToolTipsEnabled = WBFL::System::Flags<DWORD>::IsSet( dwStyle, CBRS_TOOLTIPS );
+   BOOL bToolTipsEnabled = WBFL::System::IsAnySet( dwStyle, CBRS_TOOLTIPS );
    if ( bToolTipsEnabled && !m_bShowToolTips || !bToolTipsEnabled && m_bShowToolTips )
    {
       if ( m_bShowToolTips )
       {
-         WBFL::System::Flags<DWORD>::Set( &dwStyle, CBRS_TOOLTIPS | CBRS_FLYBY );
+         WBFL::System::SetFlags(dwStyle, CBRS_TOOLTIPS | CBRS_FLYBY );
       }
       else
       {
-         WBFL::System::Flags<DWORD>::Clear( &dwStyle, CBRS_TOOLTIPS | CBRS_FLYBY );
+         WBFL::System::ClearFlags(dwStyle, CBRS_TOOLTIPS | CBRS_FLYBY );
       }
 
       pToolBar->SetBarStyle( dwStyle );

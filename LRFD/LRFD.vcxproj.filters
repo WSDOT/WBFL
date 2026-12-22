@@ -58,9 +58,6 @@
     <ClCompile Include="MBEManager.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="MBEManagerListener.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
     <ClCompile Include="LumpSumLosses.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -101,9 +98,6 @@
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="BDSManager.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="BDSManagerListener.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="XCodeVersion.cpp">
@@ -219,9 +213,6 @@
     <ClInclude Include="..\Include\LRFD\MBEManager.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\Include\LRFD\MBEManagerListener.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
     <ClInclude Include="..\Include\LRFD\LumpSumLosses.h">
       <Filter>Header Files</Filter>
     </ClInclude>
@@ -259,9 +250,6 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\Include\LRFD\BDSManager.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Include\LRFD\BDSManagerListener.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\Include\LRFD\XCodeVersion.h">

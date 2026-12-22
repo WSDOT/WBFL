@@ -36,9 +36,6 @@ namespace LrfdUnitTests
 			                     WBFL::Materials::PsStrand::Type::LowRelaxation,
 			                     Fpj, Ag, Ig, Ybg, Ic, Ybc, e, Aps, Mdlg, Madlg, Msidl,
 			                     Rh, Eci, dfFR, Fcgp, dfES );
-			
-			BDSManager::RegisterListener( &loss );
-			
 			BDSManager::SetEdition(BDSManager::Edition::FourthEdition2007);
 			Assert::ExpectException<XPsLosses>([&]() {loss.FinalLosses(); });
 
@@ -51,8 +48,6 @@ namespace LrfdUnitTests
 			Assert::AreEqual(8801043.6442782544, loss.GetDeltaFcdp(), 0.00001);
 			Assert::AreEqual(1675426022.2403100, loss.GetFpy(), 0.00001);
 			Assert::AreEqual(196500582855.34500, loss.GetEp(), 0.00001);
-
-			BDSManager::UnregisterListener( &loss );
 		}
 	};
 }

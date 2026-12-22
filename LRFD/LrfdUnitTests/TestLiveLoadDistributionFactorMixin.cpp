@@ -51,7 +51,7 @@ namespace LrfdUnitTests
 		{
 			LiveLoadDistributionFactorMixin mixin;
 			ILiveLoadDistributionFactor::DFResult result = mixin.GetLanesBeamsMethod(4, 3, true);
-			Assert::AreEqual((Int16)LANES_DIV_BEAMS, result.ControllingMethod);
+			Assert::IsTrue(result.ControllingMethod == DFMethod::LanesDivBeams);
 			Assert::IsTrue(result.LanesBeamsData.bWasUsed);
 			Assert::AreEqual((IndexType)3, result.LanesBeamsData.Nb);
 			Assert::AreEqual((IndexType)4, result.LanesBeamsData.Nl);

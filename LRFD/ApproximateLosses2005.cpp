@@ -336,7 +336,7 @@ void ApproximateLosses2005::ValidateParameters() const
    // need to make sure spec version is ok
    if ( BDSManager::GetEdition() < BDSManager::Edition::ThirdEditionWith2005Interims )
    {
-      WBFL_LRFD_THROW(XPsLosses,Specification);
+      WBFL_THROW(XPsLosses, Specification);
    }
 
    bool is_si = (BDSManager::GetUnits() == BDSManager::Units::SI);
@@ -355,7 +355,7 @@ void ApproximateLosses2005::ValidateParameters() const
 
    if ( m_Fc < fcMin || fcMax < m_Fc )
    {
-      WBFL_LRFD_THROW(XPsLosses,fcOutOfRange);
+      WBFL_THROW(XPsLosses, fcOutOfRange);
    }
 }
 

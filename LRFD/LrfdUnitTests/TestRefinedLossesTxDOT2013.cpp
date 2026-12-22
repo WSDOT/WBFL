@@ -100,8 +100,6 @@ namespace LrfdUnitTests
             ElasticShortening::FcgpComputationMethod::Iterative,
             true // validate parameters
          );
-
-         BDSManager::RegisterListener(&loss);
          BDSManager::SetEdition(BDSManager::Edition::ThirdEditionWith2005Interims);
          BDSManager::SetUnits(BDSManager::Units::US);
 
@@ -142,8 +140,6 @@ namespace LrfdUnitTests
          Assert::AreEqual(0., loss.TemporaryStrand_AfterDeckPlacement(), 0.00001);
          Assert::AreEqual(0., loss.TemporaryStrand_AfterSIDL(), 0.00001);
          Assert::AreEqual(0., loss.TemporaryStrand_Final(), 0.00001);
-
-         BDSManager::UnregisterListener(&loss);
       }
 	};
 }
