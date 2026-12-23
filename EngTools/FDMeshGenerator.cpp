@@ -33,19 +33,9 @@
 
 using namespace WBFL::EngTools;
 
-FDMeshGenerator::FDMeshGenerator()
+FDMeshGenerator::FDMeshGenerator(Float64 dxMin, Float64 dyMin) :
+   m_DxMin(dxMin), m_DyMin(dyMin)
 {
-}
-
-FDMeshGenerator::FDMeshGenerator(Float64 dxMax, Float64 dyMax) :
-   m_DxMax(dxMax), m_DyMax(dyMax)
-{
-}
-
-void FDMeshGenerator::Initialize(Float64 dxMax, Float64 dyMax)
-{
-   m_DxMax = dxMax;
-   m_DyMax = dyMax;
 }
 
 std::unique_ptr<UniformFDMesh> FDMeshGenerator::GenerateMesh(const WBFL::Geometry::Shape* shape, bool bIgnoreSymmetry) const
@@ -66,8 +56,9 @@ std::unique_ptr<UniformFDMesh> FDMeshGenerator::GenerateMesh(const WBFL::Geometr
       mesh->HasSymmetry(true);
    }
 
-   IndexType Nx = IndexType(width / m_DxMax);
-   IndexType Ny = IndexType(height / m_DyMax);
+   // the elements are at least the minimum size, unless the shape is smaller than one element
+   IndexType Nx = Max(IndexType(width / m_DxMin), IndexType(1));
+   IndexType Ny = Max(IndexType(height / m_DyMin), IndexType(1));
 
    if (mesh->HasSymmetry() && ::IsOdd(Nx))
    {
@@ -83,37 +74,42 @@ std::unique_ptr<UniformFDMesh> FDMeshGenerator::GenerateMesh(const WBFL::Geometr
    auto pntTopLeft = bbox.TopLeft();
    auto [tlx,tly] = pntTopLeft.GetLocation();
 
-   mesh->AllocateElementRows(Ny); // preallocate the rows so we can add them in any order
+   // The rows are generated in several threads. The threads don't have access to the mesh. The rows are added to the mesh when they are all done
+   std::vector<std::pair<IndexType, IndexType>> vRows(Ny);
+   auto generate_rows = [&](IndexType rowStart, IndexType rowEnd)
+   {
+      for (IndexType row = rowStart; row < rowEnd; row++)
+      {
+         vRows[row] = GenerateMeshRow(row, Nx, Dx, Dy, tlx, tly, shape);
+      }
+   };
 
-   IndexType nWorkerThreads, nElementsPerThread;
-   WBFL::System::Threads::GetThreadParameters(Ny, nWorkerThreads, nElementsPerThread);
+   IndexType nWorkerThreads, nRowsPerThread;
+   WBFL::System::Threads::GetThreadParameters(Ny, nWorkerThreads, nRowsPerThread);
    std::vector<std::future<void>> vFutures;
    IndexType rowStart = 0;
    for (IndexType t = 0; t < nWorkerThreads; t++)
    {
-      IndexType rowEnd = rowStart + nElementsPerThread;
-      vFutures.emplace_back(std::async(&FDMeshGenerator::GenerateMeshRows, rowStart, rowEnd, Nx, Dx, Dy, tlx, tly, shape, std::ref(mesh)));
+      IndexType rowEnd = rowStart + nRowsPerThread;
+      vFutures.emplace_back(std::async(generate_rows, rowStart, rowEnd));
       rowStart = rowEnd;
    }
-   GenerateMeshRows(rowStart, Ny, Nx, Dx, Dy, tlx, tly, shape, mesh);
+   generate_rows(rowStart, Ny);
 
    for (auto& f : vFutures)
    {
       f.get();
    }
 
+   for (const auto& [startElementIdx, nElements] : vRows)
+   {
+      mesh->AddElementRow(startElementIdx, nElements);
+   }
+
    return mesh;
 }
 
-void FDMeshGenerator::GenerateMeshRows(IndexType rowStart, IndexType rowEnd, IndexType Nx, Float64 dx, Float64 dy, Float64 tlx, Float64 tly, const WBFL::Geometry::Shape* shape, std::unique_ptr<UniformFDMesh>& mesh)
-{
-   for (IndexType row = rowStart; row < rowEnd; row++)
-   {
-      GenerateMeshRow(row, Nx, dx, dy, tlx, tly, shape, mesh);
-   }
-}
-
-void FDMeshGenerator::GenerateMeshRow(IndexType row, IndexType Nx, Float64 dx, Float64 dy, Float64 tlx, Float64 tly, const WBFL::Geometry::Shape* shape, std::unique_ptr<UniformFDMesh>& mesh)
+std::pair<IndexType, IndexType> FDMeshGenerator::GenerateMeshRow(IndexType row, IndexType Nx, Float64 dx, Float64 dy, Float64 tlx, Float64 tly, const WBFL::Geometry::Shape* shape)
 {
    Float64 cy = tly - row * dy - dy / 2;
 
@@ -122,39 +118,26 @@ void FDMeshGenerator::GenerateMeshRow(IndexType row, IndexType Nx, Float64 dx, F
    // The indices of these row elements defines the range of mesh elements in the row
    // This assumes there aren't interior voids in the shape
 
-   WBFL::Geometry::Point2d pnt;
-   IndexType startElementIdx = INVALID_INDEX;
-   for (IndexType col = 0; col < Nx; col++)
+   auto contains_element = [&](IndexType col) {return shape->PointInShape(WBFL::Geometry::Point2d(tlx + col * dx + dx / 2, cy)); };
+
+   IndexType startElementIdx = 0;
+   while (startElementIdx < Nx && !contains_element(startElementIdx))
    {
-      Float64 cx = tlx + col * dx + dx / 2;
-      pnt.Move(cx, cy);
-      bool bContainsPoint = shape->PointInShape(pnt);
-      if (bContainsPoint)
-      {
-         // found the element where the row starts
-         startElementIdx = col;
-         break;
-      }
+      startElementIdx++;
    }
 
-   if (startElementIdx == INVALID_INDEX)
+   if (startElementIdx == Nx)
    {
       // The row doesn't have any elements that meet the meshing criteria
       // however, the row can't be empty. add one element
-      mesh->AddElements(row, Nx - 1, 1);
-      return;
+      return { Nx - 1, 1 };
    }
 
-   for (IndexType col = Nx - 1; col >= startElementIdx; col--)
+   IndexType endElementIdx = Nx - 1;
+   while (!contains_element(endElementIdx))
    {
-      Float64 cx = tlx + col * dx + dx / 2;
-      pnt.Move(cx, cy);
-      bool bContainsPoint = shape->PointInShape(pnt);
-      if (bContainsPoint)
-      {
-         IndexType nElementsInRow = col - startElementIdx + 1;
-         mesh->AddElements(row, startElementIdx, nElementsInRow);
-         return;
-      }
+      endElementIdx--;
    }
+
+   return { startElementIdx, endElementIdx - startElementIdx + 1 };
 }

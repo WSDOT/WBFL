@@ -48,20 +48,20 @@ namespace WBFL
       class ENGTOOLSCLASS UniformFDMesh
       {
       public:
-         UniformFDMesh(); ///< Default constructor. Call SetElementSize() before using this mesh
+         UniformFDMesh() = default; ///< Default constructor. Call SetElementSize() before using this mesh
          UniformFDMesh(Float64 dx, Float64 dy); ///< Creates a mesh with dx by dy size elements
-         ~UniformFDMesh();
+         ~UniformFDMesh() = default;
 
          void HasSymmetry(bool bSymmetric); ///< Indicates if the mesh has a vertical axis of symmetry on its right hand boundary
          bool HasSymmetry() const; ///< Returns true if the mesh is symmetric
 
-         void AllocateElementRows(IndexType nRows); ///< Allocates element rows for the mesh. This must be called prior to calling AddElements()
+         void AllocateElementRows(IndexType nRows); ///< Allocates element rows for the mesh. This must be called prior to calling AddElements(). AddElements() must be called for every row before the mesh is used (precondition)
          void SetElementSize(Float64 dx, Float64 dy); ///< Sets the size of the mesh elements
          std::pair<Float64,Float64> GetElementSize() const; ///< Gets the size of the mesh elements (dx,dy)
          Float64 GetElementArea() const; ///< Returns the area of a single mesh element
          Float64 GetMeshArea() const; ///< Returns the total mesh area
 
-         /// Adds elements to a previously allocated mesh row
+         /// Adds elements to a previously allocated mesh row. The rows can be defined in any order.
          void AddElements(IndexType gridRowIdx, /**< index of the grid row where elements are being added */
             IndexType gridRowStartIdx, /**< index within the grid row where the first element is located */
             IndexType nElements/**< number of elements to add */
@@ -92,17 +92,17 @@ namespace WBFL
          IndexType GetInteriorNodeCount() const; ///< Returns the number of interior nodes
          IndexType GetMaxIntriorNodesPerRow() const; ///< Returns the maximum number of interior nodes per row
 
-         /// Returns the specified mesh element
+         /// Returns the specified mesh element or nullptr if the mesh doesn't have this element
          const FDMeshElement* GetElement(IndexType elementIdx /**< global index of the desired element*/) const;
 
-         /// Returns the mesh element directly above the specified element
+         /// Returns the mesh element directly above the specified element or nullptr if there isn't one
          const FDMeshElement* GetElementAbove(IndexType gridRowIdx /**< row where the element is located*/,
-            IndexType elementIdx /**< index of the element within the row, starting from the left edge of the mesh*/
+            IndexType elementIdx /**< index of the element within the row. The first element in the row is 0 */
          ) const;
 
-         /// Returns the mesh element directly below the specified element
+         /// Returns the mesh element directly below the specified element or nullptr if there isn't one
          const FDMeshElement* GetElementBelow(IndexType gridRowIdx /**< row where the element is located*/,
-            IndexType elementIdx /**< index of the element within the row, starting from the left edge of the mesh*/
+            IndexType elementIdx /**< index of the element within the row. The first element in the row is 0 */
          ) const;
 
          /// @brief Returns the overall size of the mesh
@@ -114,31 +114,28 @@ namespace WBFL
 #endif // _DEBUG
 
       protected:
-         Float64 m_Dx, m_Dy; // element dimensions
-         bool m_bIsSymmetric;
+         Float64 m_Dx{ 0 }, m_Dy{ 0 }; // element dimensions
+         bool m_bIsSymmetric{ false };
 
          struct GridRow
          {
             IndexType gridRowStartIdx; // index in the grid row where the first element is located
-            IndexType firstElementIdx; // global index of the first element in this row
+            IndexType firstElementIdx; // global index of the first element in this row (computed when the mesh is updated)
             IndexType nElements; // number of elements in this row
 
             inline GridRow() : gridRowStartIdx(INVALID_INDEX), firstElementIdx(INVALID_INDEX), nElements(INVALID_INDEX) {};
-            inline GridRow(IndexType a, IndexType b, IndexType c) : gridRowStartIdx(a), firstElementIdx(b), nElements(c) {};
-            inline IndexType GetNextRowFirstElementIndex() const { return firstElementIdx + nElements; }
+            inline GridRow(IndexType start, IndexType n) : gridRowStartIdx(start), firstElementIdx(INVALID_INDEX), nElements(n) {};
             inline bool ContainsElement(IndexType elementIdx) const { return firstElementIdx <= elementIdx && elementIdx < (firstElementIdx + nElements); }
          };
          mutable std::vector<GridRow> m_vGridRows;
          mutable std::vector<FDMeshElement> m_vElements;
-         mutable IndexType m_Nx; // overall number of grid squares in a row
-         mutable IndexType m_nMaxElementsPerRow; // maximum number of elements in a row. this is the overall width of the grid and defines the axis of symmetry if the mesh is symmetric
-         mutable IndexType m_nMaxInteriorNodesPerRow; // maximum number of interior nodes in a row. bandwidth is equal to 2(max nodes per row)+1
-         mutable IndexType m_nInteriorNodes; // number of interior nodes (this is the number of degrees of freedom in the FD model)
+         mutable IndexType m_Nx{ 0 }; // overall number of grid squares in a row. if the mesh is symmetric, its right hand edge is the axis of symmetry
+         mutable IndexType m_nMaxInteriorNodesPerRow{ 0 }; // maximum number of interior nodes in a row. bandwidth is equal to 2(max nodes per row)+1
+         mutable IndexType m_nInteriorNodes{ 0 }; // number of interior nodes (this is the number of degrees of freedom in the FD model)
 
-         mutable bool m_bIsDirty;
+         mutable bool m_bIsDirty{ true };
          void Update() const;
-         void Clear();
-         IndexType GetFirstElementIndex(IndexType gridRowIdx);
+         const FDMeshElement* FindElementInRow(IndexType gridRowIdx, IndexType gridElementIdx) const;
       };
    };
 };

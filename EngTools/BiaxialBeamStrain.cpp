@@ -75,7 +75,7 @@ std::pair<Float64,bool> BiaxialBeamStrain::GetXStrainLocation(Float64 strain, Fl
    {
       // the strain plane doesn't vary with X, so no X has this strain
       return { -99999999, false };
-   }
+   } // coverage: both paths return before the closing brace
 }
 
 std::pair<Float64, bool> BiaxialBeamStrain::GetYStrainLocation(Float64 strain, Float64 X) const
@@ -88,7 +88,7 @@ std::pair<Float64, bool> BiaxialBeamStrain::GetYStrainLocation(Float64 strain, F
    {
       // the strain plane doesn't vary with Y, so no Y has this strain
       return { -999999999, false };
-   }
+   } // coverage: both paths return before the closing brace
 }
 
 void BiaxialBeamStrain::SetStrainPlane(const Line2d& rnaLine,const Point2d& p3,Float64 strain)

@@ -74,9 +74,10 @@ PrandtlMembraneSolution PrandtlMembraneSolver::Solve(const WBFL::Geometry::Shape
 {
    FDMeshGenerator mesh_generator(dxMin, dyMin);
 
-   std::unique_ptr<UniformFDMesh> mesh = mesh_generator.GenerateMesh(shape);
+   std::unique_ptr<UniformFDMesh> mesh = mesh_generator.GenerateMesh(shape, bIgnoreSymmetry);
 
    IndexType nInteriorNodes = mesh->GetInteriorNodeCount();
+   PRECONDITIONX(0 < nInteriorNodes, _T("the mesh elements are too large for the shape"));
    IndexType bw = 2 * mesh->GetMaxIntriorNodesPerRow() + 1;
    WBFL::Math::UnsymmetricBandedMatrix matrix(nInteriorNodes, bw);
    BuildMatrix(mesh, matrix);
@@ -244,7 +245,7 @@ std::tuple<Float64, Float64, WBFL::Geometry::Vector2d> PrandtlMembraneSolver::Ge
    auto nInteriorNodes = std::count_if(pElement->Node.begin(), pElement->Node.end(), [](auto idx) {return idx != INVALID_INDEX; });
    if (nInteriorNodes == 0)
    {
-      CHECK(false); // not sure if this should ever happen
+      // all the nodes are on the boundary (the shape is one element wide or high here)
       return std::tuple<Float64, Float64, WBFL::Geometry::Vector2d>(0, 0, WBFL::Geometry::Vector2d(1, 0));
    }
 

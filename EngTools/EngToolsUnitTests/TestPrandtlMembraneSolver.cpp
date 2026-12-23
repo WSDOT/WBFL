@@ -1,5 +1,10 @@
 #include "pch.h"
 #include "CppUnitTest.h"
+#include <GeomModel/Circle.h>
+#include <GeomModel/Rectangle.h>
+#include <GeomModel/Polygon.h>
+#include <GeomModel/Vector2d.h>
+#include <System/Threads.h>
 #include <GeomModel/PrecastBeam.h>
 
 using namespace Microsoft::VisualStudio::CppUnitTestFramework;
@@ -58,6 +63,149 @@ namespace EngToolsUnitTests
          Assert::IsTrue(IsEqual(maxSlope, 31.320506783765548));
          Assert::IsTrue(maxSlopeElementIdx == 6412);
          Assert::IsTrue(IsEqual(solution.GetTmaxPerUnitTorque(), 0.00084620224738361023));
+		}
+
+		TEST_METHOD(Rectangle_KnownSolution)
+		{
+			// Timoshenko and Goodier, Theory of Elasticity: J = k1*a*b^3, Tmax/T = 1/(k2*a*b^2)
+			// a/b = 1: k1 = 0.1406, k2 = 0.208;  a/b = 2: k1 = 0.229, k2 = 0.246
+			struct { Float64 a, k1, k2; } cases[]{ {10., 0.1406, 0.208}, {20., 0.229, 0.246} };
+			for (const auto& c : cases)
+			{
+				WBFL::Geometry::Rectangle rect(WBFL::Geometry::Point2d(0, 0), 10., c.a);
+				for (bool bIgnoreSymmetry : { false, true })
+				{
+					auto solution = PrandtlMembraneSolver::Solve(&rect, 0.1, 0.1, bIgnoreSymmetry);
+					Assert::AreEqual(1.0, solution.GetJ()/(c.k1*c.a*1000.), 0.01);
+					Assert::AreEqual(1.0, solution.GetTmaxPerUnitTorque()*c.k2*c.a*100., 0.03);
+				}
+			}
+		}
+
+		TEST_METHOD(IgnoreSymmetry_FullMesh)
+		{
+			WBFL::Geometry::Rectangle rect(WBFL::Geometry::Point2d(0, 0), 10., 20.);
+			auto half = PrandtlMembraneSolver::Solve(&rect, 0.5, 0.5);
+			Assert::IsTrue(half.GetFiniteDifferenceMesh()->HasSymmetry());
+			Assert::AreEqual((IndexType)400, half.GetFiniteDifferenceMesh()->GetElementCount());
+
+			PrandtlMembraneSolver solver;
+			solver.Initialize(0.5, 0.5, true);
+			auto full = solver.Solve(&rect);
+			Assert::IsFalse(full.GetFiniteDifferenceMesh()->HasSymmetry());
+			Assert::AreEqual((IndexType)800, full.GetFiniteDifferenceMesh()->GetElementCount());
+
+			Assert::AreEqual(200., half.GetFiniteDifferenceMesh()->GetMeshArea(), 1e-6);
+			Assert::AreEqual(200., full.GetFiniteDifferenceMesh()->GetMeshArea(), 1e-6);
+			Assert::AreEqual(half.GetJ(), full.GetJ(), 1e-6);
+			Assert::AreEqual(half.GetMaxSlope().first, full.GetMaxSlope().first, 1e-6);
+		}
+
+		TEST_METHOD(UnsymmetricShape_FullMesh)
+		{
+			// right triangle, Ixy isn't zero. Reflecting the shape doesn't change J
+			WBFL::Geometry::Polygon left, right;
+			for (const auto& [x, y] : { std::pair(0.,0.), std::pair(0.,20.), std::pair(10.,0.) })
+			{
+				left.AddPoint(x, y);
+				right.AddPoint(-x, y);
+			}
+			auto l = PrandtlMembraneSolver::Solve(&left, 0.25, 0.25);
+			auto r = PrandtlMembraneSolver::Solve(&right, 0.25, 0.25);
+			Assert::IsFalse(l.GetFiniteDifferenceMesh()->HasSymmetry());
+			Assert::AreEqual(1.0, l.GetFiniteDifferenceMesh()->GetMeshArea()/100., 0.02);
+			Assert::AreEqual(1.0, l.GetJ()/r.GetJ(), 1e-6);
+		}
+
+		TEST_METHOD(Threads_SameSolution)
+		{
+			WBFL::Geometry::Rectangle rect(WBFL::Geometry::Point2d(0, 0), 10., 20.);
+			auto one = PrandtlMembraneSolver::Solve(&rect, 0.25, 0.25);
+
+			const auto nMin = WBFL::System::Threads::GetMinItemsPerThread();
+			WBFL::System::Threads::SetMinItemsPerThread(10); // the mesh rows, equations and elements are processed in several threads
+			auto many = PrandtlMembraneSolver::Solve(&rect, 0.25, 0.25);
+			WBFL::System::Threads::SetMinItemsPerThread(nMin);
+
+			Assert::AreEqual(one.GetFiniteDifferenceMesh()->GetElementCount(), many.GetFiniteDifferenceMesh()->GetElementCount());
+			Assert::AreEqual(one.GetJ(), many.GetJ(), 1e-8);
+			Assert::AreEqual(one.GetMaxSlope().first, many.GetMaxSlope().first, 1e-10);
+		}
+
+		TEST_METHOD(MeshTooCoarse)
+		{
+			WBFL::Geometry::Rectangle rect(WBFL::Geometry::Point2d(0, 0), 10., 20.);
+			Assert::ExpectException<WBFL::System::XProgrammingError>([&]() {PrandtlMembraneSolver::Solve(&rect, 50., 50.); });
+		}
+
+		TEST_METHOD(ElementWithoutInteriorNodes)
+		{
+			UniformFDMesh mesh(1., 1.);
+			mesh.AddElementRow(0, 1);
+			mesh.AddElementRow(0, 1);
+			const auto [volume, slope, direction] = PrandtlMembraneSolver::GetElementVolumeAndMaxSlope(0, &mesh, {});
+			Assert::AreEqual(0.0, volume);
+			Assert::AreEqual(0.0, slope);
+		}
+
+		TEST_METHOD(PCIJournal_ValidationShapes)
+		{
+			// Brice and Pickings, "Saint-Venant Torsion Constant of Modern Precast Concrete Bridge Girders",
+			// PCI Journal, May-June 2021, Table 1. 1/8 in square elements
+			WBFL::Geometry::Rectangle square(WBFL::Geometry::Point2d(0, 0), 10., 10.);
+			WBFL::Geometry::Rectangle rect10(WBFL::Geometry::Point2d(0, 0), 5., 50.);
+			WBFL::Geometry::Rectangle rect20(WBFL::Geometry::Point2d(0, 0), 5., 100.);
+			WBFL::Geometry::Circle circle(WBFL::Geometry::Point2d(0, 0), 5.);
+			WBFL::Geometry::Polygon triangle;
+			triangle.AddPoint(0, 0);
+			triangle.AddPoint(-5, -5*sqrt(3.));
+			triangle.AddPoint(5, -5*sqrt(3.));
+
+			struct { const WBFL::Geometry::Shape* shape; Float64 Jpaper, Jexact, tolerance; } cases[]
+			{
+				{&square,   1405., 1405.77, 0.001},
+				{&rect10,   1951., 1952.05, 0.001}, // the paper has 1950, its text rounds 1950.66 down
+				{&rect20,   4033., 4035.38, 0.001},
+				{&circle,    954., M_PI*10000./32., 0.03},      // curved and sloped edges are modeled in a stairstep fashion
+				{&triangle,  208., sqrt(3.)*10000./80., 0.045},
+			};
+			for (const auto& c : cases)
+			{
+				Float64 J = PrandtlMembraneSolver::Solve(c.shape, 0.125, 0.125).GetJ();
+				Assert::AreEqual(c.Jpaper, J, 0.5);
+				Assert::AreEqual(1.0, J/c.Jexact, c.tolerance);
+			}
+		}
+
+		TEST_METHOD(PCIJournal_AASHTOTypeII)
+		{
+			// same paper, appendix Table A.1
+			WBFL::Geometry::Polygon girder;
+			for (const auto& [x, y] : { std::pair(-9.,0.), std::pair(-9.,6.), std::pair(-3.,12.), std::pair(-3.,27.), std::pair(-6.,30.), std::pair(-6.,36.),
+				std::pair(6.,36.), std::pair(6.,30.), std::pair(3.,27.), std::pair(3.,12.), std::pair(9.,6.), std::pair(9.,0.) })
+			{
+				girder.AddPoint(x, y);
+			}
+			Assert::AreEqual(369., girder.GetProperties().GetArea(), 1e-6);
+			auto solution = PrandtlMembraneSolver::Solve(&girder, 0.125, 0.125);
+			Assert::AreEqual(7621., solution.GetJ(), 0.5);
+			Assert::AreEqual((IndexType)11676, solution.GetFiniteDifferenceMesh()->GetInteriorNodeCount());
+			Assert::AreEqual(solution.GetFiniteDifferenceSolution().size(), (size_t)solution.GetFiniteDifferenceMesh()->GetInteriorNodeCount());
+
+			PrandtlMembraneSolution moved(std::move(solution));
+			Assert::AreEqual(7621., moved.GetJ(), 0.5);
+			Assert::IsNotNull(moved.GetFiniteDifferenceMesh().get());
+		}
+
+		TEST_METHOD(AssignSolverAndSolution)
+		{
+			WBFL::Geometry::Rectangle rect(WBFL::Geometry::Point2d(0, 0), 10., 10.);
+			PrandtlMembraneSolver a, b;
+			a.Initialize(1., 1.);
+			b = a;
+			PrandtlMembraneSolution solution;
+			solution = b.Solve(&rect);
+			Assert::AreEqual(a.Solve(&rect).GetJ(), solution.GetJ(), 1e-10);
 		}
 	};
 }

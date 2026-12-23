@@ -24,7 +24,6 @@
 
 #include <EngTools/UniformFDMesh.h>
 
-//interface IShape;
 namespace WBFL
 {
    namespace Geometry
@@ -40,20 +39,18 @@ namespace WBFL
       class FDMeshGenerator
       {
       public:
-         FDMeshGenerator(); ///< Default constructor. Call Initialize() before calling GenerateMesh()
-         FDMeshGenerator(Float64 dxMax, Float64 dyMax); ///< Initializes the mesh generator with the maximum element dimensions
-         void Initialize(Float64 dxMax, Float64 dyMax); ///< Initializes the mesh generator with the maximum element dimensions
+         FDMeshGenerator(Float64 dxMin, Float64 dyMin); ///< Initializes the mesh generator with the minimum element dimensions
 
          /// Generates a finite difference mesh, taking advantage of a vertical axis of symmetry if present
-         /// \param[in] pShape the shape to generate the mesh for
-         /// \param[in] mesh the mesh to be generated
+         /// \param[in] shape the shape to generate the mesh for
          /// \param[in] bIgnoreSymmetry if true, symmetry of the shape is ignored and a full mesh is generated
          std::unique_ptr<UniformFDMesh> GenerateMesh(const WBFL::Geometry::Shape* shape, bool bIgnoreSymmetry = false) const; ///< Generates a finite difference mesh, taking advantage of a vertical axis of symmetry if present
 
       private:
-         Float64 m_DxMax, m_DyMax;
-         static void GenerateMeshRow(IndexType rowIdx, IndexType Nx, Float64 dx, Float64 dy, Float64 tlx, Float64 tly, const WBFL::Geometry::Shape* shape, std::unique_ptr<UniformFDMesh>& mesh);
-         static void GenerateMeshRows(IndexType rowStart, IndexType rowEnd, IndexType Nx, Float64 dx, Float64 dy, Float64 tlx, Float64 tly, const WBFL::Geometry::Shape* shape, std::unique_ptr<UniformFDMesh>& mesh);
+         Float64 m_DxMin, m_DyMin;
+
+         /// Returns the index of the first element and the number of elements in a mesh row
+         static std::pair<IndexType, IndexType> GenerateMeshRow(IndexType rowIdx, IndexType Nx, Float64 dx, Float64 dy, Float64 tlx, Float64 tly, const WBFL::Geometry::Shape* shape);
       };
    };
 };

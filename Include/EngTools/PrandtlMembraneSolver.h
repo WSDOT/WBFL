@@ -49,11 +49,11 @@ namespace WBFL
          PrandtlMembraneSolver() = default;
          PrandtlMembraneSolver(const PrandtlMembraneSolver&) = default;
          ~PrandtlMembraneSolver() = default;
-         PrandtlMembraneSolver& operator=(const PrandtlMembraneSolver&) = default;
+         PrandtlMembraneSolver& operator=(const PrandtlMembraneSolver&) = default; // coverage: the compiler copies the members without calling this
 
          /// @brief Initializes the solver
          /// @param dxMin minimum size of a finite difference grid element in the X-direction
-         /// @param dyMin minimum size of a finite difference grid element in the Y-direction
+         /// @param dyMin minimum size of a finite difference grid element in the Y-direction. The elements must be small enough that the mesh has nodes inside the shape (precondition)
          /// @param bIgnoreSymmetry if true, the symmetry of the cross section is ignored and the full grid is used for analysis
          void Initialize(Float64 dxMin, Float64 dyMin, bool bIgnoreSymmetry = false);
 
@@ -62,10 +62,10 @@ namespace WBFL
          /// @return Returns a PrandtlMembraneSolution object
          PrandtlMembraneSolution Solve(const WBFL::Geometry::Shape* shape) const;
 
-         /// @brief  the governing equation for the shape provided. The shape must be symmetric about the Y-axis
+         /// @brief Solves the governing equation for the shape provided. The shape must be symmetric about the Y-axis
          /// @param shape shape of the section to be analyzed
          /// @param dxMin minimum size of a finite difference grid element in the X-direction
-         /// @param dyMin minimum size of a finite difference grid element in the Y-direction
+         /// @param dyMin minimum size of a finite difference grid element in the Y-direction. The elements must be small enough that the mesh has nodes inside the shape (precondition)
          /// @param bIgnoreSymmetry if true, the symmetry of the cross section is ignored and the full grid is used for analysis
          /// @return Returns a PrandtlMembraneSolution object
          static PrandtlMembraneSolution Solve(const WBFL::Geometry::Shape* shape, Float64 dxMin, Float64 dyMin, bool bIgnoreSymmetry = false);

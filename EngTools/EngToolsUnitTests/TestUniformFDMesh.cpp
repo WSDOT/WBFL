@@ -1,12 +1,43 @@
 #include "pch.h"
 #include <System/XProgrammingError.h>
 #include "CppUnitTest.h"
+#include <System/LogContext.h>
+#include <sstream>
 
 using namespace Microsoft::VisualStudio::CppUnitTestFramework;
 using namespace WBFL::EngTools;
 
 namespace EngToolsUnitTests
 {
+#if defined _DEBUG
+	/// Log context that collects the text in a string
+	class StringLogContext : public WBFL::Debug::LogContext
+	{
+	public:
+		std::_tstring text;
+		using LC = WBFL::Debug::LogContext;
+		LC& operator<<(const std::_tstring& s) override { text += s; return *this; }
+		LC& operator<<(LPCTSTR s) override { text += s; return *this; }
+		LC& operator<<(TCHAR ch) override { text += ch; return *this; }
+		LC& operator<<(DWORD n) override { return Number(n); }
+		LC& operator<<(bool n) override { return Number(n); }
+		LC& operator<<(Int16 n) override { return Number(n); }
+		LC& operator<<(Uint16 n) override { return Number(n); }
+		LC& operator<<(Int32 n) override { return Number(n); }
+		LC& operator<<(Uint32 n) override { return Number(n); }
+		LC& operator<<(Int64 n) override { return Number(n); }
+		LC& operator<<(Uint64 n) override { return Number(n); }
+		LC& operator<<(Float32 n) override { return Number(n); }
+		LC& operator<<(Float64 n) override { return Number(n); }
+		LC& operator<<(Float80 n) override { return Number(n); }
+		LC& operator<<(void*) override { return *this; }
+		LC& operator<<(const WBFL::System::SectionValue&) override { return *this; }
+		LC& EndLine() override { text += _T('\n'); return *this; }
+	private:
+		template <typename T> LC& Number(T n) { std::_tostringstream os; os << n; text += os.str(); return *this; }
+	};
+#endif
+
 	TEST_CLASS(TestUniformFDMesh)
 	{
 	public:
@@ -88,5 +119,110 @@ namespace EngToolsUnitTests
 			Assert::AreEqual((IndexType)5, Nx);
 			Assert::AreEqual((IndexType)6, Ny);
 		}
+
+		TEST_METHOD(Defaults_And_Symmetry)
+		{
+			UniformFDMesh mesh;
+			Assert::IsFalse(mesh.HasSymmetry());
+			mesh.SetElementSize(2., 3.);
+			Assert::IsTrue(std::pair<Float64, Float64>(2., 3.) == mesh.GetElementSize());
+			Assert::AreEqual(6.0, mesh.GetElementArea());
+
+			// 2 rows of 2 elements
+			mesh.AddElementRow(0, 2);
+			mesh.AddElementRow(0, 2);
+			Assert::AreEqual(24.0, mesh.GetMeshArea());
+			Assert::AreEqual((IndexType)1, mesh.GetInteriorNodeCount());
+
+			// when the right hand edge is the axis of symmetry its node is an interior node
+			mesh.HasSymmetry(true);
+			Assert::IsTrue(mesh.HasSymmetry());
+			Assert::AreEqual(48.0, mesh.GetMeshArea());
+			Assert::AreEqual((IndexType)2, mesh.GetInteriorNodeCount());
+			Assert::AreEqual((IndexType)2, mesh.GetMaxIntriorNodesPerRow());
+
+			mesh.HasSymmetry(false);
+			Assert::IsFalse(mesh.HasSymmetry());
+			Assert::AreEqual(24.0, mesh.GetMeshArea());
+			Assert::AreEqual((IndexType)1, mesh.GetInteriorNodeCount());
+			Assert::AreEqual((IndexType)1, mesh.GetMaxIntriorNodesPerRow());
+		}
+
+		TEST_METHOD(RowsInAnyOrder)
+		{
+			UniformFDMesh mesh(1., 1.);
+			mesh.AllocateElementRows(3);
+			mesh.AddElements(2, 0, 4);
+			mesh.AddElements(0, 1, 2);
+			mesh.AddElements(1, 0, 3);
+			using Range = std::tuple<IndexType, IndexType, IndexType>;
+			Assert::IsTrue(Range(1, 0, 1) == mesh.GetElementRange(0));
+			Assert::IsTrue(Range(0, 2, 4) == mesh.GetElementRange(1));
+			Assert::IsTrue(Range(0, 5, 8) == mesh.GetElementRange(2));
+			Assert::IsTrue(std::pair<IndexType, IndexType>(4, 3) == mesh.GetGridSize());
+
+			mesh.AddElements(0, 1, 1); // redefining a row renumbers the elements below it
+			Assert::IsTrue(Range(0, 1, 3) == mesh.GetElementRange(1));
+			Assert::AreEqual((IndexType)8, mesh.GetElementCount());
+
+			Assert::ExpectException<WBFL::System::XProgrammingError>([&]() {mesh.AddElements(3, 0, 1); });
+		}
+
+		TEST_METHOD(ElementsAboveAndBelow)
+		{
+			//   [0][1]
+			// [2][3][4]
+			//      [5]
+			UniformFDMesh mesh(1., 1.);
+			mesh.AddElementRow(1, 2);
+			mesh.AddElementRow(0, 3);
+			mesh.AddElementRow(2, 1);
+
+			Assert::IsTrue(mesh.GetElementAbove(1, 1) == mesh.GetElement(0));
+			Assert::IsTrue(mesh.GetElementAbove(1, 2) == mesh.GetElement(1));
+			Assert::IsTrue(mesh.GetElementAbove(2, 0) == mesh.GetElement(4));
+			Assert::IsNull(mesh.GetElementAbove(1, 0)); // the row above starts farther right
+			Assert::IsNull(mesh.GetElementAbove(0, 0)); // first row
+
+			Assert::IsTrue(mesh.GetElementBelow(0, 0) == mesh.GetElement(3));
+			Assert::IsTrue(mesh.GetElementBelow(1, 2) == mesh.GetElement(5));
+			Assert::IsNull(mesh.GetElementBelow(1, 1));
+			Assert::IsNull(mesh.GetElementBelow(2, 0)); // last row
+
+			Assert::IsNull(mesh.GetElement(6));
+			Assert::ExpectException<WBFL::System::XProgrammingError>([&]() {mesh.GetElementAbove(3, 0); });
+			Assert::ExpectException<WBFL::System::XProgrammingError>([&]() {mesh.GetElementBelow(3, 0); });
+		}
+
+		TEST_METHOD(ElementsAboveAndBelow_FirstUseOfTheMesh)
+		{
+			UniformFDMesh above(1., 1.), below(1., 1.), position(1., 1.);
+			UniformFDMesh grid(1., 1.), nodes(1., 1.);
+			for (auto* mesh : { &above, &below, &position, &grid, &nodes }) { mesh->AddElementRow(0, 2); mesh->AddElementRow(0, 2); }
+			Assert::IsNotNull(above.GetElementAbove(1, 0));
+			Assert::IsNotNull(below.GetElementBelow(0, 0));
+			Assert::IsTrue(std::pair<IndexType, IndexType>(1, 1) == position.GetElementPosition(3));
+			Assert::IsTrue(std::pair<IndexType, IndexType>(2, 2) == grid.GetGridSize());
+			Assert::AreEqual((IndexType)1, nodes.GetMaxIntriorNodesPerRow());
+		}
+
+		TEST_METHOD(EmptyMesh)
+		{
+			UniformFDMesh mesh(1., 1.);
+			Assert::ExpectException<WBFL::System::XProgrammingError>([&]() {mesh.GetElementCount(); });
+		}
+
+#if defined _DEBUG
+		TEST_METHOD(DumpMesh)
+		{
+			UniformFDMesh mesh(1., 1.);
+			mesh.AddElementRow(0, 2);
+			mesh.AddElementRow(0, 2);
+			StringLogContext log;
+			mesh.Dump(log);
+			Assert::IsTrue(log.text.find(_T("0 (")) != std::_tstring::npos);
+			Assert::IsTrue(log.text.find(_T("3 (")) != std::_tstring::npos);
+		}
+#endif
 	};
 }
