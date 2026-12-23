@@ -40,18 +40,29 @@ FDMeshGenerator::FDMeshGenerator(Float64 dxMin, Float64 dyMin) :
 
 std::unique_ptr<UniformFDMesh> FDMeshGenerator::GenerateMesh(const WBFL::Geometry::Shape* shape, bool bIgnoreSymmetry) const
 {
+   if (!bIgnoreSymmetry && IsZero(shape->GetProperties().GetIxy()))
+   {
+      // Ixy is also zero when the only axis of symmetry is horizontal. The mesh isn't created if the left and right halves of the shape are different
+      if (auto mesh = CreateMesh(shape, true))
+      {
+         return mesh;
+      }
+   }
+
+   return CreateMesh(shape, false);
+}
+
+std::unique_ptr<UniformFDMesh> FDMeshGenerator::CreateMesh(const WBFL::Geometry::Shape* shape, bool bSymmetric) const
+{
    std::unique_ptr<UniformFDMesh> mesh = std::make_unique<UniformFDMesh>();
 
    auto bbox = shape->GetBoundingBox();
    Float64 width = bbox.Width();
    Float64 height = bbox.Height();
 
-   auto props = shape->GetProperties();
-
-   Float64 Ixy = props.GetIxy();
-   if (IsZero(Ixy) && !bIgnoreSymmetry)
+   if (bSymmetric)
    {
-      // shape is symmetric (assume about the vertical axis)
+      // only the left half of the shape is modeled
       width /= 2;
       mesh->HasSymmetry(true);
    }
@@ -76,11 +87,16 @@ std::unique_ptr<UniformFDMesh> FDMeshGenerator::GenerateMesh(const WBFL::Geometr
 
    // The rows are generated in several threads. The threads don't have access to the mesh. The rows are added to the mesh when they are all done
    std::vector<std::pair<IndexType, IndexType>> vRows(Ny);
+   std::atomic<bool> bHalvesMatch{ true };
    auto generate_rows = [&](IndexType rowStart, IndexType rowEnd)
    {
       for (IndexType row = rowStart; row < rowEnd; row++)
       {
          vRows[row] = GenerateMeshRow(row, Nx, Dx, Dy, tlx, tly, shape);
+         if (bSymmetric && !IsRowSymmetric(row, Nx, Dx, Dy, tlx, tly, shape))
+         {
+            bHalvesMatch = false;
+         }
       }
    };
 
@@ -101,12 +117,32 @@ std::unique_ptr<UniformFDMesh> FDMeshGenerator::GenerateMesh(const WBFL::Geometr
       f.get();
    }
 
+   if (!bHalvesMatch)
+   {
+      return nullptr;
+   }
+
    for (const auto& [startElementIdx, nElements] : vRows)
    {
       mesh->AddElementRow(startElementIdx, nElements);
    }
 
    return mesh;
+}
+
+bool FDMeshGenerator::IsRowSymmetric(IndexType row, IndexType Nx, Float64 dx, Float64 dy, Float64 tlx, Float64 tly, const WBFL::Geometry::Shape* shape)
+{
+   // Shapes often have horizontal edges exactly at the center of a row, where round off decides if a point is in the shape.
+   // Move the row a little so both halves have the same result
+   tly -= 0.001 * dy;
+
+   // The right half is generated from the right edge towards the axis of symmetry
+   auto [leftStartIdx, nLeft] = GenerateMeshRow(row, Nx, dx, dy, tlx, tly, shape);
+   auto [rightStartIdx, nRight] = GenerateMeshRow(row, Nx, -dx, dy, tlx + 2 * Nx * dx, tly, shape);
+
+   // round off can also move a vertical edge by one element
+   auto is_same = [](IndexType a, IndexType b) {return Max(a, b) - Min(a, b) <= 1; };
+   return is_same(leftStartIdx, rightStartIdx) && is_same(leftStartIdx + nLeft, rightStartIdx + nRight);
 }
 
 std::pair<IndexType, IndexType> FDMeshGenerator::GenerateMeshRow(IndexType row, IndexType Nx, Float64 dx, Float64 dy, Float64 tlx, Float64 tly, const WBFL::Geometry::Shape* shape)

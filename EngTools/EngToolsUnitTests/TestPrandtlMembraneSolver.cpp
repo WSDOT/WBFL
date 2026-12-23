@@ -117,6 +117,41 @@ namespace EngToolsUnitTests
 			Assert::AreEqual(1.0, l.GetJ()/r.GetJ(), 1e-6);
 		}
 
+		TEST_METHOD(HorizontalAxisOfSymmetry_FullMesh)
+		{
+			// Ixy is zero for all of these shapes. Rotating the shape doesn't change J
+			WBFL::Geometry::Polygon upright, left, right;
+			for (const auto& [x, y] : { std::pair(-6.,12.), std::pair(6.,12.), std::pair(6.,9.), std::pair(1.5,9.), std::pair(1.5,0.), std::pair(-1.5,0.), std::pair(-1.5,9.), std::pair(-6.,9.) })
+			{
+				upright.AddPoint(x, y);
+				left.AddPoint(-y, x);
+				right.AddPoint(y, -x);
+			}
+
+			auto u = PrandtlMembraneSolver::Solve(&upright, 0.25, 0.25);
+			Assert::IsTrue(u.GetFiniteDifferenceMesh()->HasSymmetry());
+			for (const auto* shape : { &left, &right })
+			{
+				auto solution = PrandtlMembraneSolver::Solve(shape, 0.25, 0.25);
+				Assert::IsFalse(solution.GetFiniteDifferenceMesh()->HasSymmetry());
+				Assert::AreEqual(63., solution.GetFiniteDifferenceMesh()->GetMeshArea(), 1e-6);
+				Assert::AreEqual(1.0, solution.GetJ()/u.GetJ(), 1e-6);
+				Assert::AreEqual(1.0, solution.GetTmaxPerUnitTorque()/u.GetTmaxPerUnitTorque(), 1e-6);
+			}
+		}
+
+		TEST_METHOD(EdgesAtElementCenters_HalfMesh)
+		{
+			// The horizontal and vertical edges are at the centers of the elements. The shape is still symmetric
+			WBFL::Geometry::Polygon shape;
+			for (const auto& [x, y] : { std::pair(-5.,0.), std::pair(-5.,2.25), std::pair(-1.75,2.25), std::pair(-1.75,10.), std::pair(1.75,10.), std::pair(1.75,2.25), std::pair(5.,2.25), std::pair(5.,0.) })
+			{
+				shape.AddPoint(x, y);
+			}
+			auto solution = PrandtlMembraneSolver::Solve(&shape, 0.5, 0.5);
+			Assert::IsTrue(solution.GetFiniteDifferenceMesh()->HasSymmetry());
+		}
+
 		TEST_METHOD(Threads_SameSolution)
 		{
 			WBFL::Geometry::Rectangle rect(WBFL::Geometry::Point2d(0, 0), 10., 20.);
