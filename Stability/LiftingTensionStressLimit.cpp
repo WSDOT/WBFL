@@ -60,7 +60,7 @@ Float64 CCLiftingTensionStressLimit::GetTensionLimit(const LiftingSectionResult&
    if (sectionResult.altTensionRequirements[+impact][+wind].bIsAdequateRebar && 0 <= sectionResult.altTensionRequirements[+impact][+wind].AsRequired)
    {
       return AllowableTensionWithRebar;
-   }
+   } // coverage: the block always returns
    else
    {
       return AllowableTension;
@@ -158,15 +158,7 @@ void CCLiftingTensionStressLimit::ReportRequiredConcreteStrength(const LiftingCh
    {
       fcReqd = GetRequiredFcTensionWithRebar(pArtifact);
       *pPara << RPT_FCI << _T(" required for tensile stress with bonded reinforcement sufficient to resist the tensile force in the concrete = ");
-      if (fcReqd < 0)
-      {
-         CHECK(fcReqd == -99999);
-         *pPara << _T("Regardless of the concrete strength, the stress requirements will not be satisfied.") << rptNewLine;
-      }
-      else
-      {
-         *pPara << stress.SetValue(fcReqd) << rptNewLine;
-      }
+      *pPara << stress.SetValue(fcReqd) << rptNewLine;
    }
 }
 
@@ -222,15 +214,7 @@ void PCIUHPCLiftingTensionStressLimit::ReportRequiredConcreteStrength(const Lift
 
    Float64 fcReqd = GetRequiredFcTension(pArtifact);
    *pPara << RPT_FCI << _T(" required for tensile stress = ");
-   if (fcReqd < 0)
-   {
-      CHECK(fcReqd == -99999);
-      *pPara << _T("Regardless of the concrete strength, the stress requirements will not be satisfied.") << rptNewLine;
-   }
-   else
-   {
-      *pPara << stress.SetValue(fcReqd) << rptNewLine;
-   }
+   *pPara << stress.SetValue(fcReqd) << rptNewLine;
 }
 
 //////////////////////////////////////////////////////
@@ -259,7 +243,7 @@ Float64 UHPCLiftingTensionStressLimit::GetTensionLimit(const LiftingSectionResul
 Float64 UHPCLiftingTensionStressLimit::GetRequiredFcTension(const LiftingCheckArtifact* pArtifact) const
 {
    Float64 maxStress = pArtifact->GetLiftingResults().MaxStress;
-   Float64 ft_cri_reqd = maxStress / gamma_u;
+   Float64 ft_cri_reqd = Max(0.0, maxStress) / gamma_u; // nothing is required if the stress is compression
    return ft_cri_reqd;
 }
 
@@ -285,13 +269,5 @@ void UHPCLiftingTensionStressLimit::ReportRequiredConcreteStrength(const Lifting
 
    Float64 ft_cri_Reqd = GetRequiredFcTension(pArtifact);
    *pPara << RPT_STRESS(_T("t,cri")) << _T(" required for tensile stress = ");
-   if (ft_cri_Reqd < 0)
-   {
-      CHECK(ft_cri_Reqd == -99999);
-      *pPara << _T("Regardless of the initial effective cracking strength, the stress requirements will not be satisfied.") << rptNewLine;
-   }
-   else
-   {
-      *pPara << stress.SetValue(ft_cri_Reqd) << rptNewLine;
-   }
+   *pPara << stress.SetValue(ft_cri_Reqd) << rptNewLine;
 }

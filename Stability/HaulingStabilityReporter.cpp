@@ -81,7 +81,6 @@ void HaulingStabilityReporter::BuildSpecCheckChapter(const IGirder* pGirder,cons
 
       std::array<LPCTSTR, 3> strImpact;
       std::array<ImpactDirection, 3> impactDir;
-      std::array<Float64, 3> impactFactor;
       std::array<IndexType, 3> impactIndex;
 
 
@@ -90,7 +89,6 @@ void HaulingStabilityReporter::BuildSpecCheckChapter(const IGirder* pGirder,cons
       IndexType nImpactCases = 0;
       strImpact[nImpactCases] = _T("No impact");
       impactDir[nImpactCases] = ImpactDirection::NoImpact;
-      impactFactor[nImpactCases] = 1.0;
       impactIndex[+ImpactDirection::NoImpact] = nImpactCases;
 
       if (!IsZero(impactUp) && bImpactForThisSlope)
@@ -98,7 +96,6 @@ void HaulingStabilityReporter::BuildSpecCheckChapter(const IGirder* pGirder,cons
          nImpactCases++;
          strImpact[nImpactCases] = _T("Impact Up");
          impactDir[nImpactCases] = ImpactDirection::ImpactUp;
-         impactFactor[nImpactCases] = 1.0 - impactUp;
          impactIndex[+ImpactDirection::ImpactUp] = nImpactCases;
       }
 
@@ -107,7 +104,6 @@ void HaulingStabilityReporter::BuildSpecCheckChapter(const IGirder* pGirder,cons
          nImpactCases++;
          strImpact[nImpactCases] = _T("Impact Down");
          impactDir[nImpactCases] = ImpactDirection::ImpactDown;
-         impactFactor[nImpactCases] = 1.0 + impactDown;
          impactIndex[+ImpactDirection::ImpactDown] = nImpactCases;
       }
 
@@ -427,9 +423,9 @@ void HaulingStabilityReporter::BuildSpecCheckChapter(const IGirder* pGirder,cons
             (*pStressTable)(row, col++) << strWindDir[+sectionResult.FScrWindDirection[+slope]];
          }
 
-         (*pStressTable)(row, col++) << scalar.SetValue(FScr);
+         (*pStressTable)(row, col++) << FactorOfSafety(scalar, FScr);
 
-         if (FScr <= criteria.MinFScr)
+         if (!pArtifact->PassedCrackingCheck(slope, sectionResult))
          {
             (*pStressTable)(row, col++) << RPT_FAIL;
          }
@@ -449,14 +445,7 @@ void HaulingStabilityReporter::BuildSpecCheckChapter(const IGirder* pGirder,cons
 
       row = pTable->GetNumberOfHeaderRows();
       (*pTable)(row,0) << _T("Factor of Safety Against Failure (") << Sub2(_T("FS"),_T("f")) << _T(")");
-      if (results.MinAdjFsFailure[+slope] == Float64_Max)
-      {
-         (*pTable)(row, 1) << symbol(infinity);
-      }
-      else
-      {
-         (*pTable)(row, 1) << scalar.SetValue(results.MinAdjFsFailure[+slope]);
-      }
+      (*pTable)(row, 1) << FactorOfSafety(scalar, results.MinAdjFsFailure[+slope]);
       if (bLabelImpact)
       {
          (*pTable)(row, 1) << rptNewLine << strImpact[impactIndex[+results.FSfImpactDirection[+slope]]];
@@ -489,7 +478,7 @@ void HaulingStabilityReporter::BuildSpecCheckChapter(const IGirder* pGirder,cons
 
       row = pTable->GetNumberOfHeaderRows();
       (*pTable)(row, 0) << _T("Factor of Safety Against Failure at Rollover (") << FS_R << _T(")");
-      (*pTable)(row,1) << scalar.SetValue(results.MinFsRollover[+slope]);
+      (*pTable)(row,1) << FactorOfSafety(scalar, results.MinFsRollover[+slope]);
       if (bLabelImpact)
       {
          (*pTable)(row, 1) << rptNewLine << strImpact[impactIndex[+results.FSroImpactDirection[+slope]]];
@@ -541,7 +530,7 @@ void HaulingStabilityReporter::BuildSpecCheckChapter(const IGirder* pGirder,cons
    (*pTable)(0,1) << location.SetValue(span_length);
    (*pTable)(1,1) << location.SetValue(allowable_span_length);
 
-   if ( IsLE(span_length,allowable_span_length) )
+   if ( pArtifact->PassedClearSpan() )
    {
       (*pTable)(2,1) << _T("No");
    }
@@ -564,7 +553,7 @@ void HaulingStabilityReporter::BuildSpecCheckChapter(const IGirder* pGirder,cons
    Float64 all_oh = criteria.MaxLeadingOverhang;
    (*pTable)(0,1) << location.SetValue(oh);
    (*pTable)(1,1) << location.SetValue(all_oh);
-   if ( IsLE(oh,all_oh) )
+   if ( pArtifact->PassedLeadingOverhang() )
    {
       (*pTable)(2,1) << _T("No");
    }
@@ -588,7 +577,7 @@ void HaulingStabilityReporter::BuildSpecCheckChapter(const IGirder* pGirder,cons
    force.ShowUnitTag(true);
    (*pTable)(0,1) << force.SetValue(wgt);
    (*pTable)(1,1) << force.SetValue(maxwgt);
-   if ( IsLE(wgt,maxwgt) )
+   if ( pArtifact->PassedMaxWeight() )
    {
       (*pTable)(2,1) << _T("No");
    }
@@ -608,7 +597,6 @@ void HaulingStabilityReporter::BuildDetailsChapter(const IGirder* pGirder,const 
 
    std::array<LPCTSTR, 3> strImpact;
    std::array<ImpactDirection, 3> impactDir;
-   std::array<Float64, 3> impactFactor = { -1,-1,-1 };
    std::array<IndexType, 3> impactIndex = { INVALID_INDEX,INVALID_INDEX,INVALID_INDEX };
 
    Float64 impactUp, impactDown;
@@ -616,7 +604,6 @@ void HaulingStabilityReporter::BuildDetailsChapter(const IGirder* pGirder,const 
    IndexType nImpactCases = 0;
    strImpact[nImpactCases] = _T("No impact");
    impactDir[nImpactCases] = ImpactDirection::NoImpact;
-   impactFactor[nImpactCases] = 1.0;
    impactIndex[+ImpactDirection::NoImpact] = nImpactCases;
 
    if (!IsZero(impactUp))
@@ -624,7 +611,6 @@ void HaulingStabilityReporter::BuildDetailsChapter(const IGirder* pGirder,const 
       nImpactCases++;
       strImpact[nImpactCases] = _T("Impact Up");
       impactDir[nImpactCases] = ImpactDirection::ImpactUp;
-      impactFactor[nImpactCases] = 1.0 - impactUp;
       impactIndex[+ImpactDirection::ImpactUp] = nImpactCases;
    }
 
@@ -633,7 +619,6 @@ void HaulingStabilityReporter::BuildDetailsChapter(const IGirder* pGirder,const 
       nImpactCases++;
       strImpact[nImpactCases] = _T("Impact Down");
       impactDir[nImpactCases] = ImpactDirection::ImpactDown;
-      impactFactor[nImpactCases] = 1.0 + impactDown;
       impactIndex[+ImpactDirection::ImpactDown] = nImpactCases;
    }
 
@@ -672,7 +657,7 @@ void HaulingStabilityReporter::BuildDetailsChapter(const IGirder* pGirder,const 
       }
    }
 #else
-   bool bSimpleFormat = false;
+   constexpr bool bSimpleFormat = false; // the simple format needs REBAR_FOR_DIRECT_TENSION
 #endif
 
    INIT_SCALAR_PROTOTYPE(rptRcScalar, scalar, pDisplayUnits->Scalar);
@@ -711,7 +696,7 @@ void HaulingStabilityReporter::BuildDetailsChapter(const IGirder* pGirder,const 
 
    if (!IsZero(eb) || !IsZero(Wb))
    {
-      *pPara << _T("Girder Weight, ") << Sub2(_T("W"), _T("girder")) << _T(" = ") << force.SetValue(pResults->Wg - Wb* pGirder->GetGirderLength()) << rptNewLine;
+      *pPara << _T("Girder Weight, ") << Sub2(_T("W"), _T("girder")) << _T(" = ") << force.SetValue(pResults->Wgirder) << rptNewLine;
       *pPara << _T("Overhang Bracket Weight, ") << Sub2(_T("W"), _T("b")) << _T(" = ") << force_per_length.SetValue(Wb) << rptNewLine;
       *pPara << _T("Girder Weight with Overhang Brackets, ") << Sub2(_T("W"), _T("g")) << _T(" = ") << force.SetValue(pResults->Wg) << rptNewLine;
       *pPara << _T("Overhang Bracket Eccentricity, ") << Sub2(_T("e"), _T("b")) << _T(" = ") << shortLength.SetValue(eb) << rptNewLine;
@@ -761,7 +746,7 @@ void HaulingStabilityReporter::BuildDetailsChapter(const IGirder* pGirder,const 
       *pPara << _T("Impact applied to crown slope and superelevation analysis") << rptNewLine;
       break;
    default:
-      CHECK(false); // is there a new type?
+      CHECK(false); // is there a new type? // coverage: every type has a case
    }
 
    if (pDisplayUnits->ComponentDim.UnitOfMeasure.UnitTag() == WBFL::Units::Measure::Inch.UnitTag())
@@ -1124,7 +1109,7 @@ void HaulingStabilityReporter::BuildDetailsChapter(const IGirder* pGirder,const 
    *pPara << _T("Lateral Deflection of center of gravity due to total girder weight applied to weak axis, ") << ZO << rptNewLine;
    if (pResults->ZoMethod == CalculationMethod::Exact)
    {
-      if (bSimpleFormat)
+      IF_SIMPLE_FORMAT
       {
          if (IsEqual(Ll, Lr))
          {
@@ -1258,7 +1243,7 @@ void HaulingStabilityReporter::BuildDetailsChapter(const IGirder* pGirder,const 
       pPrestressTable->SetColumnSpan(0, col, nColSpan);
       (*pPrestressTable)(0, col) << strName;
       (*pPrestressTable)(1, col++) << COLHDR(Sub2(_T("F"), _T("pe")), rptForceUnitTag, pDisplayUnits->GeneralForce);
-      if (bSimpleFormat)
+      IF_SIMPLE_FORMAT
       {
          (*pPrestressTable)(1, col++) << COLHDR(Sub2(_T("e"), _T("ps")), rptLengthUnitTag, pDisplayUnits->ComponentDim);
       }
@@ -1273,7 +1258,7 @@ void HaulingStabilityReporter::BuildDetailsChapter(const IGirder* pGirder,const 
    pPrestressTable->SetColumnSpan(0, col, nColSpan);
    (*pPrestressTable)(0, col) << RPT_STRESS(_T("ps"));
 
-   if (bSimpleFormat)
+   IF_SIMPLE_FORMAT
    {
       (*pPrestressTable)(1, col++) << COLHDR(_T("Top"), rptStressUnitTag, pDisplayUnits->Stress);
       (*pPrestressTable)(1, col++) << COLHDR(_T("Bottom"), rptStressUnitTag, pDisplayUnits->Stress);
@@ -1312,7 +1297,7 @@ void HaulingStabilityReporter::BuildDetailsChapter(const IGirder* pGirder,const 
          (*pPrestressTable)(row, col++) << shortLength.SetValue(prestress.ey);
       }
 
-      if (bSimpleFormat)
+      IF_SIMPLE_FORMAT
       {
          CHECK(IsEqual(sectionResult.fps[+Corner::TopLeft], sectionResult.fps[+Corner::TopRight], 0.001));
          CHECK(IsEqual(sectionResult.fps[+Corner::BottomLeft], sectionResult.fps[+Corner::BottomRight], 0.001));
@@ -1331,7 +1316,7 @@ void HaulingStabilityReporter::BuildDetailsChapter(const IGirder* pGirder,const 
    }
 
    *pPara << Sub2(_T("F"), _T("pe")) << _T(" = effective prestress force") << rptNewLine;
-   if (bSimpleFormat)
+   IF_SIMPLE_FORMAT
    {
       *pPara << Sub2(_T("e"), _T("ps")) << _T(" = eccentricity of the prestress force. Positive values are for ") << Sub2(_T("F"), _T("pe")) << _T(" below the centroidal axis") << rptNewLine;
       *pPara << RPT_STRESS(_T("ps")) << _T(" = ") << _T("stress due to prestressing") << rptNewLine;
@@ -1373,7 +1358,7 @@ void HaulingStabilityReporter::BuildDetailsChapter(const IGirder* pGirder,const 
    nColSpan = (bSimpleFormat ? 2 : 4);
    pStressTable->SetColumnSpan(0, col, nColSpan);
    (*pStressTable)(0, col) << RPT_STRESS(_T("g"));
-   if (bSimpleFormat)
+   IF_SIMPLE_FORMAT
    {
       (*pStressTable)(1, col++) << COLHDR(_T("Top"), rptStressUnitTag, pDisplayUnits->Stress);
       (*pStressTable)(1, col++) << COLHDR(_T("Bottom"), rptStressUnitTag, pDisplayUnits->Stress);
@@ -1423,7 +1408,7 @@ void HaulingStabilityReporter::BuildDetailsChapter(const IGirder* pGirder,const 
 
       (*pStressTable)(row, col++) << moment.SetValue(sectionResult.Mg);
 
-      if (bSimpleFormat)
+      IF_SIMPLE_FORMAT
       {
          CHECK(IsEqual(sectionResult.fg[+Corner::TopLeft], sectionResult.fg[+Corner::TopRight]));
          CHECK(IsEqual(sectionResult.fg[+Corner::BottomLeft], sectionResult.fg[+Corner::BottomRight]));
@@ -1456,7 +1441,7 @@ void HaulingStabilityReporter::BuildDetailsChapter(const IGirder* pGirder,const 
    }
 
    *pPara << RPT_STRESS(_T("g")) << _T(" = ") << _T("stress due to girder self weight applied without tilt or impact") << rptNewLine;
-   if (bSimpleFormat)
+   IF_SIMPLE_FORMAT
    {
       *pPara << _T("Top ") << RPT_STRESS(_T("g")) << _T(" = -") << Sub2(_T("M"), _T("girder")) << Sub2(_T("Y"), _T("top")) << _T("/") << Sub2(_T("I"), _T("xx")) << rptNewLine;
       *pPara << _T("Bottom ") << RPT_STRESS(_T("g")) << _T(" = ") << Sub2(_T("M"), _T("girder")) << _T("(") << Sub2(_T("H"), _T("g")) << _T(" - ") << Sub2(_T("Y"), _T("top")) << _T(")/") << Sub2(_T("I"), _T("xx")) << rptNewLine;
@@ -1470,7 +1455,7 @@ void HaulingStabilityReporter::BuildDetailsChapter(const IGirder* pGirder,const 
    }
 
    *pPara << RPT_STRESS(_T("w")) << _T(" = ") << _T("stress due to wind toward the left") << rptNewLine;
-   if (bSimpleFormat)
+   IF_SIMPLE_FORMAT
    {
       *pPara << _T("Top Left ") << RPT_STRESS(_T("w")) << _T(" = ") << Sub2(_T("M"), _T("wind")) << Sub2(_T("W"), _T("top")) << _T("/(2") << Sub2(_T("I"), _T("yy")) << _T(")") << rptNewLine;
       *pPara << _T("Top Right ") << RPT_STRESS(_T("w")) << _T(" = -") << Sub2(_T("M"), _T("wind")) << Sub2(_T("W"), _T("top")) << _T("/(2") << Sub2(_T("I"), _T("yy")) << _T(")") << rptNewLine;
@@ -1486,7 +1471,7 @@ void HaulingStabilityReporter::BuildDetailsChapter(const IGirder* pGirder,const 
    }
 
    *pPara << RPT_STRESS(_T("cf")) << _T(" = ") << _T("stress due to centrifugal force toward the right") << rptNewLine;
-   if (bSimpleFormat)
+   IF_SIMPLE_FORMAT
    {
       *pPara << _T("Top Left ") << RPT_STRESS(_T("cf")) << _T(" = -") << Sub2(_T("M"), _T("cf")) << Sub2(_T("W"), _T("top")) << _T("/(2") << Sub2(_T("I"), _T("yy")) << _T(")") << rptNewLine;
       *pPara << _T("Top Right ") << RPT_STRESS(_T("cf")) << _T(" = ") << Sub2(_T("M"), _T("cf")) << Sub2(_T("W"), _T("top")) << _T("/(2") << Sub2(_T("I"), _T("yy")) << _T(")") << rptNewLine;
@@ -1511,7 +1496,6 @@ void HaulingStabilityReporter::BuildDetailsChapter(const IGirder* pGirder,const 
 
       std::array<LPCTSTR, 3> strImpact;
       std::array<ImpactDirection, 3> impactDir;
-      std::array<Float64, 3> impactFactor = { -1,-1,-1 };
       std::array<IndexType, 3> impactIndex = { INVALID_INDEX,INVALID_INDEX < INVALID_INDEX };
 
       Float64 impactUp, impactDown;
@@ -1520,7 +1504,6 @@ void HaulingStabilityReporter::BuildDetailsChapter(const IGirder* pGirder,const 
 
       strImpact[nImpactCases] = _T("No impact");
       impactDir[nImpactCases] = ImpactDirection::NoImpact;
-      impactFactor[nImpactCases] = 1.0;
       impactIndex[+ImpactDirection::NoImpact] = nImpactCases;
 
       if (!IsZero(impactUp) && bImpactForThisSlope)
@@ -1528,7 +1511,6 @@ void HaulingStabilityReporter::BuildDetailsChapter(const IGirder* pGirder,const 
          nImpactCases++;
          strImpact[nImpactCases] = _T("Impact Up");
          impactDir[nImpactCases] = ImpactDirection::ImpactUp;
-         impactFactor[nImpactCases] = 1.0 - impactUp;
          impactIndex[+ImpactDirection::ImpactUp] = nImpactCases;
       }
 
@@ -1537,7 +1519,6 @@ void HaulingStabilityReporter::BuildDetailsChapter(const IGirder* pGirder,const 
          nImpactCases++;
          strImpact[nImpactCases] = _T("Impact Down");
          impactDir[nImpactCases] = ImpactDirection::ImpactDown;
-         impactFactor[nImpactCases] = 1.0 + impactDown;
          impactIndex[+ImpactDirection::ImpactDown] = nImpactCases;
       }
 
@@ -1580,7 +1561,7 @@ void HaulingStabilityReporter::BuildDetailsChapter(const IGirder* pGirder,const 
             pPara = new rptParagraph;
             *pChapter << pPara;
 
-            *pPara << _T("IM = ") << scalar.SetValue(impactFactor[impactCase]) << rptNewLine;
+            *pPara << _T("IM = ") << scalar.SetValue(pResults->ImpactFactor[+impactDir[impactCase]]) << rptNewLine;
             *pPara << rptNewLine;
 
 
@@ -1591,11 +1572,9 @@ void HaulingStabilityReporter::BuildDetailsChapter(const IGirder* pGirder,const 
 
             // Overturning Moment
             *pPara << _T("Overturning Moment") << rptNewLine;
-            Float64 Mot = (wind == WindDirection::Left ? 1 : -1)*pResults->MotWind;
             *pPara << M_OT << _T(" = ");
             if (slope == HaulingSlope::Superelevation)
             {
-               Mot += (pStabilityProblem->GetCentrifugalForceType() == CFType::Favorable ? -1 : 1)*pResults->MotCF;
                if (wind == WindDirection::Right)
                {
                   *pPara << _T("-");
@@ -1610,7 +1589,7 @@ void HaulingStabilityReporter::BuildDetailsChapter(const IGirder* pGirder,const 
                }
                *pPara << Sub2(_T("M"), _T("otwind"));
             }
-            *pPara << _T(" = ") << ot_moment.SetValue(Mot) << rptNewLine;
+            *pPara << _T(" = ") << ot_moment.SetValue(pResults->Mot[+slope][+wind]) << rptNewLine;
 
             *pPara << rptNewLine;
 
@@ -1699,48 +1678,47 @@ void HaulingStabilityReporter::BuildDetailsChapter(const IGirder* pGirder,const 
             *pChapter << pPara;
 
             (*pPara) << M_CR << _T(" = Cracking Moment") << rptNewLine;
-            if (bSimpleFormat)
+            IF_SIMPLE_FORMAT
             {
-               std::_tstring strLeftSign(pResults->ThetaEq[+slope][+impactDir[impactCase]][+wind] < 0 ? _T("") : _T("-"));
-               std::_tstring strRightSign(pResults->ThetaEq[+slope][+impactDir[impactCase]][+wind] < 0 ? _T("-") : _T(""));
-               (*pPara) << _T("Top Left ") << Sub2(_T("M"), _T("cr")) << _T(" = ") << strLeftSign << _T("(") << RPT_STRESS(_T("r")) << _T(" - ") << RPT_STRESS(_T("direct")) << _T(" ") << strOppWindSign.c_str() << _T(" ") << RPT_STRESS(_T("w"));
+               // x is negative on the left side of the girder, so the sign depends on the side only
+               (*pPara) << _T("Top Left ") << M_CR << _T(" = (") << RPT_STRESS(_T("r")) << _T(" - ") << RPT_STRESS(_T("direct")) << _T(" ") << strOppWindSign.c_str() << _T(" ") << RPT_STRESS(_T("w"));
                if (slope == HaulingSlope::Superelevation)
                {
-                  (*pPara) << _T(" ") << strOppCFSign.c_str() << _T(" ") << RPT_STRESS(_T("cf"));
+                  (*pPara) << _T(" ") << strCFSign.c_str() << _T(" ") << RPT_STRESS(_T("cf"));
                }
                (*pPara) << _T(")2") << Sub2(_T("I"), _T("yy")) << _T("/") << Sub2(_T("W"), _T("top")) << rptNewLine;
 
-               (*pPara) << _T("Top Right ") << Sub2(_T("M"), _T("cr")) << _T(" = ") << strRightSign << _T("(") << RPT_STRESS(_T("r")) << _T(" - ") << RPT_STRESS(_T("direct")) << _T(" ") << strOppWindSign.c_str() << _T(" ") << RPT_STRESS(_T("w"));
+               (*pPara) << _T("Top Right ") << M_CR << _T(" = -(") << RPT_STRESS(_T("r")) << _T(" - ") << RPT_STRESS(_T("direct")) << _T(" ") << strOppWindSign.c_str() << _T(" ") << RPT_STRESS(_T("w"));
                if (slope == HaulingSlope::Superelevation)
                {
-                  (*pPara) << _T(" ") << strOppCFSign.c_str() << _T(" ") << RPT_STRESS(_T("cf"));
+                  (*pPara) << _T(" ") << strCFSign.c_str() << _T(" ") << RPT_STRESS(_T("cf"));
                }
                (*pPara) << _T(")2") << Sub2(_T("I"), _T("yy")) << _T("/") << Sub2(_T("W"), _T("top")) << rptNewLine;
 
-               (*pPara) << _T("Bottom Left ") << Sub2(_T("M"), _T("cr")) << _T(" = ") << strLeftSign << _T("(") << RPT_STRESS(_T("r")) << _T(" - ") << RPT_STRESS(_T("direct")) << _T(" ") << strOppWindSign.c_str() << _T(" ") << RPT_STRESS(_T("w"));
+               (*pPara) << _T("Bottom Left ") << M_CR << _T(" = (") << RPT_STRESS(_T("r")) << _T(" - ") << RPT_STRESS(_T("direct")) << _T(" ") << strOppWindSign.c_str() << _T(" ") << RPT_STRESS(_T("w"));
                if (slope == HaulingSlope::Superelevation)
                {
-                  (*pPara) << _T(" ") << strOppCFSign.c_str() << _T(" ") << RPT_STRESS(_T("cf"));
+                  (*pPara) << _T(" ") << strCFSign.c_str() << _T(" ") << RPT_STRESS(_T("cf"));
                }
                (*pPara) << _T(")2") << Sub2(_T("I"), _T("yy")) << _T("/") << Sub2(_T("W"), _T("bot")) << rptNewLine;
 
-               (*pPara) << _T("Bottom Right ") << Sub2(_T("M"), _T("cr")) << _T(" = ") << strRightSign << _T("(") << RPT_STRESS(_T("r")) << _T(" - ") << RPT_STRESS(_T("direct")) << _T(" ") << strOppWindSign.c_str() << _T(" ") << RPT_STRESS(_T("w"));
+               (*pPara) << _T("Bottom Right ") << M_CR << _T(" = -(") << RPT_STRESS(_T("r")) << _T(" - ") << RPT_STRESS(_T("direct")) << _T(" ") << strOppWindSign.c_str() << _T(" ") << RPT_STRESS(_T("w"));
                if (slope == HaulingSlope::Superelevation)
                {
-                  (*pPara) << _T(" ") << strOppCFSign.c_str() << _T(" ") << RPT_STRESS(_T("cf"));
+                  (*pPara) << _T(" ") << strCFSign.c_str() << _T(" ") << RPT_STRESS(_T("cf"));
                }
                (*pPara) << _T(")2") << Sub2(_T("I"), _T("yy")) << _T("/") << Sub2(_T("W"), _T("bot")) << rptNewLine;
             }
             else
             {
-               (*pPara) << M_CR << _T(" = ") << _T("(") << RPT_STRESS(_T("r")) << _T(" - ") << RPT_STRESS(_T("direct")) << _T(" ") << strOppWindSign.c_str() << _T(" ") << RPT_STRESS(_T("w"));
+               (*pPara) << M_CR << _T(" = (") << RPT_STRESS(_T("direct")) << _T(" ") << strWindSign.c_str() << _T(" ") << RPT_STRESS(_T("w"));
                if (slope == HaulingSlope::Superelevation)
                {
                   (*pPara) << _T(" ") << strOppCFSign.c_str() << _T(" ") << RPT_STRESS(_T("cf"));
                }
-               (*pPara) << _T(")")
+               (*pPara) << _T(" - ") << RPT_STRESS(_T("r")) << _T(")")
                   << _T("(") << Sub2(_T("I"), _T("xx")) << Sub2(_T("I"), _T("yy")) << _T(" - ") << Super2(Sub2(_T("I"), _T("xy")), _T("2")) << _T(")")
-                  << _T("(") << Sub2(_T("I"), _T("xx")) << _T("(x)") << _T(" - ") << Sub2(_T("I"), _T("xy")) << _T("(y)") << _T(")") << rptNewLine;
+                  << _T("/(") << Sub2(_T("I"), _T("xx")) << _T("(x)") << _T(" - ") << Sub2(_T("I"), _T("xy")) << _T("(y)") << _T(")") << rptNewLine;
             }
             (*pPara) << _T("Cracked Flange, indicates the flange that is first to crack") << rptNewLine;
             (*pPara) << THETA_CRACK << _T(" = tilt angle at cracking") << rptNewLine;
@@ -1881,7 +1859,7 @@ void HaulingStabilityReporter::BuildDetailsChapter(const IGirder* pGirder,const 
                   (*pRebarTable)(0, col++) << COLHDR(_T("Dist from") << rptNewLine << _T("left end"), rptLengthUnitTag, pDisplayUnits->SpanLength);
                }
 
-               if (bSimpleFormat)
+               IF_SIMPLE_FORMAT
                {
                   (*pRebarTable)(0, col++) << COLHDR(Sub2(_T("Y"), _T("na")), rptLengthUnitTag, pDisplayUnits->ComponentDim);
                }
@@ -1957,14 +1935,7 @@ void HaulingStabilityReporter::BuildDetailsChapter(const IGirder* pGirder,const 
                   Corner corner = (Corner)c;
                   (*pFullCrackingTable)(fcrow, col++) << moment.SetValue(sectionResult.Mcr[+slope][+impactDir[impactCase]][+wind][+corner]);
                   (*pFullCrackingTable)(fcrow, col++) << crackAngle.SetValue(sectionResult.ThetaCrack[+slope][+impactDir[impactCase]][+wind][+corner]);
-                  if (sectionResult.FScr[+slope][+impactDir[impactCase]][+wind][+corner] == Float64_Max)
-                  {
-                     (*pFullCrackingTable)(fcrow, col++) << symbol(infinity);
-                  }
-                  else
-                  {
-                     (*pFullCrackingTable)(fcrow, col++) << scalar.SetValue(sectionResult.FScr[+slope][+impactDir[impactCase]][+wind][+corner]);
-                  }
+                  (*pFullCrackingTable)(fcrow, col++) << FactorOfSafety(scalar, sectionResult.FScr[+slope][+impactDir[impactCase]][+wind][+corner]);
                }
 
                fcrow++;
@@ -1972,21 +1943,11 @@ void HaulingStabilityReporter::BuildDetailsChapter(const IGirder* pGirder,const 
 
                col = 0;
                (*pCrackingTable)(crow, col++) << rptRcStringLiteral(pAnalysisPoint->AsString(pDisplayUnits->SpanLength, offset, false));
-               Corner corner = (Corner)MinIndex(sectionResult.FScr[+slope][+impactDir[impactCase]][+wind][+Corner::TopLeft],
-                                                sectionResult.FScr[+slope][+impactDir[impactCase]][+wind][+Corner::TopRight],
-                                                sectionResult.FScr[+slope][+impactDir[impactCase]][+wind][+Corner::BottomLeft],
-                                                sectionResult.FScr[+slope][+impactDir[impactCase]][+wind][+Corner::BottomRight]);
+               Corner corner = sectionResult.MinFScrCorner[+slope][+impactDir[impactCase]][+wind];
                (*pCrackingTable)(crow, col++) << moment.SetValue(sectionResult.Mcr[+slope][+impactDir[impactCase]][+wind][+corner]);
                (*pCrackingTable)(crow, col++) << strFlange[+corner];
                (*pCrackingTable)(crow, col++) << crackAngle.SetValue(sectionResult.ThetaCrack[+slope][+impactDir[impactCase]][+wind][+corner]);
-               if (sectionResult.FScr[+slope][+impactDir[impactCase]][+wind][+corner] == Float64_Max)
-               {
-                  (*pCrackingTable)(crow, col++) << symbol(infinity);
-               }
-               else
-               {
-                  (*pCrackingTable)(crow, col++) << scalar.SetValue(sectionResult.FScr[+slope][+impactDir[impactCase]][+wind][+corner]);
-               }
+               (*pCrackingTable)(crow, col++) << FactorOfSafety(scalar, sectionResult.FScr[+slope][+impactDir[impactCase]][+wind][+corner]);
 
                crow++;
 
@@ -1998,7 +1959,7 @@ void HaulingStabilityReporter::BuildDetailsChapter(const IGirder* pGirder,const 
 
                   col = 0;
                   (*pRebarTable)(rrow, col++) << rptRcStringLiteral(pAnalysisPoint->AsString(pDisplayUnits->SpanLength, offset, false));
-                  if (bSimpleFormat)
+                  IF_SIMPLE_FORMAT
                   {
                      (*pRebarTable)(rrow, col++) << shortLength.SetValue(sectionResult.altTensionRequirements[+slope][+impactDir[impactCase]][+wind].Yna);
 
@@ -2089,8 +2050,6 @@ void HaulingStabilityReporter::BuildDetailsChapter(const IGirder* pGirder,const 
             // Failure
             ///////////////////////////////////////////////////////////////////////
 
-            Float64 alpha = (slope == HaulingSlope::Superelevation ? pStabilityProblem->GetSuperelevation() : pStabilityProblem->GetSupportSlope());
-
             pPara = new rptParagraph(rptStyleManager::GetSubheadingStyle());
             *pChapter << pPara;
             *pPara << _T("Factor of Safety Against Failure") << rptNewLine;
@@ -2098,7 +2057,7 @@ void HaulingStabilityReporter::BuildDetailsChapter(const IGirder* pGirder,const 
             *pChapter << pPara;
 
             *pPara << THETA_FAILURE << _T(" = ") << symbol(alpha);
-            if (pResults->ThetaRollover[+slope][+impactDir[impactCase]][+wind] < alpha)
+            if (pResults->ThetaEq[+slope][+impactDir[impactCase]][+wind] < 0)
             {
                *pPara << _T(" - ");
             }
@@ -2107,7 +2066,7 @@ void HaulingStabilityReporter::BuildDetailsChapter(const IGirder* pGirder,const 
                *pPara << _T(" + ");
             }
             *pPara << symbol(ROOT) << overline(ON) << _T("{") << Super2(symbol(alpha), _T("2"));
-            if (pResults->ThetaRollover[+slope][+impactDir[impactCase]][+wind] < alpha)
+            if (pResults->ThetaEq[+slope][+impactDir[impactCase]][+wind] < 0)
             {
                *pPara << _T(" - ");
             }
@@ -2134,7 +2093,7 @@ void HaulingStabilityReporter::BuildDetailsChapter(const IGirder* pGirder,const 
                *pPara << Z_WIND;
             }
             *pPara << _T(" + ") << EI << _T(" + ") << M_OT << _T("/") << _T("((IM)") << Sub2(_T("W"), _T("g")) << _T(")") << _T(" + ((IM)") << ZO << _T(" + ") << YR;
-            if (pResults->ThetaRollover[+slope][+impactDir[impactCase]][+wind] < alpha)
+            if (pResults->ThetaEq[+slope][+impactDir[impactCase]][+wind] < 0)
             {
                *pPara << _T(" - ");
             }
@@ -2162,7 +2121,7 @@ void HaulingStabilityReporter::BuildDetailsChapter(const IGirder* pGirder,const 
             }
             *pPara << _T(")") << symbol(alpha) << _T("]/(2.5(IM)") << ZO << _T(")}") << overline(OFF) << rptNewLine;
 
-            if (pResults->ThetaRollover[+slope][+impactDir[impactCase]][+wind] < alpha)
+            if (pResults->ThetaEq[+slope][+impactDir[impactCase]][+wind] < 0)
             {
                *pPara << _T("-0.4 radians ") << symbol(LTE) << _T(" ") << THETA_FAILURE << rptNewLine;
             }
@@ -2197,42 +2156,14 @@ void HaulingStabilityReporter::BuildDetailsChapter(const IGirder* pGirder,const 
 
 
             *pPara << Sub2(_T("FS"), _T("f")) << _T(" = ");
-            if (pResults->FsFailure[+slope][+impactDir[impactCase]][+wind] == Float64_Max)
-            {
-               *pPara << symbol(infinity) << rptNewLine;
-            }
-            else
-            {
-               *pPara << scalar.SetValue(pResults->FsFailure[+slope][+impactDir[impactCase]][+wind]) << rptNewLine;
-            }
+            *pPara << FactorOfSafety(scalar, pResults->FsFailure[+slope][+impactDir[impactCase]][+wind]) << rptNewLine;
             *pPara << _T("If ") << Sub2(_T("FS"), _T("f")) << _T(" is less than ") << Sub2(_T("FS"), _T("cr")) << _T(" then ") << Sub2(_T("FS"), _T("f")) << _T(" = ") << Sub2(_T("FS"), _T("cr")) << _T(". ");
             *pPara << Sub2(_T("FS"), _T("f")) << _T(" = ");
-            if (pResults->FsFailure[+slope][+impactDir[impactCase]][+wind] == Float64_Max)
-            {
-               *pPara << symbol(infinity);
-            }
-            else
-            {
-               *pPara << scalar.SetValue(pResults->FsFailure[+slope][+impactDir[impactCase]][+wind]);
-            }
+            *pPara << FactorOfSafety(scalar, pResults->FsFailure[+slope][+impactDir[impactCase]][+wind]);
             *pPara << _T(", ") << Sub2(_T("FS"), _T("cr")) << _T(" = ");
-            if (pResults->MinFScr[+slope] == Float64_Max)
-            {
-               *pPara << symbol(infinity);
-            }
-            else
-            {
-               *pPara << scalar.SetValue(pResults->MinFScr[+slope]);
-            }
+            *pPara << FactorOfSafety(scalar, pResults->MinFScr[+slope]);
             *pPara << _T(", therefore ") << Sub2(_T("FS"), _T("f")) << _T(" = ");
-            if (pResults->AdjFsFailure[+slope][+impactDir[impactCase]][+wind] == Float64_Max)
-            {
-               *pPara << symbol(infinity) << rptNewLine;
-            }
-            else
-            {
-               *pPara << scalar.SetValue(pResults->AdjFsFailure[+slope][+impactDir[impactCase]][+wind]) << rptNewLine;
-            }
+            *pPara << FactorOfSafety(scalar, pResults->AdjFsFailure[+slope][+impactDir[impactCase]][+wind]) << rptNewLine;
             *pPara << rptNewLine;
 
             ///////////////////////////////////////////////////////////////////////
@@ -2246,7 +2177,7 @@ void HaulingStabilityReporter::BuildDetailsChapter(const IGirder* pGirder,const 
             *pChapter << pPara;
 
             shortLength.ShowUnitTag(true);
-            *pPara << Z_MAX << _T(" = ") << Sub2(_T("W"), _T("cc")) << _T("/2 = ") << shortLength.SetValue(pStabilityProblem->GetSupportWidth() / 2) << rptNewLine;
+            *pPara << Z_MAX << _T(" = ") << Sub2(_T("W"), _T("cc")) << _T("/2 = ") << shortLength.SetValue(pResults->Zmax) << rptNewLine;
             shortLength.ShowUnitTag(false);
             *pPara << THETA_ROLLOVER << _T(" = tilt angle at roll over") << rptNewLine;
             if ((slope == HaulingSlope::CrownSlope && !IsZero(pResults->Wwind)) ||
@@ -2351,20 +2282,13 @@ void HaulingStabilityReporter::BuildDetailsChapter(const IGirder* pGirder,const 
                *pPara << _T(")") << _T("(1 + 2.5|") << THETA_ROLLOVER << _T("|) ") << _T(" + ") << YR << THETA_ROLLOVER << _T(" + ") << EI << _T("]") << _T(" + ") << M_OT << _T("}") << rptNewLine;
 
                *pPara << FS_R << _T(" = ");
-               if (pResults->FsRollover[+slope][+impactDir[impactCase]][+wind] == Float64_Max)
-               {
-                  *pPara << symbol(infinity) << rptNewLine;
-               }
-               else
-               {
-                  *pPara << scalar.SetValue(pResults->FsRollover[+slope][+impactDir[impactCase]][+wind]) << rptNewLine;
-               }
+               *pPara << FactorOfSafety(scalar, pResults->FsRollover[+slope][+impactDir[impactCase]][+wind]) << rptNewLine;
                *pPara << rptNewLine;
             }
             else
             {
                CHECK(IsZero(pResults->FsRollover[+slope][+impactDir[impactCase]][+wind]));
-               *pPara << FS_R << _T(" = ") << scalar.SetValue(pResults->FsRollover[+slope][+impactDir[impactCase]][+wind]) << rptNewLine;
+               *pPara << FS_R << _T(" = ") << FactorOfSafety(scalar, pResults->FsRollover[+slope][+impactDir[impactCase]][+wind]) << rptNewLine;
             }
 
          } // next wind direction
@@ -2410,7 +2334,7 @@ void HaulingStabilityReporter::BuildDetailsChapter(const IGirder* pGirder,const 
             }
             (*pRebarTable)(0, col++) << COLHDR(Sub2(_T("Y"), _T("na")), rptLengthUnitTag, pDisplayUnits->ComponentDim);
 
-            if (bSimpleFormat)
+            IF_SIMPLE_FORMAT
             {
                (*pRebarTable)(0, col++) << COLHDR(RPT_STRESS(_T("t")), rptStressUnitTag, pDisplayUnits->Stress);
                (*pRebarTable)(0, col++) << COLHDR(RPT_STRESS(_T("b")), rptStressUnitTag, pDisplayUnits->Stress);
@@ -2482,7 +2406,7 @@ void HaulingStabilityReporter::BuildDetailsChapter(const IGirder* pGirder,const 
                const auto& pAnalysisPoint = pStabilityProblem->GetAnalysisPoint(sectionResult.AnalysisPointIndex);
                (*pRebarTable)(rrow, col++) << rptRcStringLiteral(pAnalysisPoint->AsString(pDisplayUnits->SpanLength, offset, false));
                (*pRebarTable)(rrow, col++) << shortLength.SetValue(sectionResult.altTensionRequirements[+slope][+impactDir[impactCase]].Yna);
-               if (bSimpleFormat)
+               IF_SIMPLE_FORMAT
                {
                   (*pRebarTable)(rrow, col++) << stress.SetValue(sectionResult.altTensionRequirements[+slope][+impactDir[impactCase]].pntTopLeft.Z());
                   (*pRebarTable)(rrow, col++) << stress.SetValue(sectionResult.altTensionRequirements[+slope][+impactDir[impactCase]].pntBottomLeft.Z());
@@ -2583,40 +2507,19 @@ void HaulingStabilityReporter::BuildDetailsChapter(const IGirder* pGirder,const 
             *pPara << _T(" with ") << strTitle << rptNewLine;
          }
          *pPara << FS_CR << _T(" Min = ");
-         if (pResults->MinFScr[+slope] == Float64_Max)
-         {
-            *pPara << symbol(infinity) << rptNewLine;
-         }
-         else
-         {
-            *pPara << scalar.SetValue(pResults->MinFScr[+slope]) << rptNewLine;
-         }
+         *pPara << FactorOfSafety(scalar, pResults->MinFScr[+slope]) << rptNewLine;
 
          *pPara << rptNewLine;
 
          *pPara << _T("The minimum factor of safety against failure, ") << strTitle << rptNewLine;
          *pPara << FS_F << _T(" Min = ");
-         if (pResults->MinAdjFsFailure[+slope] == Float64_Max)
-         {
-            *pPara << symbol(infinity) << rptNewLine;
-         }
-         else
-         {
-            *pPara << scalar.SetValue(pResults->MinAdjFsFailure[+slope]) << rptNewLine;
-         }
+         *pPara << FactorOfSafety(scalar, pResults->MinAdjFsFailure[+slope]) << rptNewLine;
 
          *pPara << rptNewLine;
 
          *pPara << _T("The minimum Factor of Safety Against Failure at Rollover, ") << strTitle << rptNewLine;
          *pPara << FS_R << _T(" Min = ");
-         if (pResults->MinFsRollover[+slope] == Float64_Max)
-         {
-            *pPara << symbol(infinity) << rptNewLine;
-         }
-         else
-         {
-            *pPara << scalar.SetValue(pResults->MinFsRollover[+slope]) << rptNewLine;
-         }
+         *pPara << FactorOfSafety(scalar, pResults->MinFsRollover[+slope]) << rptNewLine;
       }
    } // next slope type
 }

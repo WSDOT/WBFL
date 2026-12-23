@@ -28,5 +28,4 @@ using namespace WBFL::Stability;
 
 Results::Results()
 {
-   memset((void*)this,0,sizeof(Results));
 }

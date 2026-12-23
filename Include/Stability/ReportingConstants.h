@@ -63,3 +63,17 @@
 
 #define CD_PASS_SINGLE_LINE(_cdr_,_cd_) RPT_PASS << _T(" (") << _cdr_.SetValue(_cd_ < 0 ? CDR_SKIP : _cd_,true) << _T(")")
 #define CD_FAIL_SINGLE_LINE(_cdr_,_cd_) RPT_FAIL << _T(" (") << _cdr_.SetValue(_cd_ < 0 ? CDR_SKIP : _cd_,false) << _T(")")
+
+/// Returns the content that shows a factor of safety. An unlimited value (Float64_Max) is shown as infinity.
+inline rptReportContent* FactorOfSafety(rptRcScalar& scalar, Float64 fs)
+{
+   if (fs == Float64_Max) return symbol(infinity);
+   return scalar.SetValue(fs).CreateClone();
+}
+
+// The simple format is only used with REBAR_FOR_DIRECT_TENSION. Without it, bSimpleFormat is a constant and its branches aren't compiled.
+#if defined REBAR_FOR_DIRECT_TENSION
+#define IF_SIMPLE_FORMAT if (bSimpleFormat)
+#else
+#define IF_SIMPLE_FORMAT if constexpr (bSimpleFormat)
+#endif

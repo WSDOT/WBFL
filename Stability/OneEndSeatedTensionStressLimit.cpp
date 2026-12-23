@@ -60,7 +60,7 @@ Float64 CCOneEndSeatedTensionStressLimit::GetTensionLimit(const OneEndSeatedSect
    if (sectionResult.altTensionRequirements[+impact][+wind].bIsAdequateRebar && 0 <= sectionResult.altTensionRequirements[+impact][+wind].AsRequired)
    {
       return AllowableTensionWithRebar;
-   }
+   } // coverage: the block always returns
    else
    {
       return AllowableTension;
@@ -158,15 +158,7 @@ void CCOneEndSeatedTensionStressLimit::ReportRequiredConcreteStrength(const OneE
    {
       fcReqd = GetRequiredFcTensionWithRebar(pArtifact);
       *pPara << RPT_FCI << _T(" required for tensile stress with bonded reinforcement sufficient to resist the tensile force in the concrete = ");
-      if (fcReqd < 0)
-      {
-         CHECK(fcReqd == -99999);
-         *pPara << _T("Regardless of the concrete strength, the stress requirements will not be satisfied.") << rptNewLine;
-      }
-      else
-      {
-         *pPara << stress.SetValue(fcReqd) << rptNewLine;
-      }
+      *pPara << stress.SetValue(fcReqd) << rptNewLine;
    }
 }
 
@@ -220,13 +212,5 @@ void UHPCOneEndSeatedTensionStressLimit::ReportRequiredConcreteStrength(const On
 
    Float64 fcReqd = GetRequiredFcTension(pArtifact);
    *pPara << RPT_FCI << _T(" required for tensile stress = ");
-   if (fcReqd < 0)
-   {
-      CHECK(fcReqd == -99999);
-      *pPara << _T("Regardless of the concrete strength, the stress requirements will not be satisfied.") << rptNewLine;
-   }
-   else
-   {
-      *pPara << stress.SetValue(fcReqd) << rptNewLine;
-   }
+   *pPara << stress.SetValue(fcReqd) << rptNewLine;
 }

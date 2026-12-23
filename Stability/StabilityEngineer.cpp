@@ -192,6 +192,7 @@ void StabilityEngineer::Analyze(const IGirder* pGirder,const IStabilityProblem* 
    pStabilityProblem->GetAppurtenanceLoading(&eb, &Wb);
    Float64 ea = Wb*Lg * eb / results.Wg; // Wb is in force per unit length, so multiply by girder length
    results.ea = ea;
+   results.Wgirder = Wg - Wb*Lg;
    for (IndexType i = 0; i < 3; i++)
    {
       ImpactDirection impact = (ImpactDirection)i;
@@ -245,12 +246,13 @@ void StabilityEngineer::Analyze(const IGirder* pGirder,const IStabilityProblem* 
 
    Float64 ImpactUp, ImpactDown;
    pStabilityProblem->GetImpact(&ImpactUp,&ImpactDown);
-   std::array<Float64, 3> IM = { 1.0, 1.0 - ImpactUp, 1.0 + ImpactDown };
+   results.ImpactFactor = { 1.0, 1.0 - ImpactUp, 1.0 + ImpactDown };
+   const auto& IM = results.ImpactFactor;
    for ( IndexType i = 0; i < 3; i++ )
    {
       ImpactDirection impact = (ImpactDirection)i;
       results.Zo[+impact] = IM[+impact]*zo;
-      results.ZoWind[+impact] = results.Zo[+impact]*results.Wwind/(IM[+impact]*Wg);
+      results.ZoWind[+impact] = zo*results.Wwind/Wg; // impact cancels out; dividing by it fails for 100% upward impact
    }
 }
 
@@ -274,9 +276,7 @@ void StabilityEngineer::AnalyzeLifting(const IGirder* pGirder,const ILiftingStab
    Float64 L = Lg - Ll - Lr;
    results.Pcrit = M_PI*M_PI*Ec*(Ixx*Iyy-Ixy*Ixy)/(Ixx*L*L);
 
-   Float64 ImpactUp,ImpactDown;
-   pStabilityProblem->GetImpact(&ImpactUp,&ImpactDown);
-   std::array<Float64, 3> IM = {1.0, 1.0 - ImpactUp, 1.0 + ImpactDown};
+   const auto& IM = results.ImpactFactor;
 
    // horizontal component of force due to inclined lifting cables
    // negative value because it causes compression
@@ -734,6 +734,9 @@ void StabilityEngineer::AnalyzeLifting(const IGirder* pGirder,const ILiftingStab
             {
                WindDirection wind = (WindDirection)w;
 
+               // these aren't cleared if the section is all in compression
+               altTensionRequirements.tensionArea.Release();
+               altTensionRequirements.tensionForceSolution.Release();
                altTensionRequirements.pntTopLeft.Move    (pntStress[+Corner::TopLeft].X(),     pntStress[+Corner::TopLeft].Y(),     sectionResult.f[+impact][+wind][+Corner::TopLeft]);
                altTensionRequirements.pntTopRight.Move   (pntStress[+Corner::TopRight].X(),    pntStress[+Corner::TopRight].Y(),    sectionResult.f[+impact][+wind][+Corner::TopRight]);
                altTensionRequirements.pntBottomLeft.Move (pntStress[+Corner::BottomLeft].X(),  pntStress[+Corner::BottomLeft].Y(),  sectionResult.f[+impact][+wind][+Corner::BottomLeft]);
@@ -822,9 +825,7 @@ void StabilityEngineer::AnalyzeOneEndSeated(const IGirder * pGirder, const IOneE
    Float64 Wg = results.Wg;
 
 
-   Float64 ImpactUp, ImpactDown;
-   pStabilityProblem->GetImpact(&ImpactUp, &ImpactDown);
-   std::array<Float64, 3> IM = { 1.0, 1.0 - ImpactUp, 1.0 + ImpactDown };
+   const auto& IM = results.ImpactFactor;
    
    Float64 Ll, Lr;
    pStabilityProblem->GetSupportLocations(&Ll, &Lr);
@@ -908,6 +909,14 @@ void StabilityEngineer::AnalyzeOneEndSeated(const IGirder * pGirder, const IOneE
    results.Ywind[+ImpactDirection::ImpactUp] -= (La / Ls) * (h_roll + Hg + ylift);
    results.Ywind[+ImpactDirection::ImpactDown] -= (La / Ls) * (h_roll + Hg + ylift);
    results.MotWind = results.Wwind * results.Ywind[+ImpactDirection::NoImpact];
+   results.Mot[+WindDirection::Left] = results.MotWind;
+   results.Mot[+WindDirection::Right] = -results.MotWind;
+
+   results.La = La;
+   results.Lb = Lb;
+   results.Hroll = h_roll;
+   results.Ktheta = Ktheta;
+   results.Zmax = Wcc / 2;
 
    for (int i = 0; i < 3; i++)
    {
@@ -923,7 +932,7 @@ void StabilityEngineer::AnalyzeOneEndSeated(const IGirder * pGirder, const IOneE
          Float64 windSign = (wind == WindDirection::Left ? 1 : -1);
 
          Float64 Zt = windSign * results.ZoWind[+impact];
-         Float64 Mot = windSign * results.MotWind;
+         Float64 Mot = results.Mot[+wind];
 
          Float64 ei = results.EccLateralSweep[+impact];
 
@@ -1078,7 +1087,7 @@ void StabilityEngineer::AnalyzeOneEndSeated(const IGirder * pGirder, const IOneE
                {
                   Float64 windSign = (wind == WindDirection::Left ? 1 : -1);
                   Float64 Zt = windSign * im * results.ZoWind[+ImpactDirection::NoImpact]; // using NoImpact because we scale by IM here
-                  Float64 Mot = windSign * results.MotWind;
+                  Float64 Mot = results.Mot[+wind];
                   Float64 ei = results.EccLateralSweep[+impact];
 
                   // stress due to lateral loads caused by the girder being tilted
@@ -1177,6 +1186,12 @@ void StabilityEngineer::AnalyzeOneEndSeated(const IGirder * pGirder, const IOneE
                   sectionResult.ThetaCrack[+impact][+wind][+corner] = theta_crack;
                   sectionResult.FScr[+impact][+wind][+corner] = fscr;
 
+                  // keep track of the corner with the minimum FScr for this loading (top left is evaluated first, and it is the default)
+                  if (::IsLT(fscr, sectionResult.FScr[+impact][+wind][+sectionResult.MinFScrCorner[+impact][+wind]]))
+                  {
+                     sectionResult.MinFScrCorner[+impact][+wind] = corner;
+                  }
+
                   // keep track of minimum FScr at this section
                   if (::IsLT(fscr, sectionResult.FScrMin))
                   {
@@ -1231,6 +1246,9 @@ void StabilityEngineer::AnalyzeOneEndSeated(const IGirder * pGirder, const IOneE
             for (int w = 0; w < 2; w++)
             {
                WindDirection wind = (WindDirection)w;
+               // these aren't cleared if the section is all in compression
+               altTensionRequirements.tensionArea.Release();
+               altTensionRequirements.tensionForceSolution.Release();
                altTensionRequirements.pntTopLeft.Move(    pntStress[+Corner::TopLeft].X(),     pntStress[+Corner::TopLeft].Y(),     sectionResult.f[+impact][+wind][+Corner::TopLeft]);
                altTensionRequirements.pntTopRight.Move(   pntStress[+Corner::TopRight].X(),    pntStress[+Corner::TopRight].Y(),    sectionResult.f[+impact][+wind][+Corner::TopRight]);
                altTensionRequirements.pntBottomLeft.Move( pntStress[+Corner::BottomLeft].X(),  pntStress[+Corner::BottomLeft].Y(),  sectionResult.f[+impact][+wind][+Corner::BottomLeft]);
@@ -1269,7 +1287,7 @@ void StabilityEngineer::AnalyzeOneEndSeated(const IGirder * pGirder, const IOneE
          Float64 im = IM[+impact];
 
          Float64 Zt = windSign * im * results.ZoWind[+ImpactDirection::NoImpact];
-         Float64 Mot = windSign * results.MotWind;
+         Float64 Mot = results.Mot[+wind];
 
          if (results.bRotationalStability[+impact][+wind])
          {
@@ -1337,7 +1355,7 @@ void StabilityEngineer::AnalyzeOneEndSeated(const IGirder * pGirder, const IOneE
             
             // critical angle at rollover (this is the angle when the truck is just about to overturn)
             Float64 sign = (results.ThetaEq[+impact][+wind] < 0 ? -1 : 1); // let equilibrium angle determine direction of failure mode
-            Float64 Zmax = Wcc / 2;
+            Float64 Zmax = results.Zmax;
             Float64 Wro = windSign * results.Wwind;
 
             Float64 Mro = Wro * (Hrs + sign * Zmax * alpha);
@@ -1395,9 +1413,7 @@ void StabilityEngineer::AnalyzeHauling(const IGirder* pGirder,const IHaulingStab
    results.ZoCF = results.Zo[+ImpactDirection::NoImpact]*results.Wcf/Wg;
 
    HaulingImpact impactUsage = pStabilityProblem->GetImpactUsage();
-   Float64 ImpactUp,ImpactDown;
-   pStabilityProblem->GetImpact(&ImpactUp,&ImpactDown);
-   std::array<Float64, 3> IM = {1.0, 1.0 - ImpactUp, 1.0 + ImpactDown};
+   const auto& IM = results.ImpactFactor;
 
    Float64 Ll, Lr;
    pStabilityProblem->GetSupportLocations(&Ll,&Lr);
@@ -1431,6 +1447,12 @@ void StabilityEngineer::AnalyzeHauling(const IGirder* pGirder,const IHaulingStab
    // do not exist so we can just use the no impact case.
    results.MotWind = results.Wwind*results.Ywind[+ImpactDirection::NoImpact];
    results.MotCF   = results.Wcf*results.Dra[+ImpactDirection::NoImpact];
+   results.Mot[+HaulingSlope::CrownSlope][+WindDirection::Left] = results.MotWind;
+   results.Mot[+HaulingSlope::CrownSlope][+WindDirection::Right] = -results.MotWind;
+   results.Mot[+HaulingSlope::Superelevation][+WindDirection::Left] = results.MotWind + cfSign*results.MotCF;
+   results.Mot[+HaulingSlope::Superelevation][+WindDirection::Right] = -results.MotWind + cfSign*results.MotCF;
+
+   results.Zmax = Wcc / 2;
 
    for (int s = 0; s < 2; s++)
    {
@@ -1457,11 +1479,10 @@ void StabilityEngineer::AnalyzeHauling(const IGirder* pGirder,const IHaulingStab
             Float64 windSign = (wind == WindDirection::Left ? 1 : -1);
 
             Float64 Zt = windSign*results.ZoWind[+impact];
-            Float64 Mot = windSign*results.MotWind;
+            Float64 Mot = results.Mot[+slope][+wind];
             if (slope == HaulingSlope::Superelevation)
             {
                Zt += cfSign*results.ZoCF;
-               Mot += cfSign*results.MotCF;
             }
 
             Float64 ei = results.EccLateralSweep[+impact];
@@ -1631,10 +1652,9 @@ void StabilityEngineer::AnalyzeHauling(const IGirder* pGirder,const IHaulingStab
                      Float64 windSign = (wind == WindDirection::Left ? 1 : -1);
 
                      Float64 Zt = windSign*im*results.ZoWind[+ImpactDirection::NoImpact]; // using NoImpact because we scale by IM here
-                     Float64 Mot = windSign*results.MotWind;
+                     Float64 Mot = results.Mot[+slope][+wind];
                      if (slope == HaulingSlope::Superelevation)
                      {
-                        Mot += cfSign*results.MotCF;
                         Zt += cfSign*results.ZoCF;
                      }
 
@@ -1744,6 +1764,12 @@ void StabilityEngineer::AnalyzeHauling(const IGirder* pGirder,const IHaulingStab
                      sectionResult.ThetaCrack[+slope][+impact][+wind][+corner] = theta_crack;
                      sectionResult.FScr[+slope][+impact][+wind][+corner] = fscr;
 
+                     // keep track of the corner with the minimum FScr for this loading (top left is evaluated first, and it is the default)
+                     if (::IsLT(fscr, sectionResult.FScr[+slope][+impact][+wind][+sectionResult.MinFScrCorner[+slope][+impact][+wind]]))
+                     {
+                        sectionResult.MinFScrCorner[+slope][+impact][+wind] = corner;
+                     }
+
                      // keep track of minimum FScr at this section
                      if (::IsLT(fscr, sectionResult.FScrMin[+slope]))
                      {
@@ -1798,6 +1824,9 @@ void StabilityEngineer::AnalyzeHauling(const IGirder* pGirder,const IHaulingStab
                for (int w = 0; w < 2; w++)
                {
                   WindDirection wind = (WindDirection)w;
+                  // these aren't cleared if the section is all in compression
+                  altTensionRequirements.tensionArea.Release();
+                  altTensionRequirements.tensionForceSolution.Release();
                   altTensionRequirements.pntTopLeft.Move(    pntStress[+Corner::TopLeft].X(),     pntStress[+Corner::TopLeft].Y(),     sectionResult.f[+slope][+impact][+wind][+Corner::TopLeft]);
                   altTensionRequirements.pntTopRight.Move(   pntStress[+Corner::TopRight].X(),    pntStress[+Corner::TopRight].Y(),    sectionResult.f[+slope][+impact][+wind][+Corner::TopRight]);
                   altTensionRequirements.pntBottomLeft.Move( pntStress[+Corner::BottomLeft].X(),  pntStress[+Corner::BottomLeft].Y(),  sectionResult.f[+slope][+impact][+wind][+Corner::BottomLeft]);
@@ -1843,11 +1872,10 @@ void StabilityEngineer::AnalyzeHauling(const IGirder* pGirder,const IHaulingStab
             }
 
             Float64 Zt = windSign*im*results.ZoWind[+ImpactDirection::NoImpact];
-            Float64 Mot = windSign*results.MotWind;
+            Float64 Mot = results.Mot[+slope][+wind];
             if (slope == HaulingSlope::Superelevation)
             {
                Zt += cfSign*results.ZoCF;
-               Mot += cfSign*results.MotCF;
             }
 
             if (results.bRotationalStability[+slope][+impact][+wind])
@@ -1916,7 +1944,7 @@ void StabilityEngineer::AnalyzeHauling(const IGirder* pGirder,const IHaulingStab
 
                // critical angle at rollover (this is the angle when the truck is just about to overturn)
                Float64 sign = (results.ThetaEq[+slope][+impact][+wind] < 0 ? -1 : 1); // let equilibrium angle determine direction of failure mode
-               Float64 Zmax = Wcc / 2;
+               Float64 Zmax = results.Zmax;
                Float64 Wro = windSign*results.Wwind;
                if (slope == HaulingSlope::Superelevation)
                {
@@ -1986,7 +2014,7 @@ void StabilityEngineer::BuildModel(const IGirder* pGirder,const IStabilityProble
    Float64 X = 0;
    std::vector<Float64> vX;
    IndexType nSections = pGirder->GetSectionCount();
-   CHECK(0 < nSections);
+   PRECONDITIONX(0 < nSections, _T("The girder has no sections"));
    for ( IndexType sectIdx = 0; sectIdx < nSections; sectIdx++ )
    {
       Float64 L = pGirder->GetSectionLength(sectIdx);
@@ -2168,7 +2196,7 @@ void StabilityEngineer::BuildModel(const IGirder* pGirder,const IStabilityProble
 
       if (mbrIDStart == mbrIDEnd && IsEqual(xStart, xEnd))
       {
-         continue;
+         continue; // coverage: sections of zero length are skipped above
       }
 
       // Self-weight load
@@ -2318,8 +2346,9 @@ void StabilityEngineer::BuildModel(const IGirder* pGirder,const IStabilityProble
    for ( const auto& ptLoad : vPointLoads )
    {
       auto [X, P](ptLoad);
+      PRECONDITIONX(::InRange(vX.front(), X, vX.back()), _T("The point load is not on the girder"));
       MemberIDType mbrID = 0;
-      Float64 Xmbr;
+      Float64 Xmbr = 0;
 
       // search for the member where this point is located
       // get the member ID and the location measured from the start of the member
@@ -2380,8 +2409,9 @@ void StabilityEngineer::BuildModel(const IGirder* pGirder,const IStabilityProble
    for( const auto& pAnalysisPoint : vAnalysisPoints)
    {
       Float64 Xpoi = pAnalysisPoint->GetLocation();
+      PRECONDITIONX(::InRange(vX.front(), Xpoi, vX.back()), _T("The analysis point is not on the girder"));
       MemberIDType mbrID = 0;
-      Float64 Xmbr;
+      Float64 Xmbr = 0;
 
       // search for the member where this point is located
       // get the member ID and the location measured from the start of the member
@@ -2419,7 +2449,7 @@ void StabilityEngineer::BuildModel(const IGirder* pGirder,const IStabilityProble
    {
       // analysis list does not include the mid-point
       MemberIDType mbrID = 0;
-      Float64 Xmbr;
+      Float64 Xmbr = 0;
 
       // search for the member where this point is located
       // get the member ID and the location measured from the start of the member
@@ -2485,7 +2515,7 @@ void StabilityEngineer::BuildModel(const IGirder* pGirder,const IStabilityProble
       for( const auto& Xpoi : m_vPoi)
       {
          MemberIDType mbrID = 0;
-         Float64 Xmbr;
+         Float64 Xmbr = 0;
 
          // search for the member where this point is located
          // get the member ID and the location measured from the start of the member
@@ -2533,7 +2563,7 @@ Float64 StabilityEngineer::ComputeXcg(const IGirder* pGirder, const IStabilityPr
       if (IsEqual(Max(Wtop1,Wbot1),Max(Wtop2,Wbot2)) && IsEqual(Xcg1, Xcg2))
       {
          results.XcgMethod = CalculationMethod::Exact;
-         results.Xleft = fabs(Xcg1 - Max(Wtop1,Wbot2) / 2);
+         results.Xleft = fabs(Xcg1 - Max(Wtop1,Wbot1) / 2);
       }
       else
       {
@@ -2549,7 +2579,7 @@ Float64 StabilityEngineer::ComputeXcg(const IGirder* pGirder, const IStabilityPr
          Float64 dL = pGirder->GetSectionLength(0);
          Float64 Wg = unitWeight*dL*0.5*(Ag1 + Ag2);
 
-         results.Xleft = 0.5*(unitWeight*Ag1*Xbar1 + unitWeight*Ag2*Xbar2) / Wg;
+         results.Xleft = 0.5*dL*(unitWeight*Ag1*Xbar1 + unitWeight*Ag2*Xbar2) / Wg;
       }
    }
    else
@@ -2721,20 +2751,20 @@ void StabilityEngineer::FindMember(FEA2D::Model& model, Float64 distFromStartOfM
          *pMbrID = mbr->GetID();
          *pDistFromStartOfMbr = distFromStartOfModel - x1;
          return;
-      }
+      } // coverage: the block always returns
       else if (idx == 0 && distFromStartOfModel<x1) // next cases are for short cantilevers where fem model is not generated
-      {
-         *pMbrID = mbr->GetID();
-         *pDistFromStartOfMbr = 0.0;
-         return;
-      }
+      { // coverage: the model covers the whole girder
+         *pMbrID = mbr->GetID(); // coverage: the model covers the whole girder
+         *pDistFromStartOfMbr = 0.0; // coverage: the model covers the whole girder
+         return; // coverage: the model covers the whole girder
+      } // coverage: the model covers the whole girder
       else if ((idx == mbrcnt - 1) && (x2 < distFromStartOfModel))
-      {
-         *pMbrID = mbr->GetID();
-         *pDistFromStartOfMbr = x2 - x1;
-         return;
-      }
-   }
+      { // coverage: the model covers the whole girder
+         *pMbrID = mbr->GetID(); // coverage: the model covers the whole girder
+         *pDistFromStartOfMbr = x2 - x1; // coverage: the model covers the whole girder
+         return; // coverage: the model covers the whole girder
+      } // coverage: the model covers the whole girder
+   } // coverage: the model covers the whole girder
 
-   CHECK(false); // didn't find a solution
+   CHECK(false); // didn't find a solution // coverage: the model covers the whole girder
 }

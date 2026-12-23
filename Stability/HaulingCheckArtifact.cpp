@@ -114,7 +114,7 @@ ControllingGlobalCompressionCase HaulingCheckArtifact::GetControllingGlobalCompr
 
       if ((i == 0) || // this is the first time so this cd wins
          (CD < 0 && 0 <= cd) || // there is a sign change and the current cd is a positive value
-         (0 <= cd && 0 <= CD ? cd < CD : fabs(CD) < fabs(cd))
+         (0 <= cd && (0 <= CD ? cd < CD : fabs(CD) < fabs(cd)))
          )
       {
          CD = cd;
@@ -124,7 +124,7 @@ ControllingGlobalCompressionCase HaulingCheckArtifact::GetControllingGlobalCompr
    }
 
    controlling_case.stress_limit = fAllow;
-   controlling_case.bPassed = (::IsLT(controlling_case.stress_limit, sectionResult.fDirect[+slope][+(controlling_case.impact)][+(controlling_case.corner)]));
+   controlling_case.bPassed = (::IsLE(controlling_case.stress_limit, sectionResult.fDirect[+slope][+(controlling_case.impact)][+(controlling_case.corner)]));
    controlling_case.CD = CD;
    return controlling_case;
 }
@@ -148,7 +148,7 @@ ControllingPeakCompressionCase HaulingCheckArtifact::GetControllingPeakCompressi
 
          if ((i == 0 && w == 0) || // this is the first time so this cd wins
             (CD < 0 && 0 <= cd) || // there is a sign change and the current cd is a positive value
-            (0 <= cd && 0 <= CD ? cd < CD : fabs(CD) < fabs(cd))
+            (0 <= cd && (0 <= CD ? cd < CD : fabs(CD) < fabs(cd)))
             )
          {
             CD = cd;
@@ -160,7 +160,7 @@ ControllingPeakCompressionCase HaulingCheckArtifact::GetControllingPeakCompressi
    }
 
    controlling_case.stress_limit = fAllow;
-   controlling_case.bPassed = (::IsLT(controlling_case.stress_limit, sectionResult.f[+slope][+(controlling_case.impact)][+(controlling_case.wind)][+(controlling_case.corner)]));
+   controlling_case.bPassed = (::IsLE(controlling_case.stress_limit, sectionResult.f[+slope][+(controlling_case.impact)][+(controlling_case.wind)][+(controlling_case.corner)]));
    controlling_case.CD = CD;
    return controlling_case;
 }
@@ -196,6 +196,11 @@ bool HaulingCheckArtifact::Passed(HaulingSlope slope) const
 bool HaulingCheckArtifact::PassedCrackingCheck(HaulingSlope slope) const
 {
    return m_Criteria.MinFScr < m_Results.MinFScr[+slope];
+}
+
+bool HaulingCheckArtifact::PassedCrackingCheck(HaulingSlope slope, const HaulingSectionResult& sectionResult) const
+{
+   return m_Criteria.MinFScr < sectionResult.FScrMin[+slope];
 }
 
 bool HaulingCheckArtifact::PassedFailureCheck(HaulingSlope slope) const
@@ -240,7 +245,7 @@ bool HaulingCheckArtifact::PassedDirectTensionCheck(HaulingSlope slope) const
 
 #if defined REBAR_FOR_DIRECT_TENSION
             Float64 fAllow = GetAllowableTension(slope, sectionResult, impact);
-            if (::IsLE(fAllow, f))
+            if (::IsLT(fAllow, f)) // a stress equal to the limit is OK
             {
                return false;
             }
@@ -249,7 +254,7 @@ bool HaulingCheckArtifact::PassedDirectTensionCheck(HaulingSlope slope) const
             {
                WindDirection wind = (WindDirection)w;
                Float64 fAllow = GetAllowableTension(slope, sectionResult, impact, wind);
-               if (::IsLE(fAllow, f))
+               if (::IsLT(fAllow, f)) // a stress equal to the limit is OK
                {
                   return false;
                }
@@ -292,7 +297,7 @@ bool HaulingCheckArtifact::PassedTensionCheck(HaulingSlope slope) const
 #endif // REBAR_FOR_DIRECT_TENSION
 
                Float64 f = sectionResult.f[+slope][+impact][+wind][+corner];
-               if (::IsLE(fAllow, f))
+               if (::IsLT(fAllow, f)) // a stress equal to the limit is OK
                {
                   return false;
                }

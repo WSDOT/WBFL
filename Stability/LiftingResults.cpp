@@ -92,7 +92,7 @@ LiftingSectionResult::LiftingSectionResult()
    FScrMinWindDirection = WindDirection::Left;
    FScrMinCorner = Corner::TopLeft;
 
-   Float64 OffsetFactor = 0;
+   OffsetFactor = 0;
    memset((void*)eh, 0, sizeof(eh));
    memset((void*)Mh, 0, sizeof(Mh));
 

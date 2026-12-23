@@ -142,7 +142,7 @@ namespace WBFL
          /// \param[out] pFpe effective prestress
          /// \param[out] pXps horizontal location of the prestress force, measured from the extreme left edge of the section (the same as Xleft)
          /// \param[out] pYps vertical location from the top of the girder at a location along the girder to the prestress force
-         virtual bool GetFpe(LPCTSTR strName, Float64 X, Float64* pFpe, Float64* pXps, Float64* pYps) const = 0;
+         virtual void GetFpe(LPCTSTR strName, Float64 X, Float64* pFpe, Float64* pXps, Float64* pYps) const = 0;
 
          /// Returns the concrete model
          virtual const WBFL::Materials::SimpleConcrete& GetConcrete() const = 0;

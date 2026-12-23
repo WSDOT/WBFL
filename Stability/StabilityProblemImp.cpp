@@ -58,10 +58,10 @@ bool Girder::operator==(const Girder& other) const
       return false;
 
    if (!IsEqual(m_exb, other.m_exb))
-      return false;
+      return false; // coverage: a girder's bracket load can't be set
 
    if (!IsEqual(m_Wb, other.m_Wb))
-      return false;
+      return false; // coverage: a girder's bracket load can't be set
 
    return true;
 }
@@ -138,6 +138,7 @@ void Girder::SetSectionProperties(IndexType sectIdx,Float64 Length,Float64 Ag,Fl
 
 void Girder::SetSectionProperties(IndexType sectIdx,Float64 Length,Float64 Ag,Float64 Ixx,Float64 Iyy,Float64 Ixy,Float64 Xleft,Float64 Ytop,Float64 Hg,Float64 Wtf,Float64 Wbf,Float64 Ag2,Float64 Ixx2,Float64 Iyy2,Float64 Ixy2,Float64 Xcg2,Float64 Ycg2,Float64 Hg2,Float64 Wtf2,Float64 Wbf2)
 {
+   PRECONDITION_INDEX(sectIdx, m_vSectionProperties.size());
    SectionProperties& props = m_vSectionProperties[sectIdx];
    props.L = Length;
    props.Ag[+Section::Start] = Ag;
@@ -171,6 +172,7 @@ void Girder::SetStressPoints(IndexType sectIdx, const Point& pntTL, const Point&
 
 void Girder::SetStressPoints(IndexType sectIdx, const Point& pntTL, const Point& pntTR, const Point& pntBL, const Point& pntBR, const Point& pntTL2, const Point& pntTR2, const Point& pntBL2, const Point& pntBR2)
 {
+   PRECONDITION_INDEX(sectIdx, m_vSectionProperties.size());
    SectionProperties& props = m_vSectionProperties[sectIdx];
    if (props.m_pStressPoints == nullptr)
    {
@@ -211,11 +213,13 @@ IndexType Girder::GetSectionCount() const
 
 Float64 Girder::GetSectionLength(IndexType sectIdx) const
 {
+   PRECONDITION_INDEX(sectIdx, m_vSectionProperties.size());
    return m_vSectionProperties[sectIdx].L;
 }
 
 void Girder::GetSectionProperties(IndexType sectIdx,Section section,Float64* pAg,Float64* pIxx,Float64* pIyy,Float64* pIxy,Float64* pXleft,Float64* pYtop,Float64* pHg,Float64* pWtop,Float64* pWbot) const
 {
+   PRECONDITION_INDEX(sectIdx, m_vSectionProperties.size());
    const SectionProperties& props = m_vSectionProperties[sectIdx];
    *pAg = props.Ag[+section];
    *pIxx = props.Ixx[+section];
@@ -230,7 +234,7 @@ void Girder::GetSectionProperties(IndexType sectIdx,Section section,Float64* pAg
 
 void Girder::GetSectionProperties(Float64 X,Float64* pAg,Float64* pIxx,Float64* pIyy,Float64* pIxy,Float64* pXleft,Float64* pYtop,Float64* pHg,Float64* pWtop,Float64* pWbot) const
 {
-   CHECK(m_vSectionProperties.size() != 0);
+   PRECONDITIONX(!m_vSectionProperties.empty(), _T("The girder has no sections"));
 
    if ( m_vSectionProperties.size() == 1 )
    {
@@ -267,11 +271,12 @@ void Girder::GetSectionProperties(Float64 X,Float64* pAg,Float64* pIxx,Float64* 
       Xstart = Xend;
    }
 
-   CHECK(false); // should never get here.... is X out of range?
+   PRECONDITIONX(false, _T("X is not on the girder"));
 }
 
 void Girder::GetStressPoints(IndexType sectIdx, Section section, Point* pTL, Point* pTR, Point* pBL, Point* pBR) const
 {
+   PRECONDITION_INDEX(sectIdx, m_vSectionProperties.size());
    const SectionProperties& props = m_vSectionProperties[sectIdx];
    GetStressPoints(props, section, pTL, pTR, pBL, pBR);
 }
@@ -306,7 +311,7 @@ void Girder::GetStressPoints(Float64 X, Point* pTL, Point* pTR, Point* pBL, Poin
       }
       Xstart = Xend;
    }
-   CHECK(false); // should never get here... is X out of range?
+   PRECONDITIONX(false, _T("X is not on the girder"));
 }
 
 void Girder::SetAdditionalLoads(const std::vector<std::pair<Float64,Float64>>& vLoads)
@@ -436,6 +441,9 @@ bool StabilityProblemImp::operator==(const StabilityProblemImp& other) const
    if ( !IsEqual(m_XferLength,other.m_XferLength) )
       return false;
 
+   if (m_bAdjustForXferLength != other.m_bAdjustForXferLength)
+      return false;
+
    if ( !IsEqual(m_Lg,other.m_Lg) )
       return false;
 
@@ -555,15 +563,10 @@ void StabilityProblemImp::AddFpe(LPCTSTR strName,Float64 X,Float64 Fpe,Float64 X
    m_vFpe[idx].second.insert(fpe);
 }
 
-bool StabilityProblemImp::SetFpe(LPCTSTR strName,IndexType fpeIdx,Float64 X,Float64 Fpe,Float64 Xps,Float64 Yps)
+void StabilityProblemImp::SetFpe(LPCTSTR strName,IndexType fpeIdx,Float64 X,Float64 Fpe,Float64 Xps,Float64 Yps)
 {
    IndexType idx = FindFpe(strName);
-   if (idx == INVALID_INDEX)
-   {
-      // strName is not in the container
-      CHECK(false);
-      return false;
-   }
+   PRECONDITION_FOUND(idx != INVALID_INDEX, strName);
 
    PRECONDITION_INDEX(fpeIdx, m_vFpe[idx].second.size());
 
@@ -581,23 +584,12 @@ bool StabilityProblemImp::SetFpe(LPCTSTR strName,IndexType fpeIdx,Float64 X,Floa
    fpe.fpe = Fpe;
    fpe.Xps = Xps;
    fpe.Yps = Yps;
-
-   return true;
 }
 
-bool StabilityProblemImp::GetFpe(LPCTSTR strName,IndexType fpeIdx,Float64* pX,Float64* pFpe,Float64* pXps,Float64* pYps) const
+void StabilityProblemImp::GetFpe(LPCTSTR strName,IndexType fpeIdx,Float64* pX,Float64* pFpe,Float64* pXps,Float64* pYps) const
 {
    IndexType idx = FindFpe(strName);
-   if (idx == INVALID_INDEX)
-   {
-      // strName is not in the container
-      CHECK(false);
-      *pX = 0;
-      *pFpe = 0;
-      *pXps = 0;
-      *pYps = 0;
-      return false;
-   }
+   PRECONDITION_FOUND(idx != INVALID_INDEX, strName);
 
    PRECONDITION_INDEX(fpeIdx, m_vFpe[idx].second.size());
 
@@ -611,8 +603,6 @@ bool StabilityProblemImp::GetFpe(LPCTSTR strName,IndexType fpeIdx,Float64* pX,Fl
    *pFpe = iter->fpe;
    *pXps = iter->Xps;
    *pYps = iter->Yps;
-
-   return true;
 }
 
 bool StabilityProblemImp::AdjustForXferLength() const
@@ -738,18 +728,10 @@ void StabilityProblemImp::SetImpact(Float64 up,Float64 down)
    m_ImpactDown = down;
 }
 
-bool StabilityProblemImp::GetFpe(LPCTSTR strName,Float64 X,Float64* pFpe,Float64* pXps,Float64* pYps) const
+void StabilityProblemImp::GetFpe(LPCTSTR strName,Float64 X,Float64* pFpe,Float64* pXps,Float64* pYps) const
 {
    IndexType idx = FindFpe(strName);
-   if (idx == INVALID_INDEX)
-   {
-      // strName is not in the container
-      CHECK(false);
-      *pFpe = 0;
-      *pXps = 0;
-      *pYps = 0;
-      return false;
-   }
+   PRECONDITION_FOUND(idx != INVALID_INDEX, strName);
 
    Float64 Xfer = 1.0;
    if ( m_bAdjustForXferLength )
@@ -776,7 +758,7 @@ bool StabilityProblemImp::GetFpe(LPCTSTR strName,Float64 X,Float64* pFpe,Float64
       // adjust for prestress transfer
       *pFpe *= Xfer;
 
-      return true;
+      return;
    }
 
    auto last = m_vFpe[idx].second.rbegin();
@@ -790,7 +772,7 @@ bool StabilityProblemImp::GetFpe(LPCTSTR strName,Float64 X,Float64* pFpe,Float64
       // adjust for prestress transfer
       *pFpe *= Xfer;
 
-      return true;
+      return;
    }
 
    // somewhere in the middle
@@ -823,12 +805,11 @@ bool StabilityProblemImp::GetFpe(LPCTSTR strName,Float64 X,Float64* pFpe,Float64
          // adjust for prestress transfer
          *pFpe *= Xfer;
 
-         return true;
+         return;
       }
    }
 
-   CHECK(false); // should never get here
-   return false;
+   CHECK(false); // should never get here // coverage: X is between the first and last points, so the loop always finds it
 }
 
 Float64 StabilityProblemImp::GetCamber() const
@@ -904,7 +885,8 @@ bool SortAnalysisPoints(const std::unique_ptr<IAnalysisPoint>& pA,const std::uni
 
 void StabilityProblemImp::AddAnalysisPoint(std::unique_ptr<IAnalysisPoint>&& pAnalysisPoint)
 {
-   m_vAnalysisPoints.emplace_back(std::move(pAnalysisPoint.release()));
+   PRECONDITION_NOT_NULL(pAnalysisPoint);
+   m_vAnalysisPoints.emplace_back(std::move(pAnalysisPoint));
    std::sort(m_vAnalysisPoints.begin(),m_vAnalysisPoints.end(),SortAnalysisPoints);
    //m_vAnalysisPoints.erase(std::unique(m_vAnalysisPoints.begin(),m_vAnalysisPoints.end(),IsEqual),m_vAnalysisPoints.end());
 }
@@ -916,6 +898,7 @@ const std::vector<std::unique_ptr<IAnalysisPoint>>& StabilityProblemImp::GetAnal
 
 const std::unique_ptr<IAnalysisPoint>& StabilityProblemImp::GetAnalysisPoint(IndexType idx) const
 {
+   PRECONDITION_INDEX(idx, m_vAnalysisPoints.size());
    return m_vAnalysisPoints[idx];
 }
 
@@ -1170,6 +1153,12 @@ bool OneEndSeatedStabilityProblem::operator==(const OneEndSeatedStabilityProblem
       return false;
 
    if (!IsEqual(m_Kadjust, other.m_Kadjust))
+      return false;
+
+   if (!IsEqual(m_YrollLiftEnd, other.m_YrollLiftEnd))
+      return false;
+
+   if (!IsEqual(m_elift, other.m_elift))
       return false;
 
    return true;

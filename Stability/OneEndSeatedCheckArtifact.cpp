@@ -111,7 +111,7 @@ OneEndSeatedCheckArtifact::ControllingGlobalCompressionCase OneEndSeatedCheckArt
 
       if ((i == 0) || // this is the first time so this cd wins
          (CD < 0 && 0 <= cd) || // there is a sign change and the current cd is a positive value
-         (0 <= cd && 0 <= CD ? cd < CD : fabs(CD) < fabs(cd))
+         (0 <= cd && (0 <= CD ? cd < CD : fabs(CD) < fabs(cd)))
          )
       {
          CD = cd;
@@ -121,7 +121,7 @@ OneEndSeatedCheckArtifact::ControllingGlobalCompressionCase OneEndSeatedCheckArt
    }
 
    controlling_case.stress_limit = fAllow;
-   controlling_case.bPassed = (::IsLT(controlling_case.stress_limit, sectionResult.fDirect[+(controlling_case.impact)][+(controlling_case.corner)]));
+   controlling_case.bPassed = (::IsLE(controlling_case.stress_limit, sectionResult.fDirect[+(controlling_case.impact)][+(controlling_case.corner)]));
    controlling_case.CD = CD;
    return controlling_case;
 }
@@ -145,7 +145,7 @@ OneEndSeatedCheckArtifact::ControllingPeakCompressionCase OneEndSeatedCheckArtif
 
          if ( (i == 0 && w == 0) || // this is the first time so this cd wins
               (CD < 0 && 0 <= cd) || // there is a sign change and the current cd is a positive value
-              (0 <= cd && 0 <= CD ? cd < CD : fabs(CD) < fabs(cd))
+              (0 <= cd && (0 <= CD ? cd < CD : fabs(CD) < fabs(cd)))
             )
          {
             CD = cd;
@@ -157,7 +157,7 @@ OneEndSeatedCheckArtifact::ControllingPeakCompressionCase OneEndSeatedCheckArtif
    }
 
    controlling_case.stress_limit = fAllow;
-   controlling_case.bPassed = (::IsLT(controlling_case.stress_limit, sectionResult.f[+(controlling_case.impact)][+(controlling_case.wind)][+(controlling_case.corner)]));
+   controlling_case.bPassed = (::IsLE(controlling_case.stress_limit, sectionResult.f[+(controlling_case.impact)][+(controlling_case.wind)][+(controlling_case.corner)]));
    controlling_case.CD = CD;
 
    return controlling_case;
@@ -185,6 +185,11 @@ bool OneEndSeatedCheckArtifact::Passed() const
 bool OneEndSeatedCheckArtifact::PassedCrackingCheck() const
 {
    return m_Criteria.MinFScr < m_Results.MinFScr;
+}
+
+bool OneEndSeatedCheckArtifact::PassedCrackingCheck(const OneEndSeatedSectionResult& sectionResult) const
+{
+   return m_Criteria.MinFScr < sectionResult.FScrMin;
 }
 
 bool OneEndSeatedCheckArtifact::PassedFailureCheck() const
@@ -223,7 +228,7 @@ bool OneEndSeatedCheckArtifact::PassedDirectTensionCheck() const
             Float64 f = sectionResult.fDirect[+impact][+corner];
 #if defined REBAR_FOR_DIRECT_TENSION
             Float64 fAllow = GetAllowableTension(sectionResult, impact);
-            if (::IsLE(fAllow, f))
+            if (::IsLT(fAllow, f)) // a stress equal to the limit is OK
             {
                return false;
             }
@@ -232,7 +237,7 @@ bool OneEndSeatedCheckArtifact::PassedDirectTensionCheck() const
             {
                WindDirection wind = (WindDirection)w;
                Float64 fAllow = GetAllowableTension(sectionResult, impact, wind);
-               if (::IsLE(fAllow, f))
+               if (::IsLT(fAllow, f)) // a stress equal to the limit is OK
                {
                   return false;
                }
@@ -278,7 +283,7 @@ bool OneEndSeatedCheckArtifact::PassedTensionCheck() const
                Float64 fAllow = GetAllowableTension(sectionResult, impact, wind);
 #endif // REBAR_FOR_DIRECT_TENSION
                Float64 f = sectionResult.f[+impact][+wind][+corner];
-               if (::IsLE(fAllow, f))
+               if (::IsLT(fAllow, f)) // a stress equal to the limit is OK
                {
                   return false;
                }

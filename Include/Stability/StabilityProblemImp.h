@@ -168,7 +168,7 @@ namespace WBFL
                (m_pStressPoints != nullptr && other.m_pStressPoints == nullptr))
             {
                return false;
-            }
+            } // coverage: the block always returns
             else if (m_pStressPoints != nullptr)
             {
                if (*m_pStressPoints != *other.m_pStressPoints)
@@ -306,8 +306,8 @@ namespace WBFL
          );
 
          /// Changes previously defined the effective prestress parameters. fpeIdx must be less than GetFpeCount(strName) (precondition).
-         /// \return false if strName is invalid
-         bool SetFpe(
+         /// strName must be the name of a prestress element (precondition).
+         void SetFpe(
             LPCTSTR strName, ///< prestress element name
             IndexType fpeIdx, ///< index of effective prestress parameters
             Float64 X, ///< Location from left end of girder
@@ -317,8 +317,8 @@ namespace WBFL
          );
 
          /// Gets effective prestress parameters. fpeIdx must be less than GetFpeCount(strName) (precondition).
-         /// \return false if strName is invalid
-         bool GetFpe(
+         /// strName must be the name of a prestress element (precondition).
+         void GetFpe(
             LPCTSTR strName, ///< [in] prestress element name
             IndexType fpeIdx, ///< [in]  index of effective prestress parameters
             Float64* pX, ///< [out] Location from left end of girder
@@ -400,7 +400,7 @@ namespace WBFL
          /// \param[out] pFpe effective prestress
          /// \param[out] pXps horizontal location from the CL of the girder to the prestress force
          /// \param[out] pYps vertical location from the top of the girder at a location along the girder to the prestress force
-         bool GetFpe(LPCTSTR strName, Float64 X, Float64* pFpe, Float64* pXps, Float64* pYps) const;
+         void GetFpe(LPCTSTR strName, Float64 X, Float64* pFpe, Float64* pXps, Float64* pYps) const;
 
          /// Returns the camber. This is the natural camber. Do not include formed camber (precamber).
          Float64 GetCamber() const;
@@ -545,18 +545,18 @@ namespace WBFL
          /// \param Fpe Effective prestress
          /// \param Xps Horizontal location in section coordinates
          /// \param Yps Vertical location in section coordinates
-         /// \return false if strName is invalid
-         bool SetFpe(LPCTSTR strName, IndexType fpeIdx, Float64 X, Float64 Fpe, Float64 Xps, Float64 Yps) { return m_Imp.SetFpe(strName, fpeIdx, X, Fpe, Xps, Yps); }
+         /// strName must be the name of a prestress element (precondition).
+         void SetFpe(LPCTSTR strName, IndexType fpeIdx, Float64 X, Float64 Fpe, Float64 Xps, Float64 Yps) { m_Imp.SetFpe(strName, fpeIdx, X, Fpe, Xps, Yps); }
 
          /// Gets effective prestress parameters. fpeIdx must be less than GetFpeCount(strName) (precondition).
-         /// \return false if strName is invalid
+         /// strName must be the name of a prestress element (precondition).
          /// \param[in] strName prestress element name
          /// \param[in] fpeIdx index of effective prestress parameters
          /// \param[out] pX Location from left end of girder
          /// \param[out] pFpe Effective prestress
          /// \param[out] pXps Horizontal location in section coordinates
          /// \param[out] pYps Vertical location in section coordinates
-         bool GetFpe(LPCTSTR strName, IndexType fpeIdx, Float64* pX, Float64* pFpe, Float64* pXps, Float64* pYps) const { return m_Imp.GetFpe(strName, fpeIdx, pX, pFpe, pXps, pYps); }
+         void GetFpe(LPCTSTR strName, IndexType fpeIdx, Float64* pX, Float64* pFpe, Float64* pXps, Float64* pYps) const { m_Imp.GetFpe(strName, fpeIdx, pX, pFpe, pXps, pYps); }
 
          /// Indicates if effective prestress force is adjusted for the prestress transfer length.
          bool AdjustForXferLength() const { return m_Imp.AdjustForXferLength(); }
@@ -625,13 +625,13 @@ namespace WBFL
          virtual std::vector<LPCTSTR> GetPrestressNames() const override { return m_Imp.GetPrestressNames(); }
 
          /// Gets effective prestress parameters. fpeIdx must be less than GetFpeCount(strName) (precondition).
-         /// \return false if strName is invalid
+         /// strName must be the name of a prestress element (precondition).
          /// \param[in] strName prestress element name
          /// \param[in] X Location from left end of girder
          /// \param[out] pFpe Effective prestress
          /// \param[out] pXps Horizontal location in section coordinates
          /// \param[out] pYps Vertical location in section coordinates
-         virtual bool GetFpe(LPCTSTR strName, Float64 X, Float64* pFpe, Float64* pXps, Float64* pYps) const override { return m_Imp.GetFpe(strName, X, pFpe, pXps, pYps); }
+         virtual void GetFpe(LPCTSTR strName, Float64 X, Float64* pFpe, Float64* pXps, Float64* pYps) const override { m_Imp.GetFpe(strName, X, pFpe, pXps, pYps); }
 
          /// Returns the camber. This is the natural camber. Do not include formed camber (precamber).
          virtual Float64 GetCamber() const override { return m_Imp.GetCamber(); }
@@ -735,18 +735,18 @@ namespace WBFL
          /// \param Fpe Effective prestress
          /// \param Xps Horizontal location in section coordinates
          /// \param Yps Vertical location in section coordinates
-         /// \return false if strName is invalid
-         bool SetFpe(LPCTSTR strName, IndexType fpeIdx, Float64 X, Float64 Fpe, Float64 Xps, Float64 Yps) { return m_Imp.SetFpe(strName, fpeIdx, X, Fpe, Xps, Yps); }
+         /// strName must be the name of a prestress element (precondition).
+         void SetFpe(LPCTSTR strName, IndexType fpeIdx, Float64 X, Float64 Fpe, Float64 Xps, Float64 Yps) { m_Imp.SetFpe(strName, fpeIdx, X, Fpe, Xps, Yps); }
 
          /// Gets effective prestress parameters. fpeIdx must be less than GetFpeCount(strName) (precondition).
-         /// \return false if strName is invalid
+         /// strName must be the name of a prestress element (precondition).
          /// \param[in] strName prestress element name
          /// \param[in] fpeIdx index of effective prestress parameters
          /// \param[out] pX Location from left end of girder
          /// \param[out] pFpe Effective prestress
          /// \param[out] pXps Horizontal location in section coordinates
          /// \param[out] pYps Vertical location in section coordinates
-         bool GetFpe(LPCTSTR strName, IndexType fpeIdx, Float64* pX, Float64* pFpe, Float64* pXps, Float64* pYps) const { return m_Imp.GetFpe(strName, fpeIdx, pX, pFpe, pXps, pYps); }
+         void GetFpe(LPCTSTR strName, IndexType fpeIdx, Float64* pX, Float64* pFpe, Float64* pXps, Float64* pYps) const { m_Imp.GetFpe(strName, fpeIdx, pX, pFpe, pXps, pYps); }
 
          /// Indicates if effective prestress force is adjusted for the prestress transfer length.
          bool AdjustForXferLength() const { return m_Imp.AdjustForXferLength(); }
@@ -813,13 +813,13 @@ namespace WBFL
          virtual std::vector<LPCTSTR> GetPrestressNames() const override { return m_Imp.GetPrestressNames(); }
 
          /// Gets effective prestress parameters. fpeIdx must be less than GetFpeCount(strName) (precondition).
-         /// \return false if strName is invalid
+         /// strName must be the name of a prestress element (precondition).
          /// \param[in] strName prestress element name
          /// \param[in] X Location from left end of girder
          /// \param[out] pFpe Effective prestress
          /// \param[out] pXps Horizontal location in section coordinates
          /// \param[out] pYps Vertical location in section coordinates
-         virtual bool GetFpe(LPCTSTR strName, Float64 X, Float64* pFpe, Float64* pXps, Float64* pYps) const override { return m_Imp.GetFpe(strName, X, pFpe, pXps, pYps); }
+         virtual void GetFpe(LPCTSTR strName, Float64 X, Float64* pFpe, Float64* pXps, Float64* pYps) const override { m_Imp.GetFpe(strName, X, pFpe, pXps, pYps); }
 
          /// Returns the camber. This is the natural camber. Do not include formed camber (precamber).
          virtual Float64 GetCamber() const override { return m_Imp.GetCamber(); }
@@ -978,18 +978,18 @@ namespace WBFL
          /// \param Fpe Effective prestress
          /// \param Xps Horizontal location in section coordinates
          /// \param Yps Vertical location in section coordinates
-         /// \return false if strName is invalid
-         bool SetFpe(LPCTSTR strName, IndexType fpeIdx, Float64 X, Float64 Fpe, Float64 Xps, Float64 Yps) { return m_Imp.SetFpe(strName, fpeIdx, X, Fpe, Xps, Yps); }
+         /// strName must be the name of a prestress element (precondition).
+         void SetFpe(LPCTSTR strName, IndexType fpeIdx, Float64 X, Float64 Fpe, Float64 Xps, Float64 Yps) { m_Imp.SetFpe(strName, fpeIdx, X, Fpe, Xps, Yps); }
 
          /// Gets effective prestress parameters. fpeIdx must be less than GetFpeCount(strName) (precondition).
-         /// \return false if strName is invalid
+         /// strName must be the name of a prestress element (precondition).
          /// \param[in] strName prestress element name
          /// \param[in] fpeIdx index of effective prestress parameters
          /// \param[out] pX Location from left end of girder
          /// \param[out] pFpe Effective prestress
          /// \param[out] pXps Horizontal location in section coordinates
          /// \param[out] pYps Vertical location in section coordinates
-         bool GetFpe(LPCTSTR strName, IndexType fpeIdx, Float64* pX, Float64* pFpe, Float64* pXps, Float64* pYps) const { return m_Imp.GetFpe(strName, fpeIdx, pX, pFpe, pXps, pYps); }
+         void GetFpe(LPCTSTR strName, IndexType fpeIdx, Float64* pX, Float64* pFpe, Float64* pXps, Float64* pYps) const { m_Imp.GetFpe(strName, fpeIdx, pX, pFpe, pXps, pYps); }
 
          /// Indicates if effective prestress force is adjusted for the prestress transfer length.
          bool AdjustForXferLength() const { return m_Imp.AdjustForXferLength(); }
@@ -1063,13 +1063,13 @@ namespace WBFL
          virtual std::vector<LPCTSTR> GetPrestressNames() const override { return m_Imp.GetPrestressNames(); }
 
          /// Gets effective prestress parameters. fpeIdx must be less than GetFpeCount(strName) (precondition).
-         /// \return false if strName is invalid
+         /// strName must be the name of a prestress element (precondition).
          /// \param[in] strName prestress element name
          /// \param[in] X Location from left end of girder
          /// \param[out] pFpe Effective prestress
          /// \param[out] pXps Horizontal location in section coordinates
          /// \param[out] pYps Vertical location in section coordinates
-         virtual bool GetFpe(LPCTSTR strName, Float64 X, Float64* pFpe, Float64* pXps, Float64* pYps) const override { return m_Imp.GetFpe(strName, X, pFpe, pXps, pYps); }
+         virtual void GetFpe(LPCTSTR strName, Float64 X, Float64* pFpe, Float64* pXps, Float64* pYps) const override { m_Imp.GetFpe(strName, X, pFpe, pXps, pYps); }
 
          /// Returns the camber. This is the natural camber. Do not include formed camber (precamber).
          virtual Float64 GetCamber() const override { return m_Imp.GetCamber(); }

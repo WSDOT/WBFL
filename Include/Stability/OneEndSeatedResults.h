@@ -79,6 +79,8 @@ namespace WBFL
          Float64 ThetaCrack[3][2][4]; ///< rotation angle causing cracking. Array indices are [ImpactDirection][WindDirection][+corner]
          Float64 FScr[3][2][4]; ///< factor of safety against cracking. Array indices are [ImpactDirection][WindDirection][+corner]
 
+         Corner MinFScrCorner[3][2]{}; ///< corner where the least FScr occurs. Array indices are [ImpactDirection][WindDirection]
+
          Float64 FScrMin; ///< controlling FScr. The least of all FScr[ImpactDirection][WindDirection][+corner].
          ImpactDirection FScrImpactDirection; ///< impact direction for FScrMin.
          WindDirection FScrWindDirection; ///< wind direction for FScrMin.
@@ -107,11 +109,18 @@ namespace WBFL
          bool HasRolloverStability() const; ///< returns true if girder has rollover stability
          bool IsStable() const; ///< returns true only if all cases are stable, otherwise false
 
-         Float64 MotWind; ///< lateral overturning moment due to wind
+         Float64 MotWind{}; ///< lateral overturning moment due to wind
+         Float64 Mot[2]{}; ///< lateral overturning moment, positive towards the left. Array index is [WindDirection].
+
+         Float64 La{}; ///< distance from the center of the girder to the seated support
+         Float64 Lb{}; ///< distance from the center of the girder to the lifted support
+         Float64 Hroll{}; ///< height of the roll axis above the bottom of the girder at the seated end
+         Float64 Ktheta{}; ///< rotational stiffness at the seated end, including the stiffness adjustment factor
+         Float64 Zmax{}; ///< horizontal distance from the roll axis to the center of the tires
 
          std::vector<OneEndSeatedSectionResult> vSectionResults; ///< analysis results for each analysis point in the stability problem object.
 
-         Float64 ThetaEq[3][2]; ///< roll angle at equilibrium. Array indices are [ImpactDirection][WindDirection].
+         Float64 ThetaEq[3][2]{}; ///< roll angle at equilibrium. Array indices are [ImpactDirection][WindDirection].
 
          Float64 MaxDirectStress;                     ///< maximum stress in plumb girder (most tensile value).
          IndexType MaxDirectStressAnalysisPointIndex; ///< analysis point index associated with the maximum girder stress.

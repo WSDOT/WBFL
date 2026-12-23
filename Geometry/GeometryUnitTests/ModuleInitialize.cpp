@@ -7,10 +7,9 @@
 // in a controlling EXE (as the legacy GeometryTest.exe console app does). Neither
 // applies to a DLL hosted inside an arbitrary test-runner process. Instead, this
 // file registers the small set of CLSIDs this test project actually uses
-// (including transitive dependencies from other WBFL DLLs) under
-// HKEY_CURRENT_USER\Software\Classes\CLSID, which requires no elevation and is
-// torn down again in TEST_MODULE_CLEANUP, so it leaves no permanent trace on the
-// machine.
+// (including transitive dependencies from other WBFL DLLs) for this
+// process only (CoRegisterClassObject), from the DLLs beside this one. Nothing is written to
+// the registry, and the DLLs of another build are never used.
 //
 // GeometryTest's ported tests have no connection-point event sinks, so this uses
 // plain STA CoInitialize, following RCCapacityUnitTests\ModuleSetup.cpp /
@@ -83,28 +82,22 @@ namespace
       { &CLSID_CompositeSectionEx, L"CompositeSectionEx", L"WBFLGeometry.dll" },
    };
 
-   std::vector<std::wstring> g_registeredClsidKeys;
+   std::vector<DWORD> g_cookies;
 
+   // Registers the class object of this DLL for this process only. Per-user registry entries are ignored when the
+   // test host runs as administrator, and are left behind when it crashes.
    void RegisterComClass(const CLSID& clsid, const std::wstring& dllPath)
    {
-      wchar_t clsidStr[64];
-      ::StringFromGUID2(clsid, clsidStr, 64);
-
-      std::wstring clsidKeyPath = L"Software\\Classes\\CLSID\\" + std::wstring(clsidStr);
-      std::wstring inprocKeyPath = clsidKeyPath + L"\\InprocServer32";
-
-      HKEY hInprocKey = nullptr;
-      LONG result = ::RegCreateKeyExW(HKEY_CURRENT_USER, inprocKeyPath.c_str(), 0, nullptr, 0, KEY_WRITE, nullptr, &hInprocKey, nullptr);
-      Assert::AreEqual((LONG)ERROR_SUCCESS, result, (L"Failed to create registry key for " + clsidKeyPath).c_str());
-
-      ::RegSetValueExW(hInprocKey, nullptr, 0, REG_SZ, reinterpret_cast<const BYTE*>(dllPath.c_str()), static_cast<DWORD>((dllPath.size() + 1) * sizeof(wchar_t)));
-
-      const wchar_t threadingModel[] = L"Apartment";
-      ::RegSetValueExW(hInprocKey, L"ThreadingModel", 0, REG_SZ, reinterpret_cast<const BYTE*>(threadingModel), sizeof(threadingModel));
-
-      ::RegCloseKey(hInprocKey);
-
-      g_registeredClsidKeys.push_back(clsidKeyPath);
+      using GetClassObject = HRESULT(__stdcall*)(REFCLSID, REFIID, void**);
+      HMODULE hDll = ::LoadLibraryExW(dllPath.c_str(), nullptr, LOAD_WITH_ALTERED_SEARCH_PATH);
+      Assert::IsNotNull(hDll, dllPath.c_str());
+      auto getClassObject = reinterpret_cast<GetClassObject>(::GetProcAddress(hDll, "DllGetClassObject"));
+      Assert::IsTrue(getClassObject != nullptr, dllPath.c_str());
+      CComPtr<IUnknown> factory;
+      Assert::AreEqual(S_OK, getClassObject(clsid, IID_IClassFactory, reinterpret_cast<void**>(&factory)), dllPath.c_str());
+      DWORD cookie = 0;
+      Assert::AreEqual(S_OK, ::CoRegisterClassObject(clsid, factory, CLSCTX_INPROC_SERVER, REGCLS_MULTIPLEUSE, &cookie), dllPath.c_str());
+      g_cookies.push_back(cookie);
    }
 }
 
@@ -129,10 +122,7 @@ TEST_MODULE_INITIALIZE(ModuleInitialize)
 
 TEST_MODULE_CLEANUP(ModuleCleanup)
 {
-   for (const auto& clsidKeyPath : g_registeredClsidKeys)
-   {
-      ::RegDeleteTreeW(HKEY_CURRENT_USER, clsidKeyPath.c_str());
-   }
+   for (DWORD cookie : g_cookies) ::CoRevokeClassObject(cookie);
 
    ::CoUninitialize();
 }

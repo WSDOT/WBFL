@@ -82,6 +82,9 @@ namespace WBFL
          /// Returns true if the cracking check passed for the specified roadway slope type
          bool PassedCrackingCheck(HaulingSlope slope) const;
 
+         /// Returns true if the factor of safety against cracking at a section is adequate
+         bool PassedCrackingCheck(HaulingSlope slope, const HaulingSectionResult& sectionResult) const;
+
          /// Returns true if the failure check passed for the specified roadway slope type
          bool PassedFailureCheck(HaulingSlope slope) const;
 

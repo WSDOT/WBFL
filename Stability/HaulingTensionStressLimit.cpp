@@ -63,7 +63,7 @@ Float64 CCHaulingTensionStressLimit::GetTensionLimit(HaulingSlope slope, const H
    if (sectionResult.altTensionRequirements[+slope][+impact][+wind].bIsAdequateRebar && 0 <= sectionResult.altTensionRequirements[+slope][+impact][+wind].AsRequired)
    {
       return AllowableTensionWithRebar[+slope];
-   }
+   } // coverage: the block always returns
    else
    {
       return AllowableTension[+slope];
@@ -131,15 +131,7 @@ void CCHaulingTensionStressLimit::ReportRequiredConcreteStrength(HaulingSlope sl
    {
       fcReqd = GetRequiredFcTensionWithRebar(slope, pArtifact);
       *pPara << RPT_FC << _T(" required for tensile stress with bonded reinforcement sufficient to resist the tensile force in the concrete = ");
-      if (fcReqd < 0)
-      {
-         CHECK(fcReqd == -99999);
-         *pPara << _T("Regardless of the concrete strength, the stress requirements will not be satisfied.") << rptNewLine;
-      }
-      else
-      {
-         *pPara << stress.SetValue(fcReqd) << rptNewLine;
-      }
+      *pPara << stress.SetValue(fcReqd) << rptNewLine;
    }
 }
 
@@ -178,6 +170,8 @@ Float64 CCHaulingTensionStressLimit::GetRequiredFcTensionWithRebar(HaulingSlope 
 
 PCIUHPCHaulingTensionStressLimit::PCIUHPCHaulingTensionStressLimit()
 {
+   ffc = 0;
+   fc28 = 0;
    AllowableTension[+HaulingSlope::CrownSlope] = 0;
    AllowableTension[+HaulingSlope::Superelevation] = 0;
 }
@@ -213,15 +207,7 @@ void PCIUHPCHaulingTensionStressLimit::ReportRequiredConcreteStrength(HaulingSlo
 
    Float64 fcReqd = GetRequiredFcTension(slope,pArtifact);
    *pPara << RPT_FCI << _T(" required for tensile stress = ");
-   if (fcReqd < 0)
-   {
-      CHECK(fcReqd == -99999);
-      *pPara << _T("Regardless of the concrete strength, the stress requirements will not be satisfied.") << rptNewLine;
-   }
-   else
-   {
-      *pPara << stress.SetValue(fcReqd) << rptNewLine;
-   }
+   *pPara << stress.SetValue(fcReqd) << rptNewLine;
 }
 
 ////////////////////////////////////////////////////
@@ -251,7 +237,7 @@ Float64 UHPCHaulingTensionStressLimit::GetTensionLimit(HaulingSlope slope, const
 Float64 UHPCHaulingTensionStressLimit::GetRequiredFcTension(HaulingSlope slope, const HaulingCheckArtifact* pArtifact) const
 {
    Float64 maxStress = pArtifact->GetHaulingResults().MaxStress[+slope];
-   Float64 ft_cr_reqd = maxStress / gamma_u;
+   Float64 ft_cr_reqd = Max(0.0, maxStress) / gamma_u; // nothing is required if the stress is compression
    return ft_cr_reqd;
 }
 
@@ -267,13 +253,5 @@ void UHPCHaulingTensionStressLimit::ReportRequiredConcreteStrength(HaulingSlope 
 
    Float64 ft_cr_Reqd = GetRequiredFcTension(slope,pArtifact);
    *pPara << RPT_STRESS(_T("t,cr")) << _T(" required for tensile stress = ");
-   if (ft_cr_Reqd < 0)
-   {
-      CHECK(ft_cr_Reqd == -99999);
-      *pPara << _T("Regardless of the design effective cracking strength, the stress requirements will not be satisfied.") << rptNewLine;
-   }
-   else
-   {
-      *pPara << stress.SetValue(ft_cr_Reqd) << rptNewLine;
-   }
+   *pPara << stress.SetValue(ft_cr_Reqd) << rptNewLine;
 }

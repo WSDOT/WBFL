@@ -79,6 +79,8 @@ namespace WBFL
          Float64 ThetaCrack[2][3][2][4]; ///< rotation angle causing cracking. Array indices are [HaulingSlope][ImpactDirection][WindDirection][+corner]
          Float64 FScr[2][3][2][4]; ///< factor of safety against cracking. Array indices are [HaulingSlope][ImpactDirection][WindDirection][+corner]
 
+         Corner MinFScrCorner[2][3][2]{}; ///< corner where the least FScr occurs. Array indices are [HaulingSlope][ImpactDirection][WindDirection]
+
          std::array<Float64, 2> FScrMin; ///< controlling FScr. The least of all FScr[HaulingSlope][ImpactDirection][WindDirection][+corner]. Array indices are [HaulingSlope]
          std::array<ImpactDirection, 2> FScrImpactDirection; ///< impact direction for FScrMin. Array indices are [HaulingSlope]
          std::array<WindDirection, 2> FScrWindDirection; ///< wind direction for FScrMin. Array indices are [HaulingSlope]
@@ -107,16 +109,20 @@ namespace WBFL
          bool HasRolloverStability() const; ///< returns true if girder has rollover stability
          bool IsStable() const; ///< returns true only if all cases are stable, otherwise false
 
-         Float64 MotWind; ///< lateral overturning moment due to wind
+         Float64 MotWind{}; ///< lateral overturning moment due to wind
 
-         Float64 Wcf;   ///< total centrifugal force (applied at Dra)
-         Float64 MotCF; ///< lateral overturning moment due to centrifugal force
+         Float64 Wcf{};   ///< total centrifugal force (applied at Dra)
+         Float64 MotCF{}; ///< lateral overturning moment due to centrifugal force
 
-         Float64 ZoCF;   ///< lateral deflection of center of gravity for for centrifugal force applied laterally
+         Float64 Mot[2][2]{}; ///< total lateral overturning moment, positive towards the left. Array indices are [HaulingSlope][WindDirection].
+
+         Float64 Zmax{}; ///< horizontal distance from the roll axis to the center of the tires
+
+         Float64 ZoCF{};   ///< lateral deflection of center of gravity for for centrifugal force applied laterally
 
          std::vector<HaulingSectionResult> vSectionResults; ///< analysis results for each analysis point in the stability problem object.
 
-         Float64 ThetaEq[2][3][2]; ///< roll angle at equilibrium. Array indices are [HaulingSlope][ImpactDirection][WindDirection].
+         Float64 ThetaEq[2][3][2]{}; ///< roll angle at equilibrium. Array indices are [HaulingSlope][ImpactDirection][WindDirection].
 
          std::array<Float64, 2> MaxDirectStress;                     ///< maximum stress in plumb girder (most tensile value). Array indices are [HaulingSlope].
          std::array<IndexType, 2> MaxDirectStressAnalysisPointIndex; ///< analysis point index associated with the maximum girder stress. Array indices are [HaulingSlope].

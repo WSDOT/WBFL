@@ -105,12 +105,20 @@
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Create</PrecompiledHeader>
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Create</PrecompiledHeader>
     </ClCompile>
+    <ClCompile Include="ComSetup.cpp" />
     <ClCompile Include="PCIHaulingExamples.cpp" />
     <ClCompile Include="PCILiftingExamples.cpp" />
     <ClCompile Include="OneEndSeatedExamples.cpp" />
+    <ClCompile Include="TestCheckArtifacts.cpp" />
+    <ClCompile Include="TestEngineCases.cpp" />
+    <ClCompile Include="TestEngineResults.cpp" />
+    <ClCompile Include="TestProblemsAndLimits.cpp" />
+    <ClCompile Include="TestReporters.cpp" />
+    <ClCompile Include="TestReportOptions.cpp" />
     <ClCompile Include="TestStabilityProblemFpe.cpp" />
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="BondedReinforcement.h" />
     <ClInclude Include="pch.h" />
   </ItemGroup>
   <ItemGroup>

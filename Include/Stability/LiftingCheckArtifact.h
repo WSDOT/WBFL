@@ -79,6 +79,9 @@ namespace WBFL
          /// Returns true if the cracking check passed
          bool PassedCrackingCheck() const;
 
+         /// Returns true if the factor of safety against cracking at a section is adequate
+         bool PassedCrackingCheck(const LiftingSectionResult& sectionResult) const;
+
          /// Returns true if the failure check passed
          bool PassedFailureCheck() const;
 
