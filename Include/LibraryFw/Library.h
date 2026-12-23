@@ -23,6 +23,7 @@
 
 #pragma once
 
+#include <algorithm>
 #include <map>
 #include <System\Logger.h>
 #include <set>
@@ -35,6 +36,7 @@
 #include <System\IStructuredSave.h>
 #include <System\IStructuredLoad.h>
 #include <System\XStructuredLoad.h>
+#include <System\CheckedRead.h>
 #include <System\Flags.h>
 
 namespace WBFL
@@ -60,7 +62,6 @@ namespace WBFL
          m_DisplayName(displayName),
          m_bIsDepreciated(bIsDepreciated)
          {
-            m_pLibraryManager = 0;
          }
 
          virtual ~Library() = default;
@@ -88,27 +89,13 @@ namespace WBFL
                WBFL_LOG(_T("WBFL.LibraryFw"), Debug, _T("NewEntry() called before this Library was registered via LibraryManager::AddLibrary() -- this entry's GetLibrary() will return nullptr"));
             }
 
-            if ( IsReservedName(key) )
+            if (!IsNameAvailable(key))
             {
                return false;
             }
 
-            // check if key exists already
-            const T* pentry = FindEntryPrv(key);
-
-            if (!pentry)
-            {
-               // doesn't exist - add a new one.
-               LibItem apentry( std::make_shared<T>() );
-               apentry->SetName(key);
-               apentry->SetLibrary(this);
-               m_EntryList.insert(EntryList::value_type(key, apentry));
-               return true;
-            }
-            else
-            {
-               return false;
-            }
+            Insert(key, std::make_shared<T>());
+            return true;
          }
 
          /// @brief Add an entry based on another. key must be unique. Returns false if failed.
@@ -119,31 +106,18 @@ namespace WBFL
                WBFL_LOG(_T("WBFL.LibraryFw"), Debug, _T("AddEntry() called before this Library was registered via LibraryManager::AddLibrary() -- this entry's GetLibrary() will return nullptr"));
             }
 
-            if ( IsReservedName(key) )
+            if (!IsNameAvailable(key))
             {
                return false;
             }
 
-            // check if key exists already
-            const T* pentry = FindEntryPrv(key);
-
-            if (!pentry)
+            LibItem item(std::make_shared<T>(rNewValue));
+            if (bAddRef)
             {
-               // doesn't exist - add it
-               LibItem apentry( std::make_shared<T>(rNewValue) );
-               if ( bAddRef )
-               {
-                  apentry->AddRef();
-               }
-
-               apentry->SetName(key);
-               apentry->SetLibrary(this);
-
-               auto result = m_EntryList.insert(EntryList::value_type(key, apentry));
-               return result.second;
+               item->AddRef();
             }
-            else
-               return false;
+            Insert(key, item);
+            return true;
          }
 
          /// @brief Create a clone of an existing entry (named key) and create a new entry
@@ -156,37 +130,14 @@ namespace WBFL
                WBFL_LOG(_T("WBFL.LibraryFw"), Debug, _T("CloneEntry() called before this Library was registered via LibraryManager::AddLibrary() -- the new entry's GetLibrary() will return nullptr"));
             }
 
-            if ( IsReservedName(newkey) )
+            const T* pentry = FindEntryPrv(key);
+            if (pentry == nullptr || !IsNameAvailable(newkey))
             {
                return false;
             }
 
-            T* pentry = FindEntryPrv(key);
-            T* pnewentry = FindEntryPrv(newkey);
-            if (!pentry)
-            {
-               // Attempting to edit an unknown entry - not good form.
-               return false;
-            }
-            else if (pnewentry)
-            {
-               // target entry exists already - return false
-               return false;
-            }
-            else if (std::_tstring(key)==std::_tstring(newkey))
-            {
-               // can't clone yourself
-               return false;
-            }
-            else
-            {
-               // copy
-               LibItem apentry( std::make_shared<T>(*pentry) );
-               apentry->SetName(newkey);
-               apentry->SetLibrary(this);
-               m_EntryList.insert(EntryList::value_type(newkey, apentry));
-               return true;
-            }
+            Insert(newkey, std::make_shared<T>(*pentry));
+            return true;
          }
 
 
@@ -199,44 +150,31 @@ namespace WBFL
                // Attempting to edit an unknown entry - not good form.
                return ILibrary::EntryEditOutcome::NotFound;
             }
-            else
+
+            const std::_tstring oldName(key); // key can be the entry's own name, which changes when the entry is edited
+            if (!pentry->Edit(pentry->IsEditingEnabled(),nPage))
             {
-               if (pentry->Edit(pentry->IsEditingEnabled(),nPage))
-               {
-                  auto hint = Hint_EntryEdited;
-                  // it's a tough call what to do here if the user changes the name of the 
-                  // entry to be the same as another item in the library. The only safe thing to
-                  // do is to abort the edit. This may piss some folks off though.
-            
-                  std::_tstring nam = pentry->GetName();
-                  if (nam!=std::_tstring(key))
-                  {
-                     WBFL::System::SetFlags(hint, Hint_EntryRenamed);
-
-                     T* apentry = FindEntryPrv(nam.c_str());
-                     if(apentry)
-                     {
-                        // user gave entry a name that already exists - too bad.
-                        pentry->SetName(key);
-                        return ILibrary::EntryEditOutcome::RenameFailed;
-                     }
-                     else
-                     {
-                        // must delete old location and move it to a new one
-                        if (!this->RenameEntry(key, nam.c_str()))
-                           return ILibrary::EntryEditOutcome::RenameFailed;
-                     }
-                  }
-
-                  pentry->Notify(hint);
-            
-               }
-               else
-               {
-                  // restore back to original
-                  return ILibrary::EntryEditOutcome::Cancelled;
-               }
+               return ILibrary::EntryEditOutcome::Cancelled;
             }
+
+            auto hint = Hint_EntryEdited;
+            std::_tstring name = pentry->GetName();
+            if (name != oldName)
+            {
+               // must delete old location and move it to a new one
+               if (!this->RenameEntry(oldName.c_str(), name.c_str()))
+               {
+                  // The user gave the entry a name that already exists or is reserved - too bad.
+                  // The entry keeps its name, because it must match its key, and the other edits.
+                  pentry->SetName(oldName.c_str());
+                  pentry->Notify(Hint_EntryEdited);
+                  return ILibrary::EntryEditOutcome::RenameFailed;
+               }
+
+               WBFL::System::SetFlags(hint, Hint_EntryRenamed);
+            }
+
+            pentry->Notify(hint);
             return ILibrary::EntryEditOutcome::Ok;
          }
 
@@ -245,31 +183,22 @@ namespace WBFL
          ///       call Release() on the entry when you are done with it.
          const T*  LookupEntry( LPCTSTR key) const
          {
-            auto tmp = m_EntryList.find(key);
-            if (tmp != m_EntryList.end() )
-            {
-               (*tmp).second->AddRef();     // increment reference count
-               return (*tmp).second.get();
-            }
-            else
+            auto found = m_EntryList.find(key);
+            if (found == m_EntryList.end())
             {
                return nullptr;
             }
+
+            found->second->AddRef();     // increment reference count
+            return found->second.get();
          }
 
          /// @brief get the key of an existing entry in the library
          bool GetEntryKey( const T& rValue, std::_tstring& rkey ) const
          {
             // linear search to compare pointers
-#if (201703L <= _MSVC_LANG)
             for (const auto& [name, item] : m_EntryList)
             {
-#else
-            for (const auto& entry : m_EntryList)
-            {
-               const auto& name(entry.first);
-               auto& item(entry.second);
-#endif
                if (&rValue == item.get())
                {
                   rkey = name;
@@ -288,82 +217,52 @@ namespace WBFL
                // Attempting to edit an unknown entry - not good form.
                return false;
             }
-            else
-            {
-               // copy new entry over top of existing - keep existing name though
-               *pentry = rNewValue;
-               std::_tstring onam = pentry->GetName();
-               if (onam != key)
-               {
-                  pentry->SetName(key);
-               }
 
-               pentry->Notify(Hint_EntryEdited);
+            // copy new entry over top of existing - keep existing name and library though
+            const std::_tstring name(key); // key can be the entry's own name, which the assignment changes
+            *pentry = rNewValue;
+            pentry->SetName(name.c_str());
+            pentry->SetLibrary(this);
 
-               return true;
-            }
+            pentry->Notify(Hint_EntryEdited);
+            return true;
          }
 
          /// @brief Rename an entry
          bool RenameEntry( LPCTSTR oldKey, LPCTSTR newKey)
          {
-            if ( IsReservedName(newKey) )
-               return false;
-
-            T* pentry = FindEntryPrv(newKey);
-            if (pentry)
+            auto found = m_EntryList.find(oldKey);
+            if (found == m_EntryList.end() || !IsNameAvailable(newKey))
             {
-               // new already exists
                return false;
             }
-            else
-            {
 
-               auto tmp = m_EntryList.find(oldKey);
-               if (tmp != m_EntryList.end() )
-               {
-                  // must continue to use same pointer
-                  std::shared_ptr<T> apentry = (*tmp).second;
-                  // erase old entry
-                  IndexType st = m_EntryList.erase(oldKey);
-                  CHECK(st==1);
-                  // reinsert pointer with new name
-                  apentry->SetName(newKey);
-                  bool suc = (m_EntryList.insert(EntryList::value_type(newKey, LibItem(apentry))).second);
-                  CHECK(suc);
+            // must continue to use same pointer
+            LibItem item = found->second;
+            m_EntryList.erase(found);
+            item->SetName(newKey);
+            m_EntryList.insert(typename EntryList::value_type(newKey, item));
 
-                  apentry->Notify(Hint_EntryRenamed);
-
-                  return suc;
-               }
-               else
-               {
-                  // not found
-                  return false;
-               }
-            }
+            item->Notify(Hint_EntryRenamed);
+            return true;
          }
 
          /// @brief Remove an entry. 
          ILibrary::EntryRemoveOutcome RemoveEntry( LPCTSTR key )
          {
-            auto tmp = m_EntryList.find(key);
-            if (tmp != m_EntryList.end() )
-            {
-               if ((*tmp).second->GetRefCount()==0)
-               {
-                  m_EntryList.erase(tmp);
-                  return ILibrary::EntryRemoveOutcome::Ok;
-               }
-               else
-               {
-                  return ILibrary::EntryRemoveOutcome::Referenced;
-               }
-            }
-            else
+            auto found = m_EntryList.find(key);
+            if (found == m_EntryList.end())
             {
                return ILibrary::EntryRemoveOutcome::NotFound;
             }
+
+            if (0 < found->second->GetRefCount())
+            {
+               return ILibrary::EntryRemoveOutcome::Referenced;
+            }
+
+            m_EntryList.erase(found);
+            return ILibrary::EntryRemoveOutcome::Ok;
          }
 
          /// @brief Remove all entries. This unconditionally clears every entry, even
@@ -373,15 +272,7 @@ namespace WBFL
          /// this does not stop or alter the clear.
          void RemoveAll()
          {
-            bool bAnyReferenced = false;
-            for (const auto& entry : m_EntryList)
-            {
-               if (0 < entry.second->GetRefCount())
-               {
-                  bAnyReferenced = true;
-                  break;
-               }
-            }
+            bool bAnyReferenced = std::any_of(m_EntryList.begin(), m_EntryList.end(), [](const auto& entry) {return 0 < entry.second->GetRefCount(); });
             if (bAnyReferenced)
             {
                WBFL_LOG(_T("WBFL.LibraryFw"), Debug, _T("RemoveAll() is clearing one or more entries that still have outstanding references"));
@@ -397,15 +288,8 @@ namespace WBFL
             pSave->BeginUnit(_T("LIBRARY"), 1.0);
             pSave->Property(_T("LIBRARY_ID_NAME"), m_IdName.c_str());
             pSave->Property(_T("LIBRARY_DISPLAY_NAME"), m_DisplayName.c_str());
-#if (201703L <= _MSVC_LANG)
             for (const auto& [name, item] : m_EntryList)
             {
-#else
-            for (const auto& entry : m_EntryList)
-            {
-               const auto& name(entry.first);
-               auto& item(entry.second);
-#endif
                pSave->BeginUnit(_T("LIBRARY_ENTRY"),1.0);
                pSave->Property(_T("ENTRY_KEY"), name.c_str());
 
@@ -421,77 +305,45 @@ namespace WBFL
          bool LoadMe(WBFL::System::IStructuredLoad* pLoad)
          {
             // load library and its entries
-            if (pLoad->BeginUnit(_T("LIBRARY")))
-            {
-               if (pLoad->GetVersion()==1.0)
-               {
-                  if (pLoad->Property(_T("LIBRARY_ID_NAME"), &m_IdName))
-                  {
-                     if (pLoad->Property(_T("LIBRARY_DISPLAY_NAME"), &m_DisplayName))
-                     {
-                        std::_tstring key;
-                        while (pLoad->BeginUnit(_T("LIBRARY_ENTRY")))
-                        {
-                           if (pLoad->Property(_T("ENTRY_KEY"), &key))
-                           {
-                              // allocate a new item
-                              LibItem itm(std::make_shared<T>());
-                              itm->SetLibrary(this);
-                              if (itm.get()==0)
-                              {
-                                 THROW_LOAD(MemoryError,pLoad);
-                              }
-
-                              if (itm->LoadMe(pLoad))
-                              {
-                                 // store it in the map
-                                 if(itm->GetName()==key)
-                                 {
-                                    m_EntryList.insert(EntryList::value_type(key,LibItem(itm)));
-                                 }
-                                 else
-                                 {
-                                    THROW_LOAD(InvalidFileFormat,pLoad);  // key doesn't match name
-                                 }
-                              }
-                              else
-                              {
-                                 THROW_LOAD(BadRead,pLoad);
-                              }
-
-                              if(!pLoad->EndUnit())
-                                 THROW_LOAD(InvalidFileFormat,pLoad);
-                           }
-                           else
-                           {
-                              THROW_LOAD(InvalidFileFormat,pLoad);
-                           }
-                        } // while
-                     }
-                     else
-                     {
-                        THROW_LOAD(InvalidFileFormat,pLoad);
-                     }
-                  }
-                  else
-                  {
-                     THROW_LOAD(InvalidFileFormat,pLoad);
-                  }
-               }
-               else
-               {
-                  // File is wrong version - need to puke
-                  THROW_LOAD(BadVersion,pLoad);
-               }
-            }
-            else
+            if (!pLoad->BeginUnit(_T("LIBRARY")))
             {
                return false;
             }
 
+            if (pLoad->GetVersion() != 1.0)
+            {
+               THROW_LOAD(BadVersion,pLoad);
+            }
+
+            WBFL::System::Read(pLoad, _T("LIBRARY_ID_NAME"), &m_IdName);
+            WBFL::System::Read(pLoad, _T("LIBRARY_DISPLAY_NAME"), &m_DisplayName);
+
+            while (pLoad->BeginUnit(_T("LIBRARY_ENTRY")))
+            {
+               auto key = WBFL::System::Read<std::_tstring>(pLoad, _T("ENTRY_KEY"));
+
+               LibItem itm(std::make_shared<T>());
+               itm->SetLibrary(this);
+               if (!itm->LoadMe(pLoad))
+               {
+                  THROW_LOAD(BadRead,pLoad);
+               }
+
+               // the key must match the entry's name, and there can't be two entries with the same key
+               if (itm->GetName() != key || !m_EntryList.insert(EntryList::value_type(key,itm)).second)
+               {
+                  THROW_LOAD(InvalidFileFormat,pLoad);
+               }
+
+               if (!pLoad->EndUnit())
+               {
+                  THROW_LOAD(InvalidFileFormat,pLoad); // coverage: StructuredLoadXml::EndUnit throws, it never returns false
+               }
+            }
+
             if(!pLoad->EndUnit())
             {
-               THROW_LOAD(InvalidFileFormat,pLoad);
+               THROW_LOAD(InvalidFileFormat,pLoad); // coverage: StructuredLoadXml::EndUnit throws, it never returns false
             }
 
             return true;
@@ -520,14 +372,8 @@ namespace WBFL
          void KeyList(KeyListType& rList) const
          {
             rList.clear();
-#if (201703L <= _MSVC_LANG)
             for( const auto& [name,item] : m_EntryList)
             {
-#else
-            for(const auto& entry : m_EntryList)
-            {
-               const auto& name(entry.first);
-#endif
                rList.emplace_back(name);
             }
          }
@@ -559,98 +405,42 @@ namespace WBFL
          /// DOES NOT INCREASE REFERENCE COUNT!
          const LibraryEntry* FindEntry(LPCTSTR key) const
          {
-            const auto* pent = LookupEntry(key);
-            if (pent != nullptr)
-            {
-               pent->Release();
-            }
-      
-            return pent;
+            auto found = m_EntryList.find(key);
+            return found == m_EntryList.end() ? nullptr : found->second.get();
          }
 
          /// @brief See if an entry exists in the library
          bool IsEntry(LPCTSTR key) const 
          {
-            const T* pent = LookupEntry(key);
-            if (pent!=nullptr)
-            {
-               pent->Release();
-            }
-            return (pent!=nullptr);
+            return m_EntryList.find(key) != m_EntryList.end();
          }
 
          /// @brief Get the number of references to this entry
          Uint32 GetEntryRefCount(LPCTSTR key) const
          {
-            const T* pent = LookupEntry(key);
-            if (pent!=nullptr)
-            {
-               pent->Release();
-               return pent->GetRefCount();
-            }
-            else
-            {
-               CHECK(0); // bad key
-               return 0;
-            }
+            return GetEntry(key).GetRefCount();
          }
 
          virtual void EnableCopy(LPCTSTR key,bool enable)
          {
-            T* pent = FindEntryPrv(key);
-            if (pent!=nullptr)
-            {
-               pent->EnableCopying(enable);
-            }
-            else
-            {
-               CHECK(0); // bad key
-            }
+            GetEntry(key).EnableCopying(enable);
          }
 
          virtual bool IsCopyingEnabled(LPCTSTR key) const
          {
-            const T* pent = LookupEntry(key);
-            if (pent!=nullptr)
-            {
-               pent->Release();
-               return pent->IsCopyingEnabled();
-            }
-            else
-            {
-               CHECK(0); // bad key
-               return false;
-            }
+            return GetEntry(key).IsCopyingEnabled();
          }
 
          /// @brief Returns true if entry can be edited
          virtual bool IsEditingEnabled(LPCTSTR key) const
          {
-            const T* pent = LookupEntry(key);
-            if (pent!=nullptr)
-            {
-               pent->Release();
-               return pent->IsEditingEnabled();
-            }
-            else
-            {
-               CHECK(0); // bad key
-               return false;
-            }
+            return GetEntry(key).IsEditingEnabled();
          }
 
          /// @brief set flag which enables entry to be edited
          virtual void EnableEditing(LPCTSTR key, bool enable) 
          {
-            T* pent = FindEntryPrv(key);
-            if (pent!=nullptr)
-            {
-               pent->EnableEditing(enable);
-            }
-            else
-            {
-               CHECK(0); // bad key
-            }
+            GetEntry(key).EnableEditing(enable);
          }
 
          /// @brief set flag which enables all entries in the library to be edited
@@ -666,61 +456,41 @@ namespace WBFL
          std::_tstring GetUniqueEntryName(LPCTSTR lpszBaseName=_T("New Entry-")) const 
          {
             // name will be in the form on lpszBaseNamenn where nn is some number.
-            bool unique=false;
-            std::_tostringstream sstr;
             for (int i = 0; true; i++)
             {
                std::_tostringstream sstr;
                sstr << lpszBaseName << i;
-               const T* pent = LookupEntry(sstr.str().c_str());
-               if (pent==nullptr)
+               std::_tstring name(sstr.str());
+               if (IsNameAvailable(name.c_str()))
                {
-                  return sstr.str();
-               }
-               else
-               {
-                  pent->Release();
+                  return name;
                }
             }
-            CHECK(false);
-            return _T("Error"); // power failure will happen before we ever get here.
          }
 
          /// @brief Create a polymorphic clone of a library entry into this library. 
-         /// The type of newentry is checked to make sure it is correct and will 
-         /// ASSERT if it is not.
+         /// newentry must have the type of the library's entries (precondition).
          /// Returns false if newkey is not a unique name
          virtual bool AddEntry(const LibraryEntry& newentry, LPCTSTR newkey)
          {
             const T* pent = dynamic_cast<const T*>(&newentry);
-            if (pent==nullptr)
-            {
-               CHECK(0);
-               return false;
-            }
-            else
-            {
-               // right type - now add it to our library
-               return AddEntry(*pent, newkey, false);
-            }
+            PRECONDITIONX(pent != nullptr, _T("The entry must have the type of the library's entries"));
+            return AddEntry(*pent, newkey, false);
          }
 
          /// @brief Factory function to create an external polymorphic clone of a library entry. 
          /// You are responsible for deleting it.
          virtual std::unique_ptr<LibraryEntry> CreateEntryClone(LPCTSTR key) const
          {
-            const T* pent = LookupEntry(key);
-            if (pent != nullptr)
-            {
-               pent->Release(); // balances the AddRef call in LookupEntry
-               std::unique_ptr<LibraryEntry> newEntry(std::make_unique<T>(*pent));
-               newEntry->SetLibrary(this);
-               return newEntry;
-            }
-            else
+            auto found = m_EntryList.find(key);
+            if (found == m_EntryList.end())
             {
                return nullptr;
             }
+
+            std::unique_ptr<LibraryEntry> newEntry(std::make_unique<T>(*found->second));
+            newEntry->SetLibrary(this);
+            return newEntry;
          }
 
          std::set<std::_tstring> GetReservedNamesList() const
@@ -752,6 +522,28 @@ namespace WBFL
 
          std::set<std::_tstring> m_ReservedNamesList;
 
+         /// @brief Returns true if a new entry can have this name: it isn't taken or reserved
+         bool IsNameAvailable(LPCTSTR name) const
+         {
+            return !IsReservedName(name) && !IsEntry(name);
+         }
+
+         /// @brief Adds an entry of this library with a name that is available
+         void Insert(LPCTSTR key, LibItem item)
+         {
+            item->SetName(key);
+            item->SetLibrary(this);
+            m_EntryList.insert(typename EntryList::value_type(key, item));
+         }
+
+         /// @brief Returns the entry with this key. The entry must exist (precondition).
+         T& GetEntry(LPCTSTR key) const
+         {
+            auto found = m_EntryList.find(key);
+            PRECONDITION_FOUND(found != m_EntryList.end(), std::_tstring(key));
+            return *found->second;
+         }
+
          /// @brief Return a non-const pointer to an entry based on its key. Returns zero if failed
          T*  FindEntryPrv( LPCTSTR key)
          {
@@ -761,15 +553,8 @@ namespace WBFL
                return nullptr;
             }
 
-            auto tmp = m_EntryList.find(key);
-            if (tmp != m_EntryList.end() )
-            {
-               return (*tmp).second.get();
-            }
-            else
-            {
-               return nullptr;
-            }
+            auto found = m_EntryList.find(key);
+            return found == m_EntryList.end() ? nullptr : found->second.get();
          }
       };
    };

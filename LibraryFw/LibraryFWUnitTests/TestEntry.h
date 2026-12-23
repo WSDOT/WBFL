@@ -25,6 +25,8 @@
 
 #include <LibraryFw\LibraryEntry.h>
 #include <System\SubjectT.h>
+#include <functional>
+#include <vector>
 
 /// @brief Dummy library entry for testing purposes.
 class TestEntry : public WBFL::Library::LibraryEntry
@@ -36,9 +38,12 @@ public:
 
    TestEntry& operator = (const TestEntry& rOther) = default;
 
-   virtual bool Edit(bool allowEditing,int nPage=0) override {return false;}
+   virtual bool Edit(bool allowEditing,int nPage=0) override {return OnEdit ? OnEdit(*this) : false;}
 
-   void Notify(int) {}
+   void Notify(int hint) {Hints.push_back(hint);}
+
+   std::function<bool(TestEntry&)> OnEdit; // what the user does in the editing dialog
+   std::vector<int> Hints; // the notifications
 
    virtual bool SaveMe(WBFL::System::IStructuredSave* pSave) override;
    virtual bool LoadMe(WBFL::System::IStructuredLoad* pLoad) override;

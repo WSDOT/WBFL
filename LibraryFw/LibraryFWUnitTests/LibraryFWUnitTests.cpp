@@ -76,7 +76,7 @@ namespace LibraryFWUnitTests
          // save manager and libraries and close stream
          {
             WBFL::System::FileStream os;
-            if (!os.open(_T("TestLib.xml"), false)) exit(1);
+            Assert::IsTrue(os.open(_T("TestLib.xml"), false));
             WBFL::System::StructuredSaveXml save;
             save.BeginSave(&os);
             saveman.SaveMe(&save);
@@ -91,21 +91,16 @@ namespace LibraryFWUnitTests
          loadman.AddLibrary(pload2);
 
          // load it up
-         try
-         {
-            // test loading
-            WBFL::System::FileStream is;
-
-            if (!is.open(_T("TestLib.xml"), true)) exit(1);
-            WBFL::System::StructuredLoadXml load;
-            load.BeginLoad(&is);
-            loadman.LoadMe(&load);
-            load.EndLoad();
-         }
-         catch (const WBFL::System::XStructuredLoad& rex)
-         {
-            std::_tcout << rex.GetErrorMessage() << std::endl;
-         }
+         WBFL::System::FileStream is;
+         Assert::IsTrue(is.open(_T("TestLib.xml"), true));
+         WBFL::System::StructuredLoadXml load;
+         load.BeginLoad(&is);
+         Assert::IsTrue(loadman.LoadMe(&load));
+         load.EndLoad();
+         Assert::AreEqual((IndexType)3, pload1->GetCount());
+         Assert::AreEqual((IndexType)3, pload2->GetCount());
+         Assert::IsTrue(pload1->GetDisplayName() == _T("Test Library 1 - Renamed"));
+         Assert::AreEqual(123.456, dynamic_cast<const TestEntry*>(pload1->FindEntry(_T("Item3")))->GetValue());
       }
 
       TEST_METHOD(GetLibrary_IndexPastEnd_Precondition)

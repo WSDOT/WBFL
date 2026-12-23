@@ -28,6 +28,9 @@
 #include <System\IStructuredSave.h>
 #include <System\IStructuredLoad.h>
 #include <System\XStructuredLoad.h>
+#include <System\CheckedRead.h>
+
+#include <algorithm>
 
 using namespace WBFL::Library;
 
@@ -43,9 +46,8 @@ std::_tstring LibraryManager::GetName() const
 
 IndexType LibraryManager::AddLibrary(ILibrary* pLibrary)
 {
-   PRECONDITION(pLibrary);
-   ILibrary* plib = FindLibrary(pLibrary->GetIdName().c_str());
-   PRECONDITIONX(!plib,_T("Libraries must have unique id names"));
+   PRECONDITION_NOT_NULL(pLibrary);
+   PRECONDITIONX(std::none_of(m_Libraries.begin(), m_Libraries.end(), [&](const auto& library) {return library->GetIdName() == pLibrary->GetIdName(); }), _T("Libraries must have unique id names"));
    pLibrary->SetLibraryManager(this);
 
    m_Libraries.emplace_back(pLibrary);
@@ -70,32 +72,12 @@ const WBFL::System::Time& LibraryManager::GetTimeStamp() const
 
 std::_tstring LibraryManager::GetLibraryIdName(IndexType index) const
 {
-   const ILibrary* plib;
-   if (0 <= index && index < m_Libraries.size())
-   {
-       plib = m_Libraries[index].get();
-   }
-   else
-   {
-      throw std::invalid_argument("Invalid library index");
-   }
-
-   return plib->GetIdName();
+   return GetLibrary(index)->GetIdName();
 }
 
 std::_tstring LibraryManager::GetLibraryDisplayName(IndexType index) const
 {
-   const ILibrary* plib;
-   if (0 <= index && index < m_Libraries.size())
-   {
-       plib = m_Libraries[index].get();
-   }
-   else
-   {
-      throw std::invalid_argument("Invalid library index");
-   }
-
-   return plib->GetDisplayName();
+   return GetLibrary(index)->GetDisplayName();
 }
 
 ILibrary* LibraryManager::GetLibrary(IndexType index)
@@ -224,91 +206,71 @@ bool LibraryManager::SaveMe(WBFL::System::IStructuredSave* pSave)
 bool LibraryManager::LoadMe(WBFL::System::IStructuredLoad* pLoad)
 {
    // load library and its entries
-   if (pLoad->BeginUnit(_T("LIBRARY_MANAGER")))
-   {
-      Float64 version = pLoad->GetVersion();
-
-      if ( 1.0 <= version && version <= 2.0 )
-      {
-         if ( 2.0 <= version )
-         {
-            // beginning with version 2, a time stamp was added
-            WBFL::System::ClockTy time;
-            pLoad->Property(_T("TimeStamp"),&time);
-            m_LastSavedTime = WBFL::System::Time((WBFL::System::ClockTy)time);
-         }
-         else
-         {
-            m_LastSavedTime = WBFL::System::Time(); // now
-         }
-
-         auto it = m_Libraries.begin();
-         auto end = m_Libraries.end();
-         for (; it != end; it++)
-         {
-            ILibrary* pLib = (*it).get();
-
-            std::_tstring key;
-            if ( pLoad->BeginUnit(_T("LIBRARY_MANAGER_ENTRY")) )
-            {
-               if (pLoad->Property(_T("LIBRARY_NAME"), &key) )
-               {
-                  while ( key != pLib->GetIdName() )
-                  {
-                     // The current library in the library manager and the library data
-                     // in the file don't match up because a library has been depreciated.
-
-                     if ( !pLib->IsDepreciated() )
-                     {
-                        // the names don't match and the library isn't depreciated... 
-                        // something is wrong with the data
-                        THROW_LOAD(InvalidFileFormat,pLoad);
-                     }
-
-                     // The data for the depreciated library is missing from the file.
-                     // Skip libraries until there is a match between the data and the library manager
-                     // or we run out of libraries
-
-                     it++; // next library
-                     if ( it == m_Libraries.end() )
-                     {
-                        // we ran out of libraries so the data can't be read (so the data is unknown)
-                        THROW_LOAD(InvalidFileFormat,pLoad);
-                     }
-
-                     pLib = (*it).get();
-                     // at the top of this while loop, check to see if the names match
-                  }
-
-                  //ASSERT(key==pLib->GetIdName());
-
-                  if (!pLib->LoadMe(pLoad))    // load library
-                  {
-                        THROW_LOAD(BadRead,pLoad);
-                  }
-               }
-
-               if(!pLoad->EndUnit())
-               {
-                  THROW_LOAD(InvalidFileFormat,pLoad);
-               }
-            } 
-         } // for
-      }
-      else
-      {
-         // File is wrong version - need to puke
-         THROW_LOAD(BadVersion,pLoad);
-      }
-   }
-   else
+   if (!pLoad->BeginUnit(_T("LIBRARY_MANAGER")))
    {
       THROW_LOAD(InvalidFileFormat,pLoad);
    }
 
-   if(!pLoad->EndUnit())
+   Float64 version = pLoad->GetVersion();
+   if ( version < 1.0 || 2.0 < version )
    {
-      THROW_LOAD(InvalidFileFormat,pLoad);
+      THROW_LOAD(BadVersion,pLoad);
+   }
+
+   m_LastSavedTime = WBFL::System::Time(); // now
+   if ( 2.0 <= version )
+   {
+      // beginning with version 2, a time stamp was added
+      auto time = WBFL::System::ReadOptional<WBFL::System::ClockTy>(pLoad,_T("TimeStamp"));
+      if ( time.has_value() )
+      {
+         m_LastSavedTime = WBFL::System::Time(time.value());
+      }
+   }
+
+   for (auto it = m_Libraries.begin(); it != m_Libraries.end(); it++)
+   {
+      if ( !pLoad->BeginUnit(_T("LIBRARY_MANAGER_ENTRY")) )
+      {
+         break; // the file has fewer libraries than the library manager (it was saved before the others were added)
+      }
+
+      auto key = WBFL::System::Read<std::_tstring>(pLoad,_T("LIBRARY_NAME"));
+
+      // The current library in the library manager and the library data in the file don't match up
+      // if a library has been depreciated, because its data isn't in the file.
+      // Skip depreciated libraries until there is a match between the data and the library manager.
+      while ( key != (*it)->GetIdName() )
+      {
+         if ( !(*it)->IsDepreciated() )
+         {
+            // the names don't match and the library isn't depreciated... 
+            // something is wrong with the data
+            THROW_LOAD(InvalidFileFormat,pLoad);
+         }
+
+         it++; // next library
+         if ( it == m_Libraries.end() )
+         {
+            // we ran out of libraries so the data can't be read (so the data is unknown)
+            THROW_LOAD(InvalidFileFormat,pLoad);
+         }
+      }
+
+      if ( !(*it)->LoadMe(pLoad) )
+      {
+         THROW_LOAD(BadRead,pLoad);
+      }
+
+      if ( !pLoad->EndUnit() )
+      {
+         THROW_LOAD(InvalidFileFormat,pLoad); // coverage: StructuredLoadXml::EndUnit throws, it never returns false
+      }
+   }
+
+   if ( !pLoad->EndUnit() )
+   {
+      THROW_LOAD(InvalidFileFormat,pLoad); // coverage: StructuredLoadXml::EndUnit throws, it never returns false
    }
 
    return true;

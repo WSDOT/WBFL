@@ -49,18 +49,12 @@ LibraryEntry& LibraryEntry::operator=(const LibraryEntry& rOther)
 
 void LibraryEntry::SetName(LPCTSTR name)
 {
-   m_Name.erase();
    m_Name = name;
 }
 
 const std::_tstring& LibraryEntry::GetName() const
 {
    return m_Name;
-}
-
-bool LibraryEntry::Edit(bool allowEditing,int nPage)
-{
-   return false;
 }
 
 void LibraryEntry::SetLibrary(const ILibrary* pLibrary)
@@ -84,10 +78,8 @@ Uint32 LibraryEntry::Release() const
    CHECKX(0 < m_UsageRefCnt,_T("Reference count cannot be negative"));
 
    // just some safety code for release builds
-   if ( m_UsageRefCnt == 0 )
-      m_UsageRefCnt++;
-
-   m_UsageRefCnt--;
+   if ( 0 < m_UsageRefCnt )
+      m_UsageRefCnt--;
 
    return m_UsageRefCnt;
 }

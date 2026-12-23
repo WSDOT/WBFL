@@ -66,18 +66,19 @@ namespace WBFL
          /// @brief See if an entry exists in the library. Return false if not.
          virtual bool IsEntry(LPCTSTR key) const = 0;
 
-         /// @brief Get the number of references to this entry
+         /// @brief Get the number of references to this entry. The entry must exist (precondition).
          virtual Uint32 GetEntryRefCount(LPCTSTR key) const = 0;
 
-         /// @brief Returns true if entry can be edited
+         /// @brief Returns true if entry can be edited. The entry must exist (precondition).
          virtual bool IsEditingEnabled(LPCTSTR key) const = 0;
 
-         /// @brief set flag which enables entry to be edited
+         /// @brief set flag which enables entry to be edited. The entry must exist (precondition).
          virtual void EnableEditing(LPCTSTR key, bool enable) = 0;
 
          /// @brief set flag which enables all entries in the library to be edited
          virtual void EnableEditingForAll(bool enable) = 0;
 
+         /// @brief Sets and gets the flag that enables an entry to be copied. The entry must exist (precondition).
          virtual void EnableCopy(LPCTSTR key,bool enable) = 0;
          virtual bool IsCopyingEnabled(LPCTSTR key) const = 0;
 
@@ -90,8 +91,7 @@ namespace WBFL
          virtual bool CloneEntry(LPCTSTR key, LPCTSTR newkey) = 0;
 
          /// @brief Create a polymorphic clone of a library entry into this library.
-         /// The type of newentry is checked to make sure it is correct and will 
-         /// ASSERT if it is not.
+         /// newentry must have the type of the library's entries (precondition).
          /// Returns false if newkey is not a unique name
          virtual bool  AddEntry(const LibraryEntry& rnewentry, LPCTSTR newkey) = 0;
 
@@ -106,7 +106,7 @@ namespace WBFL
                                  Cancelled,     // User cancelled edit
                                  RenameFailed}; // Rename failed because user tried to rename
                                                 // the entry to a name that already is
-                                                // in the library. Name rejected but other
+                                                // in the library or is reserved. Name rejected but other
                                                 // edits retained.
                            
          virtual EntryEditOutcome EditEntry( LPCTSTR key,UINT nPage=0) = 0;

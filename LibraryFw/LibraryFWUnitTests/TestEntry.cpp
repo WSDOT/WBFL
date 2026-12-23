@@ -37,7 +37,7 @@ bool TestEntry::SaveMe(WBFL::System::IStructuredSave* pSave)
    pSave->Property(_T("Value"), m_Value);
    pSave->EndUnit();
 
-   return false;
+   return true;
 }
 
 bool TestEntry::LoadMe(WBFL::System::IStructuredLoad* pLoad)

@@ -71,7 +71,7 @@ namespace WBFL
 
          /// @brief Add a new library to the list. The library manager takes ownership of
          /// the pointer and will delete it. Hence, you must create the library on
-         /// the heap.
+         /// the heap. The library's id name must be unique in the manager (precondition).
          ///
          /// Call this BEFORE adding any entries to pLibrary. An entry's back-pointer
          /// to its owning library (LibraryEntry::GetLibrary()) is captured from
@@ -86,10 +86,10 @@ namespace WBFL
          /// @brief Set manager's name
          void SetName(LPCTSTR name);
 
-         /// @brief Get the identifier name of a library based on its index
+         /// @brief Get the identifier name of a library based on its index. The index must be less than the library count (precondition).
          std::_tstring GetLibraryIdName(IndexType index) const;
 
-         /// @brief Get the display name of a library based on its index
+         /// @brief Get the display name of a library based on its index. The index must be less than the library count (precondition).
          std::_tstring GetLibraryDisplayName(IndexType index) const;
 
          /// @brief Get a pointer to a library based on its index. The index must be less than the library count (precondition).

@@ -22,12 +22,3 @@
 ///////////////////////////////////////////////////////////////////////
 
 #include <LibraryFw\LibraryFwLib.h>
-
-
-// Every DLL has an entry point DllEntryPoint
-BOOL WINAPI DllEntryPoint( HINSTANCE /*hinstDll*/,
-                           DWORD     /*fdwRreason*/,
-                           LPVOID    /*plvReserved*/)
-{
-    return 1;   // Indicate that the DLL was initialized successfully.
-}
