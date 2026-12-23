@@ -27,6 +27,7 @@
 #include "GraphTool.h"
 #include <float.h>
 #include <algorithm>
+#include <cmath>
 
 using namespace WBFL::Graphing;
 
@@ -40,7 +41,8 @@ GraphXY::GraphXY(WBFL::System::NumericFormatTool* pXAxisFormat, WBFL::System::Nu
    m_XAxis.SetTextLocation(AxisXY::TextLocation::Below);
    m_XAxis.SetValueFormat(pXAxisFormat);
 
-   // set up the y axis
+   // set up the y axis. the orientation affects the thickness of the axis, which is needed before the axis is positioned
+   m_YAxis.SetOrientation(AxisXY::AxisOrientation::Y, 0, 1, 0);
    m_YAxis.SetTicLocation(AxisXY::TicLocation::Below);
    m_YAxis.SetTextLocation(AxisXY::TextLocation::Above);
    m_YAxis.SetNumberOfMinorTics(5);
@@ -59,7 +61,9 @@ IndexType GraphXY::CreateDataSeries()
 
 IndexType GraphXY::CreateDataSeries(LPCTSTR lpszLabel,int nPenStyle, int nWidth, COLORREF crColor)
 {
-   IndexType cookie = m_GraphDataMap.size();
+   // Use a counter, not the number of data series. After a data series is removed, the number of
+   // data series can be the cookie of one that is still in the graph.
+   IndexType cookie = m_NextCookie++;
 
    GraphData gd;
    gd.Label = (lpszLabel == nullptr ? _T("") : lpszLabel);
@@ -70,7 +74,7 @@ IndexType GraphXY::CreateDataSeries(LPCTSTR lpszLabel,int nPenStyle, int nWidth,
    return cookie;
 }
 
-IndexType GraphXY::FindDataSeries(LPCTSTR lpszLabel)
+IndexType GraphXY::FindDataSeries(LPCTSTR lpszLabel) const
 {
    for (const auto& [index,series] : m_GraphDataMap)
    {
@@ -85,11 +89,7 @@ IndexType GraphXY::FindDataSeries(LPCTSTR lpszLabel)
 
 void GraphXY::SetDataSeriesLabel(IndexType cookie, LPCTSTR lpszLabel)
 {
-   auto found = m_GraphDataMap.find(cookie);
-   if(found != m_GraphDataMap.end())
-   {
-      found->second.Label = lpszLabel;
-   }
+   GetGraphData(cookie).Label = lpszLabel;
 }
 
 std::vector<IndexType> GraphXY::GetCookies() const
@@ -109,9 +109,7 @@ std::vector<IndexType> GraphXY::GetCookies() const
 
 void GraphXY::GetDataSeriesData(IndexType cookie, std::_tstring* pLabel, int* pPenStyle, int* pWidth, COLORREF* pColor) const
 {
-   GraphDataMap::const_iterator found = m_GraphDataMap.find(cookie);
-   CHECK(found != m_GraphDataMap.end());
-   const auto [index, graph_data](*found);
+   const GraphData& graph_data = GetGraphData(cookie);
    *pLabel = graph_data.Label;
    *pPenStyle = graph_data.Pen.Style;
    *pWidth = graph_data.Pen.Width;
@@ -120,77 +118,46 @@ void GraphXY::GetDataSeriesData(IndexType cookie, std::_tstring* pLabel, int* pP
 
 void GraphXY::GetDataSeriesPoints(IndexType cookie, DataSeries* pvPoints) const
 {
-   GraphDataMap::const_iterator found = m_GraphDataMap.find(cookie);
-   if (found != m_GraphDataMap.end())
-   {
-      *pvPoints = found->second.Series;
-   }
-   else
-   {
-      CHECK(0);
-   }
+   *pvPoints = GetGraphData(cookie).Series;
 }
 
 void GraphXY::AddPoint(IndexType cookie,const Point& rPoint)
 {
-   GraphDataMap::iterator found = m_GraphDataMap.find(cookie);
-   if ( found != m_GraphDataMap.end() )
-   {
-      GraphData& gd = (*found).second;
-      gd.Series.push_back(rPoint);
-   }
+   GetGraphData(cookie).Series.push_back(rPoint);
 }
 
 void GraphXY::AddPoints(IndexType cookie,const DataSeries& vPoints)
 {
-   GraphDataMap::iterator found = m_GraphDataMap.find(cookie);
-   if ( found != m_GraphDataMap.end() )
-   {
-      GraphData& gd = (*found).second;
-      gd.Series.insert(gd.Series.end(),vPoints.begin(),vPoints.end());
-   }
+   DataSeries& series = GetGraphData(cookie).Series;
+   series.insert(series.end(),vPoints.begin(),vPoints.end());
 }
 
 void GraphXY::SetPoints(IndexType cookie, const DataSeries& vPoints)
 {
-   GraphDataMap::iterator found = m_GraphDataMap.find(cookie);
-   if (found != m_GraphDataMap.end())
-   {
-      GraphData& gd = (*found).second;
-      gd.Series = vPoints;
-   }
+   GetGraphData(cookie).Series = vPoints;
 }
 
 void GraphXY::ClearPoints(IndexType cookie)
 {
-   GraphDataMap::iterator found = m_GraphDataMap.find(cookie);
-   if ( found != m_GraphDataMap.end() )
-   {
-      GraphData& gd = (*found).second;
-      gd.Series.clear();
-   }
+   GetGraphData(cookie).Series.clear();
 }
 
 void GraphXY::ClearData()
 {
    m_GraphDataMap.clear();
+   m_NextCookie = 0;
 }
 
 IndexType GraphXY::GetPointCount(IndexType cookie) const
 {
-   GraphDataMap::const_iterator found = m_GraphDataMap.find(cookie);
-   if ( found != m_GraphDataMap.end() )
-   {
-      const GraphData& gd = (*found).second;
-      return gd.Series.size();
-   }
-
-   return 0;
+   return GetGraphData(cookie).Series.size();
 }
 
 void GraphXY::RemoveDataSeries(IndexType cookie)
 {
-   m_GraphDataMap.erase( cookie );
+   auto found = m_GraphDataMap.find(cookie);
+   PRECONDITION_FOUND(found != m_GraphDataMap.end(), cookie);
+   m_GraphDataMap.erase(found);
 }
 
 IndexType GraphXY::GetDataSeriesCount() const
@@ -206,29 +173,12 @@ void GraphXY::SetOutputRect(const RECT& rOutputRect)
 Rect GraphXY::GetRawWorldRect() const
 {
    Rect worldRect(Float64_Max, Float64_Max,-Float64_Max,-Float64_Max);
-
-   IndexType nDataPoints = 0;
-   IndexType nMaxDataPoints = 0;
-   GraphDataMap::const_iterator graphDataIter(m_GraphDataMap.begin());
-   GraphDataMap::const_iterator graphDataIterEnd(m_GraphDataMap.end());
-   for (; graphDataIter != graphDataIterEnd; graphDataIter++)
+   for (const auto& [cookie, graphData] : m_GraphDataMap)
    {
-      const GraphData& graphData = graphDataIter->second;
-
-      IndexType nDP = 0;
-      DataSeries::const_iterator dataSeriesIter(graphData.Series.begin());
-      DataSeries::const_iterator dataSeriesIterEnd(graphData.Series.end());
-      for (; dataSeriesIter != dataSeriesIterEnd; dataSeriesIter++)
+      for (const auto& p : graphData.Series)
       {
-         const Point& p = *dataSeriesIter;
-         worldRect.Left() = min(p.X(),worldRect.Left());
-         worldRect.Right() = max(p.X(),worldRect.Right());
-         worldRect.Top() = max(p.Y(),worldRect.Top());
-         worldRect.Bottom() = min(p.Y(),worldRect.Bottom());
-         nDataPoints++;
-         nDP++;
+         worldRect.BoundPoint(p);
       }
-      nMaxDataPoints = max(nMaxDataPoints,nDP);
    }
 
    return worldRect;
@@ -487,14 +437,10 @@ const WBFL::System::NumericFormatTool* GraphXY::GetYAxisValueFormat() const
 
 void GraphXY::SetPenStyle(IndexType cookie, int nPenStyle, int nWidth, COLORREF crColor)
 {
-   GraphDataMap::iterator found = m_GraphDataMap.find(cookie);
-   if ( found != m_GraphDataMap.end() )
-   {
-      GraphData& gd = (*found).second;
-      gd.Pen.Color = crColor;
-      gd.Pen.Style = nPenStyle;
-      gd.Pen.Width = nWidth;
-   }
+   PenData& pen = GetGraphData(cookie).Pen;
+   pen.Color = crColor;
+   pen.Style = nPenStyle;
+   pen.Width = nWidth;
 }
 
 void GraphXY::SetGridPenStyle(int nPenStyle, int nWidth, COLORREF crColor)
@@ -513,12 +459,7 @@ void GraphXY::SetHorizontalControlLinePenStyle(int nPenStyle, int nWidth, COLORR
 
 void GraphXY::SetDataLabel(IndexType cookie,LPCTSTR lpszLabel)
 {
-   GraphDataMap::iterator found = m_GraphDataMap.find(cookie);
-   if ( found != m_GraphDataMap.end() )
-   {
-      GraphData& gd = (*found).second;
-      gd.Label = lpszLabel;
-   }
+   SetDataSeriesLabel(cookie, lpszLabel);
 }
 
 void GraphXY::GetMinimumZoomBounds(Float64* pHeight, Float64* pWidth) const
@@ -575,37 +516,30 @@ void GraphXY::UpdateGraphMetrics(HDC hDC)
 {
    m_WorldRect.Set(DBL_MAX, DBL_MAX, -DBL_MAX, -DBL_MAX);
 
-   IndexType nDataPoints = 0;
-   IndexType nMaxDataPoints = 0;
-   GraphDataMap::iterator graphDataIter(m_GraphDataMap.begin());
-   GraphDataMap::iterator graphDataIterEnd(m_GraphDataMap.end());
-   for ( ; graphDataIter != graphDataIterEnd; graphDataIter++ )
+   // the values on a logarithmic axis are always greater than zero. points that can't be
+   // plotted don't have an effect on the range of the graph
+   IndexType nPlottedPoints = 0;
+   IndexType nMaxDataPoints = 0; // number of points in the data series with the most points
+   for (const auto& [cookie, graphData] : m_GraphDataMap)
    {
-      GraphData& graphData = graphDataIter->second;
-
-      IndexType nDP = 0;
-      DataSeries::iterator dataSeriesIter(graphData.Series.begin());
-      DataSeries::iterator dataSeriesIterEnd(graphData.Series.end());
-      for ( ; dataSeriesIter != dataSeriesIterEnd; dataSeriesIter++ )
+      nMaxDataPoints = max(nMaxDataPoints, graphData.Series.size());
+      for (const auto& p : graphData.Series)
       {
-         Point& p = *dataSeriesIter;
-         m_WorldRect.Left()   = min( p.X(), m_WorldRect.Left()  );
-         m_WorldRect.Right()  = max( p.X(), m_WorldRect.Right() );
-         m_WorldRect.Top()    = max( p.Y(), m_WorldRect.Top() );
-         m_WorldRect.Bottom() = min( p.Y(), m_WorldRect.Bottom() );
-         nDataPoints++;
-         nDP++;
+         if (CanPlot(p))
+         {
+            m_WorldRect.BoundPoint(p);
+            nPlottedPoints++;
+         }
       }
-      nMaxDataPoints = max(nMaxDataPoints,nDP);
    }
 
    // if there is not any data points, then make the world 1x1
-   if ( nDataPoints == 0 )
+   if ( nPlottedPoints == 0 )
    {
-      m_WorldRect.Left()   = m_XAxis.GetScale() == AxisXY::AxisScale::Linear ? 0.0 : 0.1;
+      m_WorldRect.Left()   = m_XAxis.GetScale() == AxisXY::AxisScale::Logarithmic ? 0.1 : 0.0;
       m_WorldRect.Right()  = 1.0;
-      m_WorldRect.Top()    = m_YAxis.GetScale() == AxisXY::AxisScale::Linear ? 0.0 : 0.1;
-      m_WorldRect.Bottom() = 1.0;
+      m_WorldRect.Bottom() = m_YAxis.GetScale() == AxisXY::AxisScale::Logarithmic ? 0.1 : 0.0;
+      m_WorldRect.Top()    = 1.0;
    }
 
    // make sure zero is in Y range if requested
@@ -616,19 +550,26 @@ void GraphXY::UpdateGraphMetrics(HDC hDC)
    }
 
    // make sure that graph ranges are at least equal to the min zoom height and width.
-   if (m_WorldRect.Height() < m_MinZoomHeight)
+   // the range of a logarithmic axis is widened by a ratio so it remains greater than zero.
+   auto widen = [](const AxisXY& axis, Float64& low, Float64& high, Float64 minRange)
    {
-      Float64 cen = (m_WorldRect.Top() + m_WorldRect.Bottom())/2.0;
-      m_WorldRect.Top()    = cen + m_MinZoomHeight/2.0;
-      m_WorldRect.Bottom() = cen - m_MinZoomHeight/2.0;
-   }
-
-   if (m_WorldRect.Width() < m_MinZoomWidth)
-   {
-      Float64 cen = (m_WorldRect.Right() + m_WorldRect.Left())/2.0;
-      m_WorldRect.Right() = cen + m_MinZoomWidth/2.0;
-      m_WorldRect.Left()  = cen - m_MinZoomWidth/2.0;
-   }
+      if (high - low < minRange)
+      {
+         if (axis.GetScale() == AxisXY::AxisScale::Logarithmic)
+         {
+            low /= (1.0 + minRange);
+            high *= (1.0 + minRange);
+         }
+         else
+         {
+            Float64 center = (low + high) / 2.0;
+            low = center - minRange / 2.0;
+            high = center + minRange / 2.0;
+         }
+      }
+   };
+   widen(m_YAxis, m_WorldRect.Bottom(), m_WorldRect.Top(), m_MinZoomHeight);
+   widen(m_XAxis, m_WorldRect.Left(), m_WorldRect.Right(), m_MinZoomWidth);
 
    if ( m_XAxis.GetScale() != AxisXY::AxisScale::Logarithmic && m_bWasMinSet)
    {
@@ -650,7 +591,7 @@ void GraphXY::UpdateGraphMetrics(HDC hDC)
       m_WorldRect.Right() = right;
    }
 
-   if ( m_bIsotropicAxes )
+   if ( m_bIsotropicAxes && m_XAxis.GetScale() != AxisXY::AxisScale::Logarithmic && m_YAxis.GetScale() != AxisXY::AxisScale::Logarithmic )
    {
       Float64 width = m_WorldRect.Width();
       Float64 height = m_WorldRect.Height();
@@ -692,18 +633,7 @@ void GraphXY::UpdateGraphMetrics(HDC hDC)
       {
          client_left = m_WorldRect.Left();
          client_right = m_WorldRect.Right();
-         CHECK(client_left!=client_right);
-         Float64 wid = client_right-client_left;
-         LONG numtic = GetXAxisNumberOfMajorTics() - 1;
-         if (0 < numtic)
-         {
-            inc = wid/numtic;
-         }
-         else
-         {
-            CHECKX(0,_T("Number of tics must be >0"));
-            inc = wid;
-         }
+         inc = (client_right-client_left)/max(1L,GetXAxisNumberOfMajorTics() - 1);
          m_XAxis.SetForcedAxisRange(client_left, client_right, inc);
       }
    }
@@ -711,9 +641,9 @@ void GraphXY::UpdateGraphMetrics(HDC hDC)
    if ( m_YAxis.GetScale() == AxisXY::AxisScale::Integral )
    {
       client_bottom = 1;
-      client_top = (Float64)nMaxDataPoints;
       inc = 1;
-      m_YAxis.SetForcedAxisRange(client_top, client_bottom, inc);
+      client_top = max(client_bottom+inc,(Float64)nMaxDataPoints);
+      m_YAxis.SetForcedAxisRange(client_bottom, client_top, inc);
    }
    else
    {
@@ -726,24 +656,14 @@ void GraphXY::UpdateGraphMetrics(HDC hDC)
       {
          client_top = m_WorldRect.Top();
          client_bottom = m_WorldRect.Bottom();
-         CHECK(client_top!=client_bottom);
-         Float64 wid = client_bottom-client_top;
-         LONG numtic = GetYAxisNumberOfMajorTics() - 1;
-         if (0 < numtic)
-         {
-            inc = wid/numtic;
-         }
-         else
-         {
-            CHECKX(0,_T("Number of tics must be >0"));
-            inc = wid;
-         }
+         inc = (client_top-client_bottom)/max(1L,GetYAxisNumberOfMajorTics() - 1);
          m_YAxis.SetForcedAxisRange(client_bottom, client_top, inc);
       }
    }
 
    if ( m_XAxis.GetScale() == AxisXY::AxisScale::Logarithmic )
    {
+      PRECONDITION(0 < client_left); // a forced range on a logarithmic axis must be greater than zero
       client_left  = log10(client_left);
       client_right = log10(client_right);
    }
@@ -810,8 +730,6 @@ void GraphXY::UpdateGraphMetrics(HDC hDC)
          m_nLegendRows = max(1, (int)ceil((float)nLegendItems/(float)m_nLegendCols));
       } 
 
-   //   assert( nLegendItems <= m_nLegendRows*m_nLegendCols );
-      
       m_LegendRect.bottom = m_LegendRect.top + m_LegendItemSize.cy*m_nLegendRows;
    }
 
@@ -822,7 +740,7 @@ void GraphXY::UpdateGraphMetrics(HDC hDC)
    // There was a bug with setting null or reverse graph orientations. 
    // Let's make sure we use what we test in the if block below
    int rleft = m_OutputRect.left + left_border;
-   int rtop = 11*m_LegendRect.bottom/10;
+   int rtop = m_LegendRect.bottom + (m_LegendRect.bottom - m_OutputRect.top)/10; // leave a gap below the legend
    int rright = m_OutputRect.right  - right_border;
    int rbottom = m_OutputRect.bottom - bottom_border;
 
@@ -843,7 +761,7 @@ void GraphXY::UpdateGraphMetrics(HDC hDC)
       m_DoDrawAxis = false;
 
       device_client_rect = m_OutputRect;
-      device_client_rect.top = 11*m_LegendRect.bottom/10;
+      device_client_rect.top = rtop;
    }
 
    // set up point mapper
@@ -863,8 +781,8 @@ void GraphXY::UpdateGraphMetrics(HDC hDC)
 
 void GraphXY::DrawCurve(HDC hDC)
 {
-   AxisXY::AxisScale scaleX = m_XAxis.GetScale();
-   AxisXY::AxisScale scaleY = m_YAxis.GetScale();
+   auto xValue = [scale = m_XAxis.GetScale()](Float64 x) {return scale == AxisXY::AxisScale::Logarithmic ? log10(x) : x; };
+   auto yValue = [scale = m_YAxis.GetScale()](Float64 y) {return scale == AxisXY::AxisScale::Logarithmic ? log10(y) : y; };
 
    // draw curve in color
    for(const auto& graphDataRecord : m_GraphDataMap)
@@ -879,31 +797,45 @@ void GraphXY::DrawCurve(HDC hDC)
       HPEN hPen = ::ExtCreatePen(PS_GEOMETRIC | gd.Pen.Style, gd.Pen.Width, &logBrush, 0, nullptr);
       HGDIOBJ hOldPen = ::SelectObject(hDC,hPen);
 
-      const DataSeries& ds = gd.Series;
-      auto p_points = std::make_unique<POINT[]>(ds.size());
+      // points that can't be plotted leave a gap in the curve
+      std::vector<POINT> vPoints;
+      vPoints.reserve(gd.Series.size());
+      auto drawPoints = [hDC, &vPoints]()
+      {
+         if (1 < vPoints.size())
+         {
+            ::Polyline(hDC, vPoints.data(), (int)vPoints.size());
+         }
+         vPoints.clear();
+      };
 
-      Int16 count = 0;
+      IndexType pointNumber = 0;
       for(auto p : gd.Series)
       {
-         if ( scaleX == AxisXY::AxisScale::Integral )
+         pointNumber++;
+
+         if ( m_XAxis.GetScale() == AxisXY::AxisScale::Integral )
          {
-            p.X() = count+1;
+            p.X() = (Float64)pointNumber;
          }
 
-         if ( scaleY == AxisXY::AxisScale::Integral )
+         if ( m_YAxis.GetScale() == AxisXY::AxisScale::Integral )
          {
-            p.Y() = count+1;
+            p.Y() = (Float64)pointNumber;
          }
 
-         POINT dp;
-         m_PointMapper.WPtoDP( scaleX == AxisXY::AxisScale::Linear || scaleX == AxisXY::AxisScale::Integral ? p.X() : log10(p.X()),
-                               scaleY == AxisXY::AxisScale::Linear || scaleY == AxisXY::AxisScale::Integral ? p.Y() : log10(p.Y()),
-                               &dp.x, &dp.y );
-
-         p_points[count++] = dp;
+         if (CanPlot(p))
+         {
+            POINT dp;
+            m_PointMapper.WPtoDP(xValue(p.X()), yValue(p.Y()), &dp.x, &dp.y);
+            vPoints.push_back(dp);
+         }
+         else
+         {
+            drawPoints();
+         }
       }
-
-      ::Polyline(hDC, p_points.get(), count);
+      drawPoints();
 
       ::SelectObject(hDC,hOldPen);
       ::DeleteObject(hPen);
@@ -924,92 +856,74 @@ void GraphXY::DrawAxes(HDC hDC)
    AxisXY::AxisScale scaleX = m_XAxis.GetScale();
    AxisXY::AxisScale scaleY = m_YAxis.GetScale();
 
+   // these are the positions of the edges of the graph in the point mapper's coordinates
    if ( scaleX == AxisXY::AxisScale::Logarithmic )
    {
-      x_increment = floor(pow(10.0,left_val))/10.0;
+      left_val = log10(left_val);
+      right_val = log10(right_val);
    }
 
    if ( scaleY == AxisXY::AxisScale::Logarithmic )
    {
-      y_increment = floor(pow(10.0,bot_val))/10.0;
+      bot_val = log10(bot_val);
+      top_val = log10(top_val);
    }
 
    if (m_DoDrawGrid)
    {
       // draw a grid along major x and y tic lines
+      // grid lines of a logarithmic axis are at the powers of 10
+      auto gridLines = [](AxisXY::AxisScale scale, Float64 start, Float64 end, Float64 increment)
+      {
+         std::vector<Float64> lines;
+         if (scale == AxisXY::AxisScale::Logarithmic)
+         {
+            auto [first, last] = GraphTool::GetPowersOf10(start, end);
+            for (int power = first; power <= last; power++)
+            {
+               lines.push_back(power);
+            }
+         }
+         else
+         {
+            // the first grid line is one increment from the start because the other axis is at the start
+            // there aren't any grid lines if the range is too big for a number (overflow)
+            Float64 nLines = floor((end - start) / increment + 1.0e-6);
+            for (IndexType i = 1; std::isfinite(nLines) && i <= (IndexType)nLines; i++)
+            {
+               lines.push_back(start + i * increment);
+            }
+         }
+         return lines;
+      };
 
-      // x axis grid
       LONG   ldx, ldy, rdx, rdy;
-      Float64 curr_val;
-      if ( scaleX == AxisXY::AxisScale::Linear || scaleX == AxisXY::AxisScale::Integral )
+      for (auto x : gridLines(scaleX, left_val, right_val, x_increment))
       {
-         curr_val = left_val + x_increment;
-      }
-      else
-      {
-         curr_val = x_increment;
-      }
-
-      while ( ::IsLE(curr_val,right_val) )
-      {
-         m_PointMapper.WPtoDP(scaleX == AxisXY::AxisScale::Linear || scaleX == AxisXY::AxisScale::Integral? curr_val : log10(curr_val), scaleY == AxisXY::AxisScale::Linear || scaleY == AxisXY::AxisScale::Integral? bot_val : log10(bot_val), &ldx, &ldy);
-         m_PointMapper.WPtoDP(scaleX == AxisXY::AxisScale::Linear || scaleX == AxisXY::AxisScale::Integral? curr_val : log10(curr_val), scaleY == AxisXY::AxisScale::Linear || scaleY == AxisXY::AxisScale::Integral? top_val : log10(top_val), &rdx, &rdy);
-
-         POINT pnt;
-         ::MoveToEx(hDC,ldx,ldy,&pnt);
+         m_PointMapper.WPtoDP(x, bot_val, &ldx, &ldy);
+         m_PointMapper.WPtoDP(x, top_val, &rdx, &rdy);
+         ::MoveToEx(hDC,ldx,ldy,nullptr);
          ::LineTo(hDC,rdx,rdy);
-
-         if ( scaleX == AxisXY::AxisScale::Linear || scaleX == AxisXY::AxisScale::Integral )
-         {
-            curr_val += x_increment;
-         }
-         else
-         {
-            curr_val = pow(10,x_increment);
-            x_increment += 1.0;
-         }
       }
 
-      // y axis grid
-      if ( scaleY == AxisXY::AxisScale::Linear || scaleY == AxisXY::AxisScale::Integral)
+      for (auto y : gridLines(scaleY, bot_val, top_val, y_increment))
       {
-         curr_val = bot_val + y_increment;
-      }
-      else
-      {
-         curr_val = y_increment;
-      }
-
-      while ( ::IsLE(curr_val,top_val) )
-      {
-         m_PointMapper.WPtoDP(scaleX == AxisXY::AxisScale::Linear || scaleX == AxisXY::AxisScale::Integral ? left_val  : log10(left_val),  scaleY == AxisXY::AxisScale::Linear || scaleY == AxisXY::AxisScale::Integral ? curr_val : log10(curr_val), &ldx, &ldy);
-         m_PointMapper.WPtoDP(scaleX == AxisXY::AxisScale::Linear || scaleX == AxisXY::AxisScale::Integral ? right_val : log10(right_val), scaleY == AxisXY::AxisScale::Linear || scaleY == AxisXY::AxisScale::Integral ? curr_val : log10(curr_val), &rdx, &rdy);
-
-         POINT pnt;
-         ::MoveToEx(hDC, ldx,ldy,&pnt);
+         m_PointMapper.WPtoDP(left_val, y, &ldx, &ldy);
+         m_PointMapper.WPtoDP(right_val, y, &rdx, &rdy);
+         ::MoveToEx(hDC,ldx,ldy,nullptr);
          ::LineTo(hDC,rdx,rdy);
-
-         if ( scaleY == AxisXY::AxisScale::Linear || scaleY == AxisXY::AxisScale::Integral )
-         {
-            curr_val += y_increment;
-         }
-         else
-         {
-            curr_val = pow(10,y_increment);
-            y_increment += 1.0;
-         }
       }
    }
 
    if(m_bHorizontalControlLine || !m_DoDrawGrid)
    {
-      // don't draw grid, but do draw a horizontal line along Y=0
-      if ( (0 <= top_val && bot_val <= 0) || (top_val <= 0 && 0 <= bot_val))
+      // draw a horizontal line along Y=0. a logarithmic axis doesn't have a zero
+      if ( scaleY != AxisXY::AxisScale::Logarithmic && bot_val <= 0 && 0 <= top_val )
       {
          LONG   ldx, ldy, rdx, rdy;
 
-         m_PointMapper.WPtoDP(scaleX == AxisXY::AxisScale::Linear || scaleX == AxisXY::AxisScale::Integral ? left_val  : log10(left_val),  0., &ldx, &ldy);
-         m_PointMapper.WPtoDP(scaleX == AxisXY::AxisScale::Linear || scaleX == AxisXY::AxisScale::Integral ? right_val : log10(right_val), 0., &rdx, &rdy);
+         m_PointMapper.WPtoDP(left_val,  0., &ldx, &ldy);
+         m_PointMapper.WPtoDP(right_val, 0., &rdx, &rdy);
 
          HPEN controlLinePen = CreatePen(m_HorzControlLinePenData.Style, m_HorzControlLinePenData.Width, m_HorzControlLinePenData.Color);
          HPEN lastPen = (HPEN)::SelectObject(hDC, controlLinePen);
@@ -1019,6 +933,7 @@ void GraphXY::DrawAxes(HDC hDC)
          ::LineTo(hDC,rdx,rdy);
 
          ::SelectObject(hDC, lastPen);
+         ::DeleteObject(controlLinePen);
       }
    }
    ::SelectObject(hDC, old_hpen);
@@ -1227,4 +1142,23 @@ int GraphXY::UpdateLegendMetrics(HDC hDC)
    m_LegendItemSize.cy = cy + 2*m_LegendBorder;
 
    return nItems;
+}
+
+bool GraphXY::CanPlot(const Point& point) const
+{
+   return std::isfinite(point.X()) && std::isfinite(point.Y()) &&
+          (m_XAxis.GetScale() != AxisXY::AxisScale::Logarithmic || 0 < point.X()) &&
+          (m_YAxis.GetScale() != AxisXY::AxisScale::Logarithmic || 0 < point.Y());
+}
+
+const GraphXY::GraphData& GraphXY::GetGraphData(IndexType cookie) const
+{
+   auto found = m_GraphDataMap.find(cookie);
+   PRECONDITION_FOUND(found != m_GraphDataMap.end(), cookie);
+   return found->second;
+}
+
+GraphXY::GraphData& GraphXY::GetGraphData(IndexType cookie)
+{
+   return const_cast<GraphData&>(std::as_const(*this).GetGraphData(cookie));
 }

@@ -34,6 +34,12 @@ namespace WBFL
    namespace Graphing
    {
       /// An X-Y line graph object.
+      ///
+      /// The methods with a cookie parameter require a cookie of a data series in this graph (precondition).
+      ///
+      /// The values on a logarithmic axis are greater than zero. Points that have a value of zero or less
+      /// on a logarithmic axis can't be plotted; they leave a gap in the curve. The same is true for points
+      /// that have an infinite value or a value that isn't a number.
       class GRAPHINGCLASS GraphXY
       {
       public:
@@ -64,7 +70,7 @@ namespace WBFL
          );
 
          /// Find an existing data series and return its cookie. Returns INVALID_INDEX if not found
-         IndexType FindDataSeries(LPCTSTR lpszLabel);
+         IndexType FindDataSeries(LPCTSTR lpszLabel) const;
 
          /// @brief  Updates the label for a data series
          /// @param cookie Data series identifier returned from CreateDataSeries
@@ -95,7 +101,7 @@ namespace WBFL
          /// Clears all data from the graph
          void ClearData();
 
-         /// Returns the point of points in the graph
+         /// Returns the number of points in the data series
          IndexType GetPointCount(IndexType cookie) const;
 
          /// Removes the data series from the graph.
@@ -276,7 +282,7 @@ namespace WBFL
          /// Returns true if the Y axis is forced to contain zero
          bool PinYAxisAtZero() const;
 
-         /// Specifies if the X and Y axis are to have the same scale
+         /// Specifies if the X and Y axis are to have the same scale. Has no effect if either axis is logarithmic
          void IsotropicAxes(bool bIsotropic);
 
          /// Returns true if the X and Y axis have the same scale
@@ -318,7 +324,7 @@ namespace WBFL
          /// Sets the pen style for the horizontal control line
          void SetHorizontalControlLinePenStyle(int nPenStyle, int nWidth, COLORREF crColor);
 
-         /// Sets the label that will be displayed in the legend
+         /// Sets the label that will be displayed in the legend. This is the same as SetDataSeriesLabel
          void SetDataLabel(IndexType cookie, LPCTSTR lpszLabel);
 
          /// Returns a point mapper for drawing into the client area of the graph
@@ -331,13 +337,12 @@ namespace WBFL
          COLORREF GetClientAreaColor() const { return m_ClientAreaColor; }
 
          /// Sets the minimum zoom bounds for the graph in world coordinates. This is
-         /// the smallest height and width that the graph will shrink to. Setting this to zero
-         /// will allow you to display data from very small domains, but will also cause
-         /// numerical problems if the actual width or height of the data set is zero.
+         /// the smallest height and width that the graph will shrink to. The values must be greater than
+         /// zero (precondition) because a graph without a height or width can't be drawn.
          /// The default values for height and width are 1.0e-6.
          void SetMinimumZoomBounds(Float64 Height, Float64 Width);
 
-         /// Returns teh minimum zoom bounds
+         /// Returns the minimum zoom bounds
          void GetMinimumZoomBounds(Float64* pHeight, Float64* pWidth) const;
 
          /// Sets the minimum size of the graph. The graph plotting space will be no smaller
@@ -364,6 +369,7 @@ namespace WBFL
 
          using GraphDataMap = std::map<IndexType, GraphData>;
          GraphDataMap m_GraphDataMap;
+         IndexType m_NextCookie = 0; // cookie of the next data series that is created
 
          Rect m_WorldRect{Float64_Max, Float64_Max, -Float64_Max, -Float64_Max };
 
@@ -397,24 +403,29 @@ namespace WBFL
          Float64 m_Xmin = 0, m_Xmax = 1, m_Ymin = 0, m_Ymax = 1;
          bool m_bWasMinSet = false;
 
-         RECT m_OutputRect;
-         RECT m_LegendRect;
-         SIZE m_LegendItemSize;
-         int  m_nLegendRows;
-         int  m_nLegendCols;
-         int  m_LegendBorder;
-         int  m_LegendSymbolLength;
+         RECT m_OutputRect{0,0,0,0};
+         RECT m_LegendRect{0,0,0,0};
+         SIZE m_LegendItemSize{0,0};
+         int  m_nLegendRows = 0;
+         int  m_nLegendCols = 0;
+         int  m_LegendBorder = 0;
+         int  m_LegendSymbolLength = 0;
 
          PointMapper m_PointMapper;
 
          // metrics for drawing graph - don't need to copy since they are 
          // updated on every draw.
-         LONG    m_TitleLoc;
-         LONG    m_SubtitleLoc;
+         LONG    m_TitleLoc = 0;
+         LONG    m_SubtitleLoc = 0;
 
          static const Float64 m_RightBorderFraction;
 
+         /// Returns the data series. The cookie must be for a data series in this graph (precondition)
+         const GraphData& GetGraphData(IndexType cookie) const;
+         GraphData& GetGraphData(IndexType cookie);
 
+         /// Returns true if the point can be plotted with the scales of the axes
+         bool CanPlot(const Point& point) const;
 
          void DrawCurve(HDC hDC);
          void DrawAxes(HDC hDC);

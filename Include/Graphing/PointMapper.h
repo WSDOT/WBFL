@@ -90,12 +90,6 @@ namespace WBFL
          enum class MapMode { Isotropic, Anisotropic };
          enum class MapModeModifier { NoFit, BestFitX, BestFitY, BestFitXY };
 
-         PointMapper() = default;
-         PointMapper(const PointMapper& mapper) = default;
-         ~PointMapper() = default;
-
-         PointMapper& operator=(const PointMapper& mapper) = default;
-
          void WPtoDP(Float64 wx,Float64 wy,LONG* dx,LONG* dy) const;
          void WPtoDP(const Point& p,LONG* dx,LONG* dy) const;
 
@@ -154,10 +148,10 @@ namespace WBFL
          MapModeModifier m_MappingModeModifier = MapModeModifier::NoFit;
 
          using Scales = std::vector<Float64>;
-         Scales m_Scales;
+         Scales m_Scales; // sorted from least to most
 
          void UpdateDeviceExtents();
-         Float64 GetBestFitScale(Float64 refScale);
+         Float64 GetBestFitScale(Float64 refScale) const;
       };
 
    }; // Graphing

@@ -38,10 +38,7 @@ namespace WBFL
       {
       public:
          GraphBuilder(LPCTSTR name = _T("Unnamed"));
-         GraphBuilder(const GraphBuilder& other) = default;
 	      virtual ~GraphBuilder() = default;
-
-         GraphBuilder& operator=(const GraphBuilder& other) = default;
 
          /// Sets the name of the graph builder
          void SetName(LPCTSTR strName);

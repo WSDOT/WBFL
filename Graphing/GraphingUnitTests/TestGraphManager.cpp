@@ -91,5 +91,23 @@ namespace GraphingUnitTests
 			Assert::IsTrue(e.GetReasonCode() == XProgrammingError::Reason::IndexOutOfRange);
 			Assert::AreEqual((IndexType)1, mgr.GetGraphBuilderCount());
 		}
+
+		TEST_METHOD(GetAndRemove)
+		{
+			GraphManager mgr;
+			Assert::IsTrue(mgr.SortByName());
+			mgr.AddGraphBuilder(TestGB(_T("Beta")));
+			mgr.AddGraphBuilder(TestGB(_T("Alpha")));
+			Assert::AreEqual(_T("Alpha"), mgr.GetGraphBuilder((IndexType)0).GetName().c_str());
+			Assert::AreEqual(_T("Beta"), mgr.GetGraphBuilder(_T("Beta")).GetName().c_str());
+			Assert::IsNull(mgr.GetMenuBitmap(_T("Beta")));
+
+			auto builder = mgr.RemoveGraphBuilder((IndexType)0);
+			Assert::AreEqual(_T("Alpha"), builder->GetName().c_str());
+			Assert::AreEqual((IndexType)1, mgr.GetGraphBuilderCount());
+
+			auto e = ExpectThrow<XProgrammingError>([&] { mgr.AddGraphBuilder(std::unique_ptr<GraphBuilder>()); });
+			Assert::IsTrue(e.GetReasonCode() == XProgrammingError::Reason::NullArgument);
+		}
 	};
 }

@@ -32,54 +32,26 @@ using namespace WBFL::Graphing;
 //======================== OPERATORS  =======================================
 //======================== OPERATIONS =======================================
 
-bool GraphTool::TextOutRotated(HDC hDC, LONG x, LONG y, LONG rotation, 
+void GraphTool::TextOutRotated(HDC hDC, LONG x, LONG y, LONG rotation, 
                                  LPCTSTR lpszText, LONG textlen, 
                                  LONG nPointSize, LPCTSTR lpszFacename)
 {
-   if (textlen<=0) return true;
-
+   if (textlen<=0) return;
 
    HFONT new_font = CreateRotatedFont( hDC, rotation,nPointSize, lpszFacename);
-   CHECK(new_font);
-   if(new_font==nullptr) return false;
-
    int old_bk = ::SetBkMode(hDC,TRANSPARENT);
    HGDIOBJ old_font = ::SelectObject(hDC, new_font);
 
-   if (textlen>1)
-   {
-      // have to hack in centered code since Windows version doesn't work
-      UINT old_align = GetTextAlign(hDC);
-      if ( (old_align&DT_CENTER) !=0 )
-      {
-         LONG left  = textlen/2;
-         LONG right = textlen-left;
-         SetTextAlign(hDC, DT_RIGHT | DT_BOTTOM );
-         ::TextOut(hDC, x, y, lpszText, left);
-         lpszText+=left;
-         ::SetTextAlign(hDC, DT_LEFT|DT_BOTTOM );
-         ::TextOut(hDC, x, y,  lpszText, right);
-         ::SetTextAlign(hDC, old_align);
-      }
-      else
-         ::TextOut(hDC, x, y, lpszText, textlen);
-
-   }
-   else
-   {
-      ::TextOut(hDC, x, y, lpszText, textlen);
-   }
+   ::TextOut(hDC, x, y, lpszText, textlen);
 
    ::SelectObject(hDC, old_font);
    ::DeleteObject(new_font);
    ::SetBkMode(hDC,old_bk);
-
-   return true;
 }
 
 HFONT GraphTool::CreateRotatedFont(HDC hDC, LONG rotation, LONG nPointSize, LPCTSTR lpszFaceName)
 {
-   CHECK(hDC!=nullptr);
+   PRECONDITION_NOT_NULL(hDC);
 
    if (rotation>3600 || rotation<0) 
       rotation %= 3600; 
@@ -104,29 +76,31 @@ HFONT GraphTool::CreateRotatedFont(HDC hDC, LONG rotation, LONG nPointSize, LPCT
    // scale font based on monitor DPI scale setting
    HWND hwnd = WindowFromDC(hDC);
    HMONITOR hMonitor = MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST);
-   UINT Xdpi, Ydpi;
-   HRESULT hr = GetDpiForMonitor(hMonitor, MDT_DEFAULT, &Xdpi, &Ydpi);
+   UINT Xdpi = USER_DEFAULT_SCREEN_DPI; // the font isn't scaled if the monitor's DPI isn't available
+   UINT Ydpi = USER_DEFAULT_SCREEN_DPI;
+   GetDpiForMonitor(hMonitor, MDT_DEFAULT, &Xdpi, &Ydpi);
    CHECK(Xdpi == Ydpi);
 
    logFont.lfHeight = MulDiv(logFont.lfHeight, Xdpi, USER_DEFAULT_SCREEN_DPI);
 
-	return CreateFontIndirect(&logFont);
+	HFONT font = CreateFontIndirect(&logFont);
+	CHECK(font != nullptr);
+	return font;
 }
 
 
 void GraphTool::CalculateNiceRange(const Float64 originalMin, const Float64 originalMax, bool bOffsetZero,
-                        IndexType& numberOfSegments,
+                        IndexType numberOfSegments,
                         Float64& niceMin, Float64& niceMax,
                         Float64& niceIncrement)
 {
+   PRECONDITION(0 < numberOfSegments);
+
    // this is a butt-ugly routine that was converted from fortran - excuse
    // the mess, but it works
 
-   Float64 exponent, factor, scale_fac, test_scale, adjusted_min, adjusted_max; 
-   LONG  nmin, nmax, need;
-   bool  is_defseg;
+   Float64 exponent, factor;
 
-   const Float64  tol = 1.0e-09;
    const IndexType nscale = 9;
    const Float64 prturb = 1.1;
    const Float64 supply[nscale] = {25.0, 20.0, 15.0, 10.0, 5.0, 2.5, 2.0, 1.0, 0.5 };
@@ -148,29 +122,12 @@ void GraphTool::CalculateNiceRange(const Float64 originalMin, const Float64 orig
            niceMax = niceMax*prturb;
        }
    }
-   else if (niceMin > niceMax)
+
+   if (niceMin > niceMax) // also occurs when equal negative values are perturbed
    {
        Float64 temp = niceMin;
        niceMin = niceMax;
        niceMax = temp;
-   }
-
-   if (niceMax-niceMin <= tol)
-   {
-       niceMin -= tol;
-       niceMax += tol;
-   }
-
-//  set nseg to default if .lt. 1
-
-   if (numberOfSegments == INVALID_INDEX)
-   {
-      numberOfSegments = 7;
-      is_defseg = true;
-   }
-   else
-   {
-      is_defseg = false;
    }
 
 //     get down to business
@@ -178,23 +135,24 @@ void GraphTool::CalculateNiceRange(const Float64 originalMin, const Float64 orig
    exponent = floor(log10((niceMax - niceMin)/numberOfSegments));
    factor = pow(10.0, exponent);
 
-//     test each scale and keep the largest one that works
+//     test each scale, from largest to smallest, and keep the smallest one that works.
+//     the first scale is used if none of them work. this can only happen when there is one
+//     segment and the range has a multiple of every scale in it (like zero)
 
+   Float64 scale_fac = 0, adjusted_min = 0, adjusted_max = 0, need = 0;
    for (IndexType i = 0; i<nscale; i++)
    {
-       test_scale = factor*supply[i];
-       nmin = (LONG)floor(niceMin/test_scale);
-       nmax = (LONG)ceil(niceMax/test_scale);
-       need = nmax - nmin;
+       Float64 test_scale = factor*supply[i];
+       Float64 nmin = floor(niceMin/test_scale);
+       Float64 nmax = ceil(niceMax/test_scale);
 
-       if (need <= (int)numberOfSegments)
+       if (i == 0 || nmax - nmin <= (Float64)numberOfSegments)
        {
            scale_fac = test_scale;
            adjusted_min = nmin*scale_fac;
            adjusted_max = nmax*scale_fac;
+           need = nmax - nmin;
        }
-       else
-          continue;
    }
 
    // try to 'shrink' the outer bounds if the original max or min only
@@ -217,7 +175,6 @@ void GraphTool::CalculateNiceRange(const Float64 originalMin, const Float64 orig
 
 // return adjusted max and min
 
-   numberOfSegments = need;
    niceIncrement    = scale_fac;
 
    niceMin = adjusted_min;
@@ -235,53 +192,8 @@ void GraphTool::CalculateNiceRange(const Float64 originalMin, const Float64 orig
 }
 
 
-void GraphTool::DrawRect(HDC hDC, const PointMapper& mapper, const Rect& rect,
-                           COLORREF borderColor, 
-                           bool doFill, COLORREF fillColor)
+std::pair<int, int> GraphTool::GetPowersOf10(Float64 log10Min, Float64 log10Max)
 {
-   HBRUSH brush     = ::CreateSolidBrush( fillColor );
-   HBRUSH old_brush = (HBRUSH)::SelectObject( hDC, brush );
-
-   HPEN pen     = ::CreatePen( PS_SOLID, 1, borderColor);
-   HPEN old_pen = (HPEN)::SelectObject( hDC, pen );
-
-   const int num_points=5;
-   POINT device_points[num_points]; // closed rect
-   LONG  dx,dy;
-
-   Point top_left = rect.TopLeft();
-   Point bottom_right = rect.BottomRight();
-
-   mapper.WPtoDP(top_left.X(),top_left.Y(),&dx,&dy);
-   device_points[0].x = dx;
-   device_points[0].y = dy;
-   mapper.WPtoDP(top_left.X(),bottom_right.Y(),&dx,&dy);
-   device_points[1].x = dx;
-   device_points[1].y = dy;
-   mapper.WPtoDP(bottom_right.X(),bottom_right.Y(),&dx,&dy);
-   device_points[2].x = dx;
-   device_points[2].y = dy;
-   mapper.WPtoDP(bottom_right.X(),top_left.Y(),&dx,&dy);
-   device_points[3].x = dx;
-   device_points[3].y = dy;
-
-   device_points[4] = device_points[0]; // <<<< Force closure
-
-   if (doFill)
-   {
-      // ALTERNATE is the Windows default, I will set it here
-      // anyway just incase someone decides to change the default.
-      ::SetPolyFillMode(hDC,ALTERNATE);
-      ::Polygon(hDC,device_points,num_points);
-   }
-   else
-   {
-      ::Polyline(hDC,device_points,num_points);
-   }
-
-   // Cleanup
-   ::SelectObject( hDC, old_brush );
-   ::DeleteObject( brush );
-   ::SelectObject( hDC, old_pen );
-   ::DeleteObject( pen );
+   const Float64 tol = 1.0e-9; // the log of a power of 10 isn't always a whole number
+   return { (int)ceil(log10Min - tol), (int)floor(log10Max + tol) };
 }

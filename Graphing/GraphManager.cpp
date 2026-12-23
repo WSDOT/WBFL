@@ -60,7 +60,7 @@ bool GraphManager::AddGraphBuilder(const GraphBuilder& graphBuilder)
 
 bool GraphManager::AddGraphBuilder(std::unique_ptr<GraphBuilder>&& pGraphBuilder)
 {
-   PRECONDITION(pGraphBuilder != nullptr);
+   PRECONDITION_NOT_NULL(pGraphBuilder);
    std::_tstring strName = pGraphBuilder->GetName();
    if (std::any_of(m_GraphBuilders.begin(), m_GraphBuilders.end(), [&strName](auto& builder) {return builder->GetName() == strName; }))
    {
@@ -119,7 +119,6 @@ std::unique_ptr<GraphBuilder> GraphManager::RemoveGraphBuilder(const std::_tstri
    auto found = std::find_if(m_GraphBuilders.begin(), m_GraphBuilders.end(), [strGraphName](auto& builder) {return builder->GetName() == strGraphName; });
    if (found == m_GraphBuilders.end())
    {
-      CHECK(false); // bad graph name, but not an exceptional condition since no operation is performed
       return std::unique_ptr<GraphBuilder>();
    }
 

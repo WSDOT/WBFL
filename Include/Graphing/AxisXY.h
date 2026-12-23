@@ -68,10 +68,6 @@ namespace WBFL
          AxisXY() = default;
          AxisXY(AxisOrientation orientation, WBFL::System::NumericFormatTool* pFormat);
          AxisXY(AxisOrientation orientation, Int32 AxMin, Int32 AxMax, Int32 AyValue, WBFL::System::NumericFormatTool* pFormat);
-         AxisXY(const AxisXY& rOther) = default;
-         ~AxisXY() = default;
-
-         AxisXY& operator=(const AxisXY& rOther) = default;
 
          /// Sets the axis orientation.
          /// AxMin and AxMax define the starting and ending locations along the length
@@ -86,11 +82,13 @@ namespace WBFL
 
          /// Sets the desired axis range in 'world' coordinates along the length of 
          /// the axis. This range will be transformed into 'nice' numbers which
-         /// can be retrieved via the GetAxisRange function
+         /// can be retrieved via the GetAxisRange function.
+         /// An integral axis can't have a nice range and the values must be greater than zero for a logarithmic axis (preconditions).
          void SetNiceAxisRange(Float64 leftVal, Float64 rightVal,bool bOffsetZero);
 
          /// This function allows you to 'force' the axis range and major tic
          /// increment instead of letting the axis pick nice numbers for you.
+         /// The increment must go from leftVal towards rightVal (precondition).
          void SetForcedAxisRange(Float64 leftVal, Float64 rightVal, Float64 increment);
 
          /// Get the current axis range and major tic increment.
@@ -217,7 +215,6 @@ namespace WBFL
 
          // struct to hold private axis metrics
 
-         bool   m_MetricsDirtyFlag = true;
          struct AxisMetrics 
          {
             LONG   TicSize = 0;

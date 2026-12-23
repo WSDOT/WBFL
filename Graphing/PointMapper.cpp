@@ -30,19 +30,14 @@
 
 using namespace WBFL::Graphing;
 
-LONG round_to_nearest_whole_number(Float64 x)
+namespace
 {
-   // :WARNING: rab 11.15.96 : Possible loss of data
-   // :METHOD: round_to_nearest_whole_number()
-   //
-   // ceil and floor return Float64. These return values must
-   // be cast to LONG. Float64s are 8 byte and LONGs are 4 byte
-   // this could result in a possible loss of data. (Though I've
-   // never experienced it)
-
-   return  LONG((x - LONG(x)) > 0.5) ? (LONG)ceil(x) : (LONG)floor(x);
-} // round_to_nearest_whole_number
-
+   // Halves are rounded down so the result doesn't depend on which side of the device origin a point is
+   LONG round_to_nearest_whole_number(Float64 x)
+   {
+      return (LONG)ceil(x - 0.5);
+   }
+}
 
 void PointMapper::WPtoDP(Float64 wx,Float64 wy,LONG* dx,LONG* dy) const
 {
@@ -126,11 +121,12 @@ void PointMapper::AddScale(Float64 scale)
    PRECONDITION(0.1 <= scale);
    PRECONDITION(scale < 1.0);
 
-   if (m_Scales.empty() ||
-      std::find(m_Scales.begin(),m_Scales.end(),scale) == m_Scales.end())
+   // keep the scales in order from least to most
+   auto position = std::lower_bound(m_Scales.begin(), m_Scales.end(), scale);
+   if (position == m_Scales.end() || *position != scale)
    {
       // scale does not currently exist
-      m_Scales.push_back(scale);
+      m_Scales.insert(position, scale);
 
       // Update extents if using any of the fit map mode modifiers
       if ( m_MappingModeModifier != MapModeModifier::NoFit )
@@ -302,7 +298,7 @@ void PointMapper::UpdateDeviceExtents()
    {
       if ( m_MappingModeModifier == MapModeModifier::BestFitX )
       {
-         scale = ns_world_ext_x * m_PixelDensityX / ns_device_ext_x;
+         scale = (ns_device_ext_x == 0 ? 0 : ns_world_ext_x * m_PixelDensityX / ns_device_ext_x);
          scale = GetBestFitScale(scale);
 
          if (scale == 0)
@@ -313,7 +309,7 @@ void PointMapper::UpdateDeviceExtents()
 
       if ( m_MappingModeModifier == MapModeModifier::BestFitY )
       {
-         scale = ns_world_ext_y * m_PixelDensityY / ns_device_ext_y;
+         scale = (ns_device_ext_y == 0 ? 0 : ns_world_ext_y * m_PixelDensityY / ns_device_ext_y);
          scale = GetBestFitScale(scale);
 
          if (scale == 0)
@@ -322,8 +318,9 @@ void PointMapper::UpdateDeviceExtents()
             ns_device_ext_y = round_to_nearest_whole_number( ns_world_ext_y * m_PixelDensityY / scale );
       }
    }
-   else if ( m_MappingMode == MapMode::Isotropic )
+   else
    {
+      CHECK(m_MappingMode == MapMode::Isotropic);
       Float64 s1;
       Float64 s2;
 
@@ -332,17 +329,13 @@ void PointMapper::UpdateDeviceExtents()
 
       if (s1 > s2)
       {
-         // ns_world_ext_x cannot be zero
-         CHECK(ns_world_ext_x != 0);
-
+         // ns_world_ext_x cannot be zero because s1 is greater than s2
          ns_device_ext_y = round_to_nearest_whole_number(
                  (Float64)ns_device_ext_x * ns_world_ext_y / ns_world_ext_x );
       }
       else if (s1 < s2)
       {
-         // ns_world_ext_y cannot be zero
-         CHECK(ns_world_ext_y != 0);
-
+         // ns_world_ext_y cannot be zero because s2 is greater than s1
          ns_device_ext_x = round_to_nearest_whole_number(
                  (Float64)ns_device_ext_y * ns_world_ext_x / ns_world_ext_y );
       }
@@ -377,10 +370,6 @@ void PointMapper::UpdateDeviceExtents()
          }
       }
    }
-   else
-   {
-      CHECKX( false, _T("The mapping mode is invalid") );
-   }
 
 
    // Assign new device extents to member variables
@@ -389,46 +378,26 @@ void PointMapper::UpdateDeviceExtents()
    m_DeviceExtentY = (m_OriginalDeviceExtentY < 0 ? -1 : 1) * ns_device_ext_y;
 }
 
-Float64 PointMapper::GetBestFitScale(Float64 refScale)
+Float64 PointMapper::GetBestFitScale(Float64 refScale) const
 {
-   CHECK( 0 <= refScale );
-
-   Int16 exp;
-   Float64 norm_ref_scale;      // normalized between 0.1 and 1.0
-   Float64 norm_best_fit_scale; // normalized between 0.1 and 1.0
-   Float64 best_fit_scale;
-
    if ( IsZero( refScale ) )
       return refScale;
 
-   // Container is empty
-   PRECONDITION(!m_Scales.empty());
+   PRECONDITION(!m_Scales.empty()); // did you forget to call AddScale?
 
-   // Normalize the reference scale
-   exp = Int16(log10(refScale)); 
-   if (refScale >= 1)
-      exp++;
+   // Normalize the reference scale so that 0.1 <= norm_ref_scale < 1.0
+   int exp = (int)floor(log10(refScale)) + 1;
+   Float64 norm_ref_scale = refScale * pow(10.,-exp);
 
-   norm_ref_scale = refScale * pow(10.,-exp);
-
-   // must be between 0.1 and 1.0
-   CHECK(0.1 <= norm_ref_scale && norm_ref_scale < 1.0);
-
-   // find the best fit scale from the available scales
-   // assume scales are sorted from least to most
-   // best fitting scale is the first one >= norm_ref_scale
-   auto iter = m_Scales.begin();
-   while (iter != m_Scales.end())
+   // The best fitting scale is the smallest one that isn't less than the reference scale, otherwise
+   // the world doesn't fit in the device extents. Allow for round off so an exact match is found.
+   auto iter = std::find_if(m_Scales.begin(), m_Scales.end(), [norm_ref_scale](Float64 scale) {return norm_ref_scale <= scale * (1.0 + 1.0e-12); });
+   if (iter == m_Scales.end())
    {
-      norm_best_fit_scale = *iter++;
-      CHECK(0.1 <= norm_best_fit_scale && norm_best_fit_scale < 1.0);
-
-      if (norm_ref_scale <= norm_best_fit_scale)
-         break;
+      // all of the scales are too small. use the smallest scale of the next power of 10
+      iter = m_Scales.begin();
+      exp++;
    }
 
-   best_fit_scale = norm_best_fit_scale * pow(10.,exp);
-
-   return best_fit_scale;
+   return *iter * pow(10.,exp);
 }
-

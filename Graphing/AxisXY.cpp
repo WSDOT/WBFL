@@ -36,23 +36,20 @@ using namespace WBFL::Graphing;
 AxisXY::AxisXY(AxisOrientation orientation, WBFL::System::NumericFormatTool* pFormat):
 m_pValueFormat(pFormat)
 {
-   PRECONDITION(pFormat != nullptr);
+   PRECONDITION_NOT_NULL(pFormat);
    SetOrientation(orientation, 0, 1, 0);
 }
 
 AxisXY::AxisXY(AxisOrientation orientation, Int32 AxMin, Int32 AxMax, Int32 AyValue,WBFL::System::NumericFormatTool* pFormat):
 m_pValueFormat(pFormat)
 {
-   PRECONDITION(pFormat != nullptr);
+   PRECONDITION_NOT_NULL(pFormat);
    PRECONDITION(AxMin<AxMax);
    SetOrientation(orientation, AxMin, AxMax, AyValue);
 }
 
 void AxisXY::SetOrientation(AxisOrientation orientation, Int32 AxMin, Int32 AxMax, Int32 AyValue)
 {
-   // set metrics dirty
-   m_MetricsDirtyFlag = true;
-
    m_Orientation = orientation;
    m_MinLocation = AxMin;
    m_MaxLocation = AxMax;
@@ -61,7 +58,7 @@ void AxisXY::SetOrientation(AxisOrientation orientation, Int32 AxMin, Int32 AxMa
 
 void AxisXY::Draw(HDC hDC)
 {
-   PRECONDITION(m_pValueFormat != nullptr); // did you forget to call SetValueFormat?
+   PRECONDITION_NOT_NULL(m_pValueFormat); // did you forget to call SetValueFormat?
 
    // set up a pen to draw axis with.
    HPEN my_hpen   = ::CreatePen(PS_SOLID, 2, RGB(0,0,0) );
@@ -214,8 +211,7 @@ void AxisXY::Draw(HDC hDC)
       else
       {
          // LOG scale
-         int exp1 = (m_LeftAxisValue == 0 ? 0 : (int)floor(log10(m_LeftAxisValue)));
-         int exp2 = (int)floor(log10(m_RightAxisValue));
+         auto [exp1, exp2] = GraphTool::GetPowersOf10(log10(m_LeftAxisValue), log10(m_RightAxisValue));
          for ( int i = exp1; i <= exp2; i++ )
          {
             Float64 tic_value = pow(10,(Float64)i);
@@ -240,7 +236,7 @@ void AxisXY::Draw(HDC hDC)
             {
                WBFL::System::NumericFormatTool::Format format = m_pValueFormat->GetFormat();
                int p = m_pValueFormat->GetPrecision();
-               if ( m_Scale == AxisScale::Logarithmic && tic_value < 1.0 && p < 1 )
+               if ( tic_value < 1.0 && p < 1 )
                {
                   m_pValueFormat->SetPrecision(1);
                   m_pValueFormat->SetFormat(WBFL::System::NumericFormatTool::Format::Fixed);
@@ -348,39 +344,35 @@ void AxisXY::Draw(HDC hDC)
 
 void AxisXY::SetNiceAxisRange(Float64 leftVal, Float64 rightVal,bool bOffsetZero)
 {
-   // set metrics dirty
-   m_MetricsDirtyFlag = true;
-
    if ( m_Scale == AxisScale::Linear )
    {
-      IndexType num_tic = m_NumberOfMajorTics;
-      GraphTool::CalculateNiceRange(leftVal, rightVal, bOffsetZero, num_tic, m_LeftAxisValue, 
+      GraphTool::CalculateNiceRange(leftVal, rightVal, bOffsetZero, m_NumberOfMajorTics, m_LeftAxisValue, 
                                       m_RightAxisValue, m_AxisIncrement);
    }
-   else if ( m_Scale == AxisScale::Logarithmic)
+   else
    {
+      PRECONDITION(m_Scale == AxisScale::Logarithmic); // an integral axis can't have a nice range
+      PRECONDITION(0 < leftVal);
+      PRECONDITION(0 < rightVal);
+
       // Compute nice log value
-      Float64 exp1 = floor(log10(leftVal));
+      const Float64 tol = 1.0e-9; // the log of a power of 10 isn't always a whole number
+      Float64 exp1 = floor(log10(min(leftVal,rightVal)) + tol);
+      Float64 exp2 = ceil(log10(max(leftVal,rightVal)) - tol);
+      if (exp1 == exp2)
+      {
+         exp2 += 1.0; // both values are the same power of 10
+      }
+
       m_LeftAxisValue = pow(10,exp1);
-
-      Float64 exp2 = ceil(log10(rightVal));
       m_RightAxisValue = pow(10,exp2);
-
       m_AxisIncrement = (m_RightAxisValue - m_LeftAxisValue)/(exp2-exp1);
-   }
-   else // (m_Scale == INTEGRAL )
-   {
-      CHECK(false); // INTEGRAL mode cannot be used with Nice axis range
    }
 }
 
 void AxisXY::SetForcedAxisRange(Float64 leftVal, Float64 rightVal, Float64 increment)
 {
-   // set metrics dirty
-   m_MetricsDirtyFlag = true;
-
-   CHECK(increment!=0);
-   CHECK( (increment>0 && leftVal<rightVal) || (increment<0 && leftVal>rightVal));
+   PRECONDITION(0 < (rightVal - leftVal) * increment); // the increment must go from leftVal towards rightVal
 
    m_LeftAxisValue  = leftVal;
    m_RightAxisValue = rightVal;
@@ -406,9 +398,6 @@ void AxisXY::SetTitleFontSize(Int32 fontSize)
 {
    PRECONDITION(0 < fontSize);
 
-   // set metrics dirty
-   m_MetricsDirtyFlag = true;
-
    m_AxisTitleSize = fontSize;
 }
 
@@ -421,9 +410,6 @@ void AxisXY::SetSubtitleFontSize(Int32 fontSize)
 {
    PRECONDITION(0 < fontSize);
 
-   // set metrics dirty
-   m_MetricsDirtyFlag = true;
-
    m_AxisSubtitleSize = fontSize;
 }
 
@@ -435,9 +421,6 @@ Int32 AxisXY::GetSubtitleFontSize() const
 void AxisXY::SetValueFontSize(Int32 fontSize)
 {
    PRECONDITION(0 < fontSize);
-
-   // set metrics dirty
-   m_MetricsDirtyFlag = true;
 
    m_AxisValueSize = fontSize;
 }
@@ -459,7 +442,7 @@ LONG AxisXY::GetValueAngle() const
 
 void AxisXY::SetValueFormat(WBFL::System::NumericFormatTool* pFormat)
 {
-   PRECONDITION(pFormat != nullptr);
+   PRECONDITION_NOT_NULL(pFormat);
    m_pValueFormat = pFormat;
 }
 
@@ -480,9 +463,6 @@ AxisXY::TicLocation AxisXY::GetTicLocation() const
 
 void AxisXY::SetTextLocation(AxisXY::TextLocation location)
 {
-   // set metrics dirty
-   m_MetricsDirtyFlag = true;
-
    m_TextLocation = location;
 }
 
@@ -493,9 +473,6 @@ AxisXY::TextLocation AxisXY::GetTextLocation() const
 
 void AxisXY::SetNumberOfMajorTics(Int32 numTics)
 {
-   // set metrics dirty
-   m_MetricsDirtyFlag = true;
-
    if (numTics<1)
    {
       m_NumberOfMajorTics = 1;
@@ -514,9 +491,6 @@ Int32 AxisXY::GetNumberOfMajorTics() const
 
 void AxisXY::SetNumberOfMinorTics(Int32 numTics)
 {
-   // set metrics dirty
-   m_MetricsDirtyFlag = true;
-
    if (numTics<2)
    {
       m_NumberOfMinorTics = 0;
@@ -534,9 +508,6 @@ Int32 AxisXY::GetNumberOfMinorTics() const
 
 void AxisXY::SetShowTics(bool doShow)
 {
-   // set metrics dirty
-   m_MetricsDirtyFlag = true;
-
    m_DoShowTics = doShow;
 }
 
@@ -547,9 +518,6 @@ bool AxisXY::GetShowTics() const
 
 void AxisXY::SetTitleText(LPCTSTR text)
 {
-   // set metrics dirty
-   m_MetricsDirtyFlag = true;
-
    m_AxisTitle = text;
 }
 
@@ -560,9 +528,6 @@ LPCTSTR AxisXY::GetTitleText() const
 
 void AxisXY::SetSubtitleText(LPCTSTR text)
 {
-   // set metrics dirty
-   m_MetricsDirtyFlag = true;
-
    m_AxisSubtitle = text;
 }
 
@@ -573,9 +538,6 @@ LPCTSTR AxisXY::GetSubtitleText() const
 
 void AxisXY::SetShowText(bool doShow)
 {
-   // set metrics dirty
-   m_MetricsDirtyFlag = true;
-
    m_DoShowText = doShow;
 }
 
@@ -586,8 +548,6 @@ bool AxisXY::GetShowText() const
 
 void AxisXY::SetScale(AxisXY::AxisScale scale)
 {
-   m_MetricsDirtyFlag = true;
-
    m_Scale = scale;
 }
 
@@ -598,7 +558,7 @@ AxisXY::AxisScale AxisXY::GetScale() const
 
 void AxisXY::UpdateAxisMetrics(HDC hDC)
 {
-   PRECONDITION(m_pValueFormat != nullptr); // did you forget to call SetValueFormat?
+   PRECONDITION_NOT_NULL(m_pValueFormat); // did you forget to call SetValueFormat?
 
    // most metrics are based on font sizes. get sizes for title and subtitle
    HFONT titfont = GraphTool::CreateRotatedFont(hDC, 0, m_AxisTitleSize);
@@ -669,16 +629,13 @@ void AxisXY::UpdateAxisMetrics(HDC hDC)
          m_AxisMetrics.MinorTicBottom = m_YLocation + m_AxisMetrics.TicSize/4;
          m_AxisMetrics.MinorTicTop    = m_YLocation - m_AxisMetrics.TicSize/4;
       }
-      else if (m_TicLocation == TicLocation::Below)
+      else
       {
+         CHECK(m_TicLocation == TicLocation::Below);
          m_AxisMetrics.MajorTicBottom = m_YLocation + m_AxisMetrics.TicSize;
          m_AxisMetrics.MajorTicTop    = m_YLocation;
          m_AxisMetrics.MinorTicBottom = m_YLocation + m_AxisMetrics.TicSize/2;
          m_AxisMetrics.MinorTicTop    = m_YLocation;
-      }
-      else
-      {
-         CHECKX(0, _T("Bad tic location") );
       }
    }
    else
@@ -747,10 +704,9 @@ void AxisXY::UpdateAxisMetrics(HDC hDC)
 
          if (!m_AxisTitle.empty())
          {
-            m_AxisMetrics.UpperLimit = m_AxisMetrics.TitleTextLoc - title_size;
+            m_AxisMetrics.UpperLimit = m_AxisMetrics.TitleTextLoc - title_size; // the title is above the subtitle
          }
-
-         if (!m_AxisSubtitle.empty())
+         else if (!m_AxisSubtitle.empty())
          {
             m_AxisMetrics.UpperLimit = m_AxisMetrics.SubtitleTextLoc - subtitle_size;
          }
@@ -776,6 +732,4 @@ void AxisXY::UpdateAxisMetrics(HDC hDC)
       m_AxisMetrics.TitleTextLoc = m_AxisMetrics.ValueTextLoc;
       m_AxisMetrics.SubtitleTextLoc = m_AxisMetrics.ValueTextLoc;
    }
-   // metrics are now up to date
-   m_MetricsDirtyFlag = false;
 }

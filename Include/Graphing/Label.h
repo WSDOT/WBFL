@@ -49,16 +49,12 @@ public:
    enum class VerticalPosition {Top, Middle, Bottom};
 
    /// Creates a label with the hook point at Center-Middle
-   Label();
-
-   Label(const Label& other) = default;
+   Label() = default;
 
    /// Creates a label specifying the hook point location and label text
    Label(const Point& point, const std::_tstring& label);
 
    virtual ~Label();
-
-   Label& operator = (const Label& rOther) = default;
 
    /// Draws the label. Label is drawn left justified using the settings defined by the DC
    virtual void Draw(HDC hDC, const PointMapper& mapper) const;
@@ -93,7 +89,7 @@ public:
    /// Returns the label
    std::_tstring GetLabel() const;
 
-   /// Set point size for label
+   /// Set point size for label. Must be greater than zero (precondition)
    void SetPointSize(Uint32 siz);
 
    /// Returns point size for label
@@ -117,17 +113,9 @@ public:
 private:
    Point m_HookPoint;
    std::vector<std::_tstring> m_Labels;
-   HorizontalPosition            m_HorizPos;
-   VerticalPosition             m_VertPos;
-   Int32                    m_PointSize;
-
-   void Init();
-
-public:
-#if defined _DEBUG
-   virtual bool AssertValid() const;
-   virtual void Dump(WBFL::Debug::LogContext& os) const;
-#endif // _DEBUG
+   HorizontalPosition m_HorizPos = HorizontalPosition::Center;
+   VerticalPosition m_VertPos = VerticalPosition::Middle;
+   Int32 m_PointSize = 10;
 };
 
    }; // Graphing

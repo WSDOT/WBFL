@@ -36,9 +36,15 @@
     <ClCompile Include="TestPointMapper.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="TestLabel.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="pch.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="DrawingRecorder.h">
       <Filter>Header Files</Filter>
     </ClInclude>
   </ItemGroup>

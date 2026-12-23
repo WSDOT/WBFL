@@ -36,22 +36,21 @@ using namespace WBFL::Graphing;
 //
 using RangeType = std::pair<Float64, Float64>;
 
-int randomWithin(const RangeType & range, int seed) 
+int randomWithin(const RangeType & range, IndexType seed) 
 {
    //
    //Seeded random algorithm from http://indiegamr.com/generate-repeatable-random-numbers-in-js/
    //
    auto [min, max](range);
    min = min < 0 ? 0 : min;
-   seed = size_t(seed * 9301 + 49297) % 233280;
+   seed = (seed * 9301 + 49297) % 233280; // unsigned, so a large seed doesn't overflow
    Float64 rnd   = seed / 233280.0;
    auto   r     = floor(min + rnd * (max - min));
-   CHECK(r >= 0);
-   CHECK(min <= r && max >= r);
+   CHECK(floor(min) <= r && r <= max);
    return int(r);
 }
 
-int pickHue(const RangeType & hueRange, int seed) 
+int pickHue(const RangeType & hueRange, IndexType seed) 
 {
     int hue = randomWithin(hueRange, seed);
 
@@ -109,13 +108,13 @@ COLORREF GraphColor::GetColor(IndexType graphIndex)
 {
    // multiply values by 100 to get better randomized values
    const Float64 fctr = 100.0;
-   Float64 lightness = randomWithin(RangeType(m_MinLightness*fctr, m_MaxLightness*fctr), (int)graphIndex);
+   Float64 lightness = randomWithin(RangeType(m_MinLightness*fctr, m_MaxLightness*fctr), graphIndex);
    lightness /= fctr;
 
-   Float64 saturation = randomWithin(RangeType(m_MinSaturation*fctr, m_MaxSaturation*fctr), (int)graphIndex);
+   Float64 saturation = randomWithin(RangeType(m_MinSaturation*fctr, m_MaxSaturation*fctr), graphIndex);
    saturation /= fctr;
 
-   Float64 hue = pickHue(RangeType(m_MinHue, m_MaxHue), (int)graphIndex*5); // 5 gives a good color distribution (after testing)
+   Float64 hue = pickHue(RangeType(m_MinHue, m_MaxHue), graphIndex*5); // 5 gives a good color distribution (after testing)
 
    auto [red,green,blue] = WBFL::System::ColorConverter::HSLtoRGB(hue,saturation,lightness);
    return RGB(red,green,blue);

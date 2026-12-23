@@ -57,6 +57,13 @@ namespace GraphingUnitTests
 
 			gb.OnUpdate(0, 0, 0);
 			Assert::IsTrue(gb.m_bOnUpdateCalled);
+			gb.GraphBuilder::OnUpdate(0, 0, 0); // does nothing by default
+
+			gb.SetDocumentationSetName(_T("OtherDocs"));
+			gb.SetHelpID(300);
+			Assert::IsTrue(CString("OtherDocs") == gb.GetDocumentationSetName());
+			Assert::AreEqual((UINT)300, gb.GetHelpID());
+			gb.InitDocumentation(_T("MyDocs"), 200);
 
 			gb.m_bUseDefaults = true;
 			Assert::IsTrue(gb.CanPrint());

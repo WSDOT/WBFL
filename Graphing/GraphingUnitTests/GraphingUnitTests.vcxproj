@@ -111,9 +111,11 @@
     <ClCompile Include="TestGraphManager.cpp" />
     <ClCompile Include="TestGraphXY.cpp" />
     <ClCompile Include="TestPointMapper.cpp" />
+    <ClCompile Include="TestLabel.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="pch.h" />
+    <ClInclude Include="DrawingRecorder.h" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Graphing.vcxproj">

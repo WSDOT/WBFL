@@ -25,6 +25,7 @@
 
 
 #include <Graphing/PointMapper.h>
+#include <utility>
 
 namespace WBFL
 {
@@ -42,7 +43,7 @@ public:
 
    /// Place text at the desired location that is rotated at an arbitrary.
    /// Rotation in tenth degrees
-   static bool TextOutRotated(HDC hDC, LONG x, LONG y, LONG rotation, 
+   static void TextOutRotated(HDC hDC, LONG x, LONG y, LONG rotation, 
                                LPCTSTR lpszText, LONG textlen, 
                                LONG nPointSize, LPCTSTR lpszFacename=_T("Arial"));
 
@@ -52,21 +53,18 @@ public:
                                   LONG nPointSize, LPCTSTR lpszFaceName=_T("Arial"));
 
    /// A 'nice' range calculation function. You input an original Min and Max
-   /// and a desired number of segments for the range, and it returns a 
-   /// nice range, the number of segments it used and a nice increment.
-   /// Note if numberOfSegments is INVALID_INDEX then this routine will try to select an appropriate
-   /// nice value
+   /// and the greatest number of segments for the range (greater than zero, precondition), and it
+   /// returns a nice range and a nice increment.
    /// It will also try to shrink the bounds of the interval if the original max or
    /// min only slightly intrude into the outer bands.
    static void CalculateNiceRange(const Float64 originalMin, const Float64 originalMax, bool bOffsetZero,
-                                  IndexType& numberOfSegments, 
+                                  IndexType numberOfSegments, 
                                   Float64& niceMin, Float64& niceMax, 
                                   Float64& niceIncrement);
 
-   /// Draw a rectangle
-   static void DrawRect(HDC hDC, const PointMapper& mapper, const Rect& rect,
-                        COLORREF borderColor=RGB(0,0,0), 
-                        bool doFill=false, COLORREF fillColor=RGB(255,255,255));
+   /// Returns the first and last power of 10 in the range of a logarithmic axis. The range is given by the
+   /// base 10 log of its limits. The first is greater than the last if there isn't a power of 10 in the range.
+   static std::pair<int, int> GetPowersOf10(Float64 log10Min, Float64 log10Max);
 };
 
    }; // Graphing

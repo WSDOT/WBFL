@@ -34,16 +34,9 @@ std::vector<std::_tstring> ParseLabel(const std::_tstring& label);
 std::_tstring UnParseLabel(const std::vector<std::_tstring> labels);
 void GetLabelSize(HDC hDC, const std::vector<std::_tstring>& labels, LONG pointSize, SIZE* psiz, LONG* pline_hgt);
 
-Label::Label()
+Label::Label(const Point& point, const std::_tstring& label) :
+   m_HookPoint(point), m_Labels(ParseLabel(label))
 {
-   Init();
-} 
-
-Label::Label(const Point& point, const std::_tstring& label)
-{
-   Init();
-   m_HookPoint = point;
-   m_Labels = ParseLabel(label);
 }
 
 Label::~Label()
@@ -74,9 +67,6 @@ void Label::Draw(HDC hDC, const PointMapper& mapper) const
          ::TextOut( hDC, dvx, dvy, m_Labels[i].c_str(), (int)m_Labels[i].size());
          dvy += line_hgt;
       }
-
-// debugging code for bounding rect problems
-//      GraphTool::DrawRect(hDC,mapper,wbox,RGB(0,255,0));
 
       ::SelectObject(hDC, old_font);
       ::SetTextAlign( hDC, old_align);
@@ -135,7 +125,7 @@ std::_tstring Label::GetLabel() const
 
 void Label::SetPointSize(Uint32 siz)
 {
-   CHECK(siz>0);
+   PRECONDITION(0 < siz);
    m_PointSize = siz;
 }
 
@@ -152,40 +142,38 @@ Rect Label::GetBoundingBox(HDC hDC, const PointMapper& mapper) const
    Size tsiz(GetSize(hDC, mapper));
 
    // now orient it in space
-   switch (m_HorizPos)
+   if (m_HorizPos == HorizontalPosition::Left)
    {
-   case HorizontalPosition::Left:
       tmpBox.Left() = m_HookPoint.X();
       tmpBox.Right()= m_HookPoint.X() + tsiz.Dx();
-      break;
-   case HorizontalPosition::Center:
+   }
+   else if (m_HorizPos == HorizontalPosition::Center)
+   {
       tmpBox.Left() = m_HookPoint.X() - tsiz.Dx()/2.;
       tmpBox.Right()= m_HookPoint.X() + tsiz.Dx()/2.;
-      break;
-   case HorizontalPosition::Right:
+   }
+   else
+   {
+      CHECK(m_HorizPos == HorizontalPosition::Right);
       tmpBox.Left() = m_HookPoint.X() - tsiz.Dx();
       tmpBox.Right()= m_HookPoint.X();
-      break;
-   default:
-      CHECK(0);
    }
 
-   switch (m_VertPos)
+   if (m_VertPos == VerticalPosition::Top)
    {
-   case VerticalPosition::Top:
       tmpBox.Top()   = m_HookPoint.Y();
       tmpBox.Bottom()= m_HookPoint.Y() - tsiz.Dy();
-      break;
-   case VerticalPosition::Middle:
+   }
+   else if (m_VertPos == VerticalPosition::Middle)
+   {
       tmpBox.Top()   = m_HookPoint.Y() + tsiz.Dy()/2.;
       tmpBox.Bottom()= m_HookPoint.Y() - tsiz.Dy()/2.;
-      break;
-   case VerticalPosition::Bottom:
+   }
+   else
+   {
+      CHECK(m_VertPos == VerticalPosition::Bottom);
       tmpBox.Top()   = m_HookPoint.Y() + tsiz.Dy();
       tmpBox.Bottom()= m_HookPoint.Y();
-      break;
-   default:
-      CHECK(0);
    }
 
    return tmpBox;
@@ -231,26 +219,6 @@ LONG Label::GetLineHeight(HDC hDC) const
    return line_hgt;
 }
 
-void Label::Init()
-{
-   m_Labels.clear();
-   m_HorizPos = HorizontalPosition::Center;
-   m_VertPos = VerticalPosition::Middle;
-   m_PointSize = 10;
-}
-
-#if defined _DEBUG
-bool Label::AssertValid() const
-{
-   return true;
-}
-
-void Label::Dump(WBFL::Debug::LogContext& os) const
-{
-   os << "Dump for Label" << WBFL::Debug::endl;
-}
-#endif // _DEBUG
-
 std::vector<std::_tstring> ParseLabel(const std::_tstring& label)
 {
    std::vector<std::_tstring> label_list;
@@ -259,7 +227,7 @@ std::vector<std::_tstring> ParseLabel(const std::_tstring& label)
    std::_tstring::size_type end_loc = 0;
    do {
       end_loc = label.find(_T("\n"), start_loc); // find an std::endl
-      tmp = label.substr(start_loc, end_loc);
+      tmp = label.substr(start_loc, end_loc - start_loc); // the rest of the label if there isn't another std::endl
       label_list.push_back(tmp);
       start_loc = end_loc+1;
    } while (end_loc!= std::_tstring::npos);
