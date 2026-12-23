@@ -212,6 +212,20 @@ namespace MathUnitTests
          Assert::IsNotNull(e.FindContextValue(_T("left")));
       }
 
+      TEST_METHOD(AddPoint_UnsortedPointsWithStep_SortedByXAndStepKeepsOrder)
+      {
+         PiecewiseFunction fn;
+         fn.AddPoint(2, 20);
+         fn.AddPoint(1, 10); // left side of the step
+         fn.AddPoint(0, 0);
+         fn.AddPoint(1, 5); // right side of the step
+         Assert::AreEqual((IndexType)4, fn.GetPointCount());
+         Assert::IsTrue(fn.GetPoint(0) == WBFL::Geometry::Point2d(0, 0));
+         Assert::IsTrue(fn.GetPoint(1) == WBFL::Geometry::Point2d(1, 10));
+         Assert::IsTrue(fn.GetPoint(2) == WBFL::Geometry::Point2d(1, 5));
+         Assert::IsTrue(fn.GetPoint(3) == WBFL::Geometry::Point2d(2, 20));
+      }
+
       TEST_METHOD(Constructor_UnsortedPoints_SortedByX)
       {
          PiecewiseFunction fn({ {2, 20}, {0, 0}, {1, 10} });

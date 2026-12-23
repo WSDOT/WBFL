@@ -164,8 +164,10 @@ void PiecewiseFunction::SetPoints(const std::vector<Point2d>& points)
 
 IndexType PiecewiseFunction::AddPoint(const Point2d& point)
 {
-   m_Points.push_back(point);
-   SortPoints();
+   // the points are in order, so there's no need to sort them. The new point goes after the points with the same x,
+   // so the points of a step keep the order they were given in
+   auto position = std::upper_bound(m_Points.begin(), m_Points.end(), point.X(), [](Float64 x, const Point2d& p) { return x < p.X(); });
+   m_Points.insert(position, point);
    return m_Points.size();
 }
 
