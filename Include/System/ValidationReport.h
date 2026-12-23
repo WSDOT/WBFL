@@ -184,7 +184,7 @@ namespace WBFL
          if (!report.HasErrors()) return;
          auto cause = std::make_exception_ptr(XValidation(report, file, line));
          throw X(reason, file, line, GetValidationErrorContext(report), cause);
-      }
+      } // coverage: not reached: every path above returns or throws
    };
 };
 

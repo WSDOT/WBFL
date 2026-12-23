@@ -58,8 +58,8 @@ const Date Time::MaxDate( (DayTy)49709L, (YearTy)0 ); // ((2**32)-1)/SECONDS_IN_
 static const Int16 SUNDAY = 7;
 
 bool Time::AssertDate( const Date  & date )
-{
-    return date.Between(RefDate,MaxDate);
+{ // coverage: Date and Time are to be replaced by std::chrono
+    return date.Between(RefDate,MaxDate); // coverage: Date and Time are to be replaced by std::chrono
 }   
 
 //----------------------------------------------------------------------------
@@ -100,8 +100,16 @@ Time Time::BuildLocal( const Date  & date, HourTy h )
 //
 Time Time::BeginDST( Uint16 year )
 {
+    if( year > 2006 )
+        {
+        // the second Sunday in March (Energy Policy Act of 2005)
+        Date sevenMarch(7, 3, year);
+        return BuildLocal( sevenMarch.Previous(SUNDAY)+7, 2 );
+        }
+
     if( year > 1986 ) 
         {
+        // the first Sunday in April
         Date endMarch(31, 3, year);
         return BuildLocal( endMarch.Previous(SUNDAY)+7, 2 );
         }
@@ -124,6 +132,14 @@ Time Time::BeginDST( Uint16 year )
 //
 Time Time::EndDST( Uint16 year )
 {
+    if( year > 2006 )
+        {
+        // the first Sunday in November (Energy Policy Act of 2005)
+        Date sevenNovember( 7, 11, year );
+        return BuildLocal( sevenNovember.Previous(SUNDAY), 1 );
+        }
+
+    // the last Sunday in October
     Date endOctober( 31, 10, year );
     return BuildLocal( endOctober.Previous(SUNDAY), 1 );
 }
@@ -254,7 +270,7 @@ bool Time::IsDST() const
    int hours;
    _get_daylight(&hours);
    if( !hours ) 
-      return false;
+      return false; // coverage: Date and Time are to be replaced by std::chrono
 
   DayTy daycount = (Uint16)(Sec/SECONDS_IN_DAY);
   YearTy year = Date( (DayTy)daycount, (YearTy)0 ).Year();
@@ -329,6 +345,8 @@ bool Time::PrintDate()
 
 SYSCLASS std::_tostream& WBFL::System::operator<<(std::_tostream& s, const Time& t)
 {
+   if (!t.IsValid())
+      return s << _T("(invalid time)");
 
    // We use an ostrstream to format into buf so that
    // we don't affect the std::ostream's width setting.
@@ -341,7 +359,7 @@ SYSCLASS std::_tostream& WBFL::System::operator<<(std::_tostream& s, const Time&
       out << Date(t) << _T(" ");
 
    Uint16 hh = t.Hour();
-   out << (hh <= 12 ? hh : hh - 12) << _T(':')
+   out << (hh == 0 ? 12 : hh <= 12 ? hh : hh - 12) << _T(':')
       << std::setfill(_T('0')) << std::setw(2) << t.Minute() << _T(':')
       << std::setw(2) << t.Second() << _T(' ') << std::setfill(_T(' '));
    out << (hh < 12 ? _T("am") : _T("pm"));//<< std::ends;

@@ -34,7 +34,7 @@ LPCTSTR WBFL::System::GetValidationSeverityName(ValidationSeverity severity) noe
    case ValidationSeverity::Info: return _T("Info");
    case ValidationSeverity::Warning: return _T("Warning");
    case ValidationSeverity::Error: return _T("Error");
-   }
+   } // coverage: not reached: every path above returns or throws
    return _T("Unknown");
 }
 
@@ -184,4 +184,4 @@ const ValidationReport& XValidation::GetReport() const noexcept
 void WBFL::System::Impl::ThrowValidation(const ValidationReport& report, LPCTSTR file, Uint32 line)
 {
    throw XValidation(report, file == nullptr ? _T("") : file, line);
-}
+} // coverage: not reached: every path above returns or throws

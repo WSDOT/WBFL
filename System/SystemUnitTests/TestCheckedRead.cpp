@@ -379,6 +379,30 @@ namespace SystemUnitTests
          Assert::IsTrue(mutator.Mutate(7, 0).Description.find("seed 7 mutation 0") == 0);
       }
 
+      TEST_METHOD(FilesTheScannerDoesntUnderstand)
+      {
+         auto count = [](const char* xml) { return XmlMutator(xml).GetElementCount(); };
+         Assert::AreEqual((size_t)2, count("<!-- <x> --><a><![CDATA[<y>]]><b/></a>"));
+         Assert::AreEqual((size_t)0, count("<!-- never closed <a/>"));
+         Assert::AreEqual((size_t)0, count("<a><b/><c></a>")); // c is left open: its elements aren't used
+         Assert::AreEqual((size_t)0, count("<![CDATA[ never closed <a/>"));
+
+         // few elements, no versions, no XML declaration, no text at all: still a mutation every time
+         for (const char* xml : { "", "<a/>", "<a><b>1</b></a>", "<a><b/><c></a>" })
+         {
+            XmlMutator mutator(xml);
+            for (Uint32 i = 0; i < 200; i++)
+               Assert::IsFalse(mutator.Mutate(3, i).Description.empty());
+         }
+      }
+
+      TEST_METHOD(LoaderThatThrowsSomethingElse_IsReported)
+      {
+         auto result = CheckLoadRobustness("<a><b>1</b></a>", 1, 2, [](IStream*) { throw 5; });
+         Assert::AreEqual((size_t)2, result.Failures.size());
+         Assert::IsTrue(result.Failures[0].find("unknown exception") != std::string::npos);
+      }
+
       TEST_METHOD(TheValidFileLoads)
       {
          std::string xml = Save(Sample());

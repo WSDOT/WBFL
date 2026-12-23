@@ -142,5 +142,21 @@ namespace SystemUnitTests
          deleter.Drain(); // the inner object was queued before the outer one finished, so this drains both
          Assert::AreEqual((IndexType)0, deleter.GetPendingCount());
       }
+
+      TEST_METHOD(DestructorThrowsSomethingElse)
+      {
+         struct ThrowsInt { bool Throw = true; ~ThrowsInt() noexcept(false) { if (Throw) throw 5; } };
+         Logger::Reset();
+         auto capture = std::make_shared<CaptureLogSink>();
+         Logger::AddSink(capture);
+         DeferredDeleter deleter;
+         {
+            WBFL::Debug::UntrackedAllocations untracked; // MSVC doesn't free them, as in the test above
+            deleter.Dispose(std::make_unique<ThrowsInt>());
+         }
+         deleter.Drain();
+         Assert::IsTrue(capture->Contains(LogSeverity::Error, _T(""), _T("threw an exception")));
+         Logger::Reset();
+      }
    };
 }

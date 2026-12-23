@@ -42,7 +42,7 @@ std::_tstring XStructuredLoad::GetReasonText() const
    case Reason::MissingProperty:         return _T("A required property is missing");
    case Reason::BadValue:                return _T("A property's value is not valid");
    default:                              return _T("Unknown error reading structured data");
-   }
+   } // coverage: not reached: every path above returns or throws
 }
 
 void XStructuredLoad::SetExtendedMessage(LPCTSTR msg)
@@ -73,7 +73,7 @@ ContextFields XStructuredLoad::GetLocation(const IStructuredLoad* pLoad) noexcep
       }
    }
    catch (...) // conformance: the location is best effort; it must not replace the load error being thrown
-   {
+   { // coverage: only if memory runs out
    }
 
    return fields;

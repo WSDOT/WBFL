@@ -177,7 +177,7 @@ namespace WBFL
          /// return the index 1-12 of this month
          static MonthTy IndexOfMonth( LPCTSTR  monthName );
 
-         /// return the julian date number
+         /// return the julian date number, 0 if the date is invalid or before Sep. 14, 1752
          static JulTy Jday( MonthTy, DayTy, YearTy );
 
          /// return the name of the given month

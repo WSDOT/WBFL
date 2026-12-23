@@ -23,6 +23,7 @@
 
 #include <System\SysLib.h>
 #include <System\Threads.h>
+#include <System\Checks.h>
 #include <thread>
 
 using namespace WBFL::System;
@@ -32,6 +33,7 @@ IndexType Threads::m_nMinItemsPerThread = 10000;
 
 void Threads::SetMinItemsPerThread(IndexType minItemsPerThread)
 {
+   PRECONDITION(0 < minItemsPerThread);
    m_nMinItemsPerThread = minItemsPerThread;
 }
 
@@ -40,6 +42,13 @@ IndexType Threads::GetMinItemsPerThread() {
 }
 
 void Threads::GetThreadParameters(IndexType nItems, IndexType& nWorkerThreads, IndexType& nItemsPerThread) {
+   if (nItems == 0)
+   {
+      nWorkerThreads = 0;
+      nItemsPerThread = 0;
+      return;
+   }
+
    IndexType max_threads = (nItems + m_nMinItemsPerThread - 1) / m_nMinItemsPerThread;
    IndexType nThreads = min(gs_hardware_threads != 0 ? gs_hardware_threads : 2, max_threads);
    nWorkerThreads = nThreads - 1;

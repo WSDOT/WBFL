@@ -135,5 +135,29 @@ namespace SystemUnitTests
             Assert::AreEqual((IndexType)1, cause.GetReport().GetCount());
          }
       }
+
+      TEST_METHOD(CopyAndMove)
+      {
+         ValidationReport report;
+         report.AddError(_T("rule"), _T("message"));
+         ValidationReport copy(report), assigned;
+         assigned = copy;
+         Assert::IsTrue(assigned.HasErrors());
+         ValidationReport moved(std::move(copy)), moveAssigned;
+         moveAssigned = std::move(moved);
+         Assert::IsTrue(moveAssigned.HasErrors());
+
+         XValidation a, b(report, _T("Test.cpp"), 1);
+         a = b;
+         Assert::IsTrue(std::string(a.what()).find("message") != std::string::npos);
+      }
+
+      TEST_METHOD(SeverityNames)
+      {
+         Assert::AreEqual(_T("Info"), GetValidationSeverityName(ValidationSeverity::Info));
+         Assert::AreEqual(_T("Warning"), GetValidationSeverityName(ValidationSeverity::Warning));
+         Assert::AreEqual(_T("Error"), GetValidationSeverityName(ValidationSeverity::Error));
+         Assert::AreEqual(_T("Unknown"), GetValidationSeverityName((ValidationSeverity)99));
+      }
    };
 }

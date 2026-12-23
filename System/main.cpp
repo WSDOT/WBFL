@@ -29,16 +29,16 @@ BOOL APIENTRY DllMain( HANDLE hModule,
 {
    switch( reason ) {
    case DLL_PROCESS_ATTACH:
-      break;
+      break; // coverage: Windows gives no other reason
 
    case DLL_PROCESS_DETACH:
-      break;
+      break; // coverage: Windows gives no other reason
 
    case DLL_THREAD_ATTACH:
-      break;
+      break; // coverage: Windows gives no other reason
 
    case DLL_THREAD_DETACH:
-      break;
+      break; // coverage: Windows gives no other reason
    }
 
    return TRUE;

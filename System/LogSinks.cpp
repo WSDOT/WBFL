@@ -23,6 +23,7 @@
 
 #include <System\SysLib.h>
 #include <System\LogSinks.h>
+#include <System/XLogger.h>
 #include <sstream>
 #include <stdexcept>
 
@@ -69,7 +70,7 @@ namespace
       std::ofstream file(path, std::ios::binary | (bAppend ? std::ios::app : std::ios::trunc));
       if (!file)
       {
-         throw std::runtime_error("The log file couldn't be opened: " + ToUtf8(path.native()));
+         WBFL_THROW(XLogger, CantOpenFile, { { _T("file"), path.native() } });
       }
       return file;
    }
@@ -276,7 +277,7 @@ bool CaptureLogSink::Contains(LogSeverity severity, std::_tstring_view category,
       if (!category.empty() && std::_tstring_view(record.Category).substr(0, category.size()) != category) continue;
       if (!text.empty() && record.GetMessage().find(text) == std::_tstring::npos) continue;
       return true;
-   }
+   } // coverage: not reached: every path above returns or throws
    return false;
 }
 

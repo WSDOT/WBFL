@@ -39,10 +39,29 @@ void StreamEngNotation(std::ios_base& os, EngNotationFormatSpecification data)
    int nDigits;
    int endOfBuf;
 
-   nDigits = (data.sigDigits) ? data.nDigits : 4+data.nDigits;
+   // Digits left of the decimal point, 1 to 3, for a number with its decimal point after digit decPos
+   auto integerDigits = [&data](int decPos)
+   {
+      if (data.value == 0.) return 1;
+      int shift = decPos % 3;
+      return shift <= 0 ? shift + 3 : shift;
+   };
 
    char tempBuffer[50];
-   _ecvt_s(tempBuffer,50,data.value,nDigits,&decPos,&negative);
+   if (data.sigDigits)
+   {
+      nDigits = data.nDigits;
+      _ecvt_s(tempBuffer,50,data.value,nDigits,&decPos,&negative);
+   }
+   else
+   {
+      // Round at the last digit that is written. Rounding up can add a digit (999.99 to 1000.0).
+      _ecvt_s(tempBuffer,50,data.value,17,&decPos,&negative);
+      nDigits = integerDigits(decPos) + data.nDigits;
+      _ecvt_s(tempBuffer,50,data.value,nDigits,&decPos,&negative);
+      nDigits = integerDigits(decPos) + data.nDigits;
+      _ecvt_s(tempBuffer,50,data.value,nDigits,&decPos,&negative);
+   }
 
    buffer = buf;
 
@@ -51,7 +70,7 @@ void StreamEngNotation(std::ios_base& os, EngNotationFormatSpecification data)
       *buffer++ = '-';
    }
 
-   strcpy_s(buffer,51,tempBuffer);
+   strcpy_s(buffer,50,tempBuffer);
 
    int shift = decPos % 3;
 

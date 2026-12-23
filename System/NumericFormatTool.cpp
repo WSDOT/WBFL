@@ -56,7 +56,7 @@ std::_tstring NumericFormatTool::AsString(Float64 value) const
          if ( 0 < value)
          {
             return _T("INF");
-         }
+         } // coverage: not reached: every path above returns or throws
          else 
          {
             return _T("-INF");
@@ -130,28 +130,21 @@ std::_tstring NumericFormatTool::AsString(const WBFL::System::SectionValue& valu
    if ( format == Format::Engineering )
    {
       os << eng_notation(left_value,m_Width,m_Precision);
-      if ( !IsEqual(left_value, right_value) )
-      {
-         os << "/" << eng_notation(right_value,m_Width,m_Precision);
-      }
+      os << "/" << eng_notation(right_value,m_Width,m_Precision);
    }
    else
    {
       os << left_value;
-      if ( !IsEqual(left_value, right_value) )
-      {
-         os << "/" << right_value;
-      }
+      os << "/" << right_value;
    }
-
-   os << std::endl;
 
    return os.str();
 }
 
 Uint16 get_width_demand(Float64 value,Uint16 precision)
 {
-   Float64 dLeft = log(fabs(value))/log(10.);
+   // digits left of the decimal point: at least one, the 0 in 0.5
+   Float64 dLeft = fabs(value) < 1.0 ? 0.0 : log(fabs(value))/log(10.);
    if ( (Uint16_Max - 2 - precision) < dLeft)
    {
       return Uint16_Max;
@@ -201,8 +194,8 @@ void apply_stream_manipulators( std::_tostream* pOS, NumericFormatTool::Format f
       break;
 
    default:
-        CHECK(false);
-   }
+        CHECK(false); // coverage: every format is listed above
+   } // coverage: not reached: every path above returns or throws
 
    // Width
    if(0 < width)

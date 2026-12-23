@@ -43,10 +43,13 @@ namespace WBFL
          /// aren't enough items, it may not be worthwhile to use multiple threads.
          /// This allows you to optimize threading by defining the minimum number of items for
          /// using multiple threads
+         /// \param minItemsPerThread At least 1
          static void SetMinItemsPerThread(IndexType minItemsPerThread);
          static IndexType GetMinItemsPerThread();
 
          /// Returns the number of worker threads and number of items to be processed per thread.
+         /// The main thread also works, so there is one group of items more than there are worker threads.
+         /// Both numbers are 0 if there are no items.
          static void GetThreadParameters(IndexType nItems, IndexType& nWorkerThreads, IndexType& nItemsPerThread);
 
        private:

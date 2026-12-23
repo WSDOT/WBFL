@@ -165,7 +165,7 @@ SYSFUNC WBFL::System::SectionValue operator/(const WBFL::System::SectionValue& a
 
 SYSFUNC WBFL::System::SectionValue operator/(Float64 k,const WBFL::System::SectionValue& a)
 {
-   return WBFL::System::SectionValue(a.Left()/k,a.Right()/k);
+   return WBFL::System::SectionValue(k/a.Left(),k/a.Right());
 }
 
 SYSFUNC std::_tostream& operator<<(std::_tostream& os,const WBFL::System::SectionValue& a)

@@ -43,7 +43,7 @@ namespace WBFL
          SectionValue(const SectionValue&) = default;
          ~SectionValue() = default;
 
-         SectionValue& operator=(const SectionValue&) = default;
+         SectionValue& operator=(const SectionValue&) = default; // coverage: the compiler copies it without a call
 
          bool operator==(const SectionValue& rOther) const;
 

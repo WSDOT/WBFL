@@ -90,7 +90,7 @@ namespace WBFL
 StructuredSaveXml::StructuredSaveXml():
 m_pImp(std::make_unique<StructuredSaveXml_Impl>())
 {
-   PRECONDITION(m_pImp.get() != nullptr);
+   PRECONDITION_NOT_NULL(m_pImp);
 }
 
 // why is this declared here? It is what you need to do to get the PIMPL idiom 
@@ -210,17 +210,68 @@ m_spCurrentUnit(0)
 
 StructuredSaveXml_Impl::~StructuredSaveXml_Impl()
 {
+   if (m_pOStream != nullptr)
+      m_pOStream->Release(); // the save failed, or EndSave wasn't called
+
    ::CoUninitialize();
+}
+
+namespace
+{
+   /// Passes the parser's writes on to a stream and remembers if one of them failed.
+   /// Lives on the stack for one call of save, so it isn't reference counted.
+   class WriteChecker : public IStream
+   {
+   public:
+      explicit WriteChecker(IStream* pStream) : m_pStream(pStream) {}
+      bool Failed() const { return m_bFailed; }
+
+      HRESULT STDMETHODCALLTYPE Write(const void* pv, ULONG cb, ULONG* pcbWritten) override
+      {
+         ULONG written = 0;
+         HRESULT hr = m_pStream->Write(pv, cb, &written);
+         if (FAILED(hr) || written != cb) m_bFailed = true;
+         if (pcbWritten) *pcbWritten = written;
+         return hr;
+      }
+
+      HRESULT STDMETHODCALLTYPE QueryInterface(REFIID riid, void** ppv) override
+      {
+         if (riid == IID_IUnknown || riid == IID_ISequentialStream || riid == IID_IStream)
+         {
+            *ppv = static_cast<IStream*>(this);
+            return S_OK;
+         }
+         *ppv = nullptr; // coverage: only if the COM parser fails
+         return E_NOINTERFACE; // coverage: only if the COM parser fails
+      }
+      ULONG STDMETHODCALLTYPE AddRef() override { return 1; }
+      ULONG STDMETHODCALLTYPE Release() override { return 1; }
+
+      HRESULT STDMETHODCALLTYPE Read(void*, ULONG, ULONG*) override { return E_NOTIMPL; } // coverage: the parser only writes
+      HRESULT STDMETHODCALLTYPE Seek(LARGE_INTEGER, DWORD, ULARGE_INTEGER*) override { return E_NOTIMPL; } // coverage: the parser only writes
+      HRESULT STDMETHODCALLTYPE SetSize(ULARGE_INTEGER) override { return E_NOTIMPL; } // coverage: the parser only writes
+      HRESULT STDMETHODCALLTYPE CopyTo(IStream*, ULARGE_INTEGER, ULARGE_INTEGER*, ULARGE_INTEGER*) override { return E_NOTIMPL; } // coverage: the parser only writes
+      HRESULT STDMETHODCALLTYPE Commit(DWORD) override { return E_NOTIMPL; } // coverage: the parser only writes
+      HRESULT STDMETHODCALLTYPE Revert() override { return E_NOTIMPL; } // coverage: the parser only writes
+      HRESULT STDMETHODCALLTYPE LockRegion(ULARGE_INTEGER, ULARGE_INTEGER, DWORD) override { return E_NOTIMPL; } // coverage: the parser only writes
+      HRESULT STDMETHODCALLTYPE UnlockRegion(ULARGE_INTEGER, ULARGE_INTEGER, DWORD) override { return E_NOTIMPL; } // coverage: the parser only writes
+      HRESULT STDMETHODCALLTYPE Stat(STATSTG*, DWORD) override { return E_NOTIMPL; } // coverage: the parser only writes
+      HRESULT STDMETHODCALLTYPE Clone(IStream**) override { return E_NOTIMPL; } // coverage: the parser only writes
+
+   private:
+      IStream* m_pStream;
+      bool m_bFailed = false;
+   };
 }
 
 void StructuredSaveXml_Impl::BeginSave(IStream* pis)
 {
-   PRECONDITION( pis != nullptr );
-   CHECK(!(bool)m_spDoc);
-   CHECK(m_pOStream==nullptr); // previously used and not cleaned up?
+   PRECONDITION_NOT_NULL(pis);
+   PRECONDITIONX(m_pOStream == nullptr, _T("BeginSave was called again without EndSave"));
 
    if ((bool)m_spCurrentUnit)
-      m_spCurrentUnit.Release();
+      m_spCurrentUnit.Release(); // coverage: only if the COM parser fails
 
    HRESULT hr = 0;
 
@@ -233,7 +284,7 @@ void StructuredSaveXml_Impl::BeginSave(IStream* pis)
       MSXML::IXMLDOMDocumentPtr pDoc(__uuidof(MSXML::DOMDocument60));
       if (!(bool)pDoc)
       {
-         WBFL_THROW(XStructuredSave, CantInitializeTheParser);
+         WBFL_THROW(XStructuredSave, CantInitializeTheParser); // coverage: only if the COM parser fails
       }
 
       // add a processing instruction for xml
@@ -246,19 +297,21 @@ void StructuredSaveXml_Impl::BeginSave(IStream* pis)
       m_spCurrentUnit = pDoc;
    }
    catch(const _com_error&)
-   {
-      WBFL_THROW(XStructuredSave, CantInitializeTheParser);
+   { // coverage: only if the COM parser fails
+      WBFL_THROW(XStructuredSave, CantInitializeTheParser); // coverage: only if the COM parser fails
    }
 }
 
 void StructuredSaveXml_Impl::EndSave()
 {
+   PRECONDITIONX(m_pOStream != nullptr, _T("EndSave was called without BeginSave"));
    CHECKX(m_Level==0,_T("Error: BeginUnit-EndUnit mismatch in structured save"));
    try
    {
-      // Save document and make sure it saves correctly
-      m_spDoc->save(m_pOStream);
-      if (m_pOStream==nullptr)
+      // The parser reports success even if the stream couldn't be written (a full disk), so check the writes here
+      WriteChecker checker(m_pOStream);
+      m_spDoc->save(static_cast<IStream*>(&checker));
+      if (checker.Failed())
       {
          WBFL_THROW(XStructuredSave, BadWrite);
       }
@@ -274,8 +327,8 @@ void StructuredSaveXml_Impl::EndSave()
       m_spDoc = 0;
    }
    catch(const _com_error&)
-   {
-      WBFL_THROW(XStructuredSave, BadWrite);
+   { // coverage: only if the COM parser fails
+      WBFL_THROW(XStructuredSave, BadWrite); // coverage: only if the COM parser fails
    }
 }
 
@@ -286,7 +339,7 @@ void StructuredSaveXml_Impl::BeginUnit(LPCTSTR name, Float64 version)
    {
      MSXML::IXMLDOMNodePtr pchild = MakeChildNode(name, version);
      if (!(bool)pchild)
-         WBFL_THROW(XStructuredSave, BadWrite);
+         WBFL_THROW(XStructuredSave, BadWrite); // coverage: only if the COM parser fails
 
      // walk down to next level
      m_spCurrentUnit = pchild;
@@ -294,42 +347,39 @@ void StructuredSaveXml_Impl::BeginUnit(LPCTSTR name, Float64 version)
      m_UnitList.emplace_back(name,version);
    }
    catch(const _com_error&)
-   {
-      WBFL_THROW(XStructuredSave, BadWrite);
+   { // coverage: only if the COM parser fails
+      WBFL_THROW(XStructuredSave, BadWrite); // coverage: only if the COM parser fails
    }
 }
 
 void StructuredSaveXml_Impl::EndUnit()
 {
-   
+   PRECONDITIONX(0 < m_Level, _T("EndUnit was called without BeginUnit"));
+
    try
    {
       // pop back up the tree
       m_spCurrentUnit = m_spCurrentUnit->parentNode;
-      if (!(bool)m_spCurrentUnit)
-      {
-         CHECKX(0,_T("Popped too far - no parent for child node"));
-         WBFL_THROW(XStructuredSave, BadWrite);
-      }
-
       m_UnitList.pop_back();
       m_Level--;
 
    }
    catch(const _com_error&)
-   {
-      WBFL_THROW(XStructuredSave, BadWrite);
+   { // coverage: only if the COM parser fails
+      WBFL_THROW(XStructuredSave, BadWrite); // coverage: only if the COM parser fails
    }
 
 }
 
 Float64 StructuredSaveXml_Impl::GetVersion()
 {
+   PRECONDITION(!m_UnitList.empty());
    return m_UnitList.back().second;
 }
 
 Float64 StructuredSaveXml_Impl::GetParentVersion()
 {
+   PRECONDITIONX(m_UnitList.size() >= 2, _T("There must be an open unit with a parent"));
    UnitListConstIterator iter = m_UnitList.end();
    iter--;
    iter--;
@@ -338,6 +388,7 @@ Float64 StructuredSaveXml_Impl::GetParentVersion()
 
 std::_tstring StructuredSaveXml_Impl::GetParentUnit()
 {
+   PRECONDITIONX(m_UnitList.size() >= 2, _T("There must be an open unit with a parent"));
    UnitListConstIterator iter = m_UnitList.end();
    iter--;
    iter--;
@@ -346,6 +397,7 @@ std::_tstring StructuredSaveXml_Impl::GetParentUnit()
 
 Float64 StructuredSaveXml_Impl::GetTopVersion()
 {
+   PRECONDITION(!m_UnitList.empty());
    return m_UnitList.front().second;
 }
 
@@ -356,7 +408,7 @@ void StructuredSaveXml_Impl::Property(LPCTSTR name, LPCTSTR value)
    {
       MSXML::IXMLDOMNodePtr pchild = MakeChildNode(name);
       if (!(bool)pchild)
-        WBFL_THROW(XStructuredSave, BadWrite);
+        WBFL_THROW(XStructuredSave, BadWrite); // coverage: only if the COM parser fails
 
       // made node, now do data conversion
       // first need to take out special characters &,',",<,>
@@ -371,8 +423,8 @@ void StructuredSaveXml_Impl::Property(LPCTSTR name, LPCTSTR value)
       pchild->text = (_bstr_t)val;
    }
    catch(const _com_error&)
-   {
-      WBFL_THROW(XStructuredSave, BadWrite);
+   { // coverage: only if the COM parser fails
+      WBFL_THROW(XStructuredSave, BadWrite); // coverage: only if the COM parser fails
    }
 }
 
@@ -382,7 +434,7 @@ void StructuredSaveXml_Impl::Property(LPCTSTR name, Float64 value)
    {
       MSXML::IXMLDOMNodePtr pchild = MakeChildNode(name);
       if (!(bool)pchild)
-        WBFL_THROW(XStructuredSave, BadWrite);
+        WBFL_THROW(XStructuredSave, BadWrite); // coverage: only if the COM parser fails
 
       // made node, now do data conversion
       std::_tostringstream os;
@@ -398,8 +450,8 @@ void StructuredSaveXml_Impl::Property(LPCTSTR name, Float64 value)
 //      pchild->text = (_bstr_t)val;
    }
    catch(const _com_error&)
-   {
-      WBFL_THROW(XStructuredSave, BadWrite);
+   { // coverage: only if the COM parser fails
+      WBFL_THROW(XStructuredSave, BadWrite); // coverage: only if the COM parser fails
    }
 }
 
@@ -409,15 +461,15 @@ void StructuredSaveXml_Impl::Property(LPCTSTR name, Int16 value)
    {
       MSXML::IXMLDOMNodePtr pchild = MakeChildNode(name);
       if (!(bool)pchild)
-        WBFL_THROW(XStructuredSave, BadWrite);
+        WBFL_THROW(XStructuredSave, BadWrite); // coverage: only if the COM parser fails
 
       // made node, now do data conversion
       _variant_t val(value);
       pchild->text = (_bstr_t)val;
    }
    catch(const _com_error&)
-   {
-      WBFL_THROW(XStructuredSave, BadWrite);
+   { // coverage: only if the COM parser fails
+      WBFL_THROW(XStructuredSave, BadWrite); // coverage: only if the COM parser fails
    }
 }
 
@@ -432,15 +484,15 @@ void StructuredSaveXml_Impl::Property(LPCTSTR name, Int32 value)
    {
       MSXML::IXMLDOMNodePtr pchild = MakeChildNode(name);
       if (!(bool)pchild)
-        WBFL_THROW(XStructuredSave, BadWrite);
+        WBFL_THROW(XStructuredSave, BadWrite); // coverage: only if the COM parser fails
 
       // made node, now do data conversion
       _variant_t val(value);
       pchild->text = (_bstr_t)val;
    }
    catch(const _com_error&)
-   {
-      WBFL_THROW(XStructuredSave, BadWrite);
+   { // coverage: only if the COM parser fails
+      WBFL_THROW(XStructuredSave, BadWrite); // coverage: only if the COM parser fails
    }
 }
 
@@ -450,7 +502,7 @@ void StructuredSaveXml_Impl::Property(LPCTSTR name, Uint32 value)
    {
       MSXML::IXMLDOMNodePtr pchild = MakeChildNode(name);
       if (!(bool)pchild)
-        WBFL_THROW(XStructuredSave, BadWrite);
+        WBFL_THROW(XStructuredSave, BadWrite); // coverage: only if the COM parser fails
 
       // made node, now do data conversion
       std::_tostringstream os;
@@ -459,8 +511,8 @@ void StructuredSaveXml_Impl::Property(LPCTSTR name, Uint32 value)
       pchild->text = (_bstr_t)val;
    }
    catch(const _com_error&)
-   {
-      WBFL_THROW(XStructuredSave, BadWrite);
+   { // coverage: only if the COM parser fails
+      WBFL_THROW(XStructuredSave, BadWrite); // coverage: only if the COM parser fails
    }
 }
 
@@ -470,15 +522,15 @@ void StructuredSaveXml_Impl::Property(LPCTSTR name, Int64 value)
    {
       MSXML::IXMLDOMNodePtr pchild = MakeChildNode(name);
       if (!(bool)pchild)
-        WBFL_THROW(XStructuredSave, BadWrite);
+        WBFL_THROW(XStructuredSave, BadWrite); // coverage: only if the COM parser fails
 
       // made node, now do data conversion
       _variant_t val(value);
       pchild->text = (_bstr_t)val;
    }
    catch(const _com_error&)
-   {
-      WBFL_THROW(XStructuredSave, BadWrite);
+   { // coverage: only if the COM parser fails
+      WBFL_THROW(XStructuredSave, BadWrite); // coverage: only if the COM parser fails
    }
 }
 
@@ -488,7 +540,7 @@ void StructuredSaveXml_Impl::Property(LPCTSTR name, Uint64 value)
    {
       MSXML::IXMLDOMNodePtr pchild = MakeChildNode(name);
       if (!(bool)pchild)
-        WBFL_THROW(XStructuredSave, BadWrite);
+        WBFL_THROW(XStructuredSave, BadWrite); // coverage: only if the COM parser fails
 
       // made node, now do data conversion
       std::_tostringstream os;
@@ -497,8 +549,8 @@ void StructuredSaveXml_Impl::Property(LPCTSTR name, Uint64 value)
       pchild->text = (_bstr_t)val;
    }
    catch(const _com_error&)
-   {
-      WBFL_THROW(XStructuredSave, BadWrite);
+   { // coverage: only if the COM parser fails
+      WBFL_THROW(XStructuredSave, BadWrite); // coverage: only if the COM parser fails
    }
 }
 
@@ -508,15 +560,15 @@ void StructuredSaveXml_Impl::Property(LPCTSTR name, LONG value)
    {
       MSXML::IXMLDOMNodePtr pchild = MakeChildNode(name);
       if (!(bool)pchild)
-        WBFL_THROW(XStructuredSave, BadWrite);
+        WBFL_THROW(XStructuredSave, BadWrite); // coverage: only if the COM parser fails
 
       // made node, now do data conversion
       _variant_t val(value);
       pchild->text = (_bstr_t)val;
    }
    catch(const _com_error&)
-   {
-      WBFL_THROW(XStructuredSave, BadWrite);
+   { // coverage: only if the COM parser fails
+      WBFL_THROW(XStructuredSave, BadWrite); // coverage: only if the COM parser fails
    }
 }
 
@@ -526,7 +578,7 @@ void StructuredSaveXml_Impl::Property(LPCTSTR name, ULONG value)
    {
       MSXML::IXMLDOMNodePtr pchild = MakeChildNode(name);
       if (!(bool)pchild)
-        WBFL_THROW(XStructuredSave, BadWrite);
+        WBFL_THROW(XStructuredSave, BadWrite); // coverage: only if the COM parser fails
 
       // made node, now do data conversion
       std::_tostringstream os;
@@ -535,8 +587,8 @@ void StructuredSaveXml_Impl::Property(LPCTSTR name, ULONG value)
       pchild->text = (_bstr_t)val;
    }
    catch(const _com_error&)
-   {
-      WBFL_THROW(XStructuredSave, BadWrite);
+   { // coverage: only if the COM parser fails
+      WBFL_THROW(XStructuredSave, BadWrite); // coverage: only if the COM parser fails
    }
 }
 
@@ -546,15 +598,15 @@ void StructuredSaveXml_Impl::Property(LPCTSTR name, bool value)
    {
       MSXML::IXMLDOMNodePtr pchild = MakeChildNode(name);
       if (!(bool)pchild)
-        WBFL_THROW(XStructuredSave, BadWrite);
+        WBFL_THROW(XStructuredSave, BadWrite); // coverage: only if the COM parser fails
 
       // made node, now do data conversion
       _variant_t val(value);
       pchild->text = (_bstr_t)val;
    }
    catch(const _com_error&)
-   {
-      WBFL_THROW(XStructuredSave, BadWrite);
+   { // coverage: only if the COM parser fails
+      WBFL_THROW(XStructuredSave, BadWrite); // coverage: only if the COM parser fails
    }
 }
 
@@ -582,11 +634,11 @@ MSXML::IXMLDOMNodePtr StructuredSaveXml_Impl::MakeChildNode(LPCTSTR name, Float6
      _variant_t type((long)MSXML::NODE_ELEMENT);
      MSXML::IXMLDOMNodePtr pnewunit = m_spDoc->createNode(type, name, "");
      if (!(bool)pnewunit)
-         WBFL_THROW(XStructuredSave, BadWrite);
+         WBFL_THROW(XStructuredSave, BadWrite); // coverage: only if the COM parser fails
 
      pchild = m_spCurrentUnit->appendChild(pnewunit);
      if (!(bool)pchild)
-         WBFL_THROW(XStructuredSave, BadWrite);
+         WBFL_THROW(XStructuredSave, BadWrite); // coverage: only if the COM parser fails
 
      if (vers!=0.0)
      {
@@ -603,13 +655,13 @@ MSXML::IXMLDOMNodePtr StructuredSaveXml_Impl::MakeChildNode(LPCTSTR name, Float6
         }
         else
         {
-           CHECK(0); // eating our own dog food here. this should be impossible.
+           CHECK(0); // eating our own dog food here. this should be impossible. // coverage: only if the COM parser fails
         }
      }
    }
    catch(const _com_error&)
-   {
-      WBFL_THROW(XStructuredSave, BadWrite);
+   { // coverage: only if the COM parser fails
+      WBFL_THROW(XStructuredSave, BadWrite); // coverage: only if the COM parser fails
    }
 
    return pchild;

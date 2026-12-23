@@ -22,7 +22,6 @@
 ///////////////////////////////////////////////////////////////////////
 
 #include <BridgeAnalysis\BridgeAnalysisLib.h>
-#include <System\dllTest.h>
 #include <BridgeAnalysis\UnitTest.h>
 
 #ifdef _DEBUG

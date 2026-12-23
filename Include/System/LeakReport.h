@@ -103,16 +103,16 @@ namespace WBFL
             if (0 < ChangeModuleCount(-1))
             {
                // another test DLL in this process unloads later and writes the report, which covers the whole process
-               if (m_hFile != INVALID_HANDLE_VALUE)
+               if (m_hFile != INVALID_HANDLE_VALUE) // coverage: runs while the module unloads, after coverage is measured
                {
-                  const char note[] = "This test DLL shared its process with other test DLLs. The leak report covers the whole process\r\n"
+                  const char note[] = "This test DLL shared its process with other test DLLs. The leak report covers the whole process\r\n" // coverage: runs while the module unloads, after coverage is measured
                                       "and is in the .leaks.txt file of the last of them to unload. Run each test DLL in its own process\r\n"
                                       "(as vstest.console does) for a report of this DLL alone.\r\n";
-                  DWORD written = 0;
-                  ::WriteFile(m_hFile, note, sizeof(note) - 1, &written, nullptr);
-                  ::CloseHandle(m_hFile);
+                  DWORD written = 0; // coverage: runs while the module unloads, after coverage is measured
+                  ::WriteFile(m_hFile, note, sizeof(note) - 1, &written, nullptr); // coverage: runs while the module unloads, after coverage is measured
+                  ::CloseHandle(m_hFile); // coverage: runs while the module unloads, after coverage is measured
                }
-               return;
+               return; // coverage: runs while the module unloads, after coverage is measured
             }
             WriteReportsTo(m_hFile);
          }

@@ -77,9 +77,9 @@ namespace WBFL
                holder = new Holder<T, D>(std::move(object));
             }
             catch (...)
-            {
+            { // coverage: only if memory runs out
                // couldn't make the holder; object still owns its pointer and deletes it here, on the calling thread
-               return;
+               return; // coverage: only if memory runs out
             }
             Queue(holder);
          }

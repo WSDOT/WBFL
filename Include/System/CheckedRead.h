@@ -104,7 +104,7 @@ namespace WBFL
          {
             std::_tstring text = std::to_tstring(value);
             ThrowLoadError(XStructuredLoadReason::BadValue, pLoad, name, &text, _T("one of the allowed values"), where);
-         }
+         } // coverage: not reached: every path above returns or throws
          return *found;
       }
 
@@ -122,7 +122,7 @@ namespace WBFL
             std::_tstring text = std::to_tstring(value);
             std::_tstring expected = _T("a value from ") + std::to_tstring(static_cast<Int64>(static_cast<U>(first))) + _T(" to ") + std::to_tstring(static_cast<Int64>(static_cast<U>(last)));
             ThrowLoadError(XStructuredLoadReason::BadValue, pLoad, name, &text, expected.c_str(), where);
-         }
+         } // coverage: not reached: every path above returns or throws
          return static_cast<E>(static_cast<U>(value));
       }
 

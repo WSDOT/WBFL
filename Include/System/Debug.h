@@ -24,8 +24,5 @@
 #pragma once
 
 #include <System\Checks.h>
-#include <System\UnitTestLog.h>
 #include <System\LogContext.h>
-#include <System\DebugWindowLogContext.h>
 #include <System\FileLogContext.h>
-//#include <System\OutputDebugStringAsStream.h>

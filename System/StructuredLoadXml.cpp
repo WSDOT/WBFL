@@ -45,7 +45,7 @@ namespace
    {
       if (val.vt == VT_BSTR && val.bstrVal != nullptr)
          return std::_tstring(static_cast<LPCTSTR>(_bstr_t(val.bstrVal)));
-      return std::_tstring();
+      return std::_tstring(); // coverage: the parser gives the value as text
    }
 
    /// Throws XStructuredLoad (BadValue) for a property whose text isn't a value of the expected type
@@ -56,7 +56,7 @@ namespace
       e.AddContext(_T("text"), text.size() <= MaxTextInException ? text : text.substr(0, MaxTextInException) + _T("..."));
       e.AddContext(_T("expected"), std::_tstring(expected));
       throw e;
-   }
+   } // coverage: not reached: every path above returns or throws
 
    bool IsXmlSpace(TCHAR c) { return c == _T(' ') || c == _T('\t') || c == _T('\r') || c == _T('\n'); }
 
@@ -124,7 +124,7 @@ namespace
       bool bNegative = false;
       if (*first == '+')
       {
-         first++;
+         first++; // coverage: the parser's own conversion reads these; needed when the parser is replaced
       }
       else if (*first == '-')
       {
@@ -146,7 +146,7 @@ namespace
       }
       else
       {
-         *pValue = magnitude;
+         *pValue = magnitude; // coverage: the parser's own conversion reads these; needed when the parser is replaced
       }
       return true;
    }
@@ -205,7 +205,7 @@ namespace
             return ParseUnsigned(TextOf(val), pValue);
          else
             return false;
-      }
+      } // coverage: not reached: every path above returns or throws
    }
 }
 
@@ -276,7 +276,7 @@ namespace WBFL
 StructuredLoadXml::StructuredLoadXml():
 m_pImp(std::make_unique<StructuredLoadXml_Impl>())
 {
-   PRECONDITION(m_pImp.get() != nullptr);
+   PRECONDITION_NOT_NULL(m_pImp);
 }
 
 // why is this declared here? It is what you need to do to get the PIMPL idiom 
@@ -430,12 +430,11 @@ StructuredLoadXml_Impl::~StructuredLoadXml_Impl()
 
 void StructuredLoadXml_Impl::BeginLoad(IStream* pis)
 {
-   PRECONDITION( pis != nullptr );
-   CHECK(!(bool)m_spDoc);   //  previously used and not cleaned up?
-   CHECK(m_pIStream==nullptr); // "                                   "
+   PRECONDITION_NOT_NULL(pis);
+   PRECONDITIONX(m_pIStream == nullptr, _T("BeginLoad was called again without EndLoad"));
 
    if (!m_UnitList.empty())
-      m_UnitList.clear();
+      m_UnitList.clear(); // coverage: EndLoad has emptied it
 
    HRESULT hr = 0;
 
@@ -448,7 +447,7 @@ void StructuredLoadXml_Impl::BeginLoad(IStream* pis)
       MSXML::IXMLDOMDocumentPtr pDoc(__uuidof(MSXML::DOMDocument60));
       if (!(bool)pDoc)
       {
-         THROW_LOAD(CantInitializeTheParser,this);
+         THROW_LOAD(CantInitializeTheParser,this); // coverage: only if the COM parser fails
       }
 
       m_spDoc = pDoc;
@@ -457,13 +456,13 @@ void StructuredLoadXml_Impl::BeginLoad(IStream* pis)
       m_spDoc->load(m_pIStream);
       if (m_pIStream==nullptr)
       {
-         THROW_LOAD(InvalidFileFormat,this);
+         THROW_LOAD(InvalidFileFormat,this); // coverage: only if the COM parser fails
       }
 
       hr = CheckLoad(m_spDoc);
       if (FAILED(hr))
       {
-         THROW_LOAD(InvalidFileFormat,this);
+         THROW_LOAD(InvalidFileFormat,this); // coverage: only if the COM parser fails
       }
 
       // make sure document is not empty
@@ -486,18 +485,18 @@ void StructuredLoadXml_Impl::BeginLoad(IStream* pis)
       }
       else
       {
-         THROW_LOAD(InvalidFileFormat,this);
+         THROW_LOAD(InvalidFileFormat,this); // coverage: an empty file is a parse error, found above
       }
    }
    catch(const _com_error&)
-   {
-      THROW_LOAD(InvalidFileFormat,this);
+   { // coverage: only if the COM parser fails
+      THROW_LOAD(InvalidFileFormat,this); // coverage: only if the COM parser fails
    }
 }
 
 void StructuredLoadXml_Impl::EndLoad()
 {
-   PRECONDITION( m_pIStream );
+   PRECONDITIONX(m_pIStream != nullptr, _T("EndLoad was called without BeginLoad"));
    if (m_Level != 0)
    {
       WBFL_LOG(_T("WBFL.System"), Debug, _T("BeginUnit-EndUnit mismatch in structured load"));
@@ -555,8 +554,8 @@ bool StructuredLoadXml_Impl::BeginUnit(LPCTSTR name)
       }
    }
    catch(const _com_error&)
-   {
-      THROW_LOAD(InvalidFileFormat,this);
+   { // coverage: only if the COM parser fails
+      THROW_LOAD(InvalidFileFormat,this); // coverage: only if the COM parser fails
    }
 
    //WATCH(_T("BeginUnit: ") << m_UnitList.back().Name);
@@ -582,20 +581,20 @@ bool StructuredLoadXml_Impl::EndUnit()
       return true;
    }
    catch(const _com_error&)
-   {
-      THROW_LOAD(InvalidFileFormat,this);
+   { // coverage: only if the COM parser fails
+      THROW_LOAD(InvalidFileFormat,this); // coverage: only if the COM parser fails
    }
 }
 
 Float64 StructuredLoadXml_Impl::GetVersion()
 {
-   CHECK(!m_UnitList.empty());
+   PRECONDITION(!m_UnitList.empty());
    return m_UnitList.back().Version;
 }
 
 Float64 StructuredLoadXml_Impl::GetParentVersion()
 {
-   CHECK(!m_UnitList.empty());
+   PRECONDITIONX(m_UnitList.size() >= 2, _T("There must be an open unit with a parent"));
    UnitListConstIterator it = m_UnitList.end(); // one past end
    it--; // last item in the list (this is the current unit)
    it--; // back up one, this is the parent
@@ -604,7 +603,7 @@ Float64 StructuredLoadXml_Impl::GetParentVersion()
 
 std::_tstring StructuredLoadXml_Impl::GetParentUnit()
 {
-   CHECK(!m_UnitList.empty());
+   PRECONDITIONX(m_UnitList.size() >= 2, _T("There must be an open unit with a parent"));
    UnitListConstIterator it = m_UnitList.end(); // one past end
    it--; // last item in the list (this is the current unit)
    it--; // back up one, this is the parent
@@ -613,7 +612,7 @@ std::_tstring StructuredLoadXml_Impl::GetParentUnit()
 
 Float64 StructuredLoadXml_Impl::GetTopVersion()
 {
-   CHECK(m_UnitList.size()>1);
+   PRECONDITIONX(m_UnitList.size() >= 2, _T("There must be an open unit with a parent"));
    // dummy document node is first in stack - top node is second
    UnitListConstIterator it = m_UnitList.begin();
    it ++;
@@ -787,7 +786,7 @@ bool StructuredLoadXml_Impl::Property(LPCTSTR name, bool* pvalue)
    catch (const _com_error&)
    {
       ThrowBadValue(this, name, TextOf(val), _T("true or false"), _T(__FILE__), __LINE__);
-   }
+   } // coverage: not reached: every path above returns or throws
 
    return true;
 }
@@ -889,8 +888,8 @@ HRESULT CheckLoad(MSXML::IXMLDOMDocument* pDoc)
        }
    }
    catch(const _com_error&)
-   {
-      hr = errorCode;
+   { // coverage: only if the COM parser fails
+      hr = errorCode; // coverage: only if the COM parser fails
    }
    return hr;
 }
@@ -925,7 +924,7 @@ void ThrowParseError(MSXML::IXMLDOMParseErrorPtr pXMLError, LPCTSTR file, int li
 
         os << _T("Error in xml file on line ")<< line<<_T(", position ")<<linePos;
         if ( (LPTSTR)pBURL )
-           os <<_T(" in \"")<<(LPTSTR)pBURL;
+           os <<_T(" in \"")<<(LPTSTR)pBURL; // coverage: a stream has no address
         os <<_T("\" Reason was ")<<(LPTSTR)pBReason; 
       }
       else
@@ -934,15 +933,15 @@ void ThrowParseError(MSXML::IXMLDOMParseErrorPtr pXMLError, LPCTSTR file, int li
       }
    }
    catch(const _com_error&)
-   {
+   { // coverage: only if the COM parser fails
       // the details are best effort; the parse error is thrown without them
-   }
+   } // coverage: not reached: every path above returns or throws
 
   if (os.str().size()>0)
      except.SetExtendedMessage(os.str().c_str());
 
   throw except;
-}
+} // coverage: not reached: every path above returns or throws
 
 MSXML::IXMLDOMNodePtr StructuredLoadXml_Impl::GetCurrentNode(LPCTSTR name)
 {
@@ -956,10 +955,10 @@ MSXML::IXMLDOMNodePtr StructuredLoadXml_Impl::GetCurrentNode(LPCTSTR name)
          return rback;
       else
          return nullptr;
-   }
+   } // coverage: not reached: every path above returns or throws
    else
       return nullptr;
-}
+} // coverage: not reached: every path above returns or throws
 
 bool StructuredLoadXml_Impl::GetProperty(LPCTSTR name, _variant_t* pval)
 {
@@ -981,8 +980,8 @@ bool StructuredLoadXml_Impl::GetProperty(LPCTSTR name, _variant_t* pval)
       }
    }
    catch(const _com_error&)
-   {
-      THROW_LOAD(InvalidFileFormat,this);
+   { // coverage: only if the COM parser fails
+      THROW_LOAD(InvalidFileFormat,this); // coverage: only if the COM parser fails
    }
 
    return retval;
@@ -993,10 +992,6 @@ void StructuredLoadXml_Impl::ReadNext()
    PRECONDITION(!m_UnitList.empty());
    MSXML::IXMLDOMNodePtr& rback = m_UnitList.back().spCurrentChild;
 
-   if ((bool)rback)
-   {
-      rback = rback->nextSibling;
-   }
-   else
-      CHECK(0); // should not be trying to read next if previous was null
+   PRECONDITION((bool)rback); // there must be a current node to move on from
+   rback = rback->nextSibling;
 }

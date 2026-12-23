@@ -34,7 +34,6 @@
 #include <System\ColorConverter.h>
 #include <System\Checks.h>
 #include <System\Date.h>
-#include <System\DllTest.h>
 #include <System\Logger.h>
 #include <System\LogSinks.h>
 #include <System\ValidationReport.h>
@@ -48,7 +47,6 @@
 #include <System\Flags.h>
 #include <System\IStructuredLoad.h>
 #include <System\IStructuredSave.h>
-#include <System\UnitTestLog.h>
 #include <System\NumericFormatTool.h>
 #include <System\SectionValue.h>
 #include <System\SingletonKiller.h>
@@ -58,7 +56,8 @@
 #include <System\Tokenizer.h>
 #include <System\Time.h>
 #include <System\Threads.h>
-#include <SYstem\XProgrammingError.h>
+#include <System\XLogger.h>
+#include <System\XProgrammingError.h>
 #include <System\XStructuredLoad.h>
 #include <System\XStructuredSave.h>
 #include <System\ComCatMgr.h>

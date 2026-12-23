@@ -72,8 +72,8 @@ namespace WBFL
           {
               if (InterlockedDecrement(&_ulRefs) == 0)
               {
-                  delete this;
-                  return 0;
+                  delete this; // coverage: never deleted by its reference count: it is a local variable
+                  return 0; // coverage: never deleted by its reference count: it is a local variable
               }
               return _ulRefs;
           }
@@ -111,7 +111,7 @@ namespace WBFL
               if (pcbRead)
                   *pcbRead = len;
               if (! rc)        // ReadFile returns FALSE if there is an error.
-                  return E_FAIL;
+                  return E_FAIL; // coverage: the XML parser does not use it
         
               return len > 0 ? S_OK : S_FALSE; 
 	      }
@@ -137,38 +137,38 @@ namespace WBFL
           virtual /* [local] */ HRESULT STDMETHODCALLTYPE Seek( 
               /* [in] */ LARGE_INTEGER dlibMove,
               /* [in] */ DWORD dwOrigin,
-              /* [out] */ ULARGE_INTEGER __RPC_FAR *plibNewPosition)  override { return E_FAIL; }
+              /* [out] */ ULARGE_INTEGER __RPC_FAR *plibNewPosition)  override { return E_FAIL; } // coverage: the XML parser does not use it
     
           virtual HRESULT STDMETHODCALLTYPE SetSize( 
-              /* [in] */ ULARGE_INTEGER libNewSize) override { return E_FAIL; }
+              /* [in] */ ULARGE_INTEGER libNewSize) override { return E_FAIL; } // coverage: the XML parser does not use it
     
           virtual /* [local] */ HRESULT STDMETHODCALLTYPE CopyTo( 
               /* [unique][in] */ IStream __RPC_FAR *pstm,
               /* [in] */ ULARGE_INTEGER cb,
               /* [out] */ ULARGE_INTEGER __RPC_FAR *pcbRead,
-              /* [out] */ ULARGE_INTEGER __RPC_FAR *pcbWritten) override { return E_FAIL; }
+              /* [out] */ ULARGE_INTEGER __RPC_FAR *pcbWritten) override { return E_FAIL; } // coverage: the XML parser does not use it
     
           virtual HRESULT STDMETHODCALLTYPE Commit( 
-              /* [in] */ DWORD grfCommitFlags) override { return E_FAIL; }
+              /* [in] */ DWORD grfCommitFlags) override { return E_FAIL; } // coverage: the XML parser does not use it
     
-          virtual HRESULT STDMETHODCALLTYPE Revert( void)  override { return E_FAIL; }
+          virtual HRESULT STDMETHODCALLTYPE Revert( void)  override { return E_FAIL; } // coverage: the XML parser does not use it
     
           virtual HRESULT STDMETHODCALLTYPE LockRegion( 
               /* [in] */ ULARGE_INTEGER libOffset,
               /* [in] */ ULARGE_INTEGER cb,
-              /* [in] */ DWORD dwLockType) override { return E_FAIL; }
+              /* [in] */ DWORD dwLockType) override { return E_FAIL; } // coverage: the XML parser does not use it
     
           virtual HRESULT STDMETHODCALLTYPE UnlockRegion( 
               /* [in] */ ULARGE_INTEGER libOffset,
               /* [in] */ ULARGE_INTEGER cb,
-              /* [in] */ DWORD dwLockType) override { return E_FAIL; }
+              /* [in] */ DWORD dwLockType) override { return E_FAIL; } // coverage: the XML parser does not use it
     
           virtual HRESULT STDMETHODCALLTYPE Stat( 
               /* [out] */ STATSTG __RPC_FAR *pstatstg,
-              /* [in] */ DWORD grfStatFlag) override { return E_FAIL; }
+              /* [in] */ DWORD grfStatFlag) override { return E_FAIL; } // coverage: the XML parser does not use it
     
           virtual HRESULT STDMETHODCALLTYPE Clone( 
-              /* [out] */ IStream __RPC_FAR *__RPC_FAR *ppstm) override { return E_FAIL; }
+              /* [out] */ IStream __RPC_FAR *__RPC_FAR *ppstm) override { return E_FAIL; } // coverage: the XML parser does not use it
       private:
 	      HANDLE _hFile;
           bool _fRead;

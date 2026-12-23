@@ -86,6 +86,13 @@ namespace WBFL
          /// Returns true if the Debug precondition dialog is on.
          static bool IsPreconditionDialogEnabled() noexcept;
 
+         /// Turns the break into an attached debugger on or off. On by default. Unit tests that make checks fail on
+         /// purpose turn it off, so they can run in a debugger. The coverage tool runs the tests as a debugger does.
+         static void EnableDebuggerBreak(bool bEnable) noexcept;
+
+         /// Returns true if a failed check breaks into an attached debugger.
+         static bool IsDebuggerBreakEnabled() noexcept;
+
          /// Throws XProgrammingError for a failed precondition, after breaking into an attached debugger
          /// (or showing the dialog, if a UI host turned it on) in a Debug build.
          [[noreturn]] static void PreconditionFailed(WBFL::System::XProgrammingError::Reason kind,
@@ -273,7 +280,7 @@ namespace WBFL
             std::_tstring condition = std::_tstring(_T("0 <= ")) + indexText + _T(" < ") + countText;
             Checks::PreconditionFailed(WBFL::System::XProgrammingError::Reason::IndexOutOfRange, condition.c_str(), values,
                { {_T("index"), strIndex}, {_T("count"), strCount} }, function, file, line);
-         }
+         } // coverage: not reached: every path above returns or throws
 
          template <class V, class Lo, class Hi>
          [[noreturn]] void RangeFailed(const V& v, const Lo& lo, const Hi& hi, LPCTSTR valueText, LPCTSTR loText, LPCTSTR hiText, LPCTSTR function, LPCTSTR file, Uint32 line)
@@ -285,7 +292,7 @@ namespace WBFL
             std::_tstring condition = std::_tstring(loText) + _T(" <= ") + valueText + _T(" <= ") + hiText;
             Checks::PreconditionFailed(WBFL::System::XProgrammingError::Reason::OutOfRange, condition.c_str(), values,
                { {_T("value"), strValue}, {_T("min"), strLo}, {_T("max"), strHi} }, function, file, line);
-         }
+         } // coverage: not reached: every path above returns or throws
 
          template <class K>
          [[noreturn]] void NotFoundFailed(const K& key, LPCTSTR foundText, LPCTSTR keyText, LPCTSTR function, LPCTSTR file, Uint32 line)
@@ -294,7 +301,7 @@ namespace WBFL
             std::_tstring values = std::_tstring(keyText) + _T(" = ") + strKey + _T(" wasn't found");
             Checks::PreconditionFailed(WBFL::System::XProgrammingError::Reason::NotFound, foundText, values,
                { {_T("key"), strKey} }, function, file, line);
-         }
+         } // coverage: not reached: every path above returns or throws
       };
    };
 };

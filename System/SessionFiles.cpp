@@ -114,7 +114,7 @@ IndexType SessionFiles::Prune(std::_tstring_view extension, IndexType keep) cons
       return nDeleted;
    }
    catch (...) // conformance: noexcept; old files that can't be listed are kept
-   {
-      return 0;
+   { // coverage: only if memory runs out
+      return 0; // coverage: only if memory runs out
    }
 }

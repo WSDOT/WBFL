@@ -38,6 +38,7 @@
 #include "Interpolate.h"
 #include <WBFLTools\ComStructuredStorageAdapter.h>
 #include <System\FileStream.h>
+#include <System\Logger.h>
 #include <System\StructuredSaveXml.h>
 
 
@@ -212,11 +213,23 @@ void CAnalysisModel::DumpFEMModel()
    str.Format(_T("%s_%s_Fem2d.xml"),OLE2T(bstrLBAMName),OLE2T(bstrFEMName));
 
    WBFL::System::FileStream file;
-   file.open(str, /*read=*/false);
-   WBFL::System::StructuredSaveXml save;
-   save.BeginSave(&file);
-   m_pFem2d->Save(&save);
-   save.EndSave();
+   if (!file.open(str, /*read=*/false))
+   {
+      WBFL_LOG(_T("WBFL.LBAM"), Warning, _T("The analysis model wasn't dumped: {} couldn't be opened"), str.GetString());
+      return;
+   }
+
+   try
+   {
+      WBFL::System::StructuredSaveXml save;
+      save.BeginSave(&file);
+      m_pFem2d->Save(&save);
+      save.EndSave();
+   }
+   catch (const WBFL::System::XStructuredSave& e)
+   {
+      WBFL_LOG(_T("WBFL.LBAM"), Warning, _T("The analysis model wasn't dumped to {}: {}"), str.GetString(), e.GetErrorMessage());
+   }
 }
 
 void CAnalysisModel::GetDeflection(LoadGroupIDType lgId, PoiIDType poiId, Float64* leftDx, Float64* leftDy, Float64* leftRz, Float64* rightDx, Float64* rightDy, Float64* rightRz)

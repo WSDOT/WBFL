@@ -34,6 +34,7 @@ using namespace WBFL::Debug;
 namespace
 {
    std::atomic<bool> g_bPreconditionDialog{ false }; // only a UI host turns it on
+   std::atomic<bool> g_bDebuggerBreak{ true }; // only tests that fail checks on purpose turn it off
 }
 
 void Checks::EnablePreconditionDialog(bool bEnable) noexcept
@@ -46,6 +47,16 @@ bool Checks::IsPreconditionDialogEnabled() noexcept
    return g_bPreconditionDialog;
 }
 
+void Checks::EnableDebuggerBreak(bool bEnable) noexcept
+{
+   g_bDebuggerBreak = bEnable;
+}
+
+bool Checks::IsDebuggerBreakEnabled() noexcept
+{
+   return g_bDebuggerBreak;
+}
+
 void Checks::PreconditionFailed(WBFL::System::XProgrammingError::Reason kind,
    LPCTSTR condition, const std::_tstring& values, WBFL::System::ContextFields context,
    LPCTSTR function, LPCTSTR file, Uint32 line)
@@ -53,12 +64,12 @@ void Checks::PreconditionFailed(WBFL::System::XProgrammingError::Reason kind,
    WBFL::System::XProgrammingError error(kind, condition ? condition : _T(""), values, function ? function : _T(""), file ? file : _T(""), line, std::move(context));
 
 #if defined _DEBUG
-   if (::IsDebuggerPresent())
+   if (g_bDebuggerBreak && ::IsDebuggerPresent())
    {
       // A precondition failed. The caller broke the contract of the function named in "error".
       // Look up the call stack for the caller, then continue: the exception is thrown.
-      __debugbreak();
-   }
+      __debugbreak(); // coverage: stops the tests
+   } // coverage: not reached: every path above returns or throws
    else if (IsPreconditionDialogEnabled())
    {
       auto message = error.GetReasonText();
@@ -68,13 +79,13 @@ void Checks::PreconditionFailed(WBFL::System::XProgrammingError::Reason kind,
       if (_CrtDbgReport(_CRT_ASSERT, file, line, nullptr, "[Precondition] %s\n", message.c_str()) == 1)
 #endif
       {
-         __debugbreak(); // "Retry": attach a debugger with the stack intact
+         __debugbreak(); // "Retry": attach a debugger with the stack intact // coverage: stops the tests
       }
    }
 #endif
 
    throw error;
-}
+} // coverage: not reached: every path above returns or throws
 
 void Checks::CheckFailed(LPCTSTR condition, LPCTSTR function, LPCTSTR file, Uint32 line) noexcept
 {
@@ -88,11 +99,11 @@ void Checks::CheckFailed(LPCTSTR condition, LPCTSTR function, LPCTSTR file, Uint
       WBFL::System::Logger::LogText(_T("WBFL.Checks"), WBFL::System::LogSeverity::Error, file, line, message);
    }
    catch (...) // conformance: reporting a failed check must not throw
-   {
+   { // coverage: only if memory runs out
    }
 
-   if (::IsDebuggerPresent())
+   if (g_bDebuggerBreak && ::IsDebuggerPresent())
    {
-      __debugbreak(); // an internal invariant failed
+      __debugbreak(); // an internal invariant failed // coverage: stops the tests
    }
 }

@@ -27,9 +27,6 @@
     <ClCompile Include="TestDate.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="TestDebugWindowLogContext.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
     <ClCompile Include="TestEngNotation.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -39,7 +36,13 @@
     <ClCompile Include="TestFileLogContext.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="TestLog.cpp">
+    <ClCompile Include="TestLogSinks.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="TestSubjectT.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="TestThreads.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="TestLogger.cpp">

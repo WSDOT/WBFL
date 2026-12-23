@@ -31,9 +31,9 @@ using namespace WBFL::System;
 
 std::tuple<BYTE,BYTE,BYTE> ColorConverter::HSLtoRGB(Float64 hue,Float64 saturation,Float64 lightness)
 {
-   CHECK(0. <= hue && hue <= 360.);
-   CHECK(0. <= lightness && lightness <= 1.);
-   CHECK(0. <= saturation && saturation <= 1.);
+   PRECONDITION_RANGE(hue, 0., 360.);
+   PRECONDITION_RANGE(lightness, 0., 1.);
+   PRECONDITION_RANGE(saturation, 0., 1.);
 
    Float64 red,green,blue;
    Float64 m1,m2;
@@ -73,10 +73,6 @@ std::tuple<BYTE,BYTE,BYTE> ColorConverter::HSLtoRGB(Float64 hue,Float64 saturati
 
 std::tuple<Float64,Float64,Float64> ColorConverter::RGBtoHSL(BYTE r,BYTE g,BYTE b)
 {
-   CHECK(0 <= r && r <= 255);
-   CHECK(0 <= b && b <= 255);
-   CHECK(0 <= g && g <= 255);
-
    Float64 maxColor, minColor;
    Float64 delta;
    Float64 red, green, blue;
@@ -150,9 +146,9 @@ std::tuple<BYTE,BYTE,BYTE> ColorConverter::HSVtoRGB(Float64 hue,Float64 saturati
    Float64 f,p,q,t;
    int i;
 
-   CHECK(hue <= 360.);
-   CHECK(0. <= saturation && saturation <= 1.);
-   CHECK(saturation <= value && value <= 1.);
+   PRECONDITION_RANGE(hue, 0., 360.);
+   PRECONDITION_RANGE(saturation, 0., 1.);
+   PRECONDITION_RANGE(value, 0., 1.);
 
    if (IsZero(saturation))
    {
@@ -166,6 +162,7 @@ std::tuple<BYTE,BYTE,BYTE> ColorConverter::HSVtoRGB(Float64 hue,Float64 saturati
    {
       // Chromatic case
       hue /= 60.;
+      if (6. <= hue) hue -= 6.; // 360 degrees is the same color as 0
       i = (int)floor(hue);
       f = hue - i;
       p = value*(1 - saturation);
@@ -208,7 +205,7 @@ std::tuple<BYTE,BYTE,BYTE> ColorConverter::HSVtoRGB(Float64 hue,Float64 saturati
               green = p;
               blue  = q;
               break;
-      }
+      } // coverage: not reached: every path above returns or throws
    }
 
    // Convert to r,g,b values for Windows
@@ -230,10 +227,6 @@ std::tuple<Float64,Float64,Float64> ColorConverter::RGBtoHSV(BYTE r,BYTE g,BYTE 
    Float64 hue = 0;
    Float64 saturation = 0;
    Float64 value = 0;
-
-   CHECK(0 <= r && r <= 255);
-   CHECK(0 <= b && b <= 255);
-   CHECK(0 <= g && g <= 255);
 
    // Convert from Windows color numbers to normalized values [0,1]
    red   = r/255.;

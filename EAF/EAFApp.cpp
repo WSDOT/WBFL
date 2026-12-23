@@ -444,7 +444,7 @@ void CEAFApp::InitLogging(const CEAFCommandLineInfo& cmdInfo)
       {
          Logger::Configure(settings);
       }
-      catch (const std::invalid_argument&)
+      catch (const WBFL::System::XLogger&)
       {
          WBFL_LOG(_T("EAF.App"), Warning, _T("The logging option /v:{} was ignored: it can't be read"), settings);
       }

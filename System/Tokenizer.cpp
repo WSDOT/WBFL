@@ -37,9 +37,14 @@
 // on 6 / 24 / 99.
 
 #include <System\tokenizer.h>
+#include <System\Checks.h>
 #include <algorithm>
-#include <math.h>
+#include <limits>
+#include <cmath>
 #include <errno.h>
+
+#undef min // the Windows macros
+#undef max
 
 using namespace WBFL::System;
 
@@ -54,7 +59,7 @@ Tokenizer::Tokenizer(LPCTSTR *Token_Del):
 {
     if(Token_Del && Token_Del[0]){
         // Prepare delimiter vector.
-        for(LPCTSTR  Di = *Token_Del; Di ; Di = *(Token_Del++))
+        for(LPCTSTR  Di = *Token_Del; Di ; Di = *(++Token_Del))
             Delims.push_back(CS_to_TS(Di));
     }
 }
@@ -133,13 +138,15 @@ bool Tokenizer::operator<(const Tokenizer &T) const
 
 Tokenizer::reference Tokenizer::operator[](Tokenizer::size_type n)
 {
-    return *(begin() + n);
+    PRECONDITION_INDEX(n, size());
+    return Token_Rep[n];
 }
 
 
 Tokenizer::const_reference Tokenizer::operator[](Tokenizer::size_type n) const
 {
-    return *(begin() + n);
+    PRECONDITION_INDEX(n, size());
+    return Token_Rep[n];
 }
 
 Tokenizer::size_type Tokenizer::size() const
@@ -201,24 +208,6 @@ TString Tokenizer::CS_to_TS(LPCTSTR CS)
     return TS;
 }
 
-LPTSTR Tokenizer::TS_to_CS(TString &TS)
-{
-    LPTSTR CS = 0;
-    
-    if(TS.size())
-    {
-       CS = new TCHAR[TS.size() + 1];
-		 for(std::_tstring::size_type i = 0; i < TS.size(); i++) 
-		 {
-		    CS[i] = TS[i];
-		 }
-
-       CS[TS.size()] = 0;
-    }
-    
-    return CS;
-}
-
 Token Tokenizer::find_next_token(TString &TS, TIter &Ti)
 {
     // An iterator which points to the end of TS ...
@@ -261,159 +250,61 @@ Token Tokenizer::find_next_token(TString &TS, TIter &Ti)
 }
 
 
+namespace
+{
+   LPCTSTR SkipBlanks(LPCTSTR text)
+   {
+      while (*text == _T(' ') || *text == _T('\t')) text++;
+      return text;
+   }
+
+   // Parses a whole number in the range of T. Returns false, with the nearest value that was read, if the text
+   // isn't a whole number or is out of range.
+   template <class T>
+   bool ParseInteger(LPCTSTR lpszText, T* pValue)
+   {
+      PRECONDITION_NOT_NULL(lpszText);
+      PRECONDITION_NOT_NULL(pValue);
+
+      LPCTSTR begin = SkipBlanks(lpszText);
+      LPTSTR end;
+      errno = 0;
+      Int64 value = _tcstoi64(begin, &end, 10);
+      const Int64 low = std::numeric_limits<T>::lowest();
+      const Int64 high = std::numeric_limits<T>::max();
+      *pValue = static_cast<T>(std::clamp(value, low, high));
+
+      return end != begin && errno == 0 && low <= value && value <= high && *SkipBlanks(end) == _T('\0');
+   }
+}
+
 bool Tokenizer::ParseDouble(LPCTSTR lpszText, Float64* d)
 {
-	CHECK(lpszText != 0);
-	while (*lpszText == _T(' ') || *lpszText == _T('\t'))
-		lpszText++;
+   PRECONDITION_NOT_NULL(lpszText);
+   PRECONDITION_NOT_NULL(d);
 
-	TCHAR chFirst = lpszText[0];
-   LPTSTR stopstr;
-   errno = 0;
-	*d = _tcstod(lpszText, &stopstr);
-   if (errno != 0 || *stopstr != '\0')
-   {
-      return false; // could not convert
-   }
-
-   if (*d==HUGE_VAL || *d==-HUGE_VAL)
-   {
-      CHECK(0);
-      return false; // overflow or underflow
-   }
-
-	while (*stopstr == _T(' ') || *stopstr == _T('\t'))
-		stopstr++;
-
-	if (*stopstr != _T('\0'))
-		return false;   // not terminated properly
-
-	return true;
+   LPCTSTR begin = SkipBlanks(lpszText);
+   LPTSTR end;
+   *d = _tcstod(begin, &end);
+   return end != begin && std::isfinite(*d) && *SkipBlanks(end) == _T('\0'); // too large a number reads as infinity
 }
 
 bool Tokenizer::ParseLong(LPCTSTR lpszText, long* l)
 {
-	CHECK(lpszText != 0);
-	while (*lpszText == _T(' ') || *lpszText == _T('\t'))
-		lpszText++;
-
-	TCHAR chFirst = lpszText[0];
-   LPTSTR stopstr;
-	*l = _tcstol(lpszText, &stopstr, 10);
-	if (*l == 0 && chFirst != _T('0'))
-		return false;   // could not convert
-
-   if (*l==LONG_MAX || *l==LONG_MIN)
-   {
-      CHECK(0);
-      return false; // overflow or underflow
-   }
-
-	while (*stopstr == _T(' ') || *stopstr == _T('\t'))
-		stopstr++;
-
-	if (*stopstr != _T('\0'))
-		return false;   // not terminated properly
-
-	return true;
+   return ParseInteger(lpszText, l);
 }
 
 bool Tokenizer::ParseULong(LPCTSTR lpszText, unsigned long* l)
 {
-	CHECK(lpszText != 0);
-	while (*lpszText == _T(' ') || *lpszText == _T('\t'))
-		lpszText++;
-
-	TCHAR chFirst = lpszText[0];
-   LPTSTR stopstr;
-	*l = _tcstoul(lpszText, &stopstr, 10);
-	if (*l == 0 && chFirst != _T('0'))
-		return false;   // could not convert
-
-   if (*l==ULONG_MAX )
-   {
-      CHECK(0);
-      return false; // overflow or underflow
-   }
-
-	while (*stopstr == _T(' ') || *stopstr == _T('\t'))
-		stopstr++;
-
-	if (*stopstr != _T('\0'))
-		return false;   // not terminated properly
-
-	return true;
+   return ParseInteger(lpszText, l);
 }
 
 bool Tokenizer::ParseShort(LPCTSTR lpszText, short* l)
 {
-   CHECK(lpszText != 0);
-   while (*lpszText == _T(' ') || *lpszText == _T('\t'))
-      lpszText++;
-
-   TCHAR chFirst = lpszText[0];
-   LPTSTR stopstr;
-   *l = (short)_tcstol(lpszText, &stopstr, 10);
-   if (*l == 0 && chFirst != _T('0'))
-      return false;   // could not convert
-
-   if (*l == SHRT_MAX || *l == SHRT_MIN)
-   {
-      CHECK(0);
-      return false; // overflow or underflow
-   }
-
-   while (*stopstr == _T(' ') || *stopstr == _T('\t'))
-      stopstr++;
-
-   if (*stopstr != _T('\0'))
-      return false;   // not terminated properly
-
-   return true;
+   return ParseInteger(lpszText, l);
 }
 
 bool Tokenizer::ParseUShort(LPCTSTR lpszText, unsigned short* l)
 {
-   CHECK(lpszText != 0);
-   while (*lpszText == _T(' ') || *lpszText == _T('\t'))
-      lpszText++;
-
-   TCHAR chFirst = lpszText[0];
-   LPTSTR stopstr;
-   *l = (short)_tcstoul(lpszText, &stopstr, 10);
-   if (*l == 0 && chFirst != _T('0'))
-      return false;   // could not convert
-
-   if (*l == USHRT_MAX)
-   {
-      CHECK(0);
-      return false; // overflow or underflow
-   }
-
-   while (*stopstr == _T(' ') || *stopstr == _T('\t'))
-      stopstr++;
-
-   if (*stopstr != _T('\0'))
-      return false;   // not terminated properly
-
-   return true;
-}
-
-inline std::_tostream &operator<<(std::_tostream &os, const TString &TS) 
-{
-    for(TString::const_iterator cti = TS.begin();
-        cti != TS.end();
-        os<<*cti++);
-
-    return os;
-}
-
-inline std::_tostream &operator<<(std::_tostream &os, const std::vector<Token> &VT)
-{
-    os<<_T("[");
-    for(std::vector<Token>::const_iterator cvti = VT.begin();
-        cvti != VT.end();
-        os<<_T(" (")<<*cvti++<<_T(") "));
-    os<<_T("]");
-    return os;
+   return ParseInteger(lpszText, l);
 }

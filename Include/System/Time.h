@@ -143,7 +143,6 @@ namespace WBFL
           SYSCLASS friend Time operator + (const Time& t, long s);
           SYSCLASS friend Time operator + (long s, const Time& t);
           SYSCLASS friend Time operator - (const Time& t, long s);
-          SYSCLASS friend Time operator - (long s, const Time& t);
       };
 
       #if defined( BI_OLDNAMES )
@@ -211,11 +210,6 @@ namespace WBFL
       }
 
       SYSCLASS inline Time operator - ( const Time& t, long s )
-      {
-          return Time(t.Sec-s);
-      }
-
-      SYSCLASS inline Time operator - ( long s, const Time& t )
       {
           return Time(t.Sec-s);
       }

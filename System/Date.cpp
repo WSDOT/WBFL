@@ -23,6 +23,7 @@
 
 #include <System\SysLib.h>
 #include <System\Date.h>
+#include <System\Checks.h>
 #include <time.h>
 #include <string>
 #include <strstream>
@@ -51,6 +52,8 @@ static LPCTSTR WeekDayNames[7] =
 static LPCTSTR UCWeekDayNames[7] =
     { _T("MONDAY"),_T("TUESDAY"),_T("WEDNESDAY"),
       _T("THURSDAY"),_T("FRIDAY"),_T("SATURDAY"),_T("SUNDAY") };
+
+static const JulTy FirstGregorianDay = 2361222L; // Sep. 14, 1752: the algorithms aren't valid before that
 
 static size_t 
 FindMatch( LPCTSTR str, LPCTSTR* candidates, size_t icand );
@@ -156,7 +159,7 @@ MonthTy Date::IndexOfMonth( LPCTSTR nameOfMonth )
 // number j.  Algorithm 199 from Communications of the ACM, Volume 6, No.
 // 8, (Aug. 1963), p. 444.  Gregorian calendar started on Sep. 14, 1752.
 // This function not valid before that.
-// Returns 0 if the date is invalid.
+// Returns 0 if the date is invalid or before that day.
 //
 JulTy Date::Jday( MonthTy m, DayTy d, YearTy y )
 {
@@ -178,7 +181,8 @@ JulTy Date::Jday( MonthTy m, DayTy d, YearTy y )
 
    c = y / 100;
    ya = y - 100*c;
-   return ((146097L*c)>>2) + ((1461*ya)>>2) + (153*m + 2)/5 + d + 1721119L;
+   JulTy j = ((146097L*c)>>2) + ((1461*ya)>>2) + (153*m + 2)/5 + d + 1721119L;
+   return j < FirstGregorianDay ? 0 : j;
 } 
 
 //
@@ -283,6 +287,8 @@ Uint32 Date::Hash() const
 //
 void  Date::Mdy( MonthTy  & m, DayTy  & D, YearTy  & y ) const
 {
+    PRECONDITIONX(FirstGregorianDay <= Julnum, _T("The date must be valid"));
+
     Uint32 d;
     JulTy j = Julnum - 1721119L;
     y = (YearTy) (((j<<2) - 1) / 146097L);
@@ -303,7 +309,6 @@ void  Date::Mdy( MonthTy  & m, DayTy  & D, YearTy  & y ) const
         m -= 9;
         y++;
         } 
-   CHECK( y >= 1752 );
 } 
 
 //
@@ -464,7 +469,7 @@ void Date::ParseFrom( std::_tistream  & s )
         s >> m;                 // try to parse day or month number 
         SkipDelim(s);
         if (s.eof())
-            return;
+            return; // coverage: Date and Time are to be replaced by std::chrono
         if( s.fail() )          // parse <monthName><day><year> 
             {
             s.clear();
@@ -486,7 +491,7 @@ void Date::ParseFrom( std::_tistream  & s )
         SkipDelim(s);
         s >> y;
         }
-    Julnum = s.good() ? Jday(m, d, y) : 0;
+    Julnum = s.fail() ? 0 : Jday(m, d, y); // the date may be the last thing in the stream
     if(Julnum==0)
         s.clear(std::ios::badbit);
 }
@@ -496,6 +501,9 @@ void Date::ParseFrom( std::_tistream  & s )
 //
 SYSCLASS std::_tostream&  WBFL::System::operator<<( std::_tostream  & s, const Date  & d )
 {
+    if (!d.IsValid())
+        return s << _T("(invalid date)");
+
     std::_tostringstream out;
   
     switch ( Date::GetPrintFormat() )
@@ -531,7 +539,7 @@ SYSCLASS std::_tostream&  WBFL::System::operator<<( std::_tostream  & s, const D
                 << d.NameOfMonth() << _T(" ")
                 << d.Year();
             break;
-        };
+        }; // coverage: Date and Time are to be replaced by std::chrono
 
     // now we write out the formatted buffer, and the ostream's
     // width setting will control the actual width of the field.

@@ -23,6 +23,7 @@
 
 #include <System\SysLib.h>
 #include <System\Logger.h>
+#include <System/XLogger.h>
 #include <System\LeakReport.h>
 #include <System\LogSinks.h>
 #include <System\Exception.h>
@@ -272,7 +273,7 @@ LPCTSTR WBFL::System::GetSeverityName(LogSeverity severity) noexcept
    case LogSeverity::Warning: return _T("Warning");
    case LogSeverity::Error: return _T("Error");
    case LogSeverity::Critical: return _T("Critical");
-   }
+   } // coverage: not reached: every path above returns or throws
    return _T("Unknown");
 }
 
@@ -410,7 +411,7 @@ void Logger::Exception(std::_tstring_view category, const std::exception& ex, Se
       Submit(record); // the recursive lock is already held; Submit takes it again
    }
    catch (...) // conformance: logging an exception must not throw
-   {
+   { // coverage: only if memory runs out
    }
 }
 
@@ -433,14 +434,14 @@ void Logger::Exception(std::_tstring_view category, const std::exception_ptr& ex
          Submit(record);
       }
       catch (...) // conformance: logging an exception must not throw
-      {
+      { // coverage: only if memory runs out
       }
    }
 }
 
 void Logger::AddSink(std::shared_ptr<LogSink> sink)
 {
-   PRECONDITION(sink != nullptr);
+   PRECONDITION_NOT_NULL(sink);
    auto& state = GetState();
    std::lock_guard<std::recursive_mutex> lock(state.Mutex);
    state.Sinks.push_back(std::move(sink));
@@ -551,11 +552,11 @@ void Logger::Configure(std::_tstring_view settings)
             entry.bRecordTrace = true;
             levelText = TrimText(std::_tstring_view(levelText).substr(0, levelText.size() - 1));
          }
-         if (entry.Category.empty()) throw std::invalid_argument("A logging setting has no category before '='");
+         if (entry.Category.empty()) WBFL_THROW(XLogger, InvalidSetting, { { _T("setting"), std::_tstring(item) } });
       }
 
       auto level = ParseSeverity(levelText);
-      if (!level.has_value()) throw std::invalid_argument("A logging setting names an unknown severity: " + ToUtf8(item));
+      if (!level.has_value()) WBFL_THROW(XLogger, InvalidSetting, { { _T("setting"), std::_tstring(item) } });
       entry.Level = *level;
       entries.push_back(entry);
    }
@@ -587,9 +588,9 @@ void Logger::ConfigureFromEnvironment()
    {
       Configure(std::_tstring_view(buffer, length));
    }
-   catch (const std::invalid_argument& e)
+   catch (const XLogger& e)
    {
-      WBFL_LOG(_T("WBFL.System"), Warning, _T("The WBFL_LOG environment variable was ignored: {}"), FromUtf8(e.what()));
+      WBFL_LOG(_T("WBFL.System"), Warning, _T("The WBFL_LOG environment variable was ignored: {}"), e.GetErrorMessage());
    }
 }
 
@@ -658,7 +659,7 @@ void Logger::ReleaseMemory() noexcept
       }
    }
    catch (...) // conformance: shutdown cleanup; nothing to report to
-   {
+   { // coverage: only if memory runs out
    }
 }
 
@@ -756,6 +757,6 @@ LogTimer::~LogTimer()
       }
    }
    catch (...) // conformance: a destructor must not throw
-   {
+   { // coverage: only if memory runs out
    }
 }

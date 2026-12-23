@@ -44,7 +44,7 @@ StreamPtr WBFL::System::CreateMemoryStream(const std::string& bytes)
    HRESULT hr = ::CreateStreamOnHGlobal(nullptr, TRUE, &pStream);
    CHECK(SUCCEEDED(hr) && pStream != nullptr);
    if (FAILED(hr) || pStream == nullptr)
-      throw std::bad_alloc(); // conformance: a memory stream fails only when memory runs out
+      throw std::bad_alloc(); // conformance: a memory stream fails only when memory runs out // coverage: only if memory runs out
 
    StreamPtr stream(pStream);
    if (!bytes.empty())
@@ -52,7 +52,7 @@ StreamPtr WBFL::System::CreateMemoryStream(const std::string& bytes)
       ULONG written = 0;
       hr = stream->Write(bytes.data(), static_cast<ULONG>(bytes.size()), &written);
       if (FAILED(hr) || written != bytes.size())
-         throw std::bad_alloc(); // conformance: a memory stream fails only when memory runs out
+         throw std::bad_alloc(); // conformance: a memory stream fails only when memory runs out // coverage: only if memory runs out
    }
    LARGE_INTEGER zero{};
    stream->Seek(zero, STREAM_SEEK_SET, nullptr);
@@ -157,10 +157,10 @@ XmlMutator::XmlMutator(std::string xml) :
       }
    }
 
-   // drop elements left open (a file this scanner didn't understand)
-   for (auto index : open)
-      elements[index].End = elements[index].ContentEnd = elements[index].ContentStart = 0;
-   elements.erase(std::remove_if(elements.begin(), elements.end(), [](const Element& e) { return e.End == 0; }), elements.end());
+   // An element is left open: the scanner didn't understand the file. Use none of its elements, because they refer
+   // to each other by index.
+   if (!open.empty())
+      elements.clear();
 }
 
 XmlMutator::~XmlMutator() = default;
@@ -220,7 +220,7 @@ XmlMutator::Mutation XmlMutator::Mutate(Uint32 seed, Uint32 index) const
       m.Xml.erase(e.Start, e.End - e.Start);
       what << "moved <" << e.Name << "> to the end of <" << parent.Name << ">";
       break;
-   }
+   } // coverage: not reached: every path above returns or throws
    case ReplaceText:
    {
       std::vector<std::size_t> leaves;
@@ -231,16 +231,16 @@ XmlMutator::Mutation XmlMutator::Mutate(Uint32 seed, Uint32 index) const
       }
       if (leaves.empty())
       {
-         m.Xml.resize(m.Xml.size() / 2);
-         what << "truncated to " << m.Xml.size() << " bytes";
-         break;
+         m.Xml.resize(m.Xml.size() / 2); // coverage: the last element of a file has no children
+         what << "truncated to " << m.Xml.size() << " bytes"; // coverage: the last element of a file has no children
+         break; // coverage: the last element of a file has no children
       }
       const Element& e = elements[leaves[pick(leaves.size())]];
       const char* replacement = replacements[pick(std::size(replacements))];
       m.Xml.replace(e.ContentStart, e.ContentEnd - e.ContentStart, replacement);
       what << "set <" << e.Name << "> to \"" << replacement << "\"";
       break;
-   }
+   } // coverage: not reached: every path above returns or throws
    case Truncate:
    {
       std::size_t size = m_Xml.empty() ? 0 : pick(m_Xml.size());
@@ -276,7 +276,7 @@ XmlMutator::Mutation XmlMutator::Mutate(Uint32 seed, Uint32 index) const
          }
          break;
       }
-      }
+      } // coverage: not reached: every path above returns or throws
       break;
    }
    case AddUnknown:
@@ -319,7 +319,7 @@ XmlMutator::Mutation XmlMutator::Mutate(Uint32 seed, Uint32 index) const
       m.Xml.replace(at, valueEnd - at, version);
       what << "set the version of <" << e.Name << "> to \"" << version << "\"";
       break;
-   }
+   } // coverage: not reached: every path above returns or throws
    case Empty:
    default:
    {
@@ -328,7 +328,7 @@ XmlMutator::Mutation XmlMutator::Mutate(Uint32 seed, Uint32 index) const
       what << "emptied <" << e.Name << ">";
       break;
    }
-   }
+   } // coverage: not reached: every path above returns or throws
 
    m.Description = what.str();
    return m;

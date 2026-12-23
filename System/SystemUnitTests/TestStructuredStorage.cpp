@@ -1,5 +1,8 @@
 #include "pch.h"
 #include "CppUnitTest.h"
+#include <filesystem>
+#include <fstream>
+#include <System/XmlMutator.h>
 #include <System/ExpectThrow.h>
 
 using namespace Microsoft::VisualStudio::CppUnitTestFramework;
@@ -189,6 +192,183 @@ namespace SystemUnitTests
          load.EndLoad();
          is.reset();
          ::DeleteFile(fileName.c_str());
+      }
+
+      class TempXml
+      {
+      public:
+         TempXml() : Path((std::filesystem::temp_directory_path() / (std::to_wstring(::GetCurrentProcessId()) + _T("WBFLSystemTest.xml"))).native()) {}
+         ~TempXml() { std::error_code ec; std::filesystem::remove(Path, ec); }
+         std::_tstring Path;
+      };
+
+      TEST_METHOD(EveryType_UnitsAndCopiedUnit)
+      {
+         TempXml file;
+         {
+            FileStream os;
+            Assert::IsTrue(os.open(file.Path.c_str(), false));
+            StructuredSaveXml save;
+            save.BeginSave(&os);
+            save.BeginUnit(_T("Top"), 1.5);
+            Assert::AreEqual(1.5, save.GetTopVersion());
+            save.BeginUnit(_T("Inner"), 2.0);
+            Assert::AreEqual(2.0, save.GetVersion());
+            Assert::AreEqual(1.5, save.GetParentVersion());
+            Assert::AreEqual(_T("Top"), save.GetParentUnit().c_str());
+            save.Property(_T("Int64"), (Int64)Int64_Min);
+            save.Property(_T("Uint64"), (Uint64)Uint64_Max);
+            save.Property(_T("Long"), (LONG)-5);
+            save.Property(_T("Ulong"), (ULONG)ULONG_MAX);
+            save.Property(_T("False"), false);
+            save.Property(_T("Tiny"), 1.0 / 3.0);
+            save.EndUnit();
+            save.PutUnit(_T("<Copied version=\"3\"><A>7</A></Copied>"));
+            save.EndUnit();
+            save.EndSave();
+         }
+
+         FileStream is;
+         Assert::IsTrue(is.open(file.Path.c_str(), true));
+         StructuredLoadXml load;
+         load.BeginLoad(&is);
+         Assert::IsFalse(load.BeginUnit(_T("Other")));
+         Assert::IsTrue(load.BeginUnit(_T("Top")));
+         Assert::IsTrue(load.BeginUnit(_T("Inner")));
+         Assert::AreEqual(1.5, load.GetParentVersion());
+         Assert::AreEqual(_T("Top"), load.GetParentUnit().c_str());
+         Assert::IsFalse(load.Eof());
+         Assert::IsTrue(load.GetStateDump().find(_T("<Inner, 2>")) != std::_tstring::npos);
+         Int64 i64; Uint64 u64; LONG l; ULONG ul; bool b; Float64 d; Int16 i16; Uint16 u16; Int32 i32; Uint32 u32; std::_tstring str;
+         Assert::IsTrue(load.Property(_T("Int64"), &i64) && i64 == Int64_Min);
+         Assert::IsTrue(load.Property(_T("Uint64"), &u64) && u64 == Uint64_Max);
+         Assert::IsTrue(load.Property(_T("Long"), &l) && l == -5);
+         Assert::IsTrue(load.Property(_T("Ulong"), &ul) && ul == ULONG_MAX);
+         Assert::IsTrue(load.Property(_T("False"), &b) && !b);
+         Assert::IsTrue(load.Property(_T("Tiny"), &d) && d == 1.0 / 3.0);
+         // there is no more in this unit
+         Assert::IsFalse(load.Property(_T("No"), &i64) || load.Property(_T("No"), &u64) || load.Property(_T("No"), &l) || load.Property(_T("No"), &ul));
+         Assert::IsFalse(load.Property(_T("No"), &b) || load.Property(_T("No"), &d) || load.Property(_T("No"), &str));
+         Assert::IsFalse(load.Property(_T("No"), &i16) || load.Property(_T("No"), &u16) || load.Property(_T("No"), &i32) || load.Property(_T("No"), &u32));
+         Assert::IsTrue(load.EndUnit());
+         Assert::IsTrue(load.BeginUnit(_T("Copied")));
+         Assert::AreEqual(3.0, load.GetVersion());
+         Assert::IsTrue(load.GetUnit().find(_T("<A>7</A>")) != std::_tstring::npos);
+         Assert::IsTrue(load.Property(_T("A"), &i32) && i32 == 7);
+         Assert::IsTrue(load.EndUnit());
+         Assert::IsTrue(load.EndUnit());
+         auto e = ExpectThrow<XStructuredLoad>([&] { load.EndUnit(); }); // one too many
+         Assert::IsTrue(e.GetReasonCode() == XStructuredLoad::Reason::InvalidFileFormat);
+         load.EndLoad();
+      }
+
+      TEST_METHOD(CallsOutOfOrder)
+      {
+         TempXml file;
+         {
+            FileStream os;
+            Assert::IsTrue(os.open(file.Path.c_str(), false));
+            auto references = os.AddRef();
+            {
+               StructuredSaveXml save;
+               ExpectThrow<XProgrammingError>([&] { save.BeginSave(nullptr); });
+               ExpectThrow<XProgrammingError>([&] { save.EndSave(); });
+               ExpectThrow<XProgrammingError>([&] { save.EndUnit(); });
+               ExpectThrow<XProgrammingError>([&] { save.GetVersion(); });
+               ExpectThrow<XProgrammingError>([&] { save.GetTopVersion(); });
+               save.BeginSave(&os);
+               ExpectThrow<XProgrammingError>([&] { save.BeginSave(&os); });
+               save.BeginUnit(_T("Top"), 1.0);
+               ExpectThrow<XProgrammingError>([&] { save.GetParentVersion(); });
+               ExpectThrow<XProgrammingError>([&] { save.GetParentUnit(); });
+               // the save is abandoned here: the stream must be released
+            }
+            Assert::AreEqual(references + 1, os.AddRef()); // the abandoned save used to keep its reference
+            os.Release();
+
+            StructuredSaveXml save;
+            save.BeginSave(&os);
+            save.BeginUnit(_T("Top"), 1.0);
+            save.EndUnit();
+            save.EndSave();
+         }
+
+         FileStream is;
+         Assert::IsTrue(is.open(file.Path.c_str(), true));
+         StructuredLoadXml load;
+         ExpectThrow<XProgrammingError>([&] { load.BeginLoad(nullptr); });
+         ExpectThrow<XProgrammingError>([&] { load.EndLoad(); });
+         ExpectThrow<XProgrammingError>([&] { load.GetVersion(); });
+         ExpectThrow<XProgrammingError>([&] { load.BeginUnit(_T("Top")); });
+         load.BeginLoad(&is);
+         ExpectThrow<XProgrammingError>([&] { load.BeginLoad(&is); });
+         ExpectThrow<XProgrammingError>([&] { load.GetParentVersion(); }); // read before the start of the list
+         ExpectThrow<XProgrammingError>([&] { load.GetParentUnit(); });
+         ExpectThrow<XProgrammingError>([&] { load.GetTopVersion(); });
+         ExpectThrow<XProgrammingError>([&] { load.BeginUnit(_T("a name")); });
+         Assert::IsTrue(load.BeginUnit(_T("Top")));
+         load.EndLoad(); // a unit is still open: logged
+      }
+
+      TEST_METHOD(NumbersAsText)
+      {
+         auto load = [](const std::string& body, auto read)
+         {
+            StreamPtr stream = CreateMemoryStream("<?xml version=\"1.0\"?><Top version=\"+1.5\">" + body + "</Top>");
+            StructuredLoadXml load;
+            load.BeginLoad(stream.get());
+            Assert::IsTrue(load.BeginUnit(_T("Top")));
+            Assert::AreEqual(1.5, load.GetVersion());
+            Assert::IsTrue(load.IStructuredLoad::GetUnitPath().empty()); // the default for other loaders
+            read(load);
+            load.EndLoad();
+         };
+         load("<X>+2.5</X><Y>+7</Y><Z>-1</Z>", [](StructuredLoadXml& load)
+            {
+               Float64 x; Uint32 y; Uint16 z;
+               Assert::IsTrue(load.Property(_T("X"), &x) && load.Property(_T("Y"), &y) && load.Property(_T("Z"), &z));
+               Assert::AreEqual(2.5, x);
+               Assert::AreEqual((Uint32)7, y);
+               Assert::IsTrue(z == 65535); // a "not used" marker
+            });
+         load("<A>+7</A><B>7</B><C>+7</C><D>7</D>", [](StructuredLoadXml& load)
+            {
+               LONGLONG a; ULONGLONG b, c; Uint16 d;
+               Assert::IsTrue(load.Property(_T("A"), &a) && load.Property(_T("B"), &b) && load.Property(_T("C"), &c) && load.Property(_T("D"), &d));
+               Assert::IsTrue(a == 7 && b == 7 && c == 7 && d == 7);
+            });
+         load("<X>abc</X>", [](StructuredLoadXml& load) { Uint16 x; ExpectThrow<XStructuredLoad>([&] { (void)load.Property(_T("X"), &x); }); });
+      }
+
+      TEST_METHOD(NotAFileWeWrote)
+      {
+         for (const char* xml : { "", "<Top/>", "not xml", "<?xml version=\"1.0\"?><Top>" })
+         {
+            StreamPtr stream = CreateMemoryStream(xml);
+            StructuredLoadXml load;
+            auto e = ExpectThrow<XStructuredLoad>([&] { load.BeginLoad(stream.get()); });
+            Assert::IsTrue(e.GetReasonCode() == XStructuredLoad::Reason::InvalidFileFormat);
+         }
+
+         // one EndUnit too many
+         StreamPtr stream = CreateMemoryStream("<?xml version=\"1.0\"?><Top/>");
+         StructuredLoadXml load;
+         load.BeginLoad(stream.get());
+         ExpectThrow<XStructuredLoad>([&] { load.EndUnit(); });
+      }
+
+      TEST_METHOD(CantWrite)
+      {
+         TempXml file;
+         std::ofstream(file.Path) << "x";
+         FileStream readOnly;
+         Assert::IsTrue(readOnly.open(file.Path.c_str(), true));
+         StructuredSaveXml save;
+         save.BeginSave(&readOnly);
+         save.BeginUnit(_T("Top"), 1.0);
+         save.EndUnit();
+         auto e = ExpectThrow<XStructuredSave>([&] { save.EndSave(); });
+         Assert::IsTrue(e.GetReasonCode() == XStructuredSave::Reason::BadWrite);
       }
 	};
 }

@@ -109,12 +109,13 @@
     <ClCompile Include="TestChecks.cpp" />
     <ClCompile Include="TestColorConverter.cpp" />
     <ClCompile Include="TestDate.cpp" />
-    <ClCompile Include="TestDebugWindowLogContext.cpp" />
     <ClCompile Include="TestEngNotation.cpp" />
     <ClCompile Include="TestException.cpp" />
     <ClCompile Include="TestFileLogContext.cpp" />
     <ClCompile Include="TestFlags.cpp" />
-    <ClCompile Include="TestLog.cpp" />
+    <ClCompile Include="TestLogSinks.cpp" />
+    <ClCompile Include="TestSubjectT.cpp" />
+    <ClCompile Include="TestThreads.cpp" />
     <ClCompile Include="TestLogger.cpp" />
     <ClCompile Include="TestDeferredDeleter.cpp" />
     <ClCompile Include="TestSessionFiles.cpp" />

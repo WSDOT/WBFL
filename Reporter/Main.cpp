@@ -22,7 +22,7 @@
 ///////////////////////////////////////////////////////////////////////
 
 #include <Reporter\ReporterLib.h>
-#include <System/dllTest.h>
+#include <windows.h>
 
 // Every DLL has an entry point DllEntryPoint
 BOOL WINAPI DllEntryPoint( HINSTANCE /*hinstDll*/,

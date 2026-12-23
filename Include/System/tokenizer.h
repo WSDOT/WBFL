@@ -96,14 +96,15 @@ namespace WBFL
 
              // Utilities for dealing with tokens once they are identified
              /// Parse a null-terminated string to a Float64. Return false if not a number.
+             /// Blanks before and after the number are allowed. An empty string isn't a number.
              static bool ParseDouble(LPCTSTR lpszText, Float64* d);
-             /// Parse a null-terminated string to a long. Return false if not a number.
+             /// Parse a null-terminated string to a long. Return false if not a whole number that fits.
              static bool ParseLong(LPCTSTR lpszText, long* i);
-             /// Parse a null-terminated string to an unsigned. Return false if not a number.
+             /// Parse a null-terminated string to an unsigned. Return false if not a whole number, 0 or more that fits.
              static bool ParseULong(LPCTSTR lpszText, unsigned long* l);
-             /// Parse a null-terminated string to a short. Return false if not a number.
+             /// Parse a null-terminated string to a short. Return false if not a whole number that fits.
              static bool ParseShort(LPCTSTR lpszText, short* i);
-             /// Parse a null-terminated string to an unsigned short. Return false if not a number.
+             /// Parse a null-terminated string to an unsigned short. Return false if not a whole number, 0 or more that fits.
              static bool ParseUShort(LPCTSTR lpszText, unsigned short* l);
 
     
@@ -114,30 +115,18 @@ namespace WBFL
             std::vector<Delimiter> Delims;           // The delimiters of tokens.
             
             TString CS_to_TS(LPCTSTR CS);
-            LPTSTR TS_to_CS(TString &Vec);
     
             Token find_next_token(TString &TS, TIter &Ti);
          };
    };
 };
 
-/// Compares tokenizers
-inline bool operator<(const WBFL::System::Tokenizer &T1, const WBFL::System::Tokenizer &T2)
-{
-    return T1.operator < (T2);
-}
-
 /// Populates tokenizer with values from an input stream
 inline std::_tistream& operator>>(std::_tistream &is, WBFL::System::Tokenizer &T)
 {
-    std::_tstring vec;
-
-    for(TCHAR c = 0; is && c != _T('\n'); is.get(c))
-        if(c != _T('\n') && c > 0) vec += c;
-    
-    T.push_back(0);
-    if(is) T.push_back(vec);
-    
+    std::_tstring line;
+    std::getline(is, line);
+    T.push_back(line);
     return is;
 }
 

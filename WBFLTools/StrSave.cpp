@@ -30,6 +30,7 @@
 #include "StrSave.h"
 #include <atlbase.h>
 #include <WBFLAtlExt.h>
+#include <System\Logger.h>
 
 
 /////////////////////////////////////////////////////////////////////////////
@@ -40,6 +41,7 @@ CStrSave::CStrSave()
    m_bOpen = FALSE;
    m_pStrSave = &m_StrSave;
    m_bWrapped = false;
+   m_bFailed = false;
 }
 
 void CStrSave::Wrap(WBFL::System::IStructuredSave* pStrSave)
@@ -51,8 +53,9 @@ void CStrSave::Wrap(WBFL::System::IStructuredSave* pStrSave)
 
 CStrSave::~CStrSave()
 {
-   if (m_bOpen)
-      m_StrSave.EndSave();
+   // Close doesn't throw if the file can't be written. An exception from a destructor would end the program.
+   if (m_bOpen && FAILED(CStrSave::Close()))
+      WBFL_LOG(_T("WBFL.Tools"), Error, _T("A file that wasn't closed couldn't be written"));
 }
 
 /////////////////////////////////////////////////////////////////////////////
@@ -62,20 +65,22 @@ STDMETHODIMP CStrSave::Open(LPCTSTR name)
    if (m_bWrapped)
       return E_UNEXPECTED; // a wrapped writer is already open
 
+   if (m_bOpen || m_bFailed)
+      return E_UNEXPECTED;
+
    CComBSTR bnam(name);
    
    if ( !m_File.open( bnam, false ) )
       return STRSAVE_E_CANTOPEN;
 
-   m_bOpen = TRUE;
-
-   // :TODO: Error check stream
    try
    {
       m_StrSave.BeginSave( &m_File);
+      m_bOpen = TRUE;
    }
    catch(WBFL::System::XStructuredSave& e )
    {
+      m_bFailed = true;
       return HandleException( e );
    }
 
@@ -84,6 +89,9 @@ STDMETHODIMP CStrSave::Open(LPCTSTR name)
 
 STDMETHODIMP CStrSave::BeginUnit( LPCTSTR name, Float64 ver)
 {
+   if (!CanWrite())
+      return E_UNEXPECTED;
+
    try
    {
       m_pStrSave->BeginUnit( name, ver );
@@ -98,6 +106,9 @@ STDMETHODIMP CStrSave::BeginUnit( LPCTSTR name, Float64 ver)
 
 STDMETHODIMP CStrSave::put_Property( LPCTSTR name, VARIANT newVal)
 {
+   if (!CanWrite())
+      return E_UNEXPECTED;
+
    try
    {
       switch ( newVal.vt)
@@ -166,6 +177,9 @@ STDMETHODIMP CStrSave::put_Property( LPCTSTR name, VARIANT newVal)
 
 STDMETHODIMP CStrSave::get_TopVersion(Float64 *pVal)
 {
+   if (!CanWrite())
+      return E_UNEXPECTED;
+
    *pVal = m_pStrSave->GetTopVersion();
 
 	return S_OK;
@@ -173,6 +187,9 @@ STDMETHODIMP CStrSave::get_TopVersion(Float64 *pVal)
 
 STDMETHODIMP CStrSave::get_Version(Float64 *pVal)
 {
+   if (!CanWrite())
+      return E_UNEXPECTED;
+
    *pVal = m_pStrSave->GetVersion();
 
 	return S_OK;
@@ -180,6 +197,9 @@ STDMETHODIMP CStrSave::get_Version(Float64 *pVal)
 
 STDMETHODIMP CStrSave::get_ParentVersion(Float64 *pVal)
 {
+   if (!CanWrite())
+      return E_UNEXPECTED;
+
    auto* pXml = dynamic_cast<WBFL::System::StructuredSaveXml*>(m_pStrSave);
    if (pXml == nullptr)
       return E_NOTIMPL; // the wrapped writer doesn't offer it
@@ -191,6 +211,9 @@ STDMETHODIMP CStrSave::get_ParentVersion(Float64 *pVal)
 
 STDMETHODIMP CStrSave::get_ParentUnit(BSTR* pParentUnit)
 {
+   if (!CanWrite())
+      return E_UNEXPECTED;
+
    USES_CONVERSION;
    auto* pXml = dynamic_cast<WBFL::System::StructuredSaveXml*>(m_pStrSave);
    if (pXml == nullptr)
@@ -202,6 +225,9 @@ STDMETHODIMP CStrSave::get_ParentUnit(BSTR* pParentUnit)
 
 STDMETHODIMP CStrSave::EndUnit()
 {
+   if (!CanWrite())
+      return E_UNEXPECTED;
+
    try 
    {
       m_pStrSave->EndUnit();
@@ -219,13 +245,17 @@ STDMETHODIMP CStrSave::Close()
    if (m_bWrapped)
       return S_OK; // the owner of the wrapped writer closes it
 
+   if (!m_bOpen)
+      return E_UNEXPECTED;
+
+   m_bOpen = FALSE; // even if the write fails: it isn't tried again when this object is destroyed
    try
    {
       m_StrSave.EndSave();
-      m_bOpen = FALSE;
    }
    catch(WBFL::System::XStructuredSave& e )
    {
+      m_bFailed = true;
       return HandleException( e );
    }
 
@@ -234,6 +264,9 @@ STDMETHODIMP CStrSave::Close()
 
 STDMETHODIMP CStrSave::SaveRawUnit(LPCTSTR unitXML)
 {
+   if (!CanWrite())
+      return E_UNEXPECTED;
+
    m_pStrSave->PutUnit(unitXML);
    return S_OK;
 }
@@ -244,7 +277,7 @@ STDMETHODIMP CStrSave::SaveRawUnit(LPCTSTR unitXML)
 HRESULT CStrSave::HandleException(WBFL::System::XStructuredSave& e )
 {
 	AFX_MANAGE_STATE(AfxGetStaticModuleState());
-   HRESULT hr;
+   HRESULT hr = E_FAIL;
 
    switch( e.GetReasonCode() )
    {

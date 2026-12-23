@@ -339,5 +339,29 @@ namespace SystemUnitTests
 			Assert::IsTrue(log.str().empty()); // CHECK is compiled out of Release builds
 #endif
 		}
+
+		TEST_METHOD(DebuggerBreak_OffInTheseTests)
+		{
+			using WBFL::Debug::Checks;
+			Assert::IsFalse(Checks::IsDebuggerBreakEnabled()); // see pch.cpp
+		}
+
+#if defined _DEBUG
+		TEST_METHOD(PreconditionDialog_ReportsThroughTheRuntime)
+		{
+			// send the C++ runtime's report to a function instead of a dialog
+			using WBFL::Debug::Checks;
+			static std::wstring report;
+			report.clear();
+			auto hook = [](int, wchar_t* message, int* result) -> int { report = message; *result = 0; return TRUE; };
+			_CrtSetReportHookW2(_CRT_RPTHOOK_INSTALL, hook);
+			Checks::EnablePreconditionDialog(true);
+			ExpectPrecondition([] { PRECONDITION(1 == 2); });
+			Checks::EnablePreconditionDialog(false);
+			_CrtSetReportHookW2(_CRT_RPTHOOK_REMOVE, hook);
+			Assert::IsTrue(report.find(L"[Precondition]") != std::wstring::npos);
+			Assert::IsTrue(report.find(L"1 == 2") != std::wstring::npos);
+		}
+#endif
 	};
 }

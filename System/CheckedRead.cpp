@@ -41,7 +41,7 @@ void WBFL::System::ThrowLoadError(XStructuredLoadReason reason, const IStructure
    if (expected)
       e.AddContext(_T("expected"), std::_tstring(expected));
    throw e;
-}
+} // coverage: not reached: every path above returns or throws
 
 IndexType WBFL::System::ReadCount(IStructuredLoad* pLoad, LPCTSTR name, IndexType max, const std::source_location& where)
 {
@@ -51,7 +51,7 @@ IndexType WBFL::System::ReadCount(IStructuredLoad* pLoad, LPCTSTR name, IndexTyp
       std::_tstring text = std::to_tstring(value);
       std::_tstring expected = _T("a count from 0 to ") + std::to_tstring(max);
       ThrowLoadError(XStructuredLoadReason::BadValue, pLoad, name, &text, expected.c_str(), where);
-   }
+   } // coverage: not reached: every path above returns or throws
    return static_cast<IndexType>(value);
 }
 
@@ -63,7 +63,7 @@ IndexType WBFL::System::ReadIndex(IStructuredLoad* pLoad, LPCTSTR name, IndexTyp
       std::_tstring text = std::to_tstring(value);
       std::_tstring expected = count == 0 ? std::_tstring(_T("no index (there is nothing to index)")) : _T("an index from 0 to ") + std::to_tstring(count - 1);
       ThrowLoadError(XStructuredLoadReason::BadValue, pLoad, name, &text, expected.c_str(), where);
-   }
+   } // coverage: not reached: every path above returns or throws
    return static_cast<IndexType>(value);
 }
 
@@ -74,6 +74,6 @@ Float64 WBFL::System::BeginRequiredUnit(IStructuredLoad* pLoad, LPCTSTR name, co
    {
       std::_tstring unit = std::_tstring(_T("unit ")) + name;
       ThrowLoadError(XStructuredLoadReason::MissingProperty, pLoad, unit.c_str(), nullptr, nullptr, where);
-   }
+   } // coverage: not reached: every path above returns or throws
    return pLoad->GetVersion();
 }

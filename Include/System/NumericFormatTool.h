@@ -48,7 +48,7 @@ namespace WBFL
          NumericFormatTool(
             Format format = Format::Automatic, ///< Format of the output string
             Uint16 width = 0, ///< Overall width of the string (same as width specifier for std::cout)
-            Uint16 precision = 0 ///< Numeric precision represented in the output string (same as the precision specifier for std::cout)
+            Uint16 precision = 0 ///< Numeric precision represented in the output string (same as the precision specifier for std::cout). 0 means not specified: the stream's precision of 6 is used
          );
          NumericFormatTool(const NumericFormatTool&) = default;
          virtual ~NumericFormatTool() = default;

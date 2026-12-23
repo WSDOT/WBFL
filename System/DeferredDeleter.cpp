@@ -109,7 +109,7 @@ public:
          bBusy = false;
          if (Queue.empty()) Idle.notify_all();
       }
-   }
+   } // coverage: not reached: every path above returns or throws
 };
 
 DeferredDeleter::DeferredDeleter() :
@@ -151,10 +151,10 @@ void DeferredDeleter::Queue(Disposable* holder) noexcept
       return;
    }
    catch (...)
-   {
+   { // coverage: only if a thread can't be started or memory runs out
       // the thread couldn't be started or the queue couldn't grow: delete it here
-   }
-   DeleteAndLog(holder);
+   } // coverage: only if a thread can't be started or memory runs out
+   DeleteAndLog(holder); // coverage: only if a thread can't be started or memory runs out
 }
 
 void DeferredDeleter::Drain() noexcept

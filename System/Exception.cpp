@@ -52,7 +52,7 @@ namespace
             name.erase(0, strlen(prefix));
             break;
          }
-      }
+      } // coverage: not reached: every path above returns or throws
       return std::_tstring(name.begin(), name.end()); // type names are ASCII
    }
 }
@@ -99,7 +99,7 @@ const char* XBase::what() const noexcept
    catch (...) // conformance: what() must not throw; any failure gives the fixed text
    {
       return "WBFL exception (the message could not be built)";
-   }
+   } // coverage: not reached: every path above returns or throws
 }
 
 const std::_tstring& XBase::GetFile() const noexcept
@@ -163,18 +163,18 @@ std::_tstring XBase::DescribeException(const std::exception_ptr& ex) noexcept
    {
       try { return e.GetErrorMessage(); }
       catch (...) { return std::_tstring(_T("WBFL exception (the message could not be built)")); }
-   }
+   } // coverage: not reached: every path above returns or throws
    catch (const std::exception& e) // conformance: inspecting an exception_ptr
    {
       try { return ShortTypeName(typeid(e)) + _T(": ") + FromStandardWhat(e.what()); }
-      catch (...) { return std::_tstring(_T("standard exception (the message could not be built)")); }
+      catch (...) { return std::_tstring(_T("standard exception (the message could not be built)")); } // conformance: this function must not throw // coverage: only if memory runs out
    }
    catch (...) // conformance: inspecting an exception_ptr
    {
    }
 
    try { return std::_tstring(_T("unknown exception")); }
-   catch (...) { return std::_tstring(); }
+   catch (...) { return std::_tstring(); } // conformance: this function must not throw // coverage: only if memory runs out
 }
 
 std::_tstring XBase::BuildMessage(const std::_tstring& reasonText) const

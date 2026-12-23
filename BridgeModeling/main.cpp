@@ -23,7 +23,6 @@
 
 #include <BridgeModeling\BridgeModelingLib.h>
 
-#include <System\dllTest.h>
 #include <BridgeModeling\UnitTest.h>
 
 #include <initguid.h>

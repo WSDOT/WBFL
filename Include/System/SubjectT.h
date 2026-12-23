@@ -24,6 +24,8 @@
 #pragma once
 
 #include <WbflTypes.h>
+#include <algorithm>
+#include <functional>
 #include <set>
 #include <vector>
 
@@ -40,19 +42,30 @@ namespace WBFL
       class SubjectT
       {
       public:
+         SubjectT() = default;
+         virtual ~SubjectT() = default;
+
+         /// Observers watch one object. A copy of a subject starts without observers, and assigning to a subject
+         /// changes its value but not who watches it.
+         SubjectT(const SubjectT&) {}
+         SubjectT& operator=(const SubjectT&) { return *this; }
+
          /// Attaches an observer to the subject. The observer will be notified
-         // when the subject changes. Returns true if successful.
+         /// when the subject changes. An observer may be attached more than once (once for each use of the subject);
+         /// it's notified once and stays attached until it has been detached as many times. Returns true.
          virtual bool Attach(TObserver& observer) const
          {
             m_Observers.emplace_back(observer);
             return true;
          }
 
-         /// Detaches an observer from the subject. The observer will no longer be notified. Returns true if successful.
+         /// Undoes one Attach() of an observer. Returns false if the observer isn't attached.
          virtual bool Detach(TObserver& observer) const
          {
-            auto result = std::find_if(std::begin(m_Observers), std::end(m_Observers), [&observer](TObserver& a) { return &a == &observer; });
-            return result == m_Observers.end() ? false : true;
+            auto found = std::find_if(std::begin(m_Observers), std::end(m_Observers), [&observer](TObserver& a) { return &a == &observer; });
+            if (found == std::end(m_Observers)) return false;
+            m_Observers.erase(found);
+            return true;
          }
 
          /// Notify all observers that the subjected changed.
@@ -61,8 +74,8 @@ namespace WBFL
             TSubject* pts = dynamic_cast<TSubject*>(this);
             CHECK(pts);
 
-            // We can end up with the same observer multiple times in m_Observers. This will cause redundant Updates making the program run "forever"
-            // Use a pointer comparison to insure that each unique observer only gets notified once.
+            // The same observer is in m_Observers once for each Attach(). Notify it only once.
+            // The set is a copy, so an observer may attach or detach during the notification.
             std::set< TObserver* > myset;
             std::for_each(std::begin(m_Observers), std::end(m_Observers), [&](TObserver& observer) { myset.insert( &(observer)); });
 

@@ -255,7 +255,7 @@ namespace WBFL
 
          /// Applies settings such as "Debug;PGS.Designer=Trace;WBFL.Math=Trace+": a bare severity sets the default level,
          /// "category=severity" a category level, and a trailing + keeps that category's Trace records in the flight recorder.
-         /// Entries are separated by ';' or ','. Throws std::invalid_argument for an entry it can't read, before applying any.
+         /// Entries are separated by ';' or ','. Throws XLogger for an entry it can't read, before applying any.
          static void Configure(std::_tstring_view settings);
          /// Applies the WBFL_LOG environment variable, if it's set. Settings that can't be read are logged as a Warning.
          static void ConfigureFromEnvironment();

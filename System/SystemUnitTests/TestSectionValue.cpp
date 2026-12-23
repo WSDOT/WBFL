@@ -83,5 +83,34 @@ namespace SystemUnitTests
 			v += SectionValue(10, 20);
 			Assert::AreEqual(_T("20\\30"), v.AsString().c_str());
 		}
+
+		TEST_METHOD(BinaryOperators)
+		{
+			auto check = [](const SectionValue& v, Float64 left, Float64 right) { Assert::AreEqual(left, v.Left()); Assert::AreEqual(right, v.Right()); };
+			SectionValue a(2, 4), b(4, 16);
+			check(a + b, 6, 20);
+			check(b - a, 2, 12);
+			check(a * b, 8, 64);
+			check(b / a, 2, 4);
+			check(a * 3., 6, 12);
+			check(3. * a, 6, 12);
+			check(b / 2., 2, 8);
+			check(8. / a, 4, 2); // was a / 8
+			Assert::IsTrue(a == SectionValue(2, 4));
+			Assert::IsFalse(a == SectionValue(2, 5));
+			a = b;
+			check(a, 4, 16);
+
+			std::_tostringstream os;
+			os << b << _T(" ") << SectionValue(3);
+			Assert::AreEqual(_T("4\\16 3"), os.str().c_str());
+		}
+
+		TEST_METHOD(Assign)
+		{
+			SectionValue a(1, 2), b;
+			b = a;
+			Assert::IsTrue(b == a && b.Left() == 1 && b.Right() == 2);
+		}
 	};
 }

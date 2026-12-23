@@ -2,6 +2,9 @@
 #include "CppUnitTest.h"
 #include <System/SessionFiles.h>
 #include <System/CrashDump.h>
+#include <System/Logger.h>
+#include <System/LogSinks.h>
+#include <System/TextConversion.h>
 #include <filesystem>
 #include <fstream>
 #include <set>
@@ -126,6 +129,38 @@ namespace SystemUnitTests
    TEST_CLASS(TestCrashDump)
    {
    public:
+      TEST_METHOD(CrashFilter_WritesLogsAndLetsWindowsHandleTheCrash)
+      {
+         // install the filter, and take it out again to call it
+         auto previous = ::SetUnhandledExceptionFilter(nullptr);
+         CrashDump::InstallUnhandledExceptionFilter();
+         auto filter = ::SetUnhandledExceptionFilter(previous);
+         Assert::IsTrue(filter != nullptr);
+
+         TempFolder temp;
+         SessionFiles files(temp.Path, _T("MyApp"));
+         Assert::AreEqual(_T("MyApp"), files.GetPrefix().c_str());
+         WBFL::System::Logger::Reset();
+         auto capture = std::make_shared<CaptureLogSink>();
+         WBFL::System::Logger::AddSink(capture);
+         CrashDump::SetFullMemory(false);
+         CrashDump::Configure(files, 3);
+
+         CONTEXT context;
+         ::RtlCaptureContext(&context);
+         EXCEPTION_RECORD record{};
+         record.ExceptionCode = (DWORD)EXCEPTION_ACCESS_VIOLATION;
+         EXCEPTION_POINTERS pointers{ &record, &context };
+         Assert::AreEqual((LONG)EXCEPTION_CONTINUE_SEARCH, filter(&pointers));
+         Assert::IsTrue(std::filesystem::exists(files.GetFile(_T(".dmp"))));
+         Assert::IsTrue(capture->Contains(LogSeverity::Critical, _T(""), _T("0xC0000005")));
+
+         CrashDump::Disable();
+         filter(nullptr); // no dump and no details: still logged
+         Assert::IsTrue(capture->Contains(LogSeverity::Critical, _T(""), _T("(none)")));
+         WBFL::System::Logger::Reset();
+      }
+
       TEST_METHOD(OffUntilConfigured)
       {
          CrashDump::Disable();
@@ -163,6 +198,17 @@ namespace SystemUnitTests
          auto names = FileNames(temp.Path);
          Assert::AreEqual((size_t)3, names.size());
          Assert::IsTrue(names.contains(_T("MyApp_20261204_120000_100.dmp")));
+      }
+
+   };
+
+   TEST_CLASS(TestTextConversion)
+   {
+   public:
+      TEST_METHOD(FromUtf8_ReadsOtherTextWithTheAnsiCodePage)
+      {
+         Assert::AreEqual(L"\u00E9", FromUtf8("\xC3\xA9").c_str());
+         Assert::AreEqual((size_t)3, FromUtf8("a\xE9z").size()); // not UTF-8
       }
    };
 }

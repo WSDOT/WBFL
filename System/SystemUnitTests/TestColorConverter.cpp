@@ -1,5 +1,6 @@
 #include "pch.h"
 #include "CppUnitTest.h"
+#include <System/ExpectThrow.h>
 
 using namespace Microsoft::VisualStudio::CppUnitTestFramework;
 using namespace WBFL::System;
@@ -85,6 +86,35 @@ namespace SystemUnitTests
 			Assert::AreEqual(0.0, h);
 			Assert::AreEqual(0.0, s);
 			Assert::AreEqual(1.0, v);
+		}
+
+		TEST_METHOD(AllHues)
+		{
+			// the pure colors, and there and back again
+			struct { Float64 Hue; int R, G, B; } colors[]{ {0,255,0,0},{60,255,255,0},{120,0,255,0},{180,0,255,255},{240,0,0,255},{300,255,0,255},{360,255,0,0} };
+			for (const auto& c : colors)
+			{
+				Assert::IsTrue(std::make_tuple((BYTE)c.R, (BYTE)c.G, (BYTE)c.B) == ColorConverter::HSVtoRGB(c.Hue, 1, 1)); // 360 was black
+				Assert::IsTrue(std::make_tuple((BYTE)c.R, (BYTE)c.G, (BYTE)c.B) == ColorConverter::HSLtoRGB(c.Hue, 1, 0.5));
+				auto hue = c.Hue == 360 ? 0 : c.Hue;
+				Assert::AreEqual(hue, std::get<0>(ColorConverter::RGBtoHSV((BYTE)c.R, (BYTE)c.G, (BYTE)c.B)), 1e-9);
+				Assert::AreEqual(hue, std::get<0>(ColorConverter::RGBtoHSL((BYTE)c.R, (BYTE)c.G, (BYTE)c.B)), 1e-9);
+			}
+			// a dark saturated color: the value may be less than the saturation
+			Assert::IsTrue(std::make_tuple((BYTE)127, (BYTE)0, (BYTE)0) == ColorConverter::HSVtoRGB(0, 1, 0.5));
+			auto [h, s, l] = ColorConverter::RGBtoHSL(255, 204, 204); // light
+			Assert::AreEqual(1.0, s, 1e-9);
+			Assert::IsTrue(std::make_tuple((BYTE)255, (BYTE)204, (BYTE)204) == ColorConverter::HSLtoRGB(h, s, l));
+		}
+
+		TEST_METHOD(OutOfRange)
+		{
+			ExpectThrow<XProgrammingError>([] { ColorConverter::HSLtoRGB(361, 0, 0); });
+			ExpectThrow<XProgrammingError>([] { ColorConverter::HSLtoRGB(0, 1.1, 0); });
+			ExpectThrow<XProgrammingError>([] { ColorConverter::HSLtoRGB(0, 0, -0.1); });
+			ExpectThrow<XProgrammingError>([] { ColorConverter::HSVtoRGB(-1, 0, 0); });
+			ExpectThrow<XProgrammingError>([] { ColorConverter::HSVtoRGB(0, -1, 0); });
+			ExpectThrow<XProgrammingError>([] { ColorConverter::HSVtoRGB(0, 0, 2); });
 		}
 	};
 }

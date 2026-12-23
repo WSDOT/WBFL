@@ -70,10 +70,13 @@ public:
    STDMETHOD(SaveRawUnit)(/*[in]*/LPCTSTR unitXML) override;
 
 private:
+   WBFL::System::FileStream m_File; // before m_StrSave, which may hold on to it until it is destroyed
    WBFL::System::StructuredSaveXml m_StrSave;
-   WBFL::System::FileStream m_File;
    WBFL::System::IStructuredSave* m_pStrSave; // m_StrSave, or the wrapped writer
    bool m_bWrapped;
+   bool m_bFailed; // the file couldn't be written; this object can't be used again
+
+   bool CanWrite() const { return m_bWrapped || m_bOpen; }
 
    HRESULT HandleException( WBFL::System::XStructuredSave& e );
    HRESULT HandleException2(WBFL::System::XStructuredSave& e);

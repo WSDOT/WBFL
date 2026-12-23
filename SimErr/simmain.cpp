@@ -46,7 +46,6 @@ simMain.cpp   Main program for error simulation DLL
 #endif
 
 #include <System\UnitTest.h>
-#include <System\dllTest.h>
 
 #include <stdio.h>
 #include <vector>

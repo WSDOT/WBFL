@@ -1,5 +1,6 @@
 #include "pch.h"
 #include "CppUnitTest.h"
+#include <set>
 
 using namespace Microsoft::VisualStudio::CppUnitTestFramework;
 
@@ -267,6 +268,73 @@ namespace SystemUnitTests
 			XStructuredSave e(XStructuredSave::Reason::BadWrite, _T("file.cpp"), 1);
 			Assert::IsTrue(XStructuredSave::Reason::BadWrite == e.GetReasonCode());
 			Assert::IsTrue(e.GetErrorMessage().find(_T("error occurred writing")) != std::_tstring::npos);
+		}
+
+		TEST_METHOD(XBase_DefaultMessage)
+		{
+			class XPlain : public XBase
+			{
+			public:
+				using XBase::XBase;
+				using XBase::SetContext;
+				Int32 GetReason() const noexcept override { return 42; }
+			};
+			XPlain e(_T("Test.cpp"), 7);
+			e.SetContext({ { _T("girder"), _T("A") } });
+			e.SetCause(std::make_exception_ptr(std::runtime_error("disk full")));
+			auto message = e.GetErrorMessage();
+			for (LPCTSTR text : { _T("number 42"), _T("Test.cpp at line 7"), _T("girder = A"), _T("Caused by: "), _T("disk full") })
+				Assert::IsTrue(message.find(text) != std::_tstring::npos, text);
+		}
+
+		TEST_METHOD(MessageCantBeBuilt)
+		{
+			class XBad : public XBase
+			{
+			public:
+				Int32 GetReason() const noexcept override { return 1; }
+				std::_tstring GetErrorMessage() const override { throw std::bad_alloc(); } // conformance: the test needs a message that fails for lack of memory
+			};
+			class XEmpty : public XBad
+			{
+			public:
+				std::_tstring GetErrorMessage() const override { return {}; }
+			};
+			class NoText : public std::exception
+			{
+			public:
+				const char* what() const noexcept override { return nullptr; }
+			};
+			Assert::AreEqual("WBFL exception (the message could not be built)", XBad().what());
+			Assert::AreEqual("WBFL exception", XEmpty().what());
+			Assert::AreEqual(_T("WBFL exception (the message could not be built)"), XBase::DescribeException(std::make_exception_ptr(XBad())).c_str());
+			Assert::IsTrue(XBase::DescribeException(std::make_exception_ptr(NoText())).find(_T("(no message)")) != std::_tstring::npos);
+		}
+
+		TEST_METHOD(ReasonTexts)
+		{
+			// every reason has a text of its own
+			auto check = [](auto first, auto last, auto text)
+			{
+				std::set<std::_tstring> texts;
+				int n = 0;
+				for (int i = (int)first; i <= (int)last; i++, n++) texts.insert(text(static_cast<decltype(first)>(i)));
+				Assert::AreEqual((size_t)n, texts.size());
+				Assert::IsFalse(texts.contains(_T("")));
+			};
+			using L = XStructuredLoad::Reason; using S = XStructuredSave::Reason; using P = XProgrammingError::Reason;
+			check(L::InvalidFileFormat, (L)((int)L::BadValue + 1), [](L reason) { return XStructuredLoad(reason, _T(""), 0).GetReasonText(); }); // the last one is unknown
+			check(P::General, (P)((int)P::NotFound + 1), [](P reason) { return XProgrammingError(reason, _T(""), _T(""), _T(""), _T(""), 0).GetReasonText(); });
+			std::set<std::_tstring> saves;
+			for (S reason : { S::BadWrite, S::CantInitializeTheParser, S::Unspecified, (S)99 }) saves.insert(XStructuredSave(reason, _T(""), 0).GetReasonText());
+			Assert::AreEqual((size_t)4, saves.size());
+
+			XStructuredSave save(S::BadWrite, _T(""), 0), copy(save), other;
+			other = copy;
+			Assert::IsTrue(other.GetReasonCode() == S::BadWrite);
+			XStructuredLoad load;
+			load = XStructuredLoad(L::EndOfFile, _T(""), 0);
+			Assert::IsTrue(load.GetReasonCode() == L::EndOfFile);
 		}
 	};
 }

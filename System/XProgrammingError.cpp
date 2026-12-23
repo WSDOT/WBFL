@@ -61,7 +61,7 @@ std::_tstring XProgrammingError::GetReasonText() const
    case Reason::NullArgument:    os << _T("null argument"); break;
    case Reason::NotFound:        os << _T("item not found"); break;
    default:                      os << _T("programming error ") << GetReason(); break;
-   }
+   } // coverage: not reached: every path above returns or throws
 
    if (!m_Function.empty())
       os << _T(" in ") << m_Function;

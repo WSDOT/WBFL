@@ -124,7 +124,7 @@ namespace
          }
          else
          {
-            WriteDumpThread(&request); // no thread: write it from here
+            WriteDumpThread(&request); // no thread: write it from here // coverage: only if Windows can't start a thread
          }
 
          if (!request.bSucceeded) return {};
@@ -136,8 +136,8 @@ namespace
          return request.File;
       }
       catch (...) // conformance: noexcept; no dump is the outcome when anything fails
-      {
-         return {};
+      { // coverage: only if memory runs out
+         return {}; // coverage: only if memory runs out
       }
    }
 
@@ -155,7 +155,7 @@ namespace
          Logger::Flush();
       }
       catch (...) // conformance: the unhandled-exception filter must return to Windows
-      {
+      { // coverage: only if logging fails
       }
 
       return EXCEPTION_CONTINUE_SEARCH; // Windows handles the crash as before
@@ -206,7 +206,7 @@ std::filesystem::path CrashDump::Write(_EXCEPTION_POINTERS* pExceptionPointers) 
          WBFL_LOG(Category, Info, _T("Diagnostic file written: {}"), file._tstring());
       }
       catch (...) // conformance: noexcept; the dump is written even if it can't be logged
-      {
+      { // coverage: only if logging fails
       }
    }
    return file;

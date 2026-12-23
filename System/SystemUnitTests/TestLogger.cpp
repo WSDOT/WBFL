@@ -2,6 +2,7 @@
 #include "CppUnitTest.h"
 #include <System/Logger.h>
 #include <System/LogSinks.h>
+#include <System/XLogger.h>
 #include <System/ExpectThrow.h>
 #include <sstream>
 
@@ -191,11 +192,12 @@ namespace SystemUnitTests
          auto records = Logger::GetFlightRecorderRecords();
          Assert::IsTrue(!records.empty() && records.back()->GetMessage() == _T("recorded trace"));
 
-         auto unknown = ExpectThrow<std::invalid_argument>([] { Logger::Configure(_T("Loud")); });
-         Assert::IsTrue(std::string(unknown.what()).find("unknown severity") != std::string::npos);
-         auto noCategory = ExpectThrow<std::invalid_argument>([] { Logger::Configure(_T("=Debug")); });
-         Assert::IsTrue(std::string(noCategory.what()).find("no category") != std::string::npos);
-         auto badLevel = ExpectThrow<std::invalid_argument>([] { Logger::Configure(_T("Info;PGS=Verbose")); });
+         auto unknown = ExpectThrow<XLogger>([] { Logger::Configure(_T("Loud")); });
+         Assert::IsTrue(unknown.GetReasonCode() == XLogger::Reason::InvalidSetting);
+         Assert::IsTrue(std::string(unknown.what()).find("Loud") != std::string::npos);
+         auto noCategory = ExpectThrow<XLogger>([] { Logger::Configure(_T("=Debug")); });
+         Assert::IsTrue(std::string(noCategory.what()).find("=Debug") != std::string::npos);
+         auto badLevel = ExpectThrow<XLogger>([] { Logger::Configure(_T("Info;PGS=Verbose")); });
          Assert::IsTrue(std::string(badLevel.what()).find("Verbose") != std::string::npos);
          Assert::IsTrue(Logger::Verbosity() == LogSeverity::Debug); // nothing applied from a bad setting
       }
@@ -364,6 +366,115 @@ namespace SystemUnitTests
          Logger::AddSink(sink);
          WBFL_LOG(_T("WBFL.Test"), Info, _T("outer"));
          Assert::AreEqual((IndexType)1, sink->Count);
+      }
+
+      TEST_METHOD(EarlierInterface_AllLevels)
+      {
+         LoggerReset reset;
+         auto capture = std::make_shared<CaptureLogSink>();
+         capture->SetLevel(LogSeverity::Trace);
+         Logger::AddSink(capture);
+         Logger::Info(std::wstring(L"a")); Logger::Debug(std::wstring(L"b")); Logger::Warning(std::wstring(L"c")); Logger::Error(std::wstring(L"d"));
+         Logger::Info(std::string("a")); Logger::Debug(std::string("b")); Logger::Warning(std::string("c")); Logger::Error(std::string("d"));
+         auto records = capture->GetRecords();
+         Assert::AreEqual((size_t)8, records.size());
+         LogSeverity expected[]{ LogSeverity::Info, LogSeverity::Debug, LogSeverity::Warning, LogSeverity::Error };
+         for (size_t i = 0; i < 8; i++)
+         {
+            Assert::IsTrue(expected[i % 4] == records[i].Severity);
+            Assert::AreEqual(std::_tstring(1, (TCHAR)(_T('a') + i % 4)), records[i].GetMessage());
+         }
+         capture->ClearLevel(); // back to the logger's level
+         Logger::Debug(std::string("e"));
+         Assert::AreEqual((size_t)8, capture->GetRecords().size());
+         Assert::AreEqual(_T("Unknown"), GetSeverityName((LogSeverity)99));
+      }
+
+      TEST_METHOD(SinksAndFlush)
+      {
+         class FlushSink : public LogSink
+         {
+         public:
+            explicit FlushSink(bool bThrow) : m_bThrow(bThrow) {}
+            void Write(const LogRecord&) override {}
+            void Flush() override { Count++; if (m_bThrow) throw 1; }
+            int Count = 0;
+         private:
+            bool m_bThrow;
+         };
+         LoggerReset reset;
+         auto bad = std::make_shared<FlushSink>(true), good = std::make_shared<FlushSink>(false);
+         auto capture = std::make_shared<CaptureLogSink>(); // nothing to flush
+         Logger::AddSink(bad); Logger::AddSink(capture); Logger::AddSink(good);
+         Logger::Flush();
+         Assert::AreEqual(1, bad->Count);
+         Assert::AreEqual(1, good->Count); // the failing sink didn't stop this one
+         Logger::RemoveAllSinks();
+         Logger::Flush();
+         Logger::Info(std::string("nobody listens"));
+         Assert::AreEqual(1, good->Count);
+         Assert::AreEqual((size_t)0, capture->GetRecords().size());
+         ExpectThrow<XProgrammingError>([] { Logger::AddSink(nullptr); });
+      }
+
+      TEST_METHOD(CategorySettingsCanBeTakenBack)
+      {
+         LoggerReset reset;
+         Logger::SetCategoryLevel(_T("PGS"), LogSeverity::Trace);
+         Assert::IsTrue(Logger::GetCategoryLevel(_T("PGS.Designer")) == LogSeverity::Trace);
+         Logger::ClearCategoryLevel(_T("PGS"));
+         Logger::ClearCategoryLevel(_T("PGS"));
+         Assert::IsFalse(Logger::GetCategoryLevel(_T("PGS.Designer")).has_value());
+
+         Logger::SetRecordTrace(_T("PGS"), true);
+         Assert::IsTrue(Logger::WouldKeep(_T("PGS"), LogSeverity::Trace));
+         Logger::SetRecordTrace(_T("PGS"), false);
+         Logger::SetRecordTrace(_T("PGS"), false);
+         Assert::IsFalse(Logger::WouldKeep(_T("PGS"), LogSeverity::Trace));
+
+         Logger::SetFlightRecorderSize(5);
+         Assert::AreEqual((IndexType)5, Logger::GetFlightRecorderSize());
+      }
+
+      TEST_METHOD(ConfigureFromEnvironment)
+      {
+         LoggerReset reset;
+         auto capture = std::make_shared<CaptureLogSink>();
+         Logger::AddSink(capture);
+         ::SetEnvironmentVariable(_T("WBFL_LOG"), nullptr);
+         Logger::ConfigureFromEnvironment();
+         Assert::IsTrue(Logger::Verbosity() == LogSeverity::Info);
+         ::SetEnvironmentVariable(_T("WBFL_LOG"), _T("Loud"));
+         Logger::ConfigureFromEnvironment();
+         Assert::IsTrue(capture->Contains(LogSeverity::Warning, _T("WBFL.System"), _T("Loud")));
+         ::SetEnvironmentVariable(_T("WBFL_LOG"), _T("Error"));
+         Logger::ConfigureFromEnvironment();
+         ::SetEnvironmentVariable(_T("WBFL_LOG"), nullptr);
+         Assert::IsTrue(Logger::Verbosity() == LogSeverity::Error);
+      }
+
+      TEST_METHOD(Exception_ContextCausesAndScope)
+      {
+         LoggerReset reset;
+         auto capture = std::make_shared<CaptureLogSink>();
+         Logger::AddSink(capture);
+         Assert::IsTrue(LogScope::GetCurrent() == nullptr);
+         {
+            LogScope scope(_T("Edit"), _T("girder {}"), _T("A"));
+            Assert::AreEqual(_T("Edit (girder A)"), LogScope::GetCurrent()->Description.c_str());
+         }
+
+         XLogger inner(XLogger::Reason::CantOpenFile, _T("a.cpp"), 1, {}, std::make_exception_ptr(5));
+         XLogger outer(XLogger::Reason::InvalidSetting, _T("b.cpp"), 2, { { _T("setting"), std::_tstring(_T("x")) } }, std::make_exception_ptr(inner));
+         Logger::Exception(_T("Test"), outer);
+         Logger::Exception(_T("Test"), std::make_exception_ptr(outer)); // the same through a pointer
+         auto records = capture->GetRecords();
+         Assert::AreEqual((size_t)2, records.size());
+         for (const auto& record : records)
+         {
+            Assert::AreEqual(_T("setting"), record.Exception->Context[0].first.c_str());
+            Assert::AreEqual((size_t)2, record.Exception->Causes.size()); // the inner exception and the 5
+         }
       }
    };
 }

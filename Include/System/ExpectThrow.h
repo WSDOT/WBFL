@@ -49,9 +49,9 @@ namespace WBFL
          catch (const X& e)
          {
             return e;
-         }
-         Microsoft::VisualStudio::CppUnitTestFramework::Assert::Fail(L"The expected exception wasn't thrown");
-         throw std::logic_error("unreachable"); // Assert::Fail throws; conformance: test helper, never runs
+         } // coverage: not reached: every path above returns or throws
+         Microsoft::VisualStudio::CppUnitTestFramework::Assert::Fail(L"The expected exception wasn't thrown"); // coverage: only when a test fails
+         throw std::logic_error("unreachable"); // Assert::Fail throws; conformance: test helper, never runs // coverage: only when a test fails
       }
    };
 };

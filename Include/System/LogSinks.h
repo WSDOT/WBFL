@@ -70,7 +70,7 @@ namespace WBFL
       class SYSCLASS TextFileLogSink : public LogSink
       {
       public:
-         /// Throws std::runtime_error if the file can't be opened.
+         /// Throws XLogger if the file can't be opened.
          explicit TextFileLogSink(const std::filesystem::path& path, bool bAppend = false);
          void Write(const LogRecord& record) override;
          void Flush() override;
@@ -85,7 +85,7 @@ namespace WBFL
       class SYSCLASS JsonLinesFileLogSink : public LogSink
       {
       public:
-         /// Throws std::runtime_error if the file can't be opened.
+         /// Throws XLogger if the file can't be opened.
          explicit JsonLinesFileLogSink(const std::filesystem::path& path, bool bAppend = false);
          void Write(const LogRecord& record) override;
          void Flush() override;

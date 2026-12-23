@@ -197,7 +197,6 @@
     <ClCompile Include="ColorConverter.cpp" />
     <ClCompile Include="ComCatMgr.cpp" />
     <ClCompile Include="Date.cpp" />
-    <ClCompile Include="DebugWindowLogContext.cpp" />
     <ClCompile Include="LogContext.cpp" />
     <ClCompile Include="EngNotation.cpp" />
     <ClCompile Include="Exception.cpp" />
@@ -211,7 +210,6 @@
     <ClCompile Include="ValidationReport.cpp" />
     <ClCompile Include="CheckedRead.cpp" />
     <ClCompile Include="XmlMutator.cpp" />
-    <ClCompile Include="UnitTestLog.cpp" />
     <ClCompile Include="main.cpp">
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Create</PrecompiledHeader>
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Create</PrecompiledHeader>
@@ -223,6 +221,7 @@
     <ClCompile Include="Threads.cpp" />
     <ClCompile Include="Time.cpp" />
     <ClCompile Include="Tokenizer.cpp" />
+    <ClCompile Include="XLogger.cpp" />
     <ClCompile Include="XProgrammingError.cpp" />
     <ClCompile Include="XStructuredLoad.cpp" />
     <ClCompile Include="XStructuredSave.cpp" />
@@ -241,8 +240,6 @@
     <ClInclude Include="..\Include\System\ComCatMgr.h" />
     <ClInclude Include="..\Include\System\Date.h" />
     <ClInclude Include="..\Include\System\Debug.h" />
-    <ClInclude Include="..\Include\System\DebugWindowLogContext.h" />
-    <ClInclude Include="..\Include\System\dllTest.h" />
     <ClInclude Include="..\Include\System\LogContext.h" />
     <ClInclude Include="..\Include\System\EngNotation.h" />
     <ClInclude Include="..\Include\System\Exception.h" />
@@ -261,7 +258,6 @@
     <ClInclude Include="..\Include\System\ValidationReport.h" />
     <ClInclude Include="..\Include\System\CheckedRead.h" />
     <ClInclude Include="..\Include\System\XmlMutator.h" />
-    <ClInclude Include="..\Include\System\UnitTestLog.h" />
     <ClInclude Include="..\Include\System\NumericFormatTool.h" />
     <ClInclude Include="..\Include\System\SectionValue.h" />
     <ClInclude Include="..\Include\System\SingletonKiller.h" />
@@ -275,6 +271,7 @@
     <ClInclude Include="..\Include\System\Threads.h" />
     <ClInclude Include="..\Include\System\Time.h" />
     <ClInclude Include="..\Include\System\tokenizer.h" />
+    <ClInclude Include="..\Include\System\XLogger.h" />
     <ClInclude Include="..\Include\System\XProgrammingError.h" />
     <ClInclude Include="..\Include\System\XStructuredLoad.h" />
     <ClInclude Include="..\Include\System\XStructuredSave.h" />
