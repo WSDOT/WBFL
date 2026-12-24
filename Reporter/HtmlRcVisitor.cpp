@@ -36,6 +36,7 @@
 #include <Reporter\Paragraph.h>
 #include <Reporter\RcTable.h>
 #include <Reporter\RcDateTime.h>
+#include <System\DateTime.h>
 #include <Reporter\RcHyperTarget.h>
 #include <Reporter\RcImage.h>
 #include <Reporter\RcEquation.h>
@@ -675,8 +676,7 @@ void rptHtmlRcVisitor::VisitRcDateTime(rptRcDateTime* my_d)
    // check to see if date and/or time were requested and stream them out
    if (my_d->IsPrintDateEnabled())
    {
-      WBFL::System::Date md = my_d->GetDate();
-      *m_pOstream << md;
+      *m_pOstream << WBFL::System::FormatDate(WBFL::System::GetLocalDate(my_d->GetTime()));
    }
    // if both are requested stream out a space
    if (my_d->IsPrintDateEnabled()&&my_d->IsPrintTimeEnabled())
@@ -684,8 +684,7 @@ void rptHtmlRcVisitor::VisitRcDateTime(rptRcDateTime* my_d)
 
    if (my_d->IsPrintTimeEnabled())
    {
-      WBFL::System::Time mt = my_d->GetTime();
-      *m_pOstream << mt;
+      *m_pOstream << WBFL::System::FormatTime(my_d->GetTime());
    }
 
    HyperEnd(my_d); // deal with hyperlinks

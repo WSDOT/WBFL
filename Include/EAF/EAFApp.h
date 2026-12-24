@@ -40,6 +40,7 @@
 #include <EAF\Boundary.h>
 #include <EAF\EAFUINotificationService.h>
 #include <System\SessionFiles.h>
+#include <chrono>
 #include <optional>
 
 #include <Units\Units.h>
@@ -237,8 +238,8 @@ public:
    void AddUnitModeListener(iUnitModeListener* pListener);
    void RemoveUnitModeListener(iUnitModeListener* pListener);
 
-   WBFL::System::Date GetInstallDate();
-   WBFL::System::Date GetLastRunDate();
+   std::chrono::year_month_day GetInstallDate();
+   std::chrono::year_month_day GetLastRunDate();
    BOOL IsFirstRun();
 
    BOOL IsCommandLineMode() { return m_bCommandLineMode; }
@@ -346,7 +347,7 @@ private:
    BOOL m_bCommandLineMode; // set to TRUE if the application is running in command line mode
    CEAFCommandLineInfo::CommandLineDisplayMode m_CommandLineDisplayMode;  // display mode if in command line mode
 
-   WBFL::System::Date m_LastRunDate;
+   std::chrono::year_month_day m_LastRunDate{};
 
    // Manages legal notice at application start up
 	EAFAcceptanceType ShowLegalNotice(BOOL bGiveChoice = FALSE);

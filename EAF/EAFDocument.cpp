@@ -39,7 +39,7 @@
 // Logging
 #include <iostream>
 #include <fstream>
-#include <System\Time.h>
+#include <System\DateTime.h>
 #include <MFCTools\VersionInfo.h>
 
 #include <EAF\TxnManager.h>

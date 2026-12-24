@@ -33,7 +33,7 @@
 #include <WBFLDebug.h>
 #include <System\ColorConverter.h>
 #include <System\Checks.h>
-#include <System\Date.h>
+#include <System\DateTime.h>
 #include <System\Logger.h>
 #include <System\LogSinks.h>
 #include <System\ValidationReport.h>
@@ -54,7 +54,6 @@
 #include <System\StructuredSaveXml.h>
 #include <System\SubjectT.h>
 #include <System\Tokenizer.h>
-#include <System\Time.h>
 #include <System\Threads.h>
 #include <System\XLogger.h>
 #include <System\XProgrammingError.h>

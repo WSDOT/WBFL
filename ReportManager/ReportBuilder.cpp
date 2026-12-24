@@ -22,7 +22,6 @@
 ///////////////////////////////////////////////////////////////////////
 
 #include "stdafx.h"
-#include "ReportManager.h"
 #include <ReportManager\ReportBuilder.h>
 #include <ReportManager\ReportSpecificationBuilder.h>
 #include <ReportManager\TimeChapterBuilder.h>
@@ -216,7 +215,7 @@ bool ReportBuilder::NeedsUpdate(const std::shared_ptr<const ReportHint> pHint, c
 
 std::shared_ptr<rptReport> ReportBuilder::CreateReport(const std::shared_ptr<const ReportSpecification> pRptSpec) const
 {
-   WBFL::System::Time start;
+   auto start = std::chrono::steady_clock::now();
 
    std::shared_ptr<rptReport> pReport( std::make_shared<rptReport>(pRptSpec->GetReportName()) );
 
@@ -247,7 +246,7 @@ std::shared_ptr<rptReport> ReportBuilder::CreateReport(const std::shared_ptr<con
       pReport->InsertChapterAt(0, pTitlePage);
    }
 
-   WBFL::System::Time end;
+   auto end = std::chrono::steady_clock::now();
    if ( m_bIncludeTimingChapter )
    {
       TimeChapterBuilder timeChapterBuilder;

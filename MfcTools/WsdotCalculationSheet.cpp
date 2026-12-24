@@ -27,6 +27,7 @@ CLASS
 ****************************************************************************/
 
 #include "stdafx.h"
+#include <System\DateTime.h>
 #include <MfcTools\WsdotCalculationSheet.h>
 
 
@@ -182,10 +183,7 @@ CRect WsdotCalculationSheet::Print(CDC* pDC, Uint32 sheetNumber, bool doPrint)
       pDC->MoveTo(m_DateLoc);
       pDC->TextOut(0,0,_T("Date: "));
 
-      WBFL::System::Time now;
-      now.PrintDate( true );
-      CString time(now.AsString().c_str());
-      time.TrimRight();
+      CString time(WBFL::System::FormatDateTime(std::chrono::system_clock::now()).c_str());
       pDC->SelectObject(m_RegFont);
       pDC->TextOut(0,0,time);
 

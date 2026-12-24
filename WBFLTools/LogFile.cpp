@@ -27,7 +27,7 @@
 #include "stdafx.h"
 #include "WBFLTools.h"
 #include "LogFile.h"
-#include <System\Time.h>
+#include <System\DateTime.h>
 
 
 /////////////////////////////////////////////////////////////////////////////
@@ -92,8 +92,7 @@ STDMETHODIMP CLogFile::Open(LPCTSTR name, DWORD* pdwCookie)
    *pdwCookie = (DWORD)m_LogFiles.size();
 
    // Write a little preamble
-   WBFL::System::Time now;
-   now.PrintDate(true);
+   auto now = WBFL::System::FormatDateTime(std::chrono::system_clock::now());
    try
    {
       *pofile << _T("Log opened ") << now << std::endl;
@@ -160,8 +159,7 @@ STDMETHODIMP CLogFile::Close(DWORD dwCookie)
    std::shared_ptr<std::_tofstream>& pofile = m_LogFiles[idx_from_cookie(dwCookie)];
 
    // Write a little postscript
-   WBFL::System::Time now;
-   now.PrintDate(true);
+   auto now = WBFL::System::FormatDateTime(std::chrono::system_clock::now());
    try
    {
       *pofile << std::endl;

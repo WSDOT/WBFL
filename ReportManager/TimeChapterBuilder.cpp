@@ -22,7 +22,6 @@
 ///////////////////////////////////////////////////////////////////////
 
 #include "stdafx.h"
-#include "ReportManager.h"
 #include <ReportManager\TimeChapterBuilder.h>
 #include <Reporter\Chapter.h>
 #include <Reporter\RcFlowModifier.h>
@@ -54,9 +53,9 @@ rptChapter* TimeChapterBuilder::Build(const std::shared_ptr<const ReportSpecific
    return pChapter;
 }
 
-rptChapter* TimeChapterBuilder::Build(WBFL::System::Time& start, WBFL::System::Time& end) const
+rptChapter* TimeChapterBuilder::Build(std::chrono::steady_clock::time_point start, std::chrono::steady_clock::time_point end) const
 {
-   Uint32 elapsedTime = end.Seconds() - start.Seconds();
+   auto elapsedTime = static_cast<Uint32>(std::chrono::duration_cast<std::chrono::seconds>(end - start).count());
    rptChapter* pChapter = new rptChapter(GetName());
    rptParagraph* pPara = new rptParagraph;
    *pChapter << pPara;

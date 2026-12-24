@@ -26,8 +26,7 @@
 #include <Reporter\ReporterExp.h>
 #include <Reporter\ReportContent.h>
 #include <Reporter\RcVisitor.h>
-#include <System\Time.h>
-#include <System\Date.h>
+#include <chrono>
 
 /// Date and time report content
 ///
@@ -63,11 +62,8 @@ public:
    /// Returns the status of time printing
    bool IsPrintTimeEnabled() {return m_bPrintTime;}
 
-   /// Returns the date
-   WBFL::System::Date GetDate() {return m_Date;}
-
-   /// Returns the time
-   WBFL::System::Time GetTime() {return m_Time;}
+   /// Returns the date and time
+   std::chrono::system_clock::time_point GetTime() const {return m_Time;}
 
 protected:
    /// Copies the content from rOther to this object
@@ -77,8 +73,7 @@ protected:
    void MakeAssignment(const rptRcDateTime& rOther);
 
 private:
-   WBFL::System::Date m_Date;
-   WBFL::System::Time m_Time;
+   std::chrono::system_clock::time_point m_Time;
 
    bool   m_bPrintDate;
    bool   m_bPrintTime;

@@ -26,12 +26,8 @@
 
 rptRcDateTime::rptRcDateTime() :
 rptReportContent(),
-m_Time(), 
-m_Date()
+m_Time(std::chrono::system_clock::now())
 {
-   // don't print date with rptTime routine. We'll do it explicitely.
-   m_Time.PrintDate(false);
-
    m_bPrintDate = true;
    m_bPrintTime = true;
 }
@@ -68,7 +64,6 @@ void rptRcDateTime::Accept( rptRcVisitor& MyVisitor )
 
 void rptRcDateTime::MakeCopy(const rptRcDateTime& rOther)
 {
-   m_Date = rOther.m_Date;
    m_Time = rOther.m_Time;
    m_bPrintDate = rOther.m_bPrintDate;
    m_bPrintTime = rOther.m_bPrintTime;

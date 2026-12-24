@@ -29,6 +29,7 @@
 #include <System\IStructuredLoad.h>
 #include <System\XStructuredLoad.h>
 #include <System\CheckedRead.h>
+#include <System\DateTime.h>
 
 #include <algorithm>
 
@@ -65,7 +66,7 @@ bool LibraryManager::IsDepreciated(IndexType idx) const
    return pLib->IsDepreciated();
 }
 
-const WBFL::System::Time& LibraryManager::GetTimeStamp() const
+std::chrono::system_clock::time_point LibraryManager::GetTimeStamp() const
 {
    return m_LastSavedTime;
 }
@@ -184,8 +185,7 @@ bool LibraryManager::SaveMe(WBFL::System::IStructuredSave* pSave)
    // not much data for a library manager 
    pSave->BeginUnit(_T("LIBRARY_MANAGER"), 2.0);
 
-   WBFL::System::Time time; // now
-   pSave->Property(_T("TimeStamp"),time.Seconds());
+   pSave->Property(_T("TimeStamp"),WBFL::System::ToSecondsSince1901(std::chrono::system_clock::now()));
    for(auto& library : m_Libraries)
    {
       if ( !library->IsDepreciated() )
@@ -217,14 +217,19 @@ bool LibraryManager::LoadMe(WBFL::System::IStructuredLoad* pLoad)
       THROW_LOAD(BadVersion,pLoad);
    }
 
-   m_LastSavedTime = WBFL::System::Time(); // now
+   m_LastSavedTime = std::chrono::system_clock::now();
    if ( 2.0 <= version )
    {
       // beginning with version 2, a time stamp was added
-      auto time = WBFL::System::ReadOptional<WBFL::System::ClockTy>(pLoad,_T("TimeStamp"));
+      auto time = WBFL::System::ReadOptional<Int64>(pLoad,_T("TimeStamp")); // 64 bits: more than 32 bits hold from February 6, 2037
       if ( time.has_value() )
       {
-         m_LastSavedTime = WBFL::System::Time(time.value());
+         if ( time.value() < 0 || WBFL::System::MaxSecondsSince1901 < time.value() )
+         {
+            const std::_tstring text = std::to_tstring(time.value());
+            WBFL::System::ThrowLoadError(WBFL::System::XStructuredLoadReason::BadValue,pLoad,_T("TimeStamp"),&text,_T("seconds since 1901"),std::source_location::current());
+         }
+         m_LastSavedTime = WBFL::System::FromSecondsSince1901(time.value());
       }
    }
 

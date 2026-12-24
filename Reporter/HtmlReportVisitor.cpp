@@ -23,7 +23,7 @@
 
 #include <Reporter\ReporterLib.h>
 #include <Reporter\HtmlReportVisitor.h>
-#include <System\Time.h>
+#include <System\DateTime.h>
 #include <Reporter\HtmlHelper.h>
 #include <Reporter\PageLayout.h>
 
@@ -34,7 +34,7 @@ rptHtmlReportVisitor::~rptHtmlReportVisitor()
 void rptHtmlReportVisitor::VisitReport(rptReport* pReport)
 {
 
-   WBFL::System::Time my_time;
+   auto my_time = WBFL::System::FormatDateTime(std::chrono::system_clock::now());
    // dump control information out to the report
    *m_pOstream << _T("<!DOCTYPE HTML PUBLIC \"-//Spyglass//DTD HTML 2.0 Extended//EN\">") << std::endl
                << _T("<html>") << std::endl

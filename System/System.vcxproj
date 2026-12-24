@@ -196,7 +196,7 @@
     </ClCompile>
     <ClCompile Include="ColorConverter.cpp" />
     <ClCompile Include="ComCatMgr.cpp" />
-    <ClCompile Include="Date.cpp" />
+    <ClCompile Include="DateTime.cpp" />
     <ClCompile Include="LogContext.cpp" />
     <ClCompile Include="EngNotation.cpp" />
     <ClCompile Include="Exception.cpp" />
@@ -219,7 +219,6 @@
     <ClCompile Include="StructuredLoadXml.cpp" />
     <ClCompile Include="StructuredSaveXmlPrs.cpp" />
     <ClCompile Include="Threads.cpp" />
-    <ClCompile Include="Time.cpp" />
     <ClCompile Include="Tokenizer.cpp" />
     <ClCompile Include="XLogger.cpp" />
     <ClCompile Include="XProgrammingError.cpp" />
@@ -238,7 +237,7 @@
     <ClInclude Include="..\Include\System\Checks.h" />
     <ClInclude Include="..\Include\System\ColorConverter.h" />
     <ClInclude Include="..\Include\System\ComCatMgr.h" />
-    <ClInclude Include="..\Include\System\Date.h" />
+    <ClInclude Include="..\Include\System\DateTime.h" />
     <ClInclude Include="..\Include\System\Debug.h" />
     <ClInclude Include="..\Include\System\LogContext.h" />
     <ClInclude Include="..\Include\System\EngNotation.h" />
@@ -269,7 +268,6 @@
     <ClInclude Include="..\Include\System\SysLib.h" />
     <ClInclude Include="..\Include\System\System.h" />
     <ClInclude Include="..\Include\System\Threads.h" />
-    <ClInclude Include="..\Include\System\Time.h" />
     <ClInclude Include="..\Include\System\tokenizer.h" />
     <ClInclude Include="..\Include\System\XLogger.h" />
     <ClInclude Include="..\Include\System\XProgrammingError.h" />

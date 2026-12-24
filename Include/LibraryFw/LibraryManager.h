@@ -27,7 +27,7 @@
 #include <memory>
 #include <LibraryFw\LibraryFwExp.h>
 #include <LibraryFw\ILibrary.h>
-#include <System\Time.h>
+#include <chrono>
 
 namespace WBFL
 {
@@ -130,7 +130,7 @@ namespace WBFL
 
          bool IsDepreciated(IndexType idx) const;
 
-         const WBFL::System::Time& GetTimeStamp() const;
+         std::chrono::system_clock::time_point GetTimeStamp() const;
 
          std::vector<EntryUsageRecord> GetInUseLibraryEntries() const;
 
@@ -139,7 +139,7 @@ namespace WBFL
          using LibraryContainerType = std::vector<LibraryEntryType>;
          LibraryContainerType m_Libraries;
 
-         WBFL::System::Time m_LastSavedTime;
+         std::chrono::system_clock::time_point m_LastSavedTime = std::chrono::system_clock::now();
 
       private:
          std::_tstring m_Name = _T("");

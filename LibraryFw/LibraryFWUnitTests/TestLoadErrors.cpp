@@ -94,6 +94,14 @@ namespace
       return text.erase(start, text.find("</LIBRARY>") + 10 - start);
    }
 
+   // Changes the time the file was saved
+   std::string SetTimeStamp(std::string text, const std::string& seconds)
+   {
+      const auto start = text.find("<TimeStamp>");
+      Assert::IsTrue(start != std::string::npos, L"the time stamp isn't in the file");
+      return text.replace(start + 11, text.find('<', start + 11) - start - 11, seconds);
+   }
+
    // Changes the version of the first unit with this name
    std::string SetVersion(std::string text, const std::string& unit, const std::string& version)
    {
@@ -117,7 +125,7 @@ namespace LibraryFWUnitTests
          Assert::AreEqual((IndexType)0, libs.p2->GetCount());
          Assert::AreEqual((IndexType)1, libs.p3->GetCount());
          Assert::IsTrue(libs.p3->FindEntry(_T("C"))->GetLibrary() == libs.p3);
-         Assert::IsTrue(0 < libs.manager.GetTimeStamp().Seconds());
+         Assert::IsTrue(std::chrono::system_clock::time_point{} < libs.manager.GetTimeStamp());
       }
 
       TEST_METHOD(Load_FewerLibrariesThanTheManager)
@@ -136,6 +144,22 @@ namespace LibraryFWUnitTests
          Libraries libs;
          libs.Load(SetVersion(Remove(MakeFile(), "TimeStamp"), "LIBRARY_MANAGER", "1.0"));
          Assert::AreEqual((IndexType)2, libs.p1->GetCount());
+      }
+
+      TEST_METHOD(Load_TimeStamp)
+      {
+         // a file from 2023, files saved just before and after 32 bits run out on February 6, 2037, and one saved in 2126
+         for (const char* seconds : { "3865188236", "4294967295", "4294967296", "7117405200" })
+         {
+            Libraries libs;
+            libs.Load(SetTimeStamp(MakeFile(), seconds));
+            Assert::AreEqual((IndexType)2, libs.p1->GetCount());
+            Assert::AreEqual(std::stoll(seconds), WBFL::System::ToSecondsSince1901(libs.manager.GetTimeStamp()));
+         }
+
+         // damaged
+         for (const char* seconds : { "-1", "9223372036854775807", "99999999999999999999", "text" })
+            Libraries().Fails(Reason::BadValue, SetTimeStamp(MakeFile(), seconds));
       }
 
       TEST_METHOD(Load_BadVersion)

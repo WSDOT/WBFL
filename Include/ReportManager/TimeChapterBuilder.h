@@ -25,7 +25,7 @@
 
 #include <ReportManager\ReportManagerExp.h>
 #include <ReportManager\ChapterBuilder.h>
-#include <System\Time.h>
+#include <chrono>
 
 namespace WBFL
 {
@@ -48,8 +48,8 @@ namespace WBFL
 
          /// Use this Build method to report timing
          virtual rptChapter* Build(
-            WBFL::System::Time& start,  ///< Time when an operation begins
-            WBFL::System::Time& end ///< Time whe an operation ends
+            std::chrono::steady_clock::time_point start,  ///< Time when an operation begins
+            std::chrono::steady_clock::time_point end ///< Time when an operation ends
          ) const;
       };
    };

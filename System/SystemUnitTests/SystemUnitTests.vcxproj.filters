@@ -24,7 +24,7 @@
     <ClCompile Include="pch.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="TestDate.cpp">
+    <ClCompile Include="TestDateTime.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="TestEngNotation.cpp">
@@ -70,9 +70,6 @@
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="TestFlags.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="TestTime.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="TestTokenizer.cpp">

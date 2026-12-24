@@ -108,7 +108,7 @@
     </ClCompile>
     <ClCompile Include="TestChecks.cpp" />
     <ClCompile Include="TestColorConverter.cpp" />
-    <ClCompile Include="TestDate.cpp" />
+    <ClCompile Include="TestDateTime.cpp" />
     <ClCompile Include="TestEngNotation.cpp" />
     <ClCompile Include="TestException.cpp" />
     <ClCompile Include="TestFileLogContext.cpp" />
@@ -125,7 +125,6 @@
     <ClCompile Include="TestNumericFormatTool.cpp" />
     <ClCompile Include="TestSectionValue.cpp" />
     <ClCompile Include="TestStructuredStorage.cpp" />
-    <ClCompile Include="TestTime.cpp" />
     <ClCompile Include="TestTokenizer.cpp" />
   </ItemGroup>
   <ItemGroup>

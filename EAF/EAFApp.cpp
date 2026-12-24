@@ -28,7 +28,9 @@
 #include <System\Logger.h>
 #include <System\LogSinks.h>
 #include <System\CrashDump.h>
+#include <System\DateTime.h>
 #include <System\DeferredDeleter.h>
+#include <System\XLogger.h>
 
 #include "resource.h"
 #include <EAF\EAFMainFrame.h>
@@ -727,12 +729,17 @@ void CEAFApp::RegistryInit()
    // the "default" time of last run will be the install time less one day so that if the
    // "LastRun" setting is not in the registry, this will look like there was a new install
    // prior to this run
-   WBFL::System::Date install_date = GetInstallDate();
-   --install_date;
-   WBFL::System::Time default_time(install_date);
-   
-   WBFL::System::ClockTy last_run = GetProfileInt(_T("Settings"),_T("LastRun"),default_time.Seconds());
-   m_LastRunDate = WBFL::System::Time(last_run);
+   //
+   // "LastRunDay" is a Julian day number. Earlier versions saved "LastRun", seconds since 1901, which is more than the
+   // registry's 32 bits hold from February 6, 2037. It's read when a version that saves "LastRunDay" hasn't run yet.
+   Uint32 last_run_day = GetProfileInt(_T("Settings"),_T("LastRunDay"),0);
+   Uint32 last_run = GetProfileInt(_T("Settings"),_T("LastRun"),0);
+   if (last_run_day != 0)
+      m_LastRunDate = WBFL::System::FromJulianDay(last_run_day);
+   else if (last_run != 0)
+      m_LastRunDate = WBFL::System::GetLocalDate(WBFL::System::FromSecondsSince1901(last_run));
+   else
+      m_LastRunDate = std::chrono::sys_days{ GetInstallDate() } - std::chrono::days{ 1 };
 
    CString strDocs = GetProfileString(_T("Settings"),_T("Documentation"),_T("Online"));
    m_bUseOnlineDocumentation = (strDocs.CompareNoCase(_T("Online")) == 0 ? TRUE : FALSE);
@@ -742,8 +749,7 @@ void CEAFApp::RegistryExit()
 {
    VERIFY(WriteProfileString( _T("Settings"),_T("LegalNotice"),m_bShowLegalNotice ? _T("On") : _T("Off") ));
 
-   WBFL::System::Time time;
-   WriteProfileInt(_T("Settings"),_T("LastRun"),time.Seconds());
+   WriteProfileInt(_T("Settings"),_T("LastRunDay"),WBFL::System::ToJulianDay(WBFL::System::GetLocalDate()));
 
    WriteProfileString(_T("Settings"),_T("Documentation"),m_bUseOnlineDocumentation == TRUE ? _T("Online") : _T("Offline"));
 }
@@ -1496,7 +1502,7 @@ void CEAFApp::RemoveUnitModeListener(iUnitModeListener* pListener)
    m_UnitModeListeners.erase(pListener);
 }
 
-WBFL::System::Date CEAFApp::GetInstallDate()
+std::chrono::year_month_day CEAFApp::GetInstallDate()
 {
    HKEY hKey = GetUninstallRegistryKey();
 
@@ -1507,11 +1513,15 @@ WBFL::System::Date CEAFApp::GetInstallDate()
    int month = _ttoi(strDate.Mid(4,2));
    int day   = _ttoi(strDate.Right(2));
 
-   WBFL::System::Date date(day,month,year);
+   std::chrono::year_month_day date{ std::chrono::year{ year }, std::chrono::month(month), std::chrono::day(day) };
+   if (!date.ok())
+   {
+      date = { std::chrono::year{ 1910 }, std::chrono::January, std::chrono::day{ 15 } }; // the default, if the installer's date can't be read
+   }
    return date;
 }
 
-WBFL::System::Date CEAFApp::GetLastRunDate()
+std::chrono::year_month_day CEAFApp::GetLastRunDate()
 {
    return m_LastRunDate;
 }
