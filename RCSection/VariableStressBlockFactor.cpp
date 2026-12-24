@@ -24,6 +24,7 @@
 #include <RCSection\RCSectionLib.h>
 #include <RCSection\VariableStressBlockFactor.h>
 #include <MathEx.h>
+#include <algorithm>
 
 using namespace WBFL::RCSection;
 
@@ -64,7 +65,7 @@ Float64 VariableStressBlockFactor::GetFc() const
 Float64 VariableStressBlockFactor::GetIntensityFactor() const
 {
    Float64 alpha = ::LinInterp(m_Fc - m_Fc1, m_Alpha1, m_Alpha2, m_Fc2 - m_Fc1);
-   return ::ForceIntoRange(Min(m_Alpha1,m_Alpha2), alpha, Max(m_Alpha1, m_Alpha2));
+   return std::clamp(alpha, Min(m_Alpha1,m_Alpha2), Max(m_Alpha1, m_Alpha2));
 }
 
 Float64 VariableStressBlockFactor::GetDepthFactor() const

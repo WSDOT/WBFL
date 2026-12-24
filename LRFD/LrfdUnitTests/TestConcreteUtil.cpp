@@ -56,6 +56,11 @@ namespace LrfdUnitTests
          Assert::AreEqual(0.75, WBFL::LRFD::ConcreteUtil::GetFlexureCapacityResistanceFactor(ecl - 0.001, ecl, etl, 0.75, 1.0));
          Assert::AreEqual(1.00, WBFL::LRFD::ConcreteUtil::GetFlexureCapacityResistanceFactor(etl + 0.001, ecl, etl, 0.75, 1.0));
          Assert::AreEqual(0.875, WBFL::LRFD::ConcreteUtil::GetFlexureCapacityResistanceFactor((ecl + etl)/2, ecl, etl, 0.75, 1.0));
+
+         // the compression controlled factor can be the larger one; the result stays between the two
+         Assert::AreEqual(1.00, WBFL::LRFD::ConcreteUtil::GetFlexureCapacityResistanceFactor(ecl - 0.001, ecl, etl, 1.0, 0.75));
+         Assert::AreEqual(0.75, WBFL::LRFD::ConcreteUtil::GetFlexureCapacityResistanceFactor(etl + 0.001, ecl, etl, 1.0, 0.75));
+         Assert::AreEqual(0.875, WBFL::LRFD::ConcreteUtil::GetFlexureCapacityResistanceFactor((ecl + etl)/2, ecl, etl, 1.0, 0.75));
       }
 
       TEST_METHOD(Beta1)

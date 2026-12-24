@@ -23,6 +23,7 @@
 
 #include <RCSection\RCSectionLib.h>
 #include <RCSection\CircularColumn.h>
+#include <algorithm>
 
 using namespace WBFL::RCSection;
 
@@ -233,7 +234,7 @@ void ComputeInteractionCurve(const CircularColumn& column, IndexType nSteps, Flo
       {
          Float64 et = 0.003 * ((diameter - cover) / w - 1);
          Float64 phi = 0.75 + 0.15 * (et - ecl) / (etl - ecl);
-         phi = ::ForceIntoRange(0.75, phi, 0.9);
+         phi = std::clamp(phi, 0.75, 0.9);
 
          xm *= phi;
          p1 *= phi;

@@ -34,6 +34,7 @@
 
 #include "LBAMLiveLoader.hh"
 #include "Truck.h"
+#include <algorithm>
 
 
 // handle dealing with cancel from progress monitor
@@ -1966,7 +1967,7 @@ void CBruteForceVehicularResponse2::EvaluateForInteriorSupportReaction(LiveLoadM
       // divide axle spacing range into steps
       Float64 approxStepSize = m_Truck.MinAxleSpacing()/5;
       Uint32 nSteps = Uint32(minVariableAxleSpacing/approxStepSize);
-      nSteps = ForceIntoRange(Uint32(3),nSteps,Uint32(11));
+      nSteps = std::clamp(nSteps, Uint32(3), Uint32(11));
       m_Truck.SetVariableAxleSpacing(minVariableAxleSpacing);
 
       // move the truck until the axle after the variable axle reaches the support

@@ -133,7 +133,7 @@ std::vector<Float64> CubicSolver::Solve() const
             Float64 i = sqrt((g * g) / 4 - h);
             Float64 j = pow(i, 1. / 3.);
             // when h is 0 within tolerance but slightly positive, |g/(2i)| can be just over 1: keep acos defined
-            Float64 k = acos(ForceIntoRange(-1.0, -(g / (2 * i)), 1.0));
+            Float64 k = acos(std::clamp(-(g / (2 * i)), -1.0, 1.0));
             Float64 l = -j;
             Float64 m = cos(k / 3);
             Float64 n = sqrt(3.) * sin(k / 3);

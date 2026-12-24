@@ -620,7 +620,7 @@ void StabilityEngineer::AnalyzeLifting(const IGirder* pGirder,const ILiftingStab
                      theta_crack *= -1;
                   }
 
-                  theta_crack = ::ForceIntoRange(-THETA_MAX, theta_crack, THETA_MAX);
+                  theta_crack = std::clamp(theta_crack, -THETA_MAX, THETA_MAX);
 
                   sectionResult.Mcr[+impact][+wind][+corner] = mcr;
                   sectionResult.ThetaCrack[+impact][+wind][+corner] = theta_crack;
@@ -778,7 +778,7 @@ void StabilityEngineer::AnalyzeLifting(const IGirder* pGirder,const ILiftingStab
                CHECK(0 <= S);
                results.ThetaMax[+impact][+wind] = sqrt(S);
             }
-            results.ThetaMax[+impact][+wind] = ::ForceIntoRange(-THETA_MAX, results.ThetaMax[+impact][+wind], THETA_MAX);
+            results.ThetaMax[+impact][+wind] = std::clamp(results.ThetaMax[+impact][+wind], -THETA_MAX, THETA_MAX);
 
             Float64 FSf = 0;
             if (results.ThetaEq[+impact][+wind] < 0)
@@ -1164,7 +1164,7 @@ void StabilityEngineer::AnalyzeOneEndSeated(const IGirder * pGirder, const IOneE
                         theta_crack *= -1;
                      }
 
-                     theta_crack = ::ForceIntoRange(-THETA_MAX, theta_crack, THETA_MAX);
+                     theta_crack = std::clamp(theta_crack, -THETA_MAX, THETA_MAX);
 
                      if (theta_crack < 0)
                      {
@@ -1328,7 +1328,7 @@ void StabilityEngineer::AnalyzeOneEndSeated(const IGirder * pGirder, const IOneE
                   CHECK(0 <= S);
                   theta_max = alpha + sign * sqrt(S);
                }
-               theta_max = ::ForceIntoRange(-THETA_MAX, theta_max, THETA_MAX);
+               theta_max = std::clamp(theta_max, -THETA_MAX, THETA_MAX);
                results.ThetaMax[+impact][+wind] = theta_max;
                CHECK(::BinarySign(results.ThetaEq[+impact][+wind]) == ::BinarySign(theta_max));
 
@@ -1742,7 +1742,7 @@ void StabilityEngineer::AnalyzeHauling(const IGirder* pGirder,const IHaulingStab
                            theta_crack *= -1;
                         }
 
-                        theta_crack = ::ForceIntoRange(-THETA_MAX, theta_crack, THETA_MAX);
+                        theta_crack = std::clamp(theta_crack, -THETA_MAX, THETA_MAX);
 
                         if (theta_crack < 0)
                         {
@@ -1917,7 +1917,7 @@ void StabilityEngineer::AnalyzeHauling(const IGirder* pGirder,const IHaulingStab
                      CHECK(0 <= S);
                      theta_max = alpha + sign*sqrt(S);
                   }
-                  theta_max = ::ForceIntoRange(-THETA_MAX, theta_max, THETA_MAX);
+                  theta_max = std::clamp(theta_max, -THETA_MAX, THETA_MAX);
                   results.ThetaMax[+slope][+impact][+wind] = theta_max;
                   CHECK(::BinarySign(results.ThetaEq[+slope][+impact][+wind]) == ::BinarySign(theta_max));
 

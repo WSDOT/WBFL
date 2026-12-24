@@ -28,6 +28,7 @@
 #include "WBFLGenericBridgeTools.h"
 #include "StrandModelBase.h"
 #include <MathEx.h>
+#include <algorithm>
 
 
 // CStrandModelBase
@@ -311,7 +312,7 @@ Float64 CStrandModelBase::GetHarpPointLocation(Float64 hp, HarpPointReference hp
       break;
    }
 
-   hp_location = ::ForceIntoRange(0.0, hp_location, gdr_length);
+   hp_location = std::clamp(hp_location, 0.0, gdr_length);
 
    return hp_location;
 }

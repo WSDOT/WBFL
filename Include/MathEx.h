@@ -362,17 +362,6 @@ inline T LinInterpLine(const T& x1, const T& y1, const T& x2, const T& y2, const
    return y1 + (x - x1) * deltaY / (x2 - x1);
 }
 
-/// Forces v into the range [l, h].
-/// @param l the lower limit; must not be greater than h
-/// @param v the value
-/// @param h the upper limit
-/// @return l if v <= l, h if v >= h, otherwise v (NaN is returned unchanged)
-template <class T>
-inline T ForceIntoRange(const T& l,const T& v,const T& h)
-{
-   return v <= l ? l : v >= h ? h : v;
-}
-
 /// Returns the larger of two values (exact comparison, no tolerance).
 template <class T>
 inline T Max(const T& a,const T& b)

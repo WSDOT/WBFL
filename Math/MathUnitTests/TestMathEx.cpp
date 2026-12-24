@@ -765,40 +765,6 @@ namespace MathUnitTests
       }
 
       ///////////////////////////////////////////////////////////////////
-      // ForceIntoRange(l, v, h)
-
-      TEST_METHOD(ForceIntoRange_Inside_Unchanged)
-      {
-         Assert::AreEqual(1.5, ForceIntoRange(1.0, 1.5, 2.0));
-      }
-
-      TEST_METHOD(ForceIntoRange_Outside_Limit)
-      {
-         Assert::AreEqual(1.0, ForceIntoRange(1.0, 0.5, 2.0));
-         Assert::AreEqual(2.0, ForceIntoRange(1.0, 2.5, 2.0));
-         Assert::AreEqual(1.0, ForceIntoRange(1.0, -Inf, 2.0));
-         Assert::AreEqual(2.0, ForceIntoRange(1.0, Inf, 2.0));
-      }
-
-      TEST_METHOD(ForceIntoRange_AtLimits_Unchanged)
-      {
-         Assert::AreEqual(1.0, ForceIntoRange(1.0, 1.0, 2.0));
-         Assert::AreEqual(2.0, ForceIntoRange(1.0, 2.0, 2.0));
-      }
-
-      TEST_METHOD(ForceIntoRange_Integer)
-      {
-         Assert::AreEqual(3, ForceIntoRange(3, -1, 7));
-         Assert::AreEqual(7, ForceIntoRange(3, 9, 7));
-         Assert::AreEqual(5, ForceIntoRange(3, 5, 7));
-      }
-
-      TEST_METHOD(ForceIntoRange_NaN_NaN)
-      {
-         Assert::IsTrue(std::isnan(ForceIntoRange(1.0, NaN, 2.0)));
-      }
-
-      ///////////////////////////////////////////////////////////////////
       // Max, Min and their indices
 
       TEST_METHOD(Max_TwoThreeFour)

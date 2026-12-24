@@ -27,6 +27,7 @@
 #include <Lrfd/BDSManager.h>
 #include <System\XProgrammingError.h>
 #include <array>
+#include <algorithm>
 
 using namespace WBFL::LRFD;
 
@@ -330,7 +331,7 @@ Float64 ConcreteUtil::Alpha1(Float64 fc)
    auto alpha2 = 0.75;
 
    Float64 alpha = ::LinInterp(fc - fc1, alpha1, alpha2, fc2 - fc1);
-   return ::ForceIntoRange(Min(alpha1, alpha2), alpha, Max(alpha1, alpha2));
+   return std::clamp(alpha, Min(alpha1, alpha2), Max(alpha1, alpha2));
 }
 
 Float64 ConcreteUtil::Beta1(Float64 fc)
@@ -372,7 +373,7 @@ Float64 ConcreteUtil::Beta1(Float64 fc)
 Float64 ConcreteUtil::GetFlexureCapacityResistanceFactor(Float64 et, Float64 ecl, Float64 etl, Float64 phiC,Float64 phiT)
 {
    Float64 phi = phiC + (phiT - phiC)* (et - ecl) / (etl - ecl);
-   phi = ::ForceIntoRange(phiC, phi, phiT);
+   phi = std::clamp(phi, Min(phiC, phiT), Max(phiC, phiT));
    return phi;
 }
 
@@ -743,13 +744,13 @@ Float64 ConcreteUtil::ComputeConcreteDensityModificationFactor(WBFL::Materials::
       fct = WBFL::Units::ConvertFromSysUnits(fct,WBFL::Units::Measure::KSI);
       fc  = WBFL::Units::ConvertFromSysUnits(fc,WBFL::Units::Measure::KSI);
       lambda = 4.7*fct/sqrt(fc);
-      lambda = ::ForceIntoRange(0.0,lambda,1.0);
+      lambda = std::clamp(lambda, 0.0, 1.0);
    }
    else
    {
       density = WBFL::Units::ConvertFromSysUnits(density,WBFL::Units::Measure::KipPerFeet3);
       lambda = 7.5*density;
-      lambda = ::ForceIntoRange(0.75,lambda,1.0);
+      lambda = std::clamp(lambda, 0.75, 1.0);
    }
    return lambda;
 }

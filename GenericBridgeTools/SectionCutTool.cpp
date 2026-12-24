@@ -1052,7 +1052,7 @@ STDMETHODIMP CSectionCutTool::CreateSlabShapeWithoutHaunches(IGenericBridge* bri
 
             Float64 segment_length;
             segment->get_Length(&segment_length);
-            Float64 Xs = ::ForceIntoRange(0.0, girderPoint.Xs, segment_length); // the girder line is extended beyond the end of the segment
+            Float64 Xs = std::clamp(girderPoint.Xs, 0.0, segment_length); // the girder line is extended beyond the end of the segment
 
             Float64 orientation;
             segment->get_Orientation(&orientation);

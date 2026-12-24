@@ -1,5 +1,6 @@
 #include "pch.h"
 #include "CppUnitTest.h"
+#include <algorithm>
 
 using namespace Microsoft::VisualStudio::CppUnitTestFramework;
 using namespace WBFL::RCSection;
@@ -122,7 +123,7 @@ namespace RCSectionUnitTests
       TEST_METHOD(TestFactoredResistance)
       {
          // Verify the factored curve is the unfactored curve scaled by the documented
-         // phi = ForceIntoRange(0.75, 0.75 + 0.15*(et-ecl)/(etl-ecl), 0.90) at each point,
+         // phi = std::clamp(0.75 + 0.15*(et-ecl)/(etl-ecl), 0.75, 0.90) at each point,
          // where et is computed from the same depth-to-neutral-axis (w) the solver uses internally.
          Float64 diameter = 72.0, cover = 3.0;
          CircularColumn column(diameter, cover, 10, 4, 60, 29000);
@@ -142,7 +143,7 @@ namespace RCSectionUnitTests
             Float64 w = (i + 1) * step_size;
             Float64 et = 0.003 * ((diameter - cover) / w - 1);
             Float64 phi = 0.75 + 0.15 * (et - ecl) / (etl - ecl);
-            phi = ::ForceIntoRange(0.75, phi, 0.9);
+            phi = std::clamp(phi, 0.75, 0.9);
 
             Assert::IsTrue(IsEqual(factored[i].first, unfactored[i].first * phi, 0.0001));
             Assert::IsTrue(IsEqual(factored[i].second, unfactored[i].second * phi, 0.0001));

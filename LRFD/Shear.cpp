@@ -31,6 +31,7 @@
 #include <MathEx.h>
 #include <Units\Units.h>
 #include <GeomModel/GeomModel.h>
+#include <algorithm>
 
 using namespace WBFL::LRFD;
 
@@ -847,7 +848,7 @@ void compute_theta_and_beta3_tbl2(ShearData* pData, bool bWSDOT)
    Float64 sxe = WBFL::Units::ConvertFromSysUnits(sx,WBFL::Units::Measure::Inch) * 1.38/(WBFL::Units::ConvertFromSysUnits(ag,WBFL::Units::Measure::Inch)+0.63);
 
    // Bound sxe
-   sxe = ForceIntoRange(5.0, sxe, 80.0); // Note: any spec changes to table range would affect this
+   sxe = std::clamp(sxe, 5.0, 80.0); // Note: any spec changes to table range would affect this
 
    pData->sxe   =  WBFL::Units::ConvertToSysUnits(sxe,WBFL::Units::Measure::Inch);
 
@@ -1167,7 +1168,7 @@ void compute_theta_and_beta4(ShearData* pData)
       Float64 sxe = WBFL::Units::ConvertFromSysUnits(sx,WBFL::Units::Measure::Inch) * 1.38/(WBFL::Units::ConvertFromSysUnits(ag,WBFL::Units::Measure::Inch)+0.63);
 
       // Bound sxe
-      sxe = ForceIntoRange(5.0, sxe, 80.0); // Note: any spec changes to table range would affect this
+      sxe = std::clamp(sxe, 5.0, 80.0); // Note: any spec changes to table range would affect this
 
       pData->sxe   =  WBFL::Units::ConvertToSysUnits(sxe,WBFL::Units::Measure::Inch);
 
@@ -1290,7 +1291,7 @@ void compute_theta_and_beta5(ShearData* pData)
       }
    }
 
-   ex_calc = ForceIntoRange(ex_min,ex_calc,ex_max);
+   ex_calc = std::clamp(ex_calc, ex_min, ex_max);
 
 
    // Get Beta/Theta;
@@ -1312,7 +1313,7 @@ void compute_theta_and_beta5(ShearData* pData)
 
       // 5.8.3.4.2-5
       Float64 sxe = WBFL::Units::ConvertFromSysUnits(sx,WBFL::Units::Measure::Inch) * 1.38/(WBFL::Units::ConvertFromSysUnits(ag,WBFL::Units::Measure::Inch)+0.63);
-      sxe = ForceIntoRange(12.0, sxe, 80.0);
+      sxe = std::clamp(sxe, 12.0, 80.0);
 
       pData->sxe   =  WBFL::Units::ConvertToSysUnits(sxe,WBFL::Units::Measure::Inch);
       pData->Beta  = (4.8/(1 + 750*ex_calc)) * (51/(39 + sxe));
@@ -1403,7 +1404,7 @@ Float64 compute_strain(ShearData* pData,Float64 theta)
    //           In this case it will be conservative to take ex as equal to zero."
    //           For this reason, ex is forced to fit within the bounds
    //           of the table;
-   ex = ForceIntoRange(get_ex(0), ex, get_ex(get_ex_count()-1));
+   ex = std::clamp(ex, get_ex(0), get_ex(get_ex_count()-1));
 
    return ex;
 }

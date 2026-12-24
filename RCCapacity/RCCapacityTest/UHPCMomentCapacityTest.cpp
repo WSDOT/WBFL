@@ -32,6 +32,7 @@
 #include "GeneralTests.h"
 #include <WBFLUnitServer.h>
 #include <Units\Units.h>
+#include <algorithm>
 
 
 
@@ -616,7 +617,7 @@ void CUHPCMomentCapacityTest::Test2()
    TRY_TEST(IsEqual(mu, 2.8440799110719439),true); // 2.14 from FHWA example slides
 
    Float64 phi = 0.75 + 0.15*(mu - 1.0) / (3.0 - 1.0);
-   phi = ::ForceIntoRange(0.75, phi, 0.90);
+   phi = std::clamp(phi, 0.75, 0.90);
    TRY_TEST(IsEqual(phi, 0.88830599333039584), true); // 0.83 from FHWA example slides
    //Float64 Mr = phi*Mn;
 }
@@ -1051,7 +1052,7 @@ void CUHPCMomentCapacityTest::Test3()
    TRY_TEST(IsEqual(mu, 2.2083235204514042), true); // 2.14 from FHWA example slides
 
    Float64 phi = 0.75 + 0.15 * (mu - 1.0) / (3.0 - 1.0);
-   phi = ::ForceIntoRange(0.75, phi, 0.90);
+   phi = std::clamp(phi, 0.75, 0.90);
    TRY_TEST(IsEqual(phi, 0.84062426403385526), true); // 0.83 from FHWA example
    //Float64 Mr = phi*Mn;
 }

@@ -210,10 +210,16 @@ STDMETHODIMP CInfluenceLine::FindMaxValue(Float64 start,Float64 end,Float64* pLo
    {
       Compute(ilsBoth);
       InfluencePointContainer& container = GetContainer(ilsBoth);
+      if (container.empty())
+      {
+         *pValue = 0;
+         *pLocation = location;
+         return E_FAIL; // there are no influence values
+      }
 
       // guess at the starting index
       IndexType startIdx = IndexType(container.size()*start/(m_EndBound - m_StartBound) - 1);
-      startIdx = ForceIntoRange<IndexType>(0,startIdx,container.size()-1);
+      startIdx = std::clamp<IndexType>(startIdx, 0, container.size()-1);
       while ( start < container[startIdx].m_Location )
       {
          if ( startIdx == 0 )
@@ -264,10 +270,16 @@ STDMETHODIMP CInfluenceLine::FindMinValue(Float64 start,Float64 end,Float64* pLo
    {
       Compute(ilsBoth);
       InfluencePointContainer& container = GetContainer(ilsBoth);
+      if (container.empty())
+      {
+         *pValue = 0;
+         *pLocation = location;
+         return E_FAIL; // there are no influence values
+      }
 
       // guess at the starting index
       long startIdx = long(container.size()*start/(m_EndBound - m_StartBound) - 1);
-      startIdx = ForceIntoRange(0L,startIdx,long(container.size()-1));
+      startIdx = std::clamp(startIdx, 0L, long(container.size()-1));
       while ( start < container[startIdx].m_Location )
       {
          if ( startIdx == 0 )

@@ -28,6 +28,7 @@
 #include "WBFLRCCapacity.h"
 #include "RoundColumn.h"
 #include <MathEx.h>
+#include <algorithm>
 
 
 /////////////////////////////////////////////////////////////////////////////
@@ -254,7 +255,7 @@ HRESULT CRoundColumn::ComputeInteractionCurve(long nSteps,bool bFactor,Float64 e
       {
          Float64 et = 0.003*( (m_Diameter-m_Cover)/w - 1);
          Float64 phi = 0.75 + 0.15*(et-ecl)/(etl-ecl);
-         phi = ::ForceIntoRange(0.75,phi,0.9);
+         phi = std::clamp(phi, 0.75, 0.9);
 
          xm *= phi;
          p1 *= phi;
