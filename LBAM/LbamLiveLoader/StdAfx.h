@@ -55,7 +55,7 @@ inline CComBSTR GetHelpFile()
 
 #include "..\LBAMUtils.h"
 
-#include <System\System.h>
+#include <System\Logger.h>
 
 //{{AFX_INSERT_LOCATION}}
 // Microsoft Visual C++ will insert additional declarations immediately before the previous line.

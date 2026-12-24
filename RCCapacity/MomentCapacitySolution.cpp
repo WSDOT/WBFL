@@ -28,7 +28,6 @@
 #include "WBFLRCCapacity.h"
 #include "MomentCapacitySolution.h"
 #include <WBFLGeometry.h>
-#include <MathEx.h>
 
 
 /////////////////////////////////////////////////////////////////////////////

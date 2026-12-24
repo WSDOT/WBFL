@@ -27,7 +27,6 @@
 #include "stdafx.h"
 #include "WBFLRCCapacity.h"
 #include "LRFDSolver.h"
-#include "RCSolution.h"
 #include "Helper.h"
 #include <MathEx.h>
 

@@ -25,7 +25,6 @@
 #include <EngTools\EngToolsLib.h>
 #include <EngTools\BearingLoads.h>
 #include <Units\Convert.h>
-#include <MathEx.h>
 
 //This is a test
 

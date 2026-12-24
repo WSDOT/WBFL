@@ -23,6 +23,7 @@
 
 #pragma once
 
+#include <atlbase.h>
 #include <Stability/StabilityExp.h>
 #include <Stability/AnalysisPoint.h>
 

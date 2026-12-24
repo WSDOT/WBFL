@@ -30,7 +30,6 @@
 #include "LoadCombinationSectionResults.h"
 
 #include "LBAMLoadCombiner.hh"
-#include "LBAMLoadCombinerErrors.h"
 
 #include "LoadCombinationUtils.h"
 

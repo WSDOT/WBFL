@@ -28,7 +28,6 @@
 #include "WBFLGeometry.h"
 #include "PCIDeckedIBeam.h"
 #include "Point2d.h"
-#include <MathEx.h>
 
 
 /////////////////////////////////////////////////////////////////////////////

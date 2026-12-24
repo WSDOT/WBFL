@@ -27,7 +27,6 @@
 #include "stdafx.h"
 #include "WBFLGenericBridge.h"
 #include "GenericBarrier.h"
-#include <MathEx.h>
 
 
 /////////////////////////////////////////////////////////////////////////////

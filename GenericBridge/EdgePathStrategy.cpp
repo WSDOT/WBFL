@@ -27,7 +27,6 @@
 #include "stdafx.h"
 #include "WBFLGenericBridge.h"
 #include "EdgePathStrategy.h"
-#include <MathEx.h>
 
 
 /////////////////////////////////////////////////////////////////////////////

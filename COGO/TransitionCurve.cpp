@@ -28,7 +28,6 @@
 #include "WBFLCOGO.h"
 #include "TransitionCurve.h"
 #include "Angle.h"
-#include "Direction.h"
 #include <WBFLCogo\CogoHelpers.h>
 #include <WBFLGeometry\GeomHelpers.h>
 

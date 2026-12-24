@@ -30,7 +30,6 @@
 #include "Direction.h"
 #include "Station.h"
 #include "StationEquation.h"
-#include "ProfileElement.h"
 #include "CircularCurve.h"
 #include "CompoundCurve.h"
 #include "TransitionCurve.h"

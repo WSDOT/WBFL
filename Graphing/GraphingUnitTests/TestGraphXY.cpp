@@ -3,6 +3,7 @@
 #include <Units\Units.h>
 #include <System/ExpectThrow.h>
 #include <limits>
+#include <functional>
 #include <set>
 #include "DrawingRecorder.h"
 

@@ -29,7 +29,6 @@
 #include "NUDeckedIBeam.h"
 #include "Point2d.h"
 #include "Helper.h"
-#include <MathEx.h>
 
 
 /////////////////////////////////////////////////////////////////////////////

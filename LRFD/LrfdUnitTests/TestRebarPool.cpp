@@ -2,6 +2,7 @@
 #include "CppUnitTest.h"
 #include <System/CheckedRead.h>
 #include <System/XmlMutator.h>
+#include <System/StructuredLoadXml.h>
 #include <System/ExpectThrow.h>
 
 using namespace Microsoft::VisualStudio::CppUnitTestFramework;

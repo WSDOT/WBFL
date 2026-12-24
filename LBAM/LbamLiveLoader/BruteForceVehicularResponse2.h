@@ -29,6 +29,7 @@
 
 #include "Truck.h"
 #include <algorithm>
+#include <set>
 #include "LiveLoaderUtils.h"
 #include "ComputeInfluenceLineStrategy.h"
 #include "DistributionFactorStrategy.h"

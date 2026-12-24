@@ -27,7 +27,6 @@
 #include "stdafx.h"
 #include "WBFLRCCapacity.h"
 #include "CircularManderSection.h"
-#include <MathEx.h>
 
 
 /////////////////////////////////////////////////////////////////////////////

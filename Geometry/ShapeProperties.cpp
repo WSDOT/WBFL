@@ -29,7 +29,6 @@
 #include "ShapeProperties.h"
 #include "Helper.h"
 #include <WBFLTools.h> // for Mohr's Circle
-#include <MathEx.h>
 #include <utility>
 
 

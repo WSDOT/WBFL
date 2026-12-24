@@ -42,7 +42,6 @@
 #include "PolyShape.h"
 #include "GeomUtil.h"
 #include "CompositeShape.h"
-#include "CompositeShapeItem.h"
 #include "GenericShape.h"
 #include "Circle.h"
 #include "CircularSegment.h"

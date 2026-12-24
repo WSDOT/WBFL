@@ -22,7 +22,6 @@
 ///////////////////////////////////////////////////////////////////////
 
 #include "stdafx.h"
-#include "ReportManager.h"
 #include <ReportManager\ReportSpecification.h>
 
 

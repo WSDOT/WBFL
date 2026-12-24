@@ -28,7 +28,7 @@
 #include <Units\PhysicalT.h>
 #include <Units\Measure.h>
 #include <Units\StationFormat.h>
-#include <System\System.h>
+#include <System\NumericFormatTool.h>
 
 namespace WBFL
 {

@@ -32,7 +32,6 @@
 
 // PROJECT INCLUDES
 //
-#include <System\System.h>
 
 // LOCAL INCLUDES
 //

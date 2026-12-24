@@ -28,7 +28,6 @@
 #include "stdafx.h"
 #include <WBFLGeometry\GeomHelpers.h>
 
-#include "GeomUtil.h"
 #include "Helper.h"
 #include "Vector2d.h"
 #include <MathEx.h>

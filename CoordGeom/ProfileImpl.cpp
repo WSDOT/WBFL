@@ -28,7 +28,6 @@
 #include <CoordGeom/Surface.h>
 #include <CoordGeom/ProfileSegment.h>
 #include <CoordGeom/ProfileElement.h>
-#include <CoordGeom/COGO.h>
 #include <CoordGeom/XCoordGeom.h>
 
 using namespace WBFL::COGO;

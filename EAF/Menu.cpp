@@ -29,7 +29,6 @@
 #include <EAF\Menu.h>
 #include <EAF\PluginCommandManager.h>
 #include <EAF\EAFUtilities.h>
-#include <EAF\EAFChildFrame.h>
 
 #include <algorithm> // for std::find()
 

@@ -25,7 +25,6 @@
 
 // SYSTEM INCLUDES
 //
-#include <System\System.h>
 
 // PROJECT INCLUDES
 //

@@ -36,6 +36,7 @@
 #include <Stability/OneEndSeatedCheckArtifact.h>
 
 #include <FEA2D/Model.h>
+#include <atlbase.h>
 
 #include <WBFLGenericBridge.h>
 

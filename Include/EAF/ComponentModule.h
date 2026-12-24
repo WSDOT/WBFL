@@ -27,6 +27,7 @@
 #include <boost/dll/alias.hpp>
 
 #include <EAF\ComponentObject.h>
+#include <System\Logger.h>
 
 #include <memory>
 

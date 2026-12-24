@@ -31,6 +31,7 @@
 #include <EAF\StatusCenter.h>
 
 #include "AgentTools.h"
+#include <iostream>
 
 // TODO: Fix the unit mode events
 // The App class needs to have a generic connection point for firing unit mode events

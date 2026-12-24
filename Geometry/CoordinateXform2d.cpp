@@ -29,7 +29,6 @@
 #include "CoordinateXform2d.h"
 #include "Helper.h"
 #include "Point2d.h"
-#include <MathEx.h>
 
 
 /////////////////////////////////////////////////////////////////////////////

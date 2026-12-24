@@ -33,6 +33,7 @@
 #include <EAF\TxnManager.h>
 #include <System\IStructuredLoad.h>
 #include <System\IStructuredSave.h>
+#include <System\XStructuredLoad.h>
 
 class CEAFDocTemplate;
 class CEAFMainFrame;

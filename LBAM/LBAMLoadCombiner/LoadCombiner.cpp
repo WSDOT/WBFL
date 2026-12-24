@@ -27,7 +27,6 @@
 #include "LoadCombiner.h"
 
 #include "LBAMLoadCombiner.hh"
-#include "LBAMLoadCombinerErrors.h"
 
 #include "LoadCaseResponseAgg.h"
 #include "LoadCombinationResponseAgg.h"

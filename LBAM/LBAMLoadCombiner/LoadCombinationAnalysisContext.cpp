@@ -26,7 +26,6 @@
 #include "WBFLLBAMLoadCombiner.h"
 #include "LBAM.hh"
 #include "LBAMLoadCombiner.hh"
-#include "LBAMLoadCombinerErrors.h"
 #include "LoadCombinationAnalysisContext.h"
 
 

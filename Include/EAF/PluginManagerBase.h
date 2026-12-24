@@ -41,6 +41,7 @@
 #include <boost/dll/import.hpp>
 #include "ComponentObject.h"
 #include "ComponentManager.h"
+#include <System\Logger.h>
 namespace WBFL
 {
    namespace EAF
