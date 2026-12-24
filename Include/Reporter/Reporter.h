@@ -66,6 +66,5 @@
 #include <Reporter\StyleManager.h>
 #include <Reporter\NumberFormat.h>
 #include <Reporter\ReportImages.h>
-#include <Reporter\StyleLibrary.h>
 #include <Reporter\CDRatio.h>
 
