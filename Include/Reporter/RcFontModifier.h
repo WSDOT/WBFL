@@ -28,7 +28,6 @@
 #include <Reporter\RcVisitor.h>
 #include <string>
 
-
 /// This class is used to modify font information of report content
 ///
 /// This class is to be used as a stream manipulator to change the state of
@@ -52,12 +51,6 @@ public:
       StateType MyState ///< Font modifier state
    );
 
-   rptRcFontModifier(const rptRcFontModifier& rOther);
-
-   virtual ~rptRcFontModifier();
-
-   rptRcFontModifier& operator=(const rptRcFontModifier& rOther);
-
    /// Creates a clone
    rptReportContent* CreateClone() const;
 
@@ -76,20 +69,12 @@ public:
    /// Sets the font modifier state
    void SetState(StateType MyState);
 
-protected:
-   /// Copies the content from rOther to this object
-   void MakeCopy(const rptRcFontModifier& rOther);
-   
-   /// Assigns the content from oOther to this object
-   void MakeAssignment(const rptRcFontModifier& rOther);
-
 private:
    rptRiStyle::FontModifier m_FontModifier;
    StateType    m_State;
 
    rptRcFontModifier() = delete;
 };
-
 
 /// Toggles bold text
 ///

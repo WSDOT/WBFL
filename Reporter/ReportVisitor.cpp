@@ -24,10 +24,3 @@
 #include <Reporter\ReporterLib.h>
 #include <Reporter\ReportVisitor.h>        // class implementation
 
-rptReportVisitor::rptReportVisitor()
-{
-}
-
-rptReportVisitor::~rptReportVisitor()
-{
-}

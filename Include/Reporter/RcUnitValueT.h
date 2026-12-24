@@ -23,7 +23,6 @@
 
 #pragma once
 
-
 #include <System\Checks.h>
 #include <Reporter\ReporterExp.h>
 #include <Reporter\RcUnitValue.h>
@@ -55,24 +54,6 @@ public:
    m_pUnitOfMeasure( pUnitOfMeasure ),
    m_ZeroTolerance( zeroTolerance )
    {
-   }
-
-   rptRcUnitValueT(const rptRcUnitValueT& rOther) :
-   rptRcUnitValue( rOther )
-   {
-      MakeCopy( rOther );
-   }
-
-   virtual ~rptRcUnitValueT()
-   {
-   }
-
-   rptRcUnitValueT& operator=(const rptRcUnitValueT& rOther)
-   {
-      if ( this != &rOther )
-         MakeAssignment( rOther );
-
-      return *this;
    }
 
    /// Creates a clone
@@ -128,22 +109,6 @@ public:
    Float64 GetZeroTolerance() const
    {
       return m_ZeroTolerance;
-   }
-
-protected:
-   /// Copies the content from rOther to this object
-   void MakeCopy(const rptRcUnitValueT& rOther)
-   {
-      m_Value          = rOther.m_Value;
-      m_pUnitOfMeasure = rOther.m_pUnitOfMeasure;
-      m_ZeroTolerance  = rOther.m_ZeroTolerance;
-   }
-
-   /// Assigns the content from oOther to this object
-   virtual void MakeAssignment(const rptRcUnitValueT& rOther)
-   {
-      rptRcUnitValue::MakeAssignment( rOther );
-      MakeCopy( rOther );
    }
 
 private:

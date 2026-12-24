@@ -30,6 +30,7 @@
 #include <Reporter\StyleHolder.h>
 #include <Reporter\RcInt.h>
 #include <System\SectionValue.h>
+#include <memory>
 #include <vector>
 
 #define SKIP_CELL INVALID_INDEX
@@ -76,7 +77,6 @@ public:
 
    rptRcTable(const rptRcTable& rOther);
 
-   virtual ~rptRcTable();
 
    rptRcTable& operator=(const rptRcTable& rOther);
 
@@ -237,19 +237,31 @@ protected:
    /// Copies the content from rOther to this object
    void MakeCopy(const rptRcTable& rOther);
 
-   /// Assigns the content from oOther to this object
-   void MakeAssignment(const rptRcTable& rOther);
 
 private:
    rptRcTable() = delete;
 
+   using StyleHolders = std::unique_ptr<rptStyleHolder[]>;
+
    /// Adds placeholder cells to a column until it has at least nRows rows
    void GrowColumn(ColumnIndexType col, RowIndexType nRows);
 
+   /// Returns the style holder that the cells of a column get their style from in this row
+   rptStyleHolder* GetStyleHolder(RowIndexType row, ColumnIndexType col) const;
+
+   /// Makes copies of the first nOldColumns column styles, with this table as their parent, for nColumns columns. More columns get the style of the last one.
+   void CopyColumnStyles(const StyleHolders& columnStyles, const StyleHolders& stripeStyles, ColumnIndexType nOldColumns, ColumnIndexType nColumns);
+
+   /// Makes the header row a child of the table and the other cells children of their column's style
+   void ResetCellParents();
+
+   /// Adds a cell to the end of a column for each value. AddContent(cell,i) adds the content for the value.
+   template <class F> void AppendCells(ColumnIndexType col, IndexType nValues, F&& AddContent);
+
    ColumnIndexType m_NumColumns;
-   RowIndexType m_NumberOfHeaderRows;
-   RowIndexType m_NumberOfStripedRows;
-   bool m_bStripeRows;
+   RowIndexType m_NumberOfHeaderRows = 1;
+   RowIndexType m_NumberOfStripedRows = 1;
+   bool m_bStripeRows = true;
    rptParagraph m_Label;
    rptParagraph m_Caption;
 
@@ -263,25 +275,25 @@ private:
    std::vector<Float64> m_ColumnWidths;
 
    // Distance between cell content and cell border
-   Float64 m_CellPad;
+   Float64 m_CellPad = 0.0;
 
    // Table alignment wrt margins
-   rptRiStyle::AlignmentType m_Alignment;
+   rptRiStyle::AlignmentType m_Alignment = rptRiStyle::LEFT;
 
    // array of styles for table columns. These styles are pertinent only to
    // the table rows below the table header. Could not use an stl container
    // to hold these guys because the table cells refer to there addresses
    // directly.
-   rptStyleHolder* m_pColumnStyles;
-   rptStyleHolder* m_pStripeRowColumnStyles;
+   StyleHolders m_pColumnStyles;
+   StyleHolders m_pStripeRowColumnStyles;
 
    // default border style for table perimeter
-   rptRiStyle::BorderStyle m_OutsideBorderStyle;
+   rptRiStyle::BorderStyle m_OutsideBorderStyle = rptRiStyle::HAIR_THICK;
 
    // default border style for table interior
-   rptRiStyle::BorderStyle m_InsideBorderStyle;
+   rptRiStyle::BorderStyle m_InsideBorderStyle = rptRiStyle::NOBORDER;
 
    // default border style for line below header
-   rptRiStyle::BorderStyle m_HeaderBottomBorderStyle;
+   rptRiStyle::BorderStyle m_HeaderBottomBorderStyle = rptRiStyle::DOUBLE_LINE;
 };
 

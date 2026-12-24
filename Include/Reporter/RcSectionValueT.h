@@ -31,7 +31,6 @@
 #include <Units\Convert.h>
 #include <MathEx.h>
 
-
 /// Template class the implements the rptSectionValue abstract interface.
 template <class T>
 class rptRcSectionValueT : public rptRcSectionValue
@@ -58,30 +57,11 @@ public:
    {
    }
 
-   rptRcSectionValueT(const rptRcSectionValueT& rOther) :
-   rptRcSectionValue( rOther )
-   {
-      MakeCopy( rOther );
-   }
-
-   virtual ~rptRcSectionValueT()
-   {
-   }
-
-   rptRcSectionValueT& operator=(const rptRcSectionValueT& rOther)
-   {
-      if ( this != &rOther )
-         MakeAssignment( rOther );
-
-      return *this;
-   }
-
    /// Creates a clone
    virtual rptReportContent* CreateClone() const override
    {
       return new rptRcSectionValueT( *this );
    }
-
 
    /// Assings a new section value and returns a reference to this
    virtual rptReportContent& SetValue(const WBFL::System::SectionValue& value) override
@@ -121,22 +101,6 @@ public:
       return m_pUnitOfMeasure->UnitTag();
    }
 
-protected:
-   /// Copies the content from rOther to this object
-   void MakeCopy(const rptRcSectionValueT& rOther)
-   {
-      m_Value          = rOther.m_Value;
-      m_pUnitOfMeasure = rOther.m_pUnitOfMeasure;
-      m_ZeroTolerance  = rOther.m_ZeroTolerance;
-   }
-
-   /// Assigns the content from oOther to this object
-   virtual void MakeAssignment(const rptRcSectionValueT& rOther)
-   {
-      rptRcSectionValue::MakeAssignment( rOther );
-      MakeCopy( rOther );
-   }
-
 private:
    WBFL::System::SectionValue m_Value;
    const T* m_pUnitOfMeasure;
@@ -153,7 +117,6 @@ private:
       return value;
    }
 };
-
 
 #define DECLARE_RC_SECTION_VALUE(u,t) \
    REPORTERTPL rptRcSectionValueT<u>; \

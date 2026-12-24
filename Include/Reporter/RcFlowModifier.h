@@ -50,11 +50,6 @@ public:
       Uint16 nRepeat=1 ///< Number of times to repeat the flow modifier
    );
 
-   rptRcFlowModifier(const rptRcFlowModifier& rOther);
-   virtual ~rptRcFlowModifier();
-
-   rptRcFlowModifier& operator=(const rptRcFlowModifier& rOther);
-
    /// Returns the modifier type
    FlowModifier GetModifierType() const {return m_ModifierType;}
 
@@ -71,11 +66,6 @@ public:
    }
 
 protected:
-   /// Copies the content from rOther to this object
-   void MakeCopy(const rptRcFlowModifier& rOther);
-
-   /// Assigns the content from oOther to this object
-   void MakeAssignment(const rptRcFlowModifier& rOther);
 
    // GROUP: ACCESS
    // GROUP: INQUIRY

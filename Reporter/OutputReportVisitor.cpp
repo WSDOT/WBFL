@@ -30,6 +30,3 @@ rptOutputReportVisitor::rptOutputReportVisitor(std::_tostream* pMyOstream)
 }
 
 
-rptOutputReportVisitor::~rptOutputReportVisitor()
-{
-}

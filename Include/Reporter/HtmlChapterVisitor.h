@@ -44,7 +44,6 @@ public:
                         Uint32 logPixelsY ///< vertical screen resolution in pixels per inch
    );
 
-   virtual ~rptHtmlChapterVisitor();
 
    /// Visit a chapter
    virtual void VisitChapter(rptChapter* pChapter) override;

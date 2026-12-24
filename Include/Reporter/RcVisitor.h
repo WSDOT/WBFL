@@ -53,9 +53,9 @@ class REPORTERCLASS rptRcComposite;
 class REPORTERCLASS rptRcVisitor
 {
 public:
-   rptRcVisitor();
+   rptRcVisitor() = default;
 
-   virtual ~rptRcVisitor();
+   virtual ~rptRcVisitor() = default;
 
    virtual void VisitRcTable(rptRcTable*) = 0;
    virtual void VisitRcString(rptRcString*) = 0;

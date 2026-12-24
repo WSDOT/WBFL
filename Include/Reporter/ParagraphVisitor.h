@@ -34,8 +34,8 @@ class REPORTERCLASS rptHeading;
 class REPORTERCLASS rptParagraphVisitor
 {
 public:
-   rptParagraphVisitor();
-   virtual ~rptParagraphVisitor();
+   rptParagraphVisitor() = default;
+   virtual ~rptParagraphVisitor() = default;
 
    /// Visit a heading
    virtual void VisitHeading(rptHeading* pHeading) = 0;
@@ -45,7 +45,6 @@ public:
 
 private:
    rptParagraphVisitor(const rptParagraphVisitor&) = delete;
-
 
 
 };

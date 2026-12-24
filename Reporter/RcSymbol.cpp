@@ -31,38 +31,8 @@ rptReportContent()
    m_SymbolType = Symbol;
 }
 
-rptRcSymbol::rptRcSymbol(const rptRcSymbol& rOther) :
-rptReportContent(rOther)
-{
-   MakeCopy(rOther);
-}
-
-rptRcSymbol::~rptRcSymbol()
-{
-}
-
-rptRcSymbol& rptRcSymbol::operator= (const rptRcSymbol& rOther)
-{
-   if( this != &rOther )
-   {
-      MakeAssignment(rOther);
-   }
-
-   return *this;
-}
-
 rptReportContent* rptRcSymbol::CreateClone() const
 { 
    return new rptRcSymbol(*this); 
 }
 
-void rptRcSymbol::MakeCopy(const rptRcSymbol& rOther)
-{
-   m_SymbolType = rOther.m_SymbolType;
-}
-
-void rptRcSymbol::MakeAssignment(const rptRcSymbol& rOther)
-{
-   rptReportContent::MakeAssignment( rOther );
-   MakeCopy( rOther );
-}

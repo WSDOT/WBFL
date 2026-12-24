@@ -39,7 +39,6 @@ public:
       m_pOstream = pMyOstream;
    }
 
-   virtual ~rptOutputChapterVisitor();
 
    /// Visit a chapter
    virtual void VisitChapter(rptChapter* pChapter) = 0;

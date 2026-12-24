@@ -26,25 +26,14 @@
 #include <Reporter\ReporterExp.h>
 #include <Reporter\ReportItem.h>
 
-
 /// A style holder can be used as a link in the style chain of responsibility
 /// so that styles can be created for abstract collections of report items. An
 /// example of this is a holder for the style for all of the cells in a table column.
 class REPORTERCLASS rptStyleHolder : public rptReportItem
 {
 public:
-   rptStyleHolder();
+   rptStyleHolder() = default;
    rptStyleHolder(const rptStyleName& MyStyleName);
-   rptStyleHolder(const rptStyleHolder& rOther);
-   virtual ~rptStyleHolder();
 
-   rptStyleHolder& operator=(const rptStyleHolder& rOther);
-
-protected:
-   /// Copies the content from rOther to this object
-   void MakeCopy(const rptStyleHolder& rOther);
-
-   /// Assigns the content from oOther to this object
-   void MakeAssignment(const rptStyleHolder& rOther);
 };
 

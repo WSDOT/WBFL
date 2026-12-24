@@ -23,6 +23,7 @@
 
 #pragma once
 
+#include <memory>
 #include <Reporter\ReporterExp.h>
 #include <Reporter\Chapter.h>
 #include <Reporter\ReportLayoutItem.h>
@@ -50,7 +51,6 @@ public:
              const rptPageLayout& rLayout ///< Page layout information
    );
    
-   virtual ~rptReport();
 
    // GROUP: OPERATORS
 
@@ -58,6 +58,9 @@ public:
    ///
    /// The report takes ownership of the chapter
    virtual rptReport& operator<<(rptChapter* pChapter );
+
+   /// Takes ownership from the unique_ptr
+   rptReport& operator<<(std::unique_ptr<rptChapter> pItem);
 
    /// Inserts a chapter before the chapter at the specified location, or at the end if location is the number of chapters. The report takes ownership of the chapter
    virtual void InsertChapterAt(

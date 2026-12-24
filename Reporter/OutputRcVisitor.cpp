@@ -29,10 +29,6 @@ rptOutputRcVisitor::rptOutputRcVisitor(std::_tostream* pMyOstream)
    m_pOstream = pMyOstream;
 }
 
-rptOutputRcVisitor::~rptOutputRcVisitor()
-{
-}
-
 Uint8 rptOutputRcVisitor::GetRomanForGreek(rptRcSymbol::SymbolType sym)
 {
    Uint8 symlet='0';
@@ -290,8 +286,8 @@ Uint8 rptOutputRcVisitor::GetRomanForGreek(rptRcSymbol::SymbolType sym)
       break;  
 
    default:
-      CHECKX(0,_T("Error - Bad Symbol Type"));
-   }
+      CHECKX(0,_T("Error - Bad Symbol Type")); // coverage: only if a caller has a bad value
+   } // coverage: the compiler puts nothing that runs here
 
    return symlet;
 }

@@ -41,7 +41,6 @@ public:
       m_pOstream = pMyOstream;
    }
 
-   virtual ~rptOutputParagraphVisitor();
 
    /// Visits a paragraph
    virtual void VisitParagraph(rptParagraph* pParagraph) = 0;

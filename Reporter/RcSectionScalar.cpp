@@ -27,37 +27,10 @@
 #include <System\EngNotation.h>
 #include <MathEx.h>
 
-rptRcSectionScalar::rptRcSectionScalar()
-{
-   Init();
-}
-
 rptRcSectionScalar::rptRcSectionScalar(const WBFL::System::SectionValue& scalar) :
 rptReportContent(),
 m_Value( scalar )
 {
-   Init();
-}
-
-rptRcSectionScalar::rptRcSectionScalar(const rptRcSectionScalar& rOther) :
-rptReportContent(rOther)
-{
-   Init();
-   MakeCopy(rOther);
-}
-
-rptRcSectionScalar::~rptRcSectionScalar()
-{
-}
-
-rptRcSectionScalar& rptRcSectionScalar::operator= (const rptRcSectionScalar& rOther)
-{
-   if( this != &rOther )
-   {
-      MakeAssignment(rOther);
-   }
-
-   return *this;
 }
 
 rptReportContent* rptRcSectionScalar::CreateClone() const
@@ -77,8 +50,7 @@ bool rptRcSectionScalar::IsDualValued() const
 
 std::_tstring rptRcSectionScalar::AsString(int idx) const
 {
-   WBFL::System::NumericFormatTool fmt( m_Format, m_Width, m_Precision );
-   return fmt.AsString( idx == 0 ? GetLeftValue() : GetRightValue() );
+   return FormatNumber( idx == 0 ? GetLeftValue() : GetRightValue() );
 }
 
 rptReportContent& rptRcSectionScalar::SetValue( const WBFL::System::SectionValue& value )
@@ -102,53 +74,3 @@ Float64 rptRcSectionScalar::GetRightValue() const
    return m_Value.Right();
 }
 
-void rptRcSectionScalar::SetFormat(WBFL::System::NumericFormatTool::Format format)
-{
-   m_Format = format;
-}
-
-WBFL::System::NumericFormatTool::Format rptRcSectionScalar::GetFormat() const
-{
-   return m_Format;
-}
-
-void rptRcSectionScalar::SetPrecision(Uint16 precision)
-{
-   m_Precision = precision;
-}
-
-Uint16 rptRcSectionScalar::GetPrecision() const
-{
-   return m_Precision;
-}
-
-void rptRcSectionScalar::SetWidth(Uint16 width)
-{
-   m_Width = width;
-}
-
-Uint16 rptRcSectionScalar::GetWidth() const
-{
-   return m_Width;
-}
-
-void rptRcSectionScalar::MakeCopy(const rptRcSectionScalar& rOther)
-{
-   m_Value        = rOther.m_Value;
-   m_Format       = rOther.m_Format;
-   m_Precision    = rOther.m_Precision;
-   m_Width        = rOther.m_Width;
-}
-
-void rptRcSectionScalar::MakeAssignment(const rptRcSectionScalar& rOther)
-{
-   rptReportContent::MakeAssignment( rOther );
-   MakeCopy( rOther );
-}
-
-void rptRcSectionScalar::Init()
-{
-   m_Format    = WBFL::System::NumericFormatTool::Format::Automatic;
-   m_Precision = 0;
-   m_Width     = 0;
-}

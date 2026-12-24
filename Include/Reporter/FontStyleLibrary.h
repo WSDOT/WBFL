@@ -24,11 +24,11 @@
 
 #pragma once
 
+#include <array>
 #include <map>
 #include <vector>
 #include <Reporter\ReporterExp.h>
 #include <Reporter\RiStyle.h>
-#include <System\SingletonKiller.h>
 
 /// Report style name
 using rptStyleName = std::_tstring;
@@ -36,14 +36,17 @@ using rptStyleName = std::_tstring;
 
 /// A library of font styles for an application
 ///
-/// This class is a singleton class that contains all font information for styles used in Reporter reports.
+/// Contains all font information for styles used in Reporter reports. Reports use the library from Instance() unless they
+/// are given another one.
 /// This library has a built-in default style that uses the reserved name "Default". 
 /// This style is meant to be used as the "body text" style for your documents and should be used that way.
 
 class REPORTERCLASS rptFontStyleLibrary
 {
 public:
-   /// Get an instance of the library object
+   rptFontStyleLibrary() = default;
+
+   /// Get the library that reports use by default
    static rptFontStyleLibrary* Instance();
 
    /// Add a new style to the library. Returns true if successful.
@@ -78,13 +81,6 @@ public:
    rptRiStyle& GetDefaultStyle();
 
 private:
-   // singleton instance
-   static rptFontStyleLibrary* ms_pInstance;
-
-   using Killer = WBFL::System::SingletonKiller<rptFontStyleLibrary>;
-   friend Killer;
-   static Killer ms_Killer;
-
    // map of custom styles
    using StyleMap = std::map<rptStyleName, rptRiStyle, std::less<rptStyleName>>;
    StyleMap m_StyleMap;
@@ -95,9 +91,6 @@ private:
 
    // a default style
    rptRiStyle m_DefaultStyle;
-
-   rptFontStyleLibrary();
-   virtual ~rptFontStyleLibrary();
 
    rptFontStyleLibrary(const rptFontStyleLibrary&) = delete;
    rptFontStyleLibrary& operator=(const rptFontStyleLibrary&) = delete;

@@ -30,7 +30,6 @@
 #endif
 
 #include <Reporter\Report.h>
-#include <Reporter\ReportExT.h>
 #include <Reporter\ReportingUtils.h>
 #include <Reporter\Chapter.h>
 #include <Reporter\Paragraph.h>
@@ -65,6 +64,8 @@
 #include <Reporter\FormattedLengthUnitValue.h>
 #include <Reporter\RiStyle.h>
 #include <Reporter\StyleManager.h>
+#include <Reporter\NumberFormat.h>
+#include <Reporter\ReportImages.h>
 #include <Reporter\StyleLibrary.h>
 #include <Reporter\CDRatio.h>
 

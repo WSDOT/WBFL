@@ -26,7 +26,6 @@
 #include <Reporter\ReporterExp.h>
 #include <Reporter\RcUnitValueT.h>
 
-
 /// Unit value formating class that reports length values as feet, inches and fractions e.g. 125.27083333 ft = 125'-3 1/4".
 class REPORTERCLASS rptFormattedLengthUnitValue : public rptLengthUnitValue
 {
@@ -72,47 +71,29 @@ public:
       m_Rounding = rounding;
    }
 
-   rptFormattedLengthUnitValue(const rptFormattedLengthUnitValue& rOther) :
-   rptLengthUnitValue( rOther )
-   {
-      MakeCopy( rOther );
-   }
-
-   virtual ~rptFormattedLengthUnitValue()
-   {
-   }
-
-   rptFormattedLengthUnitValue& operator = (const rptFormattedLengthUnitValue& rOther)
-   {
-      if ( this != &rOther )
-         MakeAssignment( rOther );
-
-      return *this;
-   }
-
    /// Creates a clone
    virtual rptReportContent* CreateClone() const override;
-
-   /// Copies object data from rOther
-   void MakeCopy(const rptFormattedLengthUnitValue& rOther)
-   {
-      m_bEnglish    = rOther.m_bEnglish;
-      m_Denominator = rOther.m_Denominator;
-      m_bFractionOnly = rOther.m_bFractionOnly;
-      m_Rounding = rOther.m_Rounding;
-   }
-
-   /// Assigns object data from rOther to this object
-   virtual void MakeAssignment(const rptFormattedLengthUnitValue& rOther)
-   {
-      rptLengthUnitValue::MakeAssignment( rOther );
-      MakeCopy( rOther );
-   }
 
    /// Returns the value as a formatted string
    virtual std::_tstring AsString() const override;
 
 private:
+   /// A length in feet, inches and a fraction of an inch, all positive
+   struct FeetInches
+   {
+      bool bNegative;
+      int feet;
+      int inches;
+      int numerator;
+      int denominator;
+   };
+
+   /// Rounds the value to the fraction of an inch
+   FeetInches GetFeetInches() const;
+
+   /// Returns text such as 1'-2 1/4", with ^ and _ around the parts of the fraction for rptHtmlUnitTagFormat
+   static std::_tstring AsString(const FeetInches& length);
+
    bool m_bEnglish;
    Uint16 m_Denominator;
    bool m_bFractionOnly; // if true and if m_bEnglish is true, show only the fraction equivalent

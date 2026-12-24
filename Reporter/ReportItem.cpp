@@ -25,40 +25,6 @@
 #include <Reporter\ReportItem.h>
 #include <System\Checks.h>
 
-rptReportItem::rptReportItem()
-{
-   m_pParent = nullptr;
-   m_pStyleName  = nullptr;
-
-}
-
-rptReportItem::rptReportItem(const rptReportItem& rOther)
-{
-   m_pParent = nullptr;
-   m_pStyleName  = nullptr;
-   MakeCopy( rOther );
-}
-
-rptReportItem::rptReportItem(const rptStyleName& rStyleName)
-{
-   m_pParent = nullptr;
-   m_pStyleName = new rptStyleName(rStyleName);
-
-}
-
-rptReportItem::~rptReportItem()
-{
-   ClearStyle();
-}
-
-rptReportItem& rptReportItem::operator=(const rptReportItem& rOther)
-{
-   if ( &rOther != this )
-      MakeAssignment( rOther );
-
-   return *this;
-}
-
 void rptReportItem::SetParent( rptReportItem* pParent)
 {
    CHECKX(m_pParent==nullptr,_T("Bad style to set parent while another exists"));
@@ -66,49 +32,27 @@ void rptReportItem::SetParent( rptReportItem* pParent)
    m_pParent = pParent;
 }
 
-void rptReportItem::SetStyleName( const rptStyleName& rStyleName)
+rptReportItem::rptReportItem(const rptStyleName& rStyleName) :
+   m_StyleName(rStyleName)
 {
-   ClearStyle();
-   
-   m_pStyleName = new rptStyleName(rStyleName);
+}
+
+void rptReportItem::SetStyleName(const rptStyleName& rStyleName)
+{
+   m_StyleName = rStyleName;
 }
 
 void rptReportItem::ClearStyle()
 {
-   if(m_pStyleName)
-      delete m_pStyleName;
-   
-   m_pStyleName = nullptr;
+   m_StyleName.reset();
 }
 
 rptStyleName rptReportItem::GetStyleName() const
 {
-   if ( m_pStyleName )
-   {
-      return *m_pStyleName;
-   }
-   else
-   {
-      // no style locally - ask parent.
+   if (m_StyleName)
+      return *m_StyleName;
 
-      rptReportItem* myp = GetpParent();
-      PRECONDITIONX(myp,_T("Child must have parent to get style"));
-
-      return  myp->GetStyleName();
-   }
-}
-
-void rptReportItem::MakeCopy(const rptReportItem& rItem)
-{
-   // copy parents' pointer
-   m_pParent = rItem.m_pParent;
-
-   // styles get copied
-   ClearStyle();
-   if( rItem.m_pStyleName != nullptr)  m_pStyleName = new rptStyleName( *rItem.m_pStyleName );
-}
-
-void rptReportItem::MakeAssignment(const rptReportItem& rOther)
-{
-   MakeCopy(rOther);
+   // no style locally - ask parent.
+   PRECONDITIONX(m_pParent, _T("Child must have parent to get style"));
+   return m_pParent->GetStyleName();
 }

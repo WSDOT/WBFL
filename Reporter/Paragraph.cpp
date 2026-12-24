@@ -32,11 +32,6 @@
 #include <Reporter\RcScalar.h>
 #include <System\Checks.h>
 
-rptParagraph::rptParagraph()
-{
-
-}
-
 rptParagraph::rptParagraph(const rptStyleName& rStyleName):
 rptReportItem(rStyleName)
 {
@@ -49,14 +44,13 @@ rptReportItem(rParagraph)
 }
 
 
-rptParagraph::~rptParagraph()
-{
-}
-
 rptParagraph& rptParagraph::operator = (const rptParagraph& rParagraph)
 {
    if(this != &rParagraph)
-      MakeAssignment(rParagraph);
+   {
+      rptReportItem::operator=(rParagraph);
+      MakeCopy(rParagraph);
+   }
 
    return *this;
 }
@@ -222,14 +216,6 @@ void rptParagraph::MakeCopy( const rptParagraph& rParagraph)
    }
 }
 
-void rptParagraph::MakeAssignment(const rptParagraph& rOther)
-{
-   rptReportItem::MakeAssignment(rOther);
-   MakeCopy( rOther );
-}
-
-
-
 //======================== ACCESS     =======================================
 LPCTSTR rptParagraph::GetName() const
 {
@@ -263,4 +249,9 @@ rptParagraph::ParagraphContentIterator rptParagraph::Begin()
 rptParagraph::ParagraphContentIterator rptParagraph::End()
 {
    return m_ContentVec.end();
+}
+
+rptParagraph& rptParagraph::operator<<(std::unique_ptr<rptReportContent> pItem)
+{
+   return *this << pItem.release();
 }

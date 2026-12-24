@@ -26,20 +26,16 @@
 #include <Reporter\ReporterExp.h>
 #include <Reporter\ReportContent.h>
 #include <System\SectionValue.h>
-#include <System\NumericFormatTool.h>
+#include <Reporter\NumberFormat.h>
 
 class WBFL::System::SectionValue;
 
 /// Report content for scalar section values.
-class REPORTERCLASS rptRcSectionScalar : public rptReportContent
+class REPORTERCLASS rptRcSectionScalar : public rptReportContent, public rptNumberFormat
 {
 public:
-   rptRcSectionScalar();
+   rptRcSectionScalar() = default;
    rptRcSectionScalar(const WBFL::System::SectionValue& scalar);
-   rptRcSectionScalar(const rptRcSectionScalar& rOther);
-   virtual ~rptRcSectionScalar();
-
-   rptRcSectionScalar& operator=(const rptRcSectionScalar& rOther);
 
    /// Creates a clone
    virtual rptReportContent* CreateClone() const override;
@@ -68,37 +64,8 @@ public:
    /// Returns the right section value
    Float64 GetRightValue() const;
 
-   /// Sets the output format
-   void SetFormat(WBFL::System::NumericFormatTool::Format format);
-
-   /// Returns the output format
-   WBFL::System::NumericFormatTool::Format GetFormat() const;
-
-   /// Sets the output precision
-   void SetPrecision(Uint16 precision);
-
-   /// Returns the output precision
-   Uint16 GetPrecision() const;
-
-   /// Sets the width of the output
-   void SetWidth(Uint16 width);
-
-   /// Returns the width of the output
-   Uint16 GetWidth() const;
-
-protected:
-   /// Copies the content from rOther to this object
-   void MakeCopy(const rptRcSectionScalar& rOther);
-
-   /// Assigns the content from oOther to this object
-   void MakeAssignment(const rptRcSectionScalar& rOther);
-
 private:
    WBFL::System::SectionValue m_Value;
-   WBFL::System::NumericFormatTool::Format m_Format;
-   Uint16 m_Precision;
-   Uint16 m_Width;
 
-   void Init(); ///< common initialization call by all constructors
 };
 

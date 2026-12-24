@@ -37,7 +37,6 @@ class REPORTERCLASS rptCDRatio : public rptRcString
 {
 public:
    rptCDRatio();
-   rptCDRatio(const rptCDRatio& rOther);
 
    /// Creates a clone
    virtual rptReportContent* CreateClone() const override;
@@ -60,6 +59,9 @@ protected:
    virtual std::_tstring AsString(Float64 capacity, Float64 demand, bool passed) const;
 
 private:
+   /// The ratio with two decimals. A ratio that did not pass is never reported as 1.00.
+   static std::_tstring RatioAsString(Float64 cdr, bool passed);
+
    static WBFL::System::NumericFormatTool m_FormatTool;
    static rptRcSymbol m_RcSymbolInfinity;
 };

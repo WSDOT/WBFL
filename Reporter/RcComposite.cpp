@@ -25,10 +25,6 @@
 #include <Reporter\RcComposite.h>
 #include <string.h>
 
-rptRcComposite::rptRcComposite()
-{
-}
-
 rptRcComposite::rptRcComposite(int count, ...)
 {
    va_list args;
@@ -46,10 +42,6 @@ rptRcComposite::rptRcComposite(const rptRcComposite& rRcComposite) :
 {
    MakeCopy(rRcComposite);
 
-}
-
-rptRcComposite::~rptRcComposite()
-{
 }
 
 rptRcComposite::ConstContentIterator rptRcComposite::ConstBegin() const
@@ -75,7 +67,10 @@ rptRcComposite::ContentIterator rptRcComposite::End()
 rptRcComposite& rptRcComposite::operator=(const rptRcComposite& rRcComposite)
 {
    if (this != &rRcComposite)
-      MakeAssignment(rRcComposite);
+   {
+      rptReportContent::operator=(rRcComposite);
+      MakeCopy(rRcComposite);
+   }
    return *this;
 } // operator =
 
@@ -134,8 +129,3 @@ void rptRcComposite::MakeCopy(const rptRcComposite& rRcComposite)
    }
 }
 
-void rptRcComposite::MakeAssignment(const rptRcComposite& rOther)
-{
-   rptReportContent::MakeAssignment( rOther );
-   MakeCopy( rOther );
-}

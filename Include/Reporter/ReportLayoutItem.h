@@ -25,6 +25,7 @@
 
 #include <Reporter\ReporterExp.h>
 #include <Reporter\ReportItem.h>
+#include <memory>
 
 class REPORTERCLASS rptPageLayout;
 
@@ -57,14 +58,7 @@ public:
    /// Set the page layout
    void SetPageLayout( const rptPageLayout& rPageLayout);
 
-protected:
-   /// Copies the content from rOther to this object
-   void MakeCopy(const rptReportLayoutItem& rOther);
-
-   /// Assigns the content from oOther to this object
-   void MakeAssignment(const rptReportLayoutItem& rOther);
-
 private:
-   rptPageLayout* m_pPageLayout;
+   std::unique_ptr<rptPageLayout> m_pPageLayout;
 };
 

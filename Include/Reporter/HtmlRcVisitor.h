@@ -29,7 +29,8 @@
 #include <Reporter\OutputRcVisitor.h>
 #include <Reporter\PageLayout.h>
 
-class REPORTERCLASS rptHtmlHelper;
+class rptHtmlHelper;
+class rptHtmlParagraphVisitor;
 
 /// Generates HTML code from report content
 ///
@@ -45,7 +46,6 @@ public:
                    Uint32 logPixelsY ///< vertical screen resolution in pixels per inch
    );
 
-   virtual ~rptHtmlRcVisitor();
 
    /// Visit a Table
    void VisitRcTable(rptRcTable*);
@@ -124,14 +124,15 @@ private:
    rptHtmlRcVisitor(const rptHtmlRcVisitor&) = delete;
    rptHtmlRcVisitor& operator=(const rptHtmlRcVisitor&) = delete;
 
-   // Convert border type to pixel thickness
-   Uint16 BorderToPixels( rptRiStyle::BorderStyle BStyle);
+   Uint32 ToPixels(Float64 inches) const;
 
-   // start hyperlink tag
-   void HyperStart(const rptReportContent* pC);
+   /// Writes the HTML of the content, in a hyperlink if the content is one
+   void Write(const rptReportContent* pContent, const std::_tstring& html);
 
-   // end hyperlink tag
-   void HyperEnd(const rptReportContent* pC);
+   void WriteTableStart(rptRcTable& table);
+   void WriteTableCaption(rptRcTable& table);
+   void WriteTableRow(rptRcTable& table, RowIndexType row, bool bHeading);
+   void WriteTableCell(rptRcTable& table, RowIndexType row, ColumnIndexType col, bool bHeading, rptHtmlParagraphVisitor& visitor);
 };
 
 // INLINE METHODS

@@ -25,6 +25,7 @@
 #include <Reporter/RcHyperTarget.h>
 #include <Reporter/RcDateTime.h>
 #include <Reporter/RcTable.h>
+#include <Reporter/CDRatio.h>
 #include <Reporter/PageLayout.h>
 #include <Reporter/HtmlHelper.h>
 #include <Units/Convert.h>
@@ -35,6 +36,8 @@
 #include <filesystem>
 #include <fstream>
 #include <functional>
+#include <map>
+#include <memory>
 #include <regex>
 #include <sstream>
 
@@ -99,23 +102,9 @@ namespace ReporterUnitTests
          if (IsRecording()) Assert::Fail(L"The HTML is recorded. Clear WBFL_RECORD_HTML and run the tests again.");
       }
 
-      static void Compare(const std::wstring& name, Browser browser, const std::wstring& html)
+      // Fails with the first line that is different
+      static void AreSame(const std::string& expected, const std::string& actual, const std::string& name)
       {
-         auto actual = ToUtf8(NameStyles(html));
-         auto file = Folder() / (name + (browser == Browser::IE ? L".IE.html" : L".Edge.html"));
-
-         if (IsRecording())
-         {
-            std::filesystem::create_directories(Folder());
-            std::ofstream(file, std::ios::binary) << actual;
-            return;
-         }
-
-         std::ifstream in(file, std::ios::binary);
-         Assert::IsTrue(in.is_open(), (L"Missing " + file.wstring()).c_str());
-         std::string expected((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
-         expected.erase(std::remove(expected.begin(), expected.end(), '\r'), expected.end()); // git may write CRLF
-
          std::istringstream e(expected), a(actual);
          std::string el, al;
          for (int line = 1; ; line++)
@@ -124,16 +113,54 @@ namespace ReporterUnitTests
             if (!be && !ba) break;
             if (be != ba || el != al)
             {
-               std::string msg = file.filename().string() + " line " + std::to_string(line) + "\nexpected: " + (be ? el : "<end>") + "\nactual:   " + (ba ? al : "<end>");
+               std::string msg = name + " line " + std::to_string(line) + "\nexpected: " + (be ? el : "<end>") + "\nactual:   " + (ba ? al : "<end>");
                Assert::Fail(std::wstring(msg.begin(), msg.end()).c_str());
             }
          }
-         Assert::IsTrue(expected == actual, L"The ends of the files are different");
+         Assert::IsTrue(expected == actual, L"The ends are different");
+      }
+
+      // Most HTML is the same for both browsers and has one file, <name>.html. Only HTML that is different has a
+      // file for each browser, <name>.IE.html and <name>.Edge.html.
+      static void Compare(const std::wstring& name, const std::map<Browser, std::wstring>& html)
+      {
+         auto ie = ToUtf8(NameStyles(html.at(Browser::IE))), edge = ToUtf8(NameStyles(html.at(Browser::Edge)));
+         auto file = Folder() / (name + L".html"), ieFile = Folder() / (name + L".IE.html"), edgeFile = Folder() / (name + L".Edge.html");
+
+         if (IsRecording())
+         {
+            std::filesystem::create_directories(Folder());
+            for (const auto& f : { file, ieFile, edgeFile }) std::filesystem::remove(f);
+            if (ie == edge)
+            {
+               std::ofstream(file, std::ios::binary) << ie;
+            }
+            else
+            {
+               std::ofstream(ieFile, std::ios::binary) << ie;
+               std::ofstream(edgeFile, std::ios::binary) << edge;
+            }
+            return;
+         }
+
+         const bool bShared = std::filesystem::exists(file);
+         CompareFile(bShared ? file : ieFile, ie, "IE");
+         CompareFile(bShared ? file : edgeFile, edge, "Edge");
+      }
+
+      static void CompareFile(const std::filesystem::path& file, const std::string& actual, const std::string& browser)
+      {
+         std::ifstream in(file, std::ios::binary);
+         Assert::IsTrue(in.is_open(), (L"Missing " + file.wstring()).c_str());
+         std::string expected((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+         expected.erase(std::remove(expected.begin(), expected.end(), '\r'), expected.end()); // git may write CRLF
+         AreSame(expected, actual, file.filename().string() + " for " + browser);
       }
 
       // The HTML of one chapter whose paragraphs are added by fill
       static void Check(const std::wstring& name, const std::function<void(rptChapter&)>& fill, const std::function<void(std::wstring&)>& normalize = [](std::wstring&) {})
       {
+         std::map<Browser, std::wstring> htmls;
          for (auto browser : { Browser::IE, Browser::Edge })
          {
             rptReport report(_T("Test")); // the report has the page layout that the chapter uses
@@ -150,8 +177,26 @@ namespace ReporterUnitTests
             chapter->Accept(visitor);
             auto html = os.str();
             normalize(html);
-            Compare(name, browser, html);
+            htmls[browser] = html;
+
+            // the contents that are cloned, and cloned again, are reported like the original
+            rptReport copyReport(_T("Test"));
+            auto* copy = new rptChapter;
+            copyReport << copy;
+            copy->SetName(chapter->GetName());
+            copy->SetEjectPageBreakBefore(chapter->GetEjectPageBreakBefore());
+            for (auto i = chapter->ConstBegin(); i != chapter->ConstEnd(); i++)
+            {
+               std::unique_ptr<rptParagraph> clone((*i)->CreateClone());
+               clone->ClearParent();
+               *copy << *clone;
+            }
+            std::wostringstream copyStream;
+            rptHtmlChapterVisitor copyVisitor(&copyStream, helper, DPI, DPI);
+            copy->Accept(copyVisitor);
+            AreSame(ToUtf8(os.str()), ToUtf8(copyStream.str()), "Clone");
          }
+         Compare(name, htmls);
          FailIfRecording();
       }
 
@@ -462,6 +507,111 @@ namespace ReporterUnitTests
          });
       }
 
+      TEST_METHOD(TableColumns)
+      {
+         Check(L"TableColumns", [](rptChapter& chapter)
+         {
+            auto& para = AddParagraph(chapter);
+
+            // more columns than at first, then fewer
+            for (RowIndexType nHeaderRows : { 1, 2 })
+            {
+               for (ColumnIndexType nColumns : { 4, 1 })
+               {
+                  auto* table = rptStyleManager::CreateDefaultTable(2);
+                  table->SetNumberOfHeaderRows(nHeaderRows);
+                  table->SetColumnWidth(1, 0.5);
+                  table->SetColumnStyle(1, rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+                  table->SetStripeRowColumnStyle(1, rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+                  FillTable(*table, 5);
+                  table->SetNumberOfColumns(nColumns);
+                  for (RowIndexType row = 0; row < 6; row++)
+                     (*table)(row, nColumns - 1) << _T(" last");
+                  para << table << rptNewLine;
+               }
+            }
+
+            // columns filled with values
+            auto* table = rptStyleManager::CreateDefaultTable(5);
+            for (ColumnIndexType col = 0; col < 5; col++) (*table)(0, col) << _T("Heading");
+            rptLengthUnitValue length(&Measure::Feet);
+            rptLengthSectionValue section(&Measure::Feet);
+            rptRcInt integer;
+            table->FillColumn(0, length, { 0.3048, -0.6096, 0.9144 });
+            table->FillColumn(1, section, { SectionValue(0.3048, 0.6096), SectionValue(0.3048, 0.3048), SectionValue(0.0, -0.3048) });
+            table->FillColumn(2, integer, { 1, -2, 3 });
+            table->FillColumn(3, std::vector<std::_tstring>{ _T("a"), _T("<b>"), _T("") });
+            table->ClearColumnStyle(4);
+            for (RowIndexType row = 1; row < 5; row++) (*table)(row, 4) << _T("no style");
+            para << table << rptNewLine;
+
+            // no header rows after the table has some
+            auto* noHeader = rptStyleManager::CreateDefaultTable(2);
+            noHeader->SetNumberOfHeaderRows(0);
+            noHeader->SetColumnStyle(1, rptStyleManager::GetTableCellStyle(CB_THIN | CJ_CENTER));
+            noHeader->EnableRowStriping(false);
+            FillTable(*noHeader, 3);
+            para << noHeader << rptNewLine;
+
+            // spans
+            auto* spans = rptStyleManager::CreateDefaultTable(4);
+            FillTable(*spans, 5);
+            spans->SetRowColumnSpan(1, 0, 2, 2);
+            spans->SetColumnSpan(3, 1, 3);
+            spans->SetRowSpan(1, 3, 2);
+            spans->SetRowSpan(4, 0, 3); // past the last row
+            para << spans;
+         });
+      }
+
+      TEST_METHOD(Colors)
+      {
+         Check(L"Colors", [](rptChapter& chapter)
+         {
+            auto& para = AddParagraph(chapter);
+            for (int i = rptRiStyle::Default + 1; i <= rptRiStyle::Black; i++)
+               para << new rptRcColor((rptRiStyle::FontColor)i) << (Int32)i << rptNewLine;
+         });
+      }
+
+      TEST_METHOD(CapacityDemandRatios)
+      {
+         Check(L"CapacityDemandRatios", [](rptChapter& chapter)
+         {
+            auto& para = AddParagraph(chapter);
+            rptCDRatio cdr;
+            para << cdr << rptNewLine;
+            for (bool bPassed : { true, false })
+            {
+               for (auto v : { (Float64)CDR_INF, (Float64)CDR_NA, (Float64)CDR_SKIP, (Float64)CDR_LARGE, 1.0, 0.999, 1.234 })
+                  para << cdr.SetValue(v, bPassed) << _T(" | ");
+               para << rptNewLine;
+               for (auto [c, d] : std::initializer_list<std::pair<Float64, Float64>>{ {1., 0.}, {1., -1.}, {0., 1.}, {0., 0.}, {20., 1.}, {1., 1.}, {3., 2.} })
+                  para << cdr.SetValue(c, d, bPassed) << _T(" | ");
+               para << rptNewLine;
+            }
+         });
+      }
+
+      TEST_METHOD(UnitTagText)
+      {
+         class Tag : public rptRcUnitTag
+         {
+         public:
+            Tag(const std::_tstring& tag) : m_Tag(tag) {}
+            const std::_tstring& AsString() const override { return m_Tag; }
+            rptReportContent* CreateClone() const override { return new Tag(m_Tag); }
+         private:
+            std::_tstring m_Tag;
+         };
+         Check(L"UnitTagText", [](rptChapter& chapter)
+         {
+            auto& para = AddParagraph(chapter);
+            for (auto tag : { _T("a^2/b^3 c"), _T("a^b_c"), _T("a_b^c"), _T("a_b c"), _T("a_b/c"), _T("a_b") })
+               para << Tag(tag) << rptNewLine;
+         });
+      }
+
       TEST_METHOD(TableOptions)
       {
          Check(L"TableOptions", [](rptChapter& chapter)
@@ -502,10 +652,33 @@ namespace ReporterUnitTests
          });
       }
 
+      TEST_METHOD(OtherStyleLibrary)
+      {
+         rptRiStyle style;
+         style.SetFontSize(33);
+         rptFontStyleLibrary library;
+         library.AddNamedStyle(_T("OnlyInThisLibrary"), style);
+
+         rptReport report(_T("Report"));
+         auto* para = new rptParagraph(_T("OnlyInThisLibrary"));
+         *para << _T("Text");
+         auto* chapter = new rptChapter;
+         *chapter << para;
+         report << chapter;
+
+         std::wostringstream os;
+         rptHtmlReportVisitor visitor(&os, DPI, DPI, Browser::Edge, library);
+         report.Accept(visitor);
+         Assert::IsTrue(os.str().find(L"P.S1 {font-size: 33pt;") != std::wstring::npos);
+         Assert::IsTrue(os.str().find(L"<p CLASS = S1>") != std::wstring::npos);
+         Assert::IsTrue(os.str().find(L"P.S2") == std::wstring::npos); // no style of the default library
+      }
+
       TEST_METHOD(WholeReport)
       {
          for (bool bNumbers : { false, true })
          {
+            std::map<Browser, std::wstring> htmls;
             for (auto browser : { Browser::IE, Browser::Edge })
             {
                rptReport report(bNumbers ? _T("") : _T("Report name")); // the title is the date if there is no name
@@ -525,8 +698,9 @@ namespace ReporterUnitTests
                report.Accept(visitor);
                auto html = std::regex_replace(os.str(), std::wregex(L"(WSDOT Engineering Reporter on )[^\"]*"), L"$1[date]");
                html = std::regex_replace(html, std::wregex(L"/\\* TestStyle \\*/\\n[^\\n]*\\n"), L""); // added by TestFontStyleLibrary
-               Compare(bNumbers ? L"ReportWithHeadingNumbers" : L"Report", browser, html);
+               htmls[browser] = html;
             }
+            Compare(bNumbers ? L"ReportWithHeadingNumbers" : L"Report", htmls);
          }
          FailIfRecording();
       }

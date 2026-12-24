@@ -24,6 +24,3 @@
 #include <Reporter\ReporterLib.h>
 #include <Reporter\OutputParagraphVisitor.h>
 
-rptOutputParagraphVisitor::~rptOutputParagraphVisitor()
-{
-}

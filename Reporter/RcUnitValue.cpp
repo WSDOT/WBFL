@@ -29,28 +29,6 @@ rptRcUnitValue::rptRcUnitValue(bool bShowUnitTag) :
 rptReportContent(),
 m_bShowUnitTag( bShowUnitTag )
 {
-   Init();
-}
-
-rptRcUnitValue::rptRcUnitValue(const rptRcUnitValue& rOther) :
-rptReportContent(rOther)
-{
-   Init();
-   MakeCopy(rOther);
-}
-
-rptRcUnitValue::~rptRcUnitValue()
-{
-}
-
-rptRcUnitValue& rptRcUnitValue::operator= (const rptRcUnitValue& rOther)
-{
-   if( this != &rOther )
-   {
-      MakeAssignment(rOther);
-   }
-
-   return *this;
 }
 
 void rptRcUnitValue::Accept( rptRcVisitor& rVisitor )
@@ -60,46 +38,12 @@ void rptRcUnitValue::Accept( rptRcVisitor& rVisitor )
 
 std::_tstring rptRcUnitValue::AsString() const
 {
-   WBFL::System::NumericFormatTool fmt;
-   fmt.SetFormat( m_Format );
-   fmt.SetWidth( m_Width );
-   fmt.SetPrecision( m_Precision );
    Float64 value = GetValue( true ); // Convert the number
-   std::_tstring str = fmt.AsString( value );
+   std::_tstring str = FormatNumber( value );
    if ( m_bShowUnitTag )
       str += ( _T(" ") + GetUnitTag() );
 
    return str;   
-}
-
-void rptRcUnitValue::SetFormat(WBFL::System::NumericFormatTool::Format format)
-{
-   m_Format = format;
-}
-
-WBFL::System::NumericFormatTool::Format rptRcUnitValue::GetFormat() const
-{
-   return m_Format;
-}
-
-void rptRcUnitValue::SetPrecision(Uint16 precision)
-{
-   m_Precision = precision;
-}
-
-Uint16 rptRcUnitValue::GetPrecision() const
-{
-   return m_Precision;
-}
-
-void rptRcUnitValue::SetWidth(Uint16 width)
-{
-   m_Width = width;
-}
-
-Uint16 rptRcUnitValue::GetWidth() const
-{
-   return m_Width;
 }
 
 bool rptRcUnitValue::ShowUnitTag() const
@@ -111,26 +55,4 @@ void rptRcUnitValue::ShowUnitTag(bool bShowUnitTag)
 {
 	m_bShowUnitTag = bShowUnitTag;
 }
-
-void rptRcUnitValue::MakeCopy(const rptRcUnitValue& rOther)
-{
-   m_bShowUnitTag = rOther.m_bShowUnitTag;
-   m_Format       = rOther.m_Format;
-   m_Precision    = rOther.m_Precision;
-   m_Width        = rOther.m_Width;
-}
-
-void rptRcUnitValue::MakeAssignment(const rptRcUnitValue& rOther)
-{
-   rptReportContent::MakeAssignment( rOther );
-   MakeCopy( rOther );
-}
-
-void rptRcUnitValue::Init()
-{
-   m_Format    = WBFL::System::NumericFormatTool::Format::Automatic;
-   m_Precision = 0;
-   m_Width     = 0;
-}
-
 

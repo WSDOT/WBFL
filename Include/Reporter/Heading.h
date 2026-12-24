@@ -38,6 +38,9 @@
         /// Accepts a pargraph visitor and calls VisitParagraph(this)
         void Accept(rptParagraphVisitor& MyVisitor) override;
 
+        /// Creates a clone
+        rptParagraph* CreateClone() const override;
+
 
     private:
 

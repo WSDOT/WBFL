@@ -24,10 +24,3 @@
 #include <Reporter\ReporterLib.h>
 #include <Reporter\RcVisitor.h>
 
-rptRcVisitor::rptRcVisitor()
-{
-}
-
-rptRcVisitor::~rptRcVisitor()
-{
-}

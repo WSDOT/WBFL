@@ -58,24 +58,6 @@ rptRiStyle::rptRiStyle(FontType fontType,
    m_IsHeading = isHeading;
 }
 
-rptRiStyle::rptRiStyle(const rptRiStyle& rOther)
-{
-   Init();
-   MakeCopy( rOther );
-}
-
-rptRiStyle::~rptRiStyle()
-{
-}
-
-rptRiStyle& rptRiStyle::operator=(const rptRiStyle& rOther)
-{
-   if ( this != &rOther )
-      MakeAssignment(rOther);
-
-   return *this;
-}
-
 void rptRiStyle::SetFontType( FontType fontType )
 {
    m_Font = fontType;
@@ -246,33 +228,12 @@ void rptRiStyle::Init()
    m_IsHeading = false;
 }
 
-void rptRiStyle::MakeCopy(const rptRiStyle& rIStyle)
-{
-   m_Font          = rIStyle.m_Font;     
-   m_FontSize      = rIStyle.m_FontSize;  
-   m_Alignment     = rIStyle.m_Alignment; 
-   m_VAlignment    = rIStyle.m_VAlignment;
-   m_BulletType    = rIStyle.m_BulletType;
-   m_Color         = rIStyle.m_Color;
-   m_BgColor       = rIStyle.m_BgColor;
-   m_FontModifiers = rIStyle.m_FontModifiers;
-   m_MediaType     = rIStyle.m_MediaType;
-   m_IsHeading     = rIStyle.m_IsHeading;
-
-   m_BorderStyles = rIStyle.m_BorderStyles;
-}
-
-void rptRiStyle::MakeAssignment(const rptRiStyle& rOther)
-{
-   MakeCopy( rOther );
-}
-
 std::_tstring rptRiStyle::GetColorCode(FontColor color)
 {
    std::_tstring strColor;
    switch(color)
    {
-      case rptRiStyle::Default:   strColor = _T("#ffffff"); CHECK(0)/*probably should not call*/; break;
+      case rptRiStyle::Default:   strColor = _T("#ffffff"); CHECK(0)/*probably should not call*/; break; // coverage: only if a caller has a bad value
 
       // Red colors
       case rptRiStyle::IndianRed:   strColor = _T("#cd5c5c"); break;
@@ -433,7 +394,7 @@ std::_tstring rptRiStyle::GetColorCode(FontColor color)
       case rptRiStyle::SlateGray:      strColor = _T("#708090"); break;
       case rptRiStyle::DarkSlateGray:  strColor = _T("#2f4f4f"); break;
       case rptRiStyle::Black:          strColor = _T("#000000"); break;
-   }
+   } // coverage: the compiler puts nothing that runs here
    
 
    return strColor;

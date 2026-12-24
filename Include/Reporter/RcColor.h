@@ -28,7 +28,6 @@
 #include <Reporter\ReportContent.h>
 #include <Reporter\RcVisitor.h>
 
-
 /// Creates a new foreground color object
 #define color(a)  new rptRcColor(rptRiStyle::a)
 
@@ -42,12 +41,6 @@ public:
       rptRiStyle::FontColor MyColor ///< The color specification
    );
 
-   rptRcColor(const rptRcColor& rOther);
-
-   virtual ~rptRcColor();
-
-   rptRcColor& operator=(const rptRcColor& rOther);
-
    /// Creates a clone
    rptReportContent* CreateClone() const;
 
@@ -59,14 +52,6 @@ public:
 
    /// Set the color
    void SetFontColor(rptRiStyle::FontColor MyColor);
-
-protected:
-   /// Copies the data from rOther to this object
-   void MakeCopy(const rptRcColor& rOther);
-
-   /// Assigns the data from rOther to this object
-   void MakeAssignment(const rptRcColor& rOther);
-
 
 private:
    rptRiStyle::FontColor m_Color;

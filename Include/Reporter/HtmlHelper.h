@@ -31,6 +31,7 @@
 class rptRiStyle;
 class rptPageLayout;
 class rptReport;
+class rptHtmlBrowser;
 
 /// This class contains helper functions to aid the htmlVisitor classses in getting their job done.
 class REPORTERCLASS rptHtmlHelper
@@ -47,7 +48,10 @@ public:
    };
 
 
-   rptHtmlHelper(BrowserType type);
+   explicit rptHtmlHelper(
+      BrowserType type, ///< the browser that will show the HTML
+      const rptFontStyleLibrary& styles = *rptFontStyleLibrary::Instance() ///< the styles of the report. The library must exist longer than this object
+   );
 
    /// Get stylistic information to put into HTML style block.
    static std::_tstring GetStyleString(const rptRiStyle& MyStyle);
@@ -65,14 +69,18 @@ public:
 
    BrowserType GetBrowserType() const { return m_BrowserType; }
 
+   /// Returns the writer of the HTML that is different for each browser
+   const rptHtmlBrowser& GetBrowser() const;
+
+   /// Returns the styles of the report
+   const rptFontStyleLibrary& GetStyleLibrary() const { return m_Styles; }
+
 private:
-   rptHtmlHelper();
+   void WriteBodyStyle(std::_tostream& os) const;
 
-   bool m_DidVisit;
    BrowserType m_BrowserType;
+   const rptFontStyleLibrary& m_Styles;
 
-   using StyleElementMap = std::map<rptStyleName, std::_tstring, std::less<rptStyleName>>;
-   StyleElementMap m_StyleElementMap;
-   StyleElementMap m_headingStyleElementMap;
+   // element name of each style
+   std::map<rptStyleName, std::_tstring> m_StyleElementMap;
 };
-

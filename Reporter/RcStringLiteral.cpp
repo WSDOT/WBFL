@@ -37,7 +37,7 @@ m_bNoWrap(bNoWrap)
 {
 }
 
-rptRcStringLiteral::rptRcStringLiteral(LPCTSTR  YourStr, const std::_tstring& HyperTarget,bool bNoWrap) :
+rptRcStringLiteral::rptRcStringLiteral(LPCTSTR  YourStr, LPCTSTR HyperTarget,bool bNoWrap) :
 m_TheString( YourStr ),
 m_bNoWrap(bNoWrap)
 {
@@ -50,24 +50,6 @@ m_bNoWrap(bNoWrap)
 {
    SetHyperLink(HyperTarget);
 }
-
-rptRcStringLiteral::rptRcStringLiteral(const rptRcStringLiteral& rRcString):
-rptReportContent(rRcString)
-{
-   MakeCopy( rRcString );
-
-}
-
-rptRcStringLiteral::~rptRcStringLiteral()
-{
-}
-
-rptRcStringLiteral& rptRcStringLiteral::operator=(const rptRcStringLiteral& rRcString)
-{
-   if (this != &rRcString)
-      MakeAssignment(rRcString);
-   return *this;
-} // operator =
 
 rptReportContent* rptRcStringLiteral::CreateClone() const 
 { 
@@ -95,14 +77,3 @@ rptReportContent&  rptRcStringLiteral::SetValue(LPCTSTR str)
    return *this;
 }
 
-void rptRcStringLiteral::MakeCopy(const rptRcStringLiteral& rRcString)
-{
-   m_TheString = rRcString.m_TheString;
-   m_bNoWrap   = rRcString.m_bNoWrap;
-}
-
-void rptRcStringLiteral::MakeAssignment(const rptRcStringLiteral& rOther)
-{
-   rptReportContent::MakeAssignment( rOther );
-   MakeCopy( rOther );
-}

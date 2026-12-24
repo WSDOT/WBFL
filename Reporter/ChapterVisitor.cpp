@@ -25,10 +25,3 @@
 #include <Reporter\ChapterVisitor.h>
 
 
-rptChapterVisitor::rptChapterVisitor()
-{
-}
-
-rptChapterVisitor::~rptChapterVisitor()
-{
-}

@@ -33,39 +33,6 @@ rptReportContent()
    m_State        = MyState;
 }
 
-rptRcFontModifier::rptRcFontModifier(const rptRcFontModifier& rOther) :
-rptReportContent(rOther)
-{
-   MakeCopy(rOther);
-}
-
-rptRcFontModifier::~rptRcFontModifier()
-{
-}
-
-rptRcFontModifier& rptRcFontModifier::operator= (const rptRcFontModifier& rOther)
-{
-   if( this != &rOther )
-   {
-      MakeAssignment(rOther);
-   }
-
-   return *this;
-}
-
-void rptRcFontModifier::MakeCopy(const rptRcFontModifier& rOther)
-{
-   m_FontModifier = rOther.m_FontModifier;
-   m_State        = rOther.m_State;
-}
-
-
-void rptRcFontModifier::MakeAssignment(const rptRcFontModifier& rOther)
-{
-   rptReportContent::MakeAssignment( rOther );
-   MakeCopy( rOther );
-}
-
 rptReportContent* rptRcFontModifier::CreateClone() const 
 { 
    return new rptRcFontModifier(*this); 

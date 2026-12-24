@@ -28,6 +28,7 @@
 #include <Reporter\Paragraph.h>
 #include <Reporter\RiStyle.h>
 #include <Reporter\FontStyleLibrary.h>
+#include "HtmlBrowser.h"
 #include <ostream>
 #include <vector>
 
@@ -43,11 +44,15 @@ static LPCTSTR  HtmlFontList[] = { _T("Times"),      // - default (pot luck)
 
 
 
-rptHtmlHelper::rptHtmlHelper(BrowserType type):
-   m_BrowserType(type)
+rptHtmlHelper::rptHtmlHelper(BrowserType type, const rptFontStyleLibrary& styles):
+   m_BrowserType(type),
+   m_Styles(styles)
 {
-   // no visits have happened yet
-   m_DidVisit=false;
+}
+
+const rptHtmlBrowser& rptHtmlHelper::GetBrowser() const
+{
+   return rptHtmlBrowser::Get(m_BrowserType);
 }
 
 std::_tstring rptHtmlHelper::GetStyleString(const rptRiStyle& MyStyle)
@@ -74,7 +79,7 @@ std::_tstring rptHtmlHelper::GetStyleString(const rptRiStyle& MyStyle)
    case rptRiStyle::FULL:
         ms << "text-align: left; ";  // full not supported
       break;
-   }
+   } // coverage: the compiler puts nothing that runs here
 
    // weight
    if (MyStyle.GetBold())
@@ -142,112 +147,48 @@ void rptHtmlHelper::VisitFontLibrary(std::_tostream& os)
    // different stream for each media type
    std::_tostringstream osPrint, osScreen, osBoth;
 
-   // clear out the existing map if there is one
-   m_StyleElementMap.clear();
-
-   // get the font library singleton
-   rptFontStyleLibrary* plib = rptFontStyleLibrary::Instance();
-
-   // get a vector of all named styles in library
-   std::vector<rptStyleName> svec;
-   plib->GetStyleNames(svec);
-
-   IndexType numels = svec.size();
-
-   std::_tstring ss;
-
-   // cycle over all styles add to style-element map and write out style-element mapping
-   for (IndexType i = 0; i<numels; i++)
+   auto write_rule = [&](const rptStyleName& name, const std::_tstring& selector, const rptRiStyle& style)
    {
-      const rptRiStyle& style = plib->GetNamedStyle( svec[i] );
-
-      ss = GetStyleString(style);
-      std::_tstring mystr = svec[i];
-      std::_tostringstream ms;
-      ms << _T("S") << i;
-      m_StyleElementMap.insert( std::pair<std::_tstring, std::_tstring> (mystr, ms.str()));
-      if (i==0)
+      const std::_tstring comment = _T("/* ") + name + _T(" */\n   ");
+      const std::_tstring rule = comment + selector + _T(" {") + GetStyleString(style) + _T(" }\n");
+      const std::_tstring hide = comment + selector + _T(" {display: none;} \n");
+      switch (style.GetMediaType())
       {
-         // body text has block of its own
-         os << std::endl;
-         os << _T("<style>") << std::endl;
-         os << _T("   ") << _T("body") << _T(" {  background: white; }") << std::endl;
-         os << _T("   ") << _T("P") << _T(" { margin: 0pt 0pt 0pt 0pt; ") << ss << _T(" }") << std::endl;
+      case rptRiStyle::Print:
+         osPrint << rule;
+         osScreen << hide;
+         break;
 
-         // Tooltip for table caption copy tool
-         os << _T("   ") << "/* Tooltip container - only active on screen */" << std::endl;
-         os << _T("   ") << "P.tableCaptionToolTip{ text-decoration-line: underline; text-decoration-style: dotted;}" << std::endl;
-         os << _T("   ") << "/* Table Caption ToolTip text */" << std::endl;
-         os << _T("   ") << "P.tableCaptionToolTip .tableCaptionToolTiptext{ visibility: hidden; width:auto; background-color: rgb(78, 78, 78); color: #fff; text-align: center; padding: 5px 0; border-radius: 6px; position: absolute; z-index: 1; }" << std::endl;
-         os << _T("   ") << "/* Show the ToolTip text when you mouse over the table caption container */" << std::endl;
-         os << _T("   ") << "P.tableCaptionToolTip:hover .tableCaptionToolTiptext{visibility: visible;}" << std::endl;
-         os << _T("</style>") << std::endl;
+      case rptRiStyle::Screen:
+         osScreen << rule;
+         osPrint << hide;
+         break;
+
+      default:
+         osBoth << rule;
+      }
+   };
+
+   m_StyleElementMap.clear();
+   std::vector<rptStyleName> names;
+   m_Styles.GetStyleNames(names);
+   for (IndexType i = 0; i < names.size(); i++)
+   {
+      const std::_tstring element = _T("S") + std::to_wstring(i);
+      m_StyleElementMap.emplace(names[i], element);
+      if (i == 0)
+      {
+         WriteBodyStyle(os); // the first one is the default style
       }
       else
       {
-         if ( style.GetMediaType() == rptRiStyle::Print )
-         {
-            // style only applies to print
-            osPrint << _T("/* ") << mystr << _T(" */") << std::endl;
-            osPrint << _T("   ") << _T("P.") << ms.str() << _T(" {") << ss << _T(" }") << std::endl;
-
-            osScreen << _T("/* ") << mystr << _T(" */") << std::endl;
-            osScreen << _T("   ") << _T("P.") << ms.str() << _T(" {display: none;} ") << std::endl;
-         }
-         else if ( style.GetMediaType() == rptRiStyle::Screen )
-         {
-            // style only applies to screen
-            osScreen << _T("/* ") << mystr << _T(" */") << std::endl;
-            osScreen << _T("   ") << _T("P.") << ms.str() << _T(" {") << ss << _T(" }") << std::endl;
-
-            osPrint << _T("/* ") << mystr << _T(" */") << std::endl;
-            osPrint << _T("   ") << _T("P.") << ms.str() << _T(" {display: none;} ") << std::endl;
-         }
-         else
-         {
-            // style applies to both
-            osBoth << _T("/* ") << mystr << _T(" */") << std::endl;
-            osBoth << _T("   ") << _T("P.") << ms.str() << _T(" {") << ss << _T(" }") << std::endl;
-         }
+         write_rule(names[i], _T("P.") + element, m_Styles.GetNamedStyle(names[i]));
       }
    }
 
-   // cycle over all styles add to style-element map and write out style-element mapping
-   std::_tstring hss;
- 
-   for (IndexType hLevel = 1; hLevel <= 6; hLevel++)
+   for (IndexType level = 1; level <= 6; level++)
    {
-       PRECONDITION_RANGE(hLevel, 1, 6);
-
-       const rptRiStyle& style = plib->GetHeadingStyle(hLevel);
-
-       hss = GetStyleString(style);
-
-
-        if (style.GetMediaType() == rptRiStyle::Print)
-        {
-            // style only applies to print
-            osPrint << _T("/* ") << _T(" */") << std::endl;
-            osPrint << _T("   ") << _T("h") << hLevel << _T(" {") << hss << _T(" }") << std::endl;
-
-            osScreen << _T("/* ") << _T(" */") << std::endl;
-            osScreen << _T("   ") << _T("h") << hLevel << _T(" {display: none;} ") << std::endl;
-        }
-        else if (style.GetMediaType() == rptRiStyle::Screen)
-        {
-            // style only applies to screen
-            osScreen << _T("/* ")  << _T(" */") << std::endl;
-            osScreen << _T("   ") << _T("h") << hLevel << _T(" {") << hss << _T(" }") << std::endl;
-
-            osPrint << _T("/* ") << _T(" */") << std::endl;
-            osPrint << _T("   ") << _T("h") << hLevel << _T(" {display: none;} ") << std::endl;
-        }
-        else
-        {
-            // style applies to both
-            osBoth << _T("/* ") << _T(" */") << std::endl;
-            osBoth << _T("   ") << _T("h") << hLevel << _T(" {") << hss << _T(" }") << std::endl;
-        }
+      write_rule(_T(""), _T("h") + std::to_wstring(level), m_Styles.GetHeadingStyle(level));
    }
 
    os << std::endl;
@@ -275,24 +216,31 @@ void rptHtmlHelper::VisitFontLibrary(std::_tostream& os)
    os << osBoth.str() << std::endl;
    os << _T("</style>") << std::endl;
    os << std::endl;
+}
 
-   m_DidVisit = true;
+void rptHtmlHelper::WriteBodyStyle(std::_tostream& os) const
+{
+   os << std::endl;
+   os << _T("<style>") << std::endl;
+   os << _T("   ") << _T("body") << _T(" {  background: white; }") << std::endl;
+   os << _T("   ") << _T("P") << _T(" { margin: 0pt 0pt 0pt 0pt; ") << GetStyleString(m_Styles.GetDefaultStyle()) << _T(" }") << std::endl;
+   // Tooltip for table caption copy tool
+   os << _T("   ") << "/* Tooltip container - only active on screen */" << std::endl;
+   os << _T("   ") << "P.tableCaptionToolTip{ text-decoration-line: underline; text-decoration-style: dotted;}" << std::endl;
+   os << _T("   ") << "/* Table Caption ToolTip text */" << std::endl;
+   os << _T("   ") << "P.tableCaptionToolTip .tableCaptionToolTiptext{ visibility: hidden; width:auto; background-color: rgb(78, 78, 78); color: #fff; text-align: center; padding: 5px 0; border-radius: 6px; position: absolute; z-index: 1; }" << std::endl;
+   os << _T("   ") << "/* Show the ToolTip text when you mouse over the table caption container */" << std::endl;
+   os << _T("   ") << "P.tableCaptionToolTip:hover .tableCaptionToolTiptext{visibility: visible;}" << std::endl;
+   os << _T("</style>") << std::endl;
 }
 
 std::_tstring rptHtmlHelper::GetElementName(const rptStyleName& rstyleName) const
 {
-   StyleElementMap::const_iterator it = m_StyleElementMap.find(rstyleName);
-   if (it != m_StyleElementMap.end() )
-      return (*it).second;
-   else
+   auto found = m_StyleElementMap.find(rstyleName);
+   if (found == m_StyleElementMap.end())
    {
-       StyleElementMap::const_iterator itx = m_headingStyleElementMap.find(rstyleName);
-       if (itx != m_headingStyleElementMap.end())
-           return (*itx).second;
-       else
-       {
-           CHECKX(0, _T("Failed to find library entry"));
-           return _T("BODY");
-       }
+      CHECKX(0, _T("Failed to find library entry")); // coverage: only if a caller has a bad value
+      return _T("BODY"); // coverage: only if a caller has a bad value
    }
+   return found->second;
 }

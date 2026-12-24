@@ -25,15 +25,6 @@
 #include <Reporter\RcUnitTag.h>
 #include <Reporter\RcVisitor.h>
 
-rptRcUnitTag::rptRcUnitTag() :
-rptReportContent()
-{
-}
-
-rptRcUnitTag::~rptRcUnitTag()
-{
-}
-
 void rptRcUnitTag::Accept( rptRcVisitor& rVisitor )
 {
    rVisitor.VisitRcUnitTag( this );

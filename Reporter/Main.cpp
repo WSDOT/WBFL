@@ -22,12 +22,5 @@
 ///////////////////////////////////////////////////////////////////////
 
 #include <Reporter\ReporterLib.h>
-#include <windows.h>
 
-// Every DLL has an entry point DllEntryPoint
-BOOL WINAPI DllEntryPoint( HINSTANCE /*hinstDll*/,
-                           DWORD     /*fdwRreason*/,
-                           LPVOID    /*plvReserved*/)
-{
-    return 1;   // Indicate that the DLL was initialized successfully.
-}
+// This file makes the precompiled header. The C++ run time library has the entry point of the DLL.

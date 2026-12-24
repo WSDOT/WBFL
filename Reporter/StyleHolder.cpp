@@ -24,43 +24,8 @@
 #include <Reporter\ReporterLib.h>
 #include <Reporter\StyleHolder.h>        // class implementation
 
-rptStyleHolder::rptStyleHolder() :
-rptReportItem()
-{
-}
-
 rptStyleHolder::rptStyleHolder(const rptStyleName& MyStyleName) :
 rptReportItem(MyStyleName)
 {
 }
 
-rptStyleHolder::rptStyleHolder(const rptStyleHolder& rOther) :
-rptReportItem(rOther)
-{
-   MakeCopy(rOther);
-}
-
-rptStyleHolder::~rptStyleHolder()
-{
-}
-
-rptStyleHolder& rptStyleHolder::operator= (const rptStyleHolder& rOther)
-{
-   if( this != &rOther )
-   {
-      MakeAssignment(rOther);
-   }
-
-   return *this;
-}
-
-void rptStyleHolder::MakeCopy(const rptStyleHolder& rOther)
-{
-   // Add copy code here...
-}
-
-void rptStyleHolder::MakeAssignment(const rptStyleHolder& rOther)
-{
-   rptReportItem::MakeAssignment( rOther );
-   MakeCopy( rOther );
-}

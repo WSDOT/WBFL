@@ -36,10 +36,6 @@ rptHtmlChapterVisitor::rptHtmlChapterVisitor(std::_tostream* pMyOstream,
 {
 }
 
-rptHtmlChapterVisitor::~rptHtmlChapterVisitor()
-{
-}
-
 void rptHtmlChapterVisitor::VisitChapter(rptChapter* pChapter)
 {
    // Eject page if requested

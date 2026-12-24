@@ -31,27 +31,6 @@ rptReportContent()
 }
 
 
-rptRcColor::rptRcColor(const rptRcColor& rOther) :
-rptReportContent(rOther)
-{
-   MakeCopy(rOther);
-}
-
-
-rptRcColor::~rptRcColor()
-{
-}
-
-rptRcColor& rptRcColor::operator= (const rptRcColor& rOther)
-{
-   if( this != &rOther )
-   {
-      MakeAssignment(rOther);
-   }
-
-   return *this;
-}
-
 rptRiStyle::FontColor rptRcColor::GetFontColor() const
 {
    return m_Color;
@@ -61,17 +40,6 @@ rptRiStyle::FontColor rptRcColor::GetFontColor() const
 void rptRcColor::SetFontColor(rptRiStyle::FontColor MyColor)
 {
    m_Color = MyColor;
-}
-
-void rptRcColor::MakeCopy(const rptRcColor& rOther)
-{
-   m_Color = rOther.m_Color;
-}
-
-void rptRcColor::MakeAssignment(const rptRcColor& rOther)
-{
-   rptReportContent::MakeAssignment( rOther );
-   MakeCopy( rOther );
 }
 
 rptReportContent* rptRcColor::CreateClone() const

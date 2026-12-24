@@ -23,6 +23,7 @@
 
 #pragma once
 
+#include <memory>
 #include <Reporter\ReporterExp.h>
 #include <Reporter\Paragraph.h>
 #include <Reporter\ReportLayoutItem.h>
@@ -53,7 +54,6 @@ public:
               const rptPageLayout& rLayout ///< page layout for the chapter
    );
 
-   virtual ~rptChapter();
 
    /// Insertion operator for paragraphs.
    ///
@@ -64,6 +64,9 @@ public:
    ///
    /// The chapter takes ownership of the paragraph
    virtual rptChapter& operator<<(rptParagraph* pParagraph );
+
+   /// Takes ownership from the unique_ptr
+   rptChapter& operator<<(std::unique_ptr<rptParagraph> pItem);
 
    /// Inserts a clone of a paragraph into the chapter
    void Insert(const rptParagraph& rPara);

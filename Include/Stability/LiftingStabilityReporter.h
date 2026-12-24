@@ -28,6 +28,7 @@
 #include <Stability/LiftingResults.h>
 #include <Stability/LiftingCheckArtifact.h>
 #include <Reporter\Chapter.h>
+#include <Units/IndirectMeasure.h>
 
 namespace WBFL
 {

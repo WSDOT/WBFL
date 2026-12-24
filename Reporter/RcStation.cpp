@@ -33,26 +33,6 @@ m_pFormat( pFormat )
 {
 }
 
-rptRcStation::rptRcStation(const rptRcStation& rOther) :
-rptReportContent(rOther)
-{
-   MakeCopy(rOther);
-}
-
-rptRcStation::~rptRcStation()
-{
-}
-
-rptRcStation& rptRcStation::operator= (const rptRcStation& rOther)
-{
-   if( this != &rOther )
-   {
-      MakeAssignment(rOther);
-   }
-
-   return *this;
-}
-
 void rptRcStation::Accept( rptRcVisitor& rVisitor )
 {
    rVisitor.VisitRcStation( this );
@@ -85,14 +65,3 @@ std::_tstring rptRcStation::AsString() const
    return m_pFormat->AsString( m_Station ); 
 }
 
-void rptRcStation::MakeCopy(const rptRcStation& rOther)
-{
-   m_Station = rOther.m_Station;
-   m_pFormat = rOther.m_pFormat;
-}
-
-void rptRcStation::MakeAssignment(const rptRcStation& rOther)
-{
-   rptReportContent::MakeAssignment( rOther );
-   MakeCopy( rOther );
-}

@@ -28,7 +28,6 @@
 #include <Reporter\RcVisitor.h>
 #include <string>
 
-
 class REPORTERCLASS rptRcVisitor;
 
 /// Report content for a literal text string.
@@ -50,7 +49,7 @@ public:
    /// Constructor
    rptRcStringLiteral(
       LPCTSTR YourStr, ///< The text string
-      const std::_tstring& HyperTarget, ///< Name of hyperlink target
+      LPCTSTR HyperTarget, ///< Name of hyperlink target. A pointer, so that a string literal is not taken for bNoWrap
       bool bNoWrap = false ///< If true, word wrapping is prevented
    );
 
@@ -60,12 +59,6 @@ public:
       const std::_tstring& HyperTarget, ///< Name of hyperlink target
       bool bNoWrap = false ///< If true, word wrapping is prevented
    );
-
-   rptRcStringLiteral(const rptRcStringLiteral& rRcString);
-
-   virtual ~rptRcStringLiteral();
-
-   rptRcStringLiteral& operator=(const rptRcStringLiteral& rRcString);
 
    /// Sets word wrapping mode
    void NoWrap(bool bNoWrap /**! If true, word wrapping is prevented*/);
@@ -84,13 +77,6 @@ public:
 
    /// Returns the text string
    const std::_tstring& GetString() const { return m_TheString; }
-
-protected:
-   /// Copies the content from rOther to this object
-   void MakeCopy(const rptRcStringLiteral& rOther);
-
-   /// Assigns the content from oOther to this object
-   void MakeAssignment(const rptRcStringLiteral& rOther);
 
 private:
    rptRcStringLiteral() = delete;

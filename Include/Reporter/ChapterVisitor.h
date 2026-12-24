@@ -31,8 +31,8 @@ class REPORTERCLASS rptChapter;
 class REPORTERCLASS rptChapterVisitor
 {
 public:
-   rptChapterVisitor();
-   virtual ~rptChapterVisitor();
+   rptChapterVisitor() = default;
+   virtual ~rptChapterVisitor() = default;
 
    /// Visit a chapter
    virtual void VisitChapter(rptChapter* pChapter) = 0;

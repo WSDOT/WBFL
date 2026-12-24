@@ -23,6 +23,7 @@
 
 #include <Reporter\ReporterLib.h>
 #include <Reporter\StyleManager.h>
+#include <Reporter\ReportImages.h>
 
 #include <WBFLSTL.h>
 #include <System\Flags.h>
@@ -37,9 +38,7 @@ std::_tstring rptStyleManager::ms_FootnoteStyle              = _T("Footnote");
 std::_tstring rptStyleManager::ms_CopyrightStyle             = _T("Copyright");
 std::array<std::_tstring, 6> rptStyleManager::ms_TableCellStyle = {   _T("NB-LJ"),   _T("TB-LJ"),   _T("NB-RJ"),   _T("TB-RJ"),   _T("NB-CJ"),   _T("TB-CJ")};
 std::array<std::_tstring, 6> rptStyleManager::ms_TableStripeRowCellStyle = {_T("SR-NB-LJ"),_T("SR-TB-LJ"),_T("SR-NB-RJ"),_T("SR-TB-RJ"),_T("SR-NB-CJ"),_T("SR-TB-CJ")};
-std::_tstring rptStyleManager::ms_ReportCoverImage           = _T("");
 
-std::unique_ptr<std::_tstring> rptStyleManager::ms_pImagePath;
 
 Float64 rptStyleManager::ms_MaxTableWidth = 7.5; // 7.5" wide tables
 
@@ -441,62 +440,15 @@ void rptStyleManager::ConfigureTable(rptRcTable* pTable)
 
 LPCTSTR rptStyleManager::GetImagePath()
 {
-   if (ms_pImagePath.get() == nullptr)
-   {
-      // get the full path to the EXE file (this includes the EXE name and extensinon)
-      TCHAR szBuff[_MAX_PATH];
-      ::GetModuleFileName(::GetModuleHandle(nullptr), szBuff, _MAX_PATH);
-      std::_tstring filename(szBuff);
-      make_upper(filename.begin(), filename.end());
-
-      // in the build enviroment, we have the EXE go into a RegFreeCOM\<configuration>\<platform> folder
-      // however the images are under the main application source folder as they would be in a real release
-      // remove the RegFreeCOM\<configuration>\<platform>. It's ok if this fails (and it will in a real release)
-      // because it doesn't do anything.
-#if defined _DEBUG
-#if defined _WIN64
-      std::_tstring strTarget(_T("REGFREECOM\\X64\\DEBUG\\"));
-#else
-      std::_tstring strTarget(_T("REGFREECOM\\WIN32\\DEBUG\\"));
-#endif
-#else
-      // in a real release, the path doesn't contain RegFreeCOM\\Release, but that's
-      // ok... the replace will fail and the string wont be altered.
-#if defined _WIN64
-      std::_tstring strTarget(_T("REGFREECOM\\X64\\RELEASE\\"));
-#else
-      std::_tstring strTarget(_T("REGFREECOM\\WIN32\\RELEASE\\"));
-#endif
-#endif
-      auto pos = filename.find(strTarget);
-      if (pos != std::_tstring::npos)
-      {
-         filename.replace(filename.begin() + pos, filename.begin() + pos + strTarget.size(), _T(""));
-      }
-
-      /*
-      // The image file is at the same level as the EXE file. Work backwards to find last occurance of "\\"
-      // and then replace everything after it (which is the application name and .EXE) with \IMAGES\
-      */
-      auto loc = filename.find_last_of(_T("\\"));
-      filename.replace(filename.begin()+loc,filename.end(),_T("\\IMAGES\\"));
-      ms_pImagePath = std::make_unique<std::_tstring>(filename);
-   }
-
-   return ms_pImagePath->c_str();
+   return rptReportImages::GetImagePath();
 }
 
 void rptStyleManager::SetReportCoverImage(LPCTSTR strImagePath)
 {
-   ms_ReportCoverImage = strImagePath;
-   make_upper(ms_ReportCoverImage.begin(),ms_ReportCoverImage.end());
+   rptReportImages::SetCoverImage(strImagePath);
 }
 
 LPCTSTR rptStyleManager::GetReportCoverImage()
 {
-   if ( ms_ReportCoverImage == _T("") )
-   {
-      SetReportCoverImage(std::_tstring(std::_tstring(GetImagePath()) + _T("title_page_art.gif")).c_str());
-   }
-   return ms_ReportCoverImage.c_str();
+   return rptReportImages::GetCoverImage();
 }

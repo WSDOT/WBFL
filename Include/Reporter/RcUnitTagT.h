@@ -28,7 +28,6 @@
 #include <Reporter\RcUnitTag.h>
 #include <Units\PhysicalT.h>
 
-
 /// Report content for a unit tag.
 ///
 /// This type of report content is useful in table headers where a single unit tag is written for an entire row or column of data.
@@ -40,24 +39,6 @@ public:
       rptRcUnitTag(),
       m_pUnitOfMeasure( pUnitOfMeasure )
    {
-   }
-
-   rptRcUnitTagT(const rptRcUnitTagT& rOther) :
-      rptRcUnitTag(),
-      m_pUnitOfMeasure( rOther.m_pUnitOfMeasure )
-   {
-   }
-
-   virtual ~rptRcUnitTagT()
-   {
-   }
-
-   rptRcUnitTagT& operator=(const rptRcUnitTagT& rOther)
-   {
-      if ( this != &rOther )
-         m_pUnitOfMeasure = rOther.m_pUnitOfMeasure;
-
-      return *this;
    }
 
    /// Creates a clone

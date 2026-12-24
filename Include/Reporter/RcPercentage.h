@@ -32,13 +32,9 @@
 class REPORTERCLASS rptRcPercentage : public rptRcScalar
 {
 public:
-   rptRcPercentage();
+   rptRcPercentage() = default;
 
    rptRcPercentage(Float64 value);
-
-   rptRcPercentage(const rptRcPercentage& rOther);
-
-   virtual ~rptRcPercentage();
 
    /// Accepts a visitor and calls VisitRcPercentage(this)
    virtual void Accept( rptRcVisitor& rVisitor ) override;

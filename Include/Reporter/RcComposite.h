@@ -28,7 +28,6 @@
 #include <Reporter\RcVisitor.h>
 #include <string>
 
-
 class REPORTERCLASS rptRcVisitor;
 
 /// Composite collection of report content
@@ -39,7 +38,7 @@ public:
    using ContentIterator = ContentVec::iterator;
    using ConstContentIterator = ContentVec::const_iterator;
 
-   rptRcComposite();
+   rptRcComposite() = default;
 
    /// constructor that takes count rptReportContent* arguments
    ///
@@ -50,7 +49,6 @@ public:
 
    rptRcComposite(const rptRcComposite& rRcComposite);
 
-   virtual ~rptRcComposite();
 
    rptRcComposite& operator=(const rptRcComposite& rRcComposite);
 
@@ -77,7 +75,6 @@ public:
    /// Clears the contents of the composite, deleting stored objects
    void ClearContents();
 
-
    /// Return STL iterator to const report content contained inside of this composite pointing to beginning.
    ConstContentIterator ConstBegin() const;
    
@@ -93,9 +90,6 @@ public:
 protected:
    /// Copies the content from rRcComposite to this paragraph
    void MakeCopy(const rptRcComposite& rRcComposite);
-
-   /// Assigns the content from oOther to this paragraph
-   void MakeAssignment(const rptRcComposite& rOther);
 
 private:
    //------------------------------------------------------------------------

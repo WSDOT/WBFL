@@ -38,12 +38,6 @@ public:
    /// print both the date and the time.
    rptRcDateTime();
 
-   rptRcDateTime(const rptRcDateTime& rOther);
-
-   virtual ~rptRcDateTime();
-
-   rptRcDateTime& operator=(const rptRcDateTime& rOther);
-
    /// Creates a clone
    rptReportContent* CreateClone() const;
 
@@ -64,13 +58,6 @@ public:
 
    /// Returns the date and time
    std::chrono::system_clock::time_point GetTime() const {return m_Time;}
-
-protected:
-   /// Copies the content from rOther to this object
-   void MakeCopy(const rptRcDateTime& rOther);
-
-   /// Assigns the content from oOther to this object
-   void MakeAssignment(const rptRcDateTime& rOther);
 
 private:
    std::chrono::system_clock::time_point m_Time;

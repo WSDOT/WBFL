@@ -25,17 +25,13 @@
 
 #include <Reporter\ReporterExp.h>
 #include <Reporter\ReportContent.h>
-#include <System\NumericFormatTool.h>
+#include <Reporter\NumberFormat.h>
 
 /// Abstract base class for report content for values with a physical unit of measure
-class REPORTERCLASS rptRcUnitValue : public rptReportContent
+class REPORTERCLASS rptRcUnitValue : public rptReportContent, public rptNumberFormat
 {
 public:
    rptRcUnitValue(bool bShowUnitTag = true);
-   rptRcUnitValue(const rptRcUnitValue& rOther);
-   virtual ~rptRcUnitValue();
-
-   rptRcUnitValue& operator=(const rptRcUnitValue& rOther);
 
    /// Accept a visitor and calls VisitRcUnitValue(this)
    virtual void Accept( rptRcVisitor& rVisitor ) override;
@@ -56,24 +52,6 @@ public:
    /// The value is converted to the correct unit of measure and the unit tag is appedned to the string if required.
    virtual std::_tstring AsString() const;
 
-   /// Sets the output format
-   void SetFormat(WBFL::System::NumericFormatTool::Format format);
-
-   /// Returns the output format
-   WBFL::System::NumericFormatTool::Format GetFormat() const;
-
-   /// Sets the output precision
-   void SetPrecision(Uint16 precision);
-
-   /// Returns the output precision
-   Uint16 GetPrecision() const;
-
-   /// Sets the width of the output
-   void SetWidth(Uint16 width);
-
-   /// Returns the width of the output
-   Uint16 GetWidth() const;
-
    /// Returns true if the unit tag is to be included with the output string.
    bool ShowUnitTag() const;
 
@@ -82,19 +60,8 @@ public:
       bool bShowUnitTag ///< true if the unit tag is to be included with the output string.
    );
 
-protected:
-   /// Copies the content from rOther to this object
-   void MakeCopy(const rptRcUnitValue& rOther);
-
-   /// Assigns the content from oOther to this object
-   void MakeAssignment(const rptRcUnitValue& rOther);
-
 private:
    bool m_bShowUnitTag;
-   WBFL::System::NumericFormatTool::Format m_Format;
-   Uint16 m_Precision;
-   Uint16 m_Width;
 
-   void Init(); ///< common initialization call by all constructors
 };
 

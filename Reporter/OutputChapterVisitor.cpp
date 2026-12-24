@@ -24,6 +24,3 @@
 #include <Reporter\ReporterLib.h>
 #include <Reporter\OutputChapterVisitor.h>
 
-rptOutputChapterVisitor::~rptOutputChapterVisitor()
-{
-}

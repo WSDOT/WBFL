@@ -24,6 +24,7 @@
 #pragma once
 
 #include <Stability/StabilityExp.h>
+#include <Units/IndirectMeasure.h>
 
 namespace WBFL
 {

@@ -32,106 +32,79 @@ rptReportContent* rptFormattedLengthUnitValue::CreateClone() const
 
 std::_tstring rptFormattedLengthUnitValue::AsString() const
 {
-   std::_tstring strBase = rptLengthUnitValue::AsString();
-   if ( !m_bEnglish )
-      return strBase;
+   if (!m_bEnglish)
+      return rptLengthUnitValue::AsString();
 
-   // English formatted output  ft'-inn/d"
+   const std::_tstring str = AsString(GetFeetInches());
+   return m_bFractionOnly ? str : rptLengthUnitValue::AsString() + _T(" (") + str + _T(")");
+}
 
-   // get value in feet
-   Float64 value = WBFL::Units::ConvertFromSysUnits( GetValue(), WBFL::Units::Measure::Feet );
-   if ( IsZero( value, GetZeroTolerance() ) )
+rptFormattedLengthUnitValue::FeetInches rptFormattedLengthUnitValue::GetFeetInches() const
+{
+   Float64 value = WBFL::Units::ConvertFromSysUnits(GetValue(), WBFL::Units::Measure::Feet);
+   if (IsZero(value, GetZeroTolerance()))
       value = 0.;
 
-   Int16 sign = ::BinarySign(value);
-   value = fabs(value); // make a positive number
-   Int16 ft = Int16(value); // integer part
-   value -= ft; // remove the feet part
-   value *= 12; // value now in inches
-   Uint16 in = Uint16(value);
+   FeetInches length;
+   length.bNegative = value < 0;
+   value = fabs(value);
 
-   value -= in; // value is now fractions of an inch
+   length.feet = int(value);
+   value = 12*(value - length.feet); // inches
+
+   length.inches = int(value);
+   value -= length.inches; // fraction of an inch
 
    value = ::RoundOff(value, 1.0 / m_Denominator); // round off to the accuracy of the denominator
 
-   Uint16 denominator = m_Denominator;
-   Uint16 numerator;
+   length.denominator = m_Denominator;
    switch (m_Rounding)
    {
-   case RoundOff: numerator = Uint16(::RoundOff(value*m_Denominator, 1)); break;
-   case RoundUp: numerator = Uint16(::CeilOff(value*m_Denominator, 1)); break;
-   case RoundDown: numerator = Uint16(::FloorOff(value*m_Denominator, 1)); break;
-   default: CHECK(false); numerator = Uint16(::RoundOff(value*m_Denominator, 1)); break;
+   case RoundUp:   length.numerator = int(::CeilOff(value*m_Denominator, 1)); break;
+   case RoundDown: length.numerator = int(::FloorOff(value*m_Denominator, 1)); break;
+   default:        length.numerator = int(::RoundOff(value*m_Denominator, 1)); break;
+   } // coverage: the compiler puts nothing that runs here
+
+   while (length.numerator % 2 == 0 && length.denominator % 2 == 0)
+   {
+      length.numerator /= 2;
+      length.denominator /= 2;
    }
 
-   // reduce the fraction
-   while ( numerator % 2 == 0 && denominator % 2 == 0 )
+   if (length.numerator == length.denominator)
    {
-      numerator   /= 2;
-      denominator /= 2;
+      length.inches++;
+      length.numerator = 0;
    }
 
-   if ( numerator == denominator )
+   if (length.inches == 12)
    {
-      in++;
-      numerator = 0;
+      length.feet++;
+      length.inches = 0;
    }
 
-   if ( in == 12 )
-   {
-      ft++;
-      in = 0;
-   }
+   return length;
+}
+
+std::_tstring rptFormattedLengthUnitValue::AsString(const FeetInches& length)
+{
+   const bool bZero = (length.feet == 0 && length.inches == 0 && length.numerator == 0);
 
    std::_tostringstream os;
-   if ( m_bFractionOnly )
-   {
-      if ( numerator == 0 ) // whole number of inches
-      {
-         if ( ft == 0 ) // 1"
-            os << sign*in << _T("\"");
-         else // 1'-3"
-            os << sign*ft << _T("'-") << in << _T("\"");
-      }
-      else // fractional number of inches
-      {
-         if ( ft == 0 && in == 0 )  // 1/2"
-         {
-            if ( sign < 0 )
-               os << __T("-");
+   if (length.bNegative && !bZero)
+      os << _T("-");
 
-            os << _T("^") << numerator << _T("_/_") << denominator << _T("^") << _T("\"");
-         }
-         else if ( ft == 0 ) // 1 1/2"
-            os << sign*in << _T("^") << numerator << _T("_/_") << denominator << _T("^") << _T("\"");
-         else // 3'-1 1/2"
-            os << sign*ft << _T("'-") << in << _T("^") << numerator << _T("_/_") << denominator << _T("^") << _T("\"");
-      }
-   }
-   else
-   {
-      if ( numerator == 0 ) // whole number of inches
-      {
-         if ( ft == 0 ) // 1"
-            os << strBase << _T(" (") << sign*in << _T("\")");
-         else // 1'-3"
-            os << strBase << _T(" (") << sign*ft << _T("'-") << in << _T("\")");
-      }
-      else // fractional number of inches
-      {
-         if ( ft == 0 && in == 0 )  // 1/2"
-         {
-            if ( sign < 0 )
-               os << strBase << _T(" (") << _T("-^") << numerator << _T("_/_") << denominator << _T("^") << _T("\")");
-            else
-               os << strBase << _T(" (") << _T("^") << numerator << _T("_/_") << denominator << _T("^") << _T("\")");
-         }
-         else if ( ft == 0 ) // 1 1/2"
-            os << strBase << _T(" (") << sign*in << _T("^") << numerator << _T("_/_") << denominator << _T("^") << _T("\")");
-         else // 3'-1 1/2"
-            os << strBase << _T(" (") << sign*ft << _T("'-") << in << _T("^") << numerator << _T("_/_") << denominator << _T("^") << _T("\")");
-      }
-   }
+   if (length.feet != 0)
+      os << length.feet << _T("'-");
 
+   // a fraction without feet and whole inches doesn't have a leading zero
+   if (length.feet != 0 || length.inches != 0 || length.numerator == 0)
+      os << length.inches;
+
+   if (length.numerator != 0)
+      os << _T("^") << length.numerator << _T("_/_") << length.denominator << _T("^");
+
+   os << _T("\"");
    return os.str();
 }
+

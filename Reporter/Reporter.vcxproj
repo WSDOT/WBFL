@@ -190,12 +190,14 @@
     <ClCompile Include="FormattedLengthUnitValue.cpp" />
     <ClCompile Include="Heading.cpp" />
     <ClCompile Include="HtmlChapterVisitor.cpp" />
+    <ClCompile Include="HtmlBrowser.cpp" />
     <ClCompile Include="HtmlHelper.cpp" />
+    <ClCompile Include="ReportImages.cpp" />
+    <ClCompile Include="NumberFormat.cpp" />
     <ClCompile Include="HtmlParagraphVisitor.cpp" />
     <ClCompile Include="HtmlRcVisitor.cpp" />
     <ClCompile Include="HtmlReportVisitor.cpp" />
     <ClCompile Include="HtmlUnitTagFormat.cpp" />
-    <ClCompile Include="HyperLinkDefinition.cpp" />
     <ClCompile Include="Main.cpp">
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Create</PrecompiledHeader>
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Create</PrecompiledHeader>
@@ -235,7 +237,6 @@
     <ClCompile Include="RcVisitor.cpp" />
     <ClCompile Include="Report.cpp" />
     <ClCompile Include="ReportContent.cpp" />
-    <ClCompile Include="ReportExT.cpp" />
     <ClCompile Include="ReportItem.cpp" />
     <ClCompile Include="ReportLayoutItem.cpp" />
     <ClCompile Include="ReportVisitor.cpp" />
@@ -253,10 +254,11 @@
     <ClInclude Include="..\Include\Reporter\Heading.h" />
     <ClInclude Include="..\Include\Reporter\HtmlChapterVisitor.h" />
     <ClInclude Include="..\Include\Reporter\HtmlHelper.h" />
+    <ClInclude Include="..\Include\Reporter\ReportImages.h" />
+    <ClInclude Include="..\Include\Reporter\NumberFormat.h" />
     <ClInclude Include="..\Include\Reporter\HtmlParagraphVisitor.h" />
     <ClInclude Include="..\Include\Reporter\HtmlRcVisitor.h" />
     <ClInclude Include="..\Include\Reporter\HtmlReportVisitor.h" />
-    <ClInclude Include="..\Include\Reporter\HyperLinkDefinition.h" />
     <ClInclude Include="..\Include\Reporter\OutputChapterVisitor.h" />
     <ClInclude Include="..\Include\Reporter\OutputParagraphVisitor.h" />
     <ClInclude Include="..\Include\Reporter\OutputRcVisitor.h" />
@@ -295,7 +297,6 @@
     <ClInclude Include="..\Include\Reporter\Reporter.h" />
     <ClInclude Include="..\Include\Reporter\ReporterExp.h" />
     <ClInclude Include="..\Include\Reporter\ReporterLib.h" />
-    <ClInclude Include="..\Include\Reporter\ReportExT.h" />
     <ClInclude Include="..\Include\Reporter\ReportingUtils.h" />
     <ClInclude Include="..\Include\Reporter\ReportItem.h" />
     <ClInclude Include="..\Include\Reporter\ReportLayoutItem.h" />
@@ -303,6 +304,7 @@
     <ClInclude Include="..\Include\Reporter\RiStyle.h" />
     <ClInclude Include="..\Include\Reporter\StyleHolder.h" />
     <ClInclude Include="..\Include\Reporter\StyleManager.h" />
+    <ClInclude Include="HtmlBrowser.h" />
     <ClInclude Include="HtmlUnitTagFormat.h" />
   </ItemGroup>
   <ItemGroup>

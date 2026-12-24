@@ -30,8 +30,7 @@
 class REPORTERCLASS rptRcUnitTag : public rptReportContent
 {
 public:
-   rptRcUnitTag();
-   virtual ~rptRcUnitTag();
+   rptRcUnitTag() = default;
 
    // Accepts a visitor and calls VisitRcUnitTag(this)
    virtual void Accept( rptRcVisitor& rVisitor ) override;

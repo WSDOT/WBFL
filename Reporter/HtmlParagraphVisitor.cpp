@@ -45,10 +45,6 @@ rptHtmlParagraphVisitor::rptHtmlParagraphVisitor(std::_tostream* pMyOstream,
 }
 
 
-rptHtmlParagraphVisitor::~rptHtmlParagraphVisitor()
-{
-}
-
 void rptHtmlParagraphVisitor::GenerateHtmlHelper(rptParagraph* pPara, const std::_tstring& tag)
 {
    bool lib_style = false;
@@ -78,9 +74,7 @@ void rptHtmlParagraphVisitor::GenerateHtmlHelper(rptParagraph* pPara, const std:
 
    // bullets - need to pull style from library
 
-   // get the font library singleton
-   rptFontStyleLibrary* plib = rptFontStyleLibrary::Instance();
-   const rptRiStyle& rstyle = plib->GetNamedStyle(style);
+   const rptRiStyle& rstyle = m_Helper.GetStyleLibrary().GetNamedStyle(style);
 
    rptRiStyle::BulletType my_btype = rstyle.GetBullet();
    switch (my_btype)
@@ -91,7 +85,7 @@ void rptHtmlParagraphVisitor::GenerateHtmlHelper(rptParagraph* pPara, const std:
    case rptRiStyle::ROUND:
       *m_pOstream << _T("<UL><LI>")<<std::endl;
       break;
-   }
+   } // coverage: the compiler puts nothing that runs here
 
    // background color
    rptRiStyle::FontColor bg_color = rstyle.GetBGColor();

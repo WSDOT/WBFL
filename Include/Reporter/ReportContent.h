@@ -30,7 +30,6 @@
 #include <Reporter\ReportItem.h>
 
 class REPORTERCLASS rptRcVisitor;
-class REPORTERCLASS rptHyperLinkDefinition;
 
 /// This abstract class represents the content of a report. 
 ///
@@ -38,11 +37,11 @@ class REPORTERCLASS rptHyperLinkDefinition;
 class REPORTERCLASS rptReportContent : public rptReportItem
 {
 public:
-   rptReportContent();
+   rptReportContent() = default;
+   /// The copy has the hyperlink of rOther, but not its parent and style
    rptReportContent(const rptReportContent& rOther);
-   virtual ~rptReportContent();
 
-   virtual rptReportContent& operator=(const rptReportContent& rOther);
+   rptReportContent& operator=(const rptReportContent& rOther) = default;
 
    /// Returns true if this report content a hyperlink
    bool IsHyperLink() const;
@@ -59,15 +58,9 @@ public:
    /// Creates a clone
    virtual rptReportContent* CreateClone() const = 0;
  
-protected:
-   /// pointer to hypertext link information. Pointer is non-null if this piece of report content is a hyperlink
-   rptHyperLinkDefinition* m_pHyperLink;
+private:
+   std::optional<std::_tstring> m_HyperTarget; // the target name if the content is a hyperlink
 
-   /// Copies the content from rOther to this object
-   void MakeCopy(const rptReportContent& rContent);
-
-   /// Assigns the content from oOther to this object
-   virtual void MakeAssignment(const rptReportContent& rOther);
 };
 
 #endif // INCLUDED_REPORTER_REPORTCONTENT_H_

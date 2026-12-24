@@ -25,6 +25,7 @@
 
 #include <Stability/StabilityExp.h>
 #include <Stability/AnalysisPoint.h>
+#include <Units/IndirectMeasure.h>
 
 namespace WBFL
 {

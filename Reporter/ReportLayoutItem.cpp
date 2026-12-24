@@ -26,73 +26,43 @@
 #include <Reporter\PageLayout.h>
 #include <System\Checks.h>
 
-rptReportLayoutItem::rptReportLayoutItem() :
-rptReportItem()
+rptReportLayoutItem::rptReportLayoutItem(const rptStyleName& rStyleName, const rptPageLayout& rLayout) :
+   rptReportItem(rStyleName),
+   m_pPageLayout(std::make_unique<rptPageLayout>(rLayout))
 {
-   m_pPageLayout = nullptr;
 }
 
-rptReportLayoutItem::rptReportLayoutItem(const rptStyleName& rStyleName, 
-                                         const rptPageLayout& rLayout) :
-rptReportItem(rStyleName)
+rptReportLayoutItem::rptReportLayoutItem(const rptReportLayoutItem& rOther) :
+   rptReportItem(rOther),
+   m_pPageLayout(rOther.m_pPageLayout ? std::make_unique<rptPageLayout>(*rOther.m_pPageLayout) : nullptr)
 {
-   m_pPageLayout = new rptPageLayout( rLayout );
 }
 
-
-rptReportLayoutItem::rptReportLayoutItem(const rptReportLayoutItem& rOther):
-rptReportItem(rOther)
-{
-   m_pPageLayout = nullptr;
-   MakeCopy(rOther);
-}
-
-rptReportLayoutItem::~rptReportLayoutItem()
-{
-   delete m_pPageLayout;
-}
+rptReportLayoutItem::rptReportLayoutItem() = default;
+rptReportLayoutItem::~rptReportLayoutItem() = default;
 
 rptReportLayoutItem& rptReportLayoutItem::operator=(const rptReportLayoutItem& rOther)
 {
-   if ( this != &rOther )
-      MakeAssignment(rOther);
-
+   if (this != &rOther)
+   {
+      rptReportItem::operator=(rOther);
+      m_pPageLayout = rOther.m_pPageLayout ? std::make_unique<rptPageLayout>(*rOther.m_pPageLayout) : nullptr;
+   }
    return *this;
 }
 
-void rptReportLayoutItem::SetPageLayout( const rptPageLayout& rPageLayout)
+void rptReportLayoutItem::SetPageLayout(const rptPageLayout& rPageLayout)
 {
-   delete m_pPageLayout;
-   m_pPageLayout = new rptPageLayout( rPageLayout );
+   m_pPageLayout = std::make_unique<rptPageLayout>(rPageLayout);
 }
 
 rptPageLayout* rptReportLayoutItem::GetPageLayout()
 {
-   if ( m_pPageLayout )
-   {
-      return m_pPageLayout;
-   }
-   else
-   {
-      // no PageLayout locally - ask parent.
+   if (m_pPageLayout)
+      return m_pPageLayout.get();
 
-      rptReportLayoutItem* myp = dynamic_cast<rptReportLayoutItem*>(GetpParent());
-      PRECONDITIONX(myp,_T("Child must have parent of type ReportLayoutItem to get PageLayout"));
-
-      return  myp->GetPageLayout();
-   }
-}
-
-void rptReportLayoutItem::MakeCopy(const rptReportLayoutItem& rOther)
-{
-   delete m_pPageLayout;
-   m_pPageLayout = nullptr;
-
-   if ( rOther.m_pPageLayout ) m_pPageLayout = new rptPageLayout( *rOther.m_pPageLayout );
-}
-
-void rptReportLayoutItem::MakeAssignment(const rptReportLayoutItem& rOther)
-{
-   rptReportItem::MakeAssignment(rOther);
-   MakeCopy( rOther );
+   // no PageLayout locally - ask parent.
+   auto* parent = dynamic_cast<rptReportLayoutItem*>(GetpParent());
+   PRECONDITIONX(parent, _T("Child must have parent of type ReportLayoutItem to get PageLayout"));
+   return parent->GetPageLayout();
 }

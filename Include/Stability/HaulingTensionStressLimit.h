@@ -25,6 +25,7 @@
 
 #include <Stability/StabilityExp.h>
 #include <Stability/HaulingResults.h>
+#include <Units/IndirectMeasure.h>
 
 class rptParagraph;
 class IEAFDisplayUnits;

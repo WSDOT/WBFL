@@ -52,26 +52,6 @@ rptReportContent()
 }
 
 
-rptRcUnsigned::rptRcUnsigned(const rptRcUnsigned& rOther) :
-rptReportContent(rOther)
-{
-   MakeCopy(rOther);
-}
-
-rptRcUnsigned::~rptRcUnsigned()
-{
-}
-
-rptRcUnsigned& rptRcUnsigned::operator=(const rptRcUnsigned& rOther)
-{
-   if( this != &rOther )
-   {
-      MakeAssignment(rOther);
-   }
-
-   return *this;
-}
-
 rptReportContent* rptRcUnsigned::CreateClone() const 
 { 
    return new rptRcUnsigned(*this); 
@@ -84,9 +64,9 @@ void rptRcUnsigned::Accept( rptRcVisitor& MyVisitor )
 
 rptRcUnsigned* rptRcUnsigned::Sv(Uint64 MyUs)
 {
-   rptRcUnsigned* tmp = new rptRcUnsigned(MyUs);
+   auto tmp = std::make_unique<rptRcUnsigned>(MyUs);
    tmp->m_Width= m_Width;
-   return tmp;
+   return tmp.release();
 }
 
 Uint64 rptRcUnsigned::GetValue() const
@@ -109,14 +89,3 @@ void rptRcUnsigned::SetWidth(Int32 MyWidth)
    m_Width = MyWidth;
 }
 
-void rptRcUnsigned::MakeCopy(const rptRcUnsigned& rOther)
-{
-   m_Value = rOther.m_Value;
-   m_Width  = rOther.m_Width ;
-}
-
-void rptRcUnsigned::MakeAssignment(const rptRcUnsigned& rOther)
-{
-   rptReportContent::MakeAssignment( rOther );
-   MakeCopy( rOther );
-}

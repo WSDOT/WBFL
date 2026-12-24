@@ -34,10 +34,6 @@ class REPORTERCLASS rptRcInt : public rptReportContent
 public:
    rptRcInt(Int64 MyVal=0,Int32 MyWidth=0);
    rptRcInt(Int64 MyVal, const std::_tstring& HyperTarget);
-   rptRcInt(const rptRcInt& rOther);
-   virtual ~rptRcInt();
-
-   rptRcInt& operator=(const rptRcInt& rOther);
 
    /// Creates a clone
    rptReportContent* CreateClone() const;
@@ -62,13 +58,6 @@ public:
    /// The purpose of the width option is to allow values to be printed like: 007 (i.e., the
    /// int value is left-padded with zeros to fit into the width.
    void SetWidth(Int32 MyWidth);
-
-protected:
-   /// Copies the content from rOther to this object
-   void MakeCopy(const rptRcInt& rOther);
-
-   /// Assigns the content from oOther to this object
-   void MakeAssignment(const rptRcInt& rOther);
 
 private:
    Int64 m_Value;

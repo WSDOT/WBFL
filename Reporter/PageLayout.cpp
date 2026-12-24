@@ -43,6 +43,3 @@ rptPageLayout::rptPageLayout()
     m_HeaderParagraph.SetStyleName(_T("Default"));
 }
 
-rptPageLayout::~rptPageLayout()
-{
-}

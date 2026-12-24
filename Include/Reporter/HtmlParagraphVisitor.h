@@ -43,8 +43,6 @@ public:
                            Uint32 logPixelsY///< vertical screen resolution in pixels per inch
    );
 
-   virtual ~rptHtmlParagraphVisitor();
-
 
    /// visit a paragraph and generate Html
    virtual void VisitParagraph(rptParagraph* pParagraph) override;
@@ -57,7 +55,6 @@ public:
 
    /// Sets the last anchor number
    void SetLastAnchor(Uint32 anchor) {m_CurrAnchor=anchor;}
-
 
 
 private:

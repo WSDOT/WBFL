@@ -31,43 +31,12 @@ rptRcScalar::rptRcScalar() :
 rptReportContent(),
 m_Value( 0.0 )
 {
-   Init();
 }
 
 rptRcScalar::rptRcScalar(Float64 value) :
 rptReportContent(),
 m_Value( value )
 {
-   Init();
-}
-
-rptRcScalar::rptRcScalar(const rptRcScalar& rOther) :
-rptReportContent(rOther)
-{
-   Init();
-   m_Value     = rOther.m_Value;
-   m_Format    = rOther.m_Format;
-   m_Precision = rOther.m_Precision;
-   m_Width     = rOther.m_Width;
-   m_Tolerance = rOther.m_Tolerance;
-}
-
-rptRcScalar::~rptRcScalar()
-{
-}
-
-rptRcScalar& rptRcScalar::operator= (const rptRcScalar& rOther)
-{
-   if( this != &rOther )
-   {
-      m_Value     = rOther.m_Value;
-      m_Format    = rOther.m_Format;
-      m_Precision = rOther.m_Precision;
-      m_Width     = rOther.m_Width;
-      m_Tolerance = rOther.m_Tolerance;
-   }
-
-   return *this;
 }
 
 void rptRcScalar::Accept( rptRcVisitor& rVisitor )
@@ -78,36 +47,6 @@ void rptRcScalar::Accept( rptRcVisitor& rVisitor )
 rptReportContent* rptRcScalar::CreateClone() const
 {
    return new rptRcScalar( *this );
-}
-
-void rptRcScalar::SetFormat(WBFL::System::NumericFormatTool::Format format)
-{
-   m_Format = format;
-}
-
-WBFL::System::NumericFormatTool::Format rptRcScalar::GetFormat() const
-{
-   return m_Format;
-}
-
-void rptRcScalar::SetPrecision(Uint16 precision)
-{
-   m_Precision = precision;
-}
-
-Uint16 rptRcScalar::GetPrecision() const
-{
-   return m_Precision;
-}
-
-void rptRcScalar::SetWidth(Uint16 width)
-{
-   m_Width = width;
-}
-
-Uint16 rptRcScalar::GetWidth() const
-{
-   return m_Width;
 }
 
 void rptRcScalar::SetTolerance(Float64 tol)
@@ -137,15 +76,6 @@ rptReportContent& rptRcScalar::SetValue(Float64 value)
 
 std::_tstring rptRcScalar::AsString() const
 {
-   WBFL::System::NumericFormatTool fmt(m_Format,m_Width,m_Precision);
-   return fmt.AsString( GetValue() );
-}
-
-void rptRcScalar::Init()
-{
-   m_Format    = WBFL::System::NumericFormatTool::Format::Automatic;
-   m_Precision = 0;
-   m_Width     = 0;
-   m_Tolerance = 0.0;
+   return FormatNumber( GetValue() );
 }
 

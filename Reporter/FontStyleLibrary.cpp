@@ -35,30 +35,16 @@ CLASS
 
 ////////////////////////// PUBLIC     ///////////////////////////////////////
 
-rptFontStyleLibrary* rptFontStyleLibrary::ms_pInstance = 0;
-rptFontStyleLibrary::Killer rptFontStyleLibrary::ms_Killer;
 
 
 //======================== LIFECYCLE  =======================================
 
 rptFontStyleLibrary* rptFontStyleLibrary::Instance()
 {
-   if ( ms_pInstance == 0 )
-   {
-      ms_pInstance=new rptFontStyleLibrary();
-	  ms_Killer.SetSingleton( ms_pInstance );
-   }
-   return ms_pInstance;
+   static rptFontStyleLibrary library;
+   return &library;
 }
 
-
-rptFontStyleLibrary::rptFontStyleLibrary()
-{
-}
-
-rptFontStyleLibrary::~rptFontStyleLibrary()
-{
-}
 
 //======================== OPERATORS  =======================================
 //======================== OPERATIONS =======================================
@@ -74,6 +60,7 @@ bool rptFontStyleLibrary::AddNamedStyle(const rptStyleName& styleName, const rpt
 
 void rptFontStyleLibrary::SetHeadingStyle(IndexType hLevel, const rptRiStyle& rmyStyle)
 {
+    PRECONDITION_RANGE(hLevel, 1, 6);
     m_headingStyleArray[hLevel-1] = rmyStyle;
 }
 

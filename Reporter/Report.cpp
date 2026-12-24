@@ -39,10 +39,6 @@ rptReportLayoutItem(rStyleName, rLayout)
    m_ReportName = rReportName;
 }
 
-rptReport::~rptReport()
-{
-}
-
 rptReport& rptReport::operator<<(rptChapter* pChapter)
 {
    PRECONDITION_NOT_NULL(pChapter);
@@ -89,4 +85,9 @@ rptReport::ChapterListIterator rptReport::Begin()
 rptReport::ChapterListIterator rptReport::End()
 {
    return m_ChapterVec.end();
+}
+
+rptReport& rptReport::operator<<(std::unique_ptr<rptChapter> pItem)
+{
+   return *this << pItem.release();
 }

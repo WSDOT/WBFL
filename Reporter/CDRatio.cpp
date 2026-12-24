@@ -32,11 +32,6 @@ rptRcString(_T("Undef"))
 {
 }
 
-rptCDRatio::rptCDRatio(const rptCDRatio& rOther) :
-rptRcString(rOther)
-{
-}
-
 rptReportContent* rptCDRatio::CreateClone() const
 {
    return new rptCDRatio( *this );
@@ -44,83 +39,33 @@ rptReportContent* rptCDRatio::CreateClone() const
 
 rptReportContent& rptCDRatio::SetValue(Float64 cdr,bool passed)
 {
-   if ( cdr == CDR_INF )
-   {
-      return m_RcSymbolInfinity;
-   }
-   else if ( cdr == CDR_NA )
-   {
-      return rptRcString::SetValue(_T("N/A"));
-   }
-   else if ( cdr == CDR_SKIP )
-   {
-      return rptRcString::SetValue(_T("-"));
-   }
-   else if ( CDR_LARGE <= cdr )
-   {
-      return rptRcString::SetValue(_T("10+"));
-   }
-   else
-   {
-      std::_tstring cds = m_FormatTool.AsString(cdr);
-
-      if (cds == std::_tstring(_T("1.00")) && !passed)
-      {
-         // Force out of tolerance value to report 0.99
-         cds = std::_tstring(_T("0.99"));
-      }
-      return rptRcString::SetValue(cds.c_str());
-   }
+   if (cdr == CDR_INF) return m_RcSymbolInfinity;
+   if (cdr == CDR_NA) return rptRcString::SetValue(_T("N/A"));
+   if (cdr == CDR_SKIP) return rptRcString::SetValue(_T("-"));
+   if (CDR_LARGE <= cdr) return rptRcString::SetValue(_T("10+"));
+   return rptRcString::SetValue(RatioAsString(cdr, passed).c_str());
 }
 
 rptReportContent& rptCDRatio::SetValue(Float64 capacity, Float64 demand, bool passed)
 {
-   if (!IsEqual(capacity,0.0) && IsEqual(demand,0.0))
-   {
-      return m_RcSymbolInfinity;
-   }
-   else
-   {
-      return rptRcString::SetValue(AsString(capacity,demand,passed).c_str());
-   }
+   if (!IsEqual(capacity,0.0) && IsEqual(demand,0.0)) return m_RcSymbolInfinity;
+   return rptRcString::SetValue(AsString(capacity,demand,passed).c_str());
 }
 
 std::_tstring rptCDRatio::AsString(Float64 capacity, Float64 demand, bool passed) const
 {
-   if (Sign(capacity) != Sign(demand))
-   {
-      // Cannot have negative c/d
-      return std::_tstring(_T("-"));
-   }
-   else if(IsEqual(capacity,0.0))
-   {
-//      ATLASSERT(false); // c/d for c==0.0 makes no sense - return return 0.00, but this should be caught by caller
-      return std::_tstring(_T("0.00")); 
-   }
-   else if (IsEqual(demand,0.0))
-   {
-      return std::_tstring(_T("inf")); 
-   }
-   else
-   {
-      Float64 cd = capacity/demand;
+   if (Sign(capacity) != Sign(demand)) return _T("-"); // Cannot have negative c/d
+   if (IsEqual(capacity,0.0)) return _T("0.00"); // c/d for c==0.0 makes no sense, the caller should have caught it
+   if (IsEqual(demand,0.0)) return _T("inf");
 
-      if (CDR_LARGE < cd)
-      {
-         return std::_tstring(_T("10+"));
-      }
-      else
-      {
-         std::_tstring cds = m_FormatTool.AsString(cd);
+   Float64 cd = capacity/demand;
+   if (CDR_LARGE < cd) return _T("10+");
+   return RatioAsString(cd, passed);
+}
 
-         if (cds==std::_tstring(_T("1.00")) && !passed)
-         {
-            // Force out of tolerance value to report 0.99
-            return std::_tstring(_T("0.99"));
-         }
-
-         // Report computed value
-         return cds;
-      }
-   }
+std::_tstring rptCDRatio::RatioAsString(Float64 cdr, bool passed)
+{
+   std::_tstring strCDR = m_FormatTool.AsString(cdr);
+   if (strCDR == _T("1.00") && !passed) return _T("0.99"); // a ratio that fails can't look like one that passes
+   return strCDR;
 }

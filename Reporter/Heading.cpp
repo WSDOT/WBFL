@@ -52,3 +52,8 @@ bool rptHeading::operator==(const rptHeading& other) const
 {
 	return m_headingLevel == other.m_headingLevel;
 }
+
+rptParagraph* rptHeading::CreateClone() const
+{
+   return new rptHeading(*this);
+}

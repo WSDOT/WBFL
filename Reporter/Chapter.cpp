@@ -31,7 +31,6 @@ CLASS
 ****************************************************************************/
 
 
-
 ////////////////////////// PUBLIC     ///////////////////////////////////////
 
 //======================== LIFECYCLE  =======================================
@@ -53,10 +52,6 @@ rptChapter::rptChapter(const std::_tstring& name,const rptStyleName& rStyleName,
 rptReportLayoutItem(rStyleName, rLayout),
 m_Name( name ),
 m_bEjectPageBefore(false)
-{
-}
-
-rptChapter::~rptChapter()
 {
 }
 
@@ -150,3 +145,7 @@ rptReportLayoutItem(rOther)
    m_bEjectPageBefore = rOther.m_bEjectPageBefore;
 }
 
+rptChapter& rptChapter::operator<<(std::unique_ptr<rptParagraph> pItem)
+{
+   return *this << pItem.release();
+}

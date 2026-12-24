@@ -41,27 +41,6 @@ rptReportContent()
 }
 
 
-rptRcInt::rptRcInt(const rptRcInt& rOther) :
-rptReportContent(rOther)
-{
-   MakeCopy(rOther);
-}
-
-rptRcInt::~rptRcInt()
-{
-}
-
-//======================== OPERATORS  =======================================
-rptRcInt& rptRcInt::operator= (const rptRcInt& rOther)
-{
-   if( this != &rOther )
-   {
-      MakeAssignment(rOther);
-   }
-
-   return *this;
-}
-
 rptReportContent* rptRcInt::CreateClone() const 
 { 
    return new rptRcInt(*this); 
@@ -98,14 +77,3 @@ void rptRcInt::SetWidth(Int32 MyWidth)
    m_Width = MyWidth;
 }
 
-void rptRcInt::MakeCopy(const rptRcInt& rOther)
-{
-   m_Value = rOther.m_Value;
-   m_Width  = rOther.m_Width ;
-}
-
-void rptRcInt::MakeAssignment(const rptRcInt& rOther)
-{
-   rptReportContent::MakeAssignment( rOther );
-   MakeCopy( rOther );
-}

@@ -125,10 +125,6 @@ public:
                      };
 
    rptRcSymbol(SymbolType Symbol);
-   rptRcSymbol(const rptRcSymbol& rOther);
-   virtual ~rptRcSymbol();
-
-   rptRcSymbol& operator=(const rptRcSymbol& rOther);
 
    /// Returns the symbol type
    SymbolType GetSymbolType() {return m_SymbolType;}
@@ -141,13 +137,6 @@ public:
    {
       MyVisitor.VisitRcSymbol(this);
    }
-
-protected:
-   /// Copies the content from rOther to this object
-   void MakeCopy(const rptRcSymbol& rOther);
-
-   /// Assigns the content from oOther to this object
-   void MakeAssignment(const rptRcSymbol& rOther);
 
 private:
    rptRcSymbol() = delete;

@@ -27,7 +27,6 @@
 #include <Reporter\RcTable.h>
 #include <Reporter\Heading.h>
 
-
 #define RPT_BEARING(_value_) rptRcString(_value_,true)
 #define RPT_ANGLE(_value_) rptRcString(_value_,true)
 
@@ -156,9 +155,7 @@ private:
    static std::_tstring ms_CopyrightStyle;
    static std::array<std::_tstring, 6> ms_TableCellStyle;
    static std::array<std::_tstring, 6> ms_TableStripeRowCellStyle;
-   static std::unique_ptr<std::_tstring> ms_pImagePath;
    static Float64 ms_MaxTableWidth;
-   static std::_tstring ms_ReportCoverImage;
 
    rptStyleManager() = delete;
    rptStyleManager(const rptStyleManager&) = delete;

@@ -110,6 +110,7 @@
     <ClCompile Include="TestHtmlOutput.cpp" />
     <ClCompile Include="TestHtmlReportVisitor.cpp" />
     <ClCompile Include="TestParagraph.cpp" />
+    <ClCompile Include="TestProperties.cpp" />
     <ClCompile Include="TestReportContent.cpp" />
     <ClCompile Include="TestReport.cpp" />
     <ClCompile Include="TestStyleManager.cpp" />

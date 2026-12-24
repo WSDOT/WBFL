@@ -41,12 +41,6 @@ public:
       rptRiStyle::FontColor MyColor ///< Color specification
    );
 
-   rptRcBgColor(const rptRcBgColor& rOther);
-
-   virtual ~rptRcBgColor();
-
-   rptRcBgColor& operator=(const rptRcBgColor& rOther);
-
    /// Creates a clone of this object
    rptReportContent* CreateClone() const;
 
@@ -58,13 +52,6 @@ public:
 
    /// Set the color
    void SetColor(rptRiStyle::FontColor MyColor);
-
-protected:
-   /// Copies the data from rOther to this object
-   void MakeCopy(const rptRcBgColor& rOther);
-
-   /// Assigns the data from rOther to this object
-   void MakeAssignment(const rptRcBgColor& rOther);
 
 private:
    rptRiStyle::FontColor m_Color;

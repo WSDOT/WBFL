@@ -23,68 +23,28 @@
 
 #include <Reporter\ReporterLib.h>
 #include <Reporter\ReportContent.h>
-#include <Reporter\HyperLinkDefinition.h>
 #include <System\Checks.h>
 
-rptReportContent::rptReportContent()
+rptReportContent::rptReportContent(const rptReportContent& rOther) :
+   rptReportItem(),
+   m_HyperTarget(rOther.m_HyperTarget)
 {
-   // Report Content is not a hyperlink by default
-   m_pHyperLink = nullptr;
+   // the copy keeps the style, but not the parent
+   if (rOther.IsStyleLocal()) SetStyleName(rOther.GetStyleName());
 }
 
-rptReportContent::rptReportContent(const rptReportContent& rReportContent)
+bool rptReportContent::IsHyperLink() const
 {
-   m_pHyperLink = 0;
-   MakeCopy(rReportContent);
-
-}
-
-rptReportContent::~rptReportContent()
-{
-   delete m_pHyperLink;
-}
-
-rptReportContent& rptReportContent::operator=(const rptReportContent& rOther)
-{
-   if( this != &rOther )
-   {
-      MakeAssignment(rOther);
-   }
-
-   return *this;
-}
-
-inline bool rptReportContent::IsHyperLink() const
-{
-   return (m_pHyperLink==0) ? false : true;
+   return m_HyperTarget.has_value();
 }
 
 const std::_tstring& rptReportContent::GetHyperTarget() const
 {
-   PRECONDITION_NOT_NULL(m_pHyperLink);
-   return m_pHyperLink->GetTargetName();
+   PRECONDITIONX(m_HyperTarget, _T("The content isn't a hyperlink"));
+   return *m_HyperTarget;
 }
 
 void rptReportContent::SetHyperLink(const std::_tstring& HyperTarget)
 {
-   if (m_pHyperLink)
-      m_pHyperLink->SetTargetName(HyperTarget);
-   else
-      m_pHyperLink = new rptHyperLinkDefinition(HyperTarget);
-}
-
-void rptReportContent::MakeAssignment(const rptReportContent& rOther)
-{
-   rptReportItem::MakeAssignment( rOther );
-   MakeCopy( rOther );
-}
-
-void rptReportContent::MakeCopy(const rptReportContent& rContent)
-{
-   // copy hyperlink data if it exists
-   delete m_pHyperLink;
-   m_pHyperLink = nullptr;
-
-   if (rContent.m_pHyperLink)
-      m_pHyperLink = new rptHyperLinkDefinition( *(rContent.m_pHyperLink) );
+   m_HyperTarget = HyperTarget;
 }

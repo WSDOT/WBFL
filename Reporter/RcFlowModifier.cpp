@@ -33,43 +33,10 @@ rptReportContent()
    m_nRepeat      = nRepeat;
 }
 
-rptRcFlowModifier::rptRcFlowModifier(const rptRcFlowModifier& rOther) :
-rptReportContent(rOther)
-{
-   MakeCopy(rOther);
-}
-
-rptRcFlowModifier::~rptRcFlowModifier()
-{
-}
-
-rptRcFlowModifier& rptRcFlowModifier::operator= (const rptRcFlowModifier& rOther)
-{
-   if( this != &rOther )
-   {
-      MakeAssignment(rOther);
-   }
-
-   return *this;
-}
-
 rptReportContent* rptRcFlowModifier::CreateClone() const
 { 
    return new rptRcFlowModifier(*this); 
 }
-
-void rptRcFlowModifier::MakeCopy(const rptRcFlowModifier& rOther)
-{
-   m_nRepeat = rOther.m_nRepeat;
-   m_ModifierType = rOther.m_ModifierType;
-}
-
-void rptRcFlowModifier::MakeAssignment(const rptRcFlowModifier& rOther)
-{
-   rptReportContent::MakeAssignment( rOther );
-   MakeCopy( rOther );
-}
-
 
 rptLineBreakFactory::operator std::shared_ptr<rptReportContent>&()
 {

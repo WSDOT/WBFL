@@ -211,7 +211,6 @@ public:
    /// Returns the hex color code equivalent
    static std::_tstring GetColorCode(FontColor color);
 
-
    /// Font characteristic modifiers
    enum FontModifier  
    { 
@@ -255,11 +254,11 @@ public:
               VerticalAlignmentType valignType = BASELINE,
               bool isHeading=false);
 
-   rptRiStyle(const rptRiStyle& rOther);
+   rptRiStyle(const rptRiStyle& rOther) = default;
 
-   virtual ~rptRiStyle(); 
+   virtual ~rptRiStyle() = default;
 
-   rptRiStyle& operator=(const rptRiStyle& rOther);
+   rptRiStyle& operator=(const rptRiStyle& rOther) = default;
 
    /// Set the font type 
    void SetFontType( FontType fontType );
@@ -381,13 +380,6 @@ public:
 
    /// Returns the media type
    MediaType GetMediaType() const;
-
-protected:
-   /// Copies the content from rOther to this object
-   void MakeCopy(const rptRiStyle& rOther);
-
-   /// Assigns the content from oOther to this object
-   void MakeAssignment(const rptRiStyle& rOther);
 
 private:
 	using FmSetType = std::bitset<FMSIZE>;

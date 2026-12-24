@@ -25,21 +25,17 @@
 
 #include <Reporter\ReporterExp.h>
 #include <Reporter\ReportContent.h>
-#include <System\NumericFormatTool.h>
+#include <Reporter\NumberFormat.h>
 
 class WBFL::System::SectionValue;
 
 /// Abstract base class for reporting section values with units of measure
 ///
 /// Derived classes supply the unit of measure
-class REPORTERCLASS rptRcSectionValue : public rptReportContent
+class REPORTERCLASS rptRcSectionValue : public rptReportContent, public rptNumberFormat
 {
 public:
    rptRcSectionValue(bool bShowUnitTag = true);
-   rptRcSectionValue(const rptRcSectionValue& rOther);
-   virtual ~rptRcSectionValue();
-
-   rptRcSectionValue& operator=(const rptRcSectionValue& rOther);
 
    /// Accepts a visitor and calls VisitRcSectionValue(this)
    virtual void Accept( rptRcVisitor& rVisitor );
@@ -75,24 +71,6 @@ public:
    /// Returns the unit tag for the output unit of measure.
    virtual const std::_tstring& GetUnitTag() const = 0;
 
-   /// Sets the output format
-   void SetFormat(WBFL::System::NumericFormatTool::Format format);
-
-   /// Returns the output format
-   WBFL::System::NumericFormatTool::Format GetFormat() const;
-
-   /// Sets the output precision
-   void SetPrecision(Uint16 precision);
-
-   /// Returns the output precision
-   Uint16 GetPrecision() const;
-
-   /// Sets the width of the output
-   void SetWidth(Uint16 width);
-
-   /// Returns the width of the output
-   Uint16 GetWidth() const;
-
    /// Returns true if the unit tag is to be included with the output string.
    bool ShowUnitTag() const;
 
@@ -101,19 +79,8 @@ public:
       bool bShowUnitTag ///< true if the unit tag is to be included with the output string.
    );
 
-protected:
-   /// Copies the content from rOther to this object
-   void MakeCopy(const rptRcSectionValue& rOther);
-
-   /// Assigns the content from oOther to this object
-   virtual void MakeAssignment(const rptRcSectionValue& rOther);
-
 private:
    bool m_bShowUnitTag;
-   WBFL::System::NumericFormatTool::Format m_Format;
-   Int16 m_Width;
-   Int16 m_Precision;
 
-   void Init(); ///< common initialization call by all constructors
 };
 

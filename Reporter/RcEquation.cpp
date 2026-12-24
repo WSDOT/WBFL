@@ -27,11 +27,6 @@
 #include <Reporter\RcVisitor.h>
 #include <sstream>
 
-rptRcEquation::rptRcEquation() :
-rptReportContent()
-{
-}
-
 rptRcEquation::rptRcEquation(const std::_tstring& fileName, const std::_tstring& laTeX, rptRcEquation::DisplayType dsp) :
 rptReportContent(),
 m_FileName( fileName ),

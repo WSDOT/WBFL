@@ -32,26 +32,6 @@ m_Time(std::chrono::system_clock::now())
    m_bPrintTime = true;
 }
 
-rptRcDateTime::rptRcDateTime(const rptRcDateTime& rOther) :
-rptReportContent(rOther)
-{
-   MakeCopy(rOther);
-}
-
-rptRcDateTime::~rptRcDateTime()
-{
-}
-
-rptRcDateTime& rptRcDateTime::operator= (const rptRcDateTime& rOther)
-{
-   if( this != &rOther )
-   {
-      MakeAssignment(rOther);
-   }
-
-   return *this;
-}
-
 rptReportContent* rptRcDateTime::CreateClone() const 
 {
    return new rptRcDateTime(*this); 
@@ -62,15 +42,3 @@ void rptRcDateTime::Accept( rptRcVisitor& MyVisitor )
    MyVisitor.VisitRcDateTime(this);
 }
 
-void rptRcDateTime::MakeCopy(const rptRcDateTime& rOther)
-{
-   m_Time = rOther.m_Time;
-   m_bPrintDate = rOther.m_bPrintDate;
-   m_bPrintTime = rOther.m_bPrintTime;
-}
-
-void rptRcDateTime::MakeAssignment(const rptRcDateTime& rOther)
-{
-   rptReportContent::MakeAssignment( rOther );
-   MakeCopy( rOther );
-}

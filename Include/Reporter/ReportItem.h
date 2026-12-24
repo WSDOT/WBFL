@@ -23,6 +23,7 @@
 
 #pragma once
 
+#include <optional>
 #include <string>
 #include <Reporter\ReporterExp.h>
 
@@ -33,7 +34,6 @@
 
 class rptReportVisitor;
 
-
 /// Base class that represents all items that may be part of a report.
 ///
 /// This class is an abstract representation of the qualities needed for items that are
@@ -42,15 +42,15 @@ class rptReportVisitor;
 class REPORTERCLASS rptReportItem
 {
 public:
-   rptReportItem();
+   rptReportItem() = default;
 
    /// The new object points to the same parent as rOther. Use ClearParent and then SetParent to change family.
-   rptReportItem(const rptReportItem& rOther);
+   rptReportItem(const rptReportItem& rOther) = default;
 
-   virtual ~rptReportItem();
+   virtual ~rptReportItem() = default;
 
    /// This object will point to the same parent as rOther. Use ClearParent and then SetParent to change family.
-   virtual rptReportItem& operator = (const rptReportItem& rOther);
+   rptReportItem& operator=(const rptReportItem& rOther) = default;
 
    /// Set parent for chain of responsibility
    ///
@@ -69,7 +69,7 @@ public:
    void SetStyleName(const rptStyleName& rStyleName);
 
    // Returns true if this element has a local style, or false if the style is inherited from a parent
-   bool IsStyleLocal() const {return m_pStyleName ? true:false;}
+   bool IsStyleLocal() const {return m_StyleName.has_value();}
 
    /// Clears the local style. 
    ///
@@ -84,18 +84,11 @@ protected:
    /// Constructor for derived classes to initialize this report item with a style
    rptReportItem(const rptStyleName& rStyleName /**! name of style for this item **/);
 
-   /// Copies the data from rItem to this object.
-   void MakeCopy(const rptReportItem& rItem);
-
-   /// Assigns the data from rOther to this object.
-   void MakeAssignment(const rptReportItem& rOther);
-
    /// Return a pointer to the style parent of this object.
 	rptReportItem*  GetpParent() const {return  m_pParent;}
 
-
 private:
-   rptReportItem* m_pParent; ///< pointer to parent for chain of responsibility
-   rptStyleName* m_pStyleName; ///< Name of style that this piece of content points to
+   rptReportItem* m_pParent = nullptr; ///< pointer to parent for chain of responsibility
+   std::optional<rptStyleName> m_StyleName; ///< name of the local style, if there is one
 };
 

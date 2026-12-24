@@ -38,7 +38,6 @@ public:
       std::_tostream* pMyOstream ///< output stream to receive the paragraph data
    );
 
-   virtual ~rptOutputRcVisitor();
 
 protected:
    std::_tostream* m_pOstream; ///< The output stream

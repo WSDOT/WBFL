@@ -42,7 +42,7 @@ public:
 
    rptPageLayout();
    rptPageLayout(const rptPageLayout& rOther) = default;
-   virtual ~rptPageLayout();
+   virtual ~rptPageLayout() = default;
 
    rptPageLayout& operator=(const rptPageLayout& rOther) = default;
 
@@ -110,7 +110,6 @@ public:
    rptParagraph m_HeaderParagraph; ///< Paragraph for page header
    rptParagraph m_FooterParagraph; ///< Paragraph for page footer
 
-
 private:
    PageOrientation m_PageOrientation;
 
@@ -121,7 +120,5 @@ private:
    Float64 m_LeftMargin; ///< Left margin in inches
    Float64 m_RightMargin; ///< Right margin in inches
 
-   // Function to aid in copying and assignment
-   void MakeCopy(const rptPageLayout& rOther);
 };
 

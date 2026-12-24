@@ -27,6 +27,7 @@
 #include <Stability/StabilityProblem.h>
 #include <Stability/OneEndSeatedResults.h>
 #include <Stability/OneEndSeatedCheckArtifact.h>
+#include <Units/IndirectMeasure.h>
 
 namespace WBFL
 {

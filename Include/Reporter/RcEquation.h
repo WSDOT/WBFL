@@ -44,7 +44,7 @@ public:
    };
 
    /// Creates equation content with an unspecified image file and LaTex code
-   rptRcEquation();
+   rptRcEquation() = default;
 
    rptRcEquation(
       const std::_tstring& fileName, ///< Path to image file

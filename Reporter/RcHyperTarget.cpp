@@ -25,30 +25,10 @@
 #include <Reporter\RcHyperTarget.h>
 
 rptRcHyperTarget::rptRcHyperTarget(const std::_tstring& YourTarget) :
-   rptReportContent()
+   rptReportContent(),
+   m_TheTarget(YourTarget)
 {
 }
-
-rptRcHyperTarget::rptRcHyperTarget(const rptRcHyperTarget& rRcHyperTarget):
-rptReportContent(rRcHyperTarget)
-{
-   if (this != &rRcHyperTarget)
-      MakeCopy(rRcHyperTarget);
-
-}
-
-
-rptRcHyperTarget::~rptRcHyperTarget()
-{
-}
-
-rptRcHyperTarget& rptRcHyperTarget::operator=(const rptRcHyperTarget& rRcHyperTarget)
-{
-   if (this != &rRcHyperTarget)
-      MakeAssignment(rRcHyperTarget);
-   return *this;
-}
-
 
 rptReportContent* rptRcHyperTarget::CreateClone() const 
 { 
@@ -58,17 +38,6 @@ rptReportContent* rptRcHyperTarget::CreateClone() const
 void rptRcHyperTarget::Accept( rptRcVisitor& MyVisitor )
 {
    MyVisitor.VisitRcHyperTarget(this);
-}
-
-void rptRcHyperTarget::MakeCopy(const rptRcHyperTarget& rRcHyperTarget)
-{
-   m_TheTarget = rRcHyperTarget.m_TheTarget;
-}
-
-void rptRcHyperTarget::MakeAssignment(const rptRcHyperTarget& rOther)
-{
-   rptReportContent::MakeAssignment( rOther );
-   MakeCopy( rOther );
 }
 
 //======================== ACCESS     =======================================

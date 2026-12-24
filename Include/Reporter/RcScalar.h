@@ -25,19 +25,15 @@
 
 #include <Reporter\ReporterExp.h>
 #include <Reporter\ReportContent.h>
-#include <System\NumericFormatTool.h>
+#include <Reporter\NumberFormat.h>
 #include <string>
 
 /// Report content for a scalar.
-class REPORTERCLASS rptRcScalar : public rptReportContent
+class REPORTERCLASS rptRcScalar : public rptReportContent, public rptNumberFormat
 {
 public:
    rptRcScalar();
    rptRcScalar(Float64 value);
-   rptRcScalar(const rptRcScalar& rOther);
-   virtual ~rptRcScalar();
-
-   rptRcScalar& operator=(const rptRcScalar& rOther);
 
    /// Accepts a visitor and calls VisitRcScalar(this)
    virtual void Accept( rptRcVisitor& rVisitor ) override;
@@ -45,23 +41,6 @@ public:
    /// Creates a clone
    virtual rptReportContent* CreateClone() const override;
  
-   /// Sets the output format
-   void SetFormat(WBFL::System::NumericFormatTool::Format format);
-
-   /// Returns the output format
-   WBFL::System::NumericFormatTool::Format GetFormat() const;
-
-   /// Sets the output precision
-   void SetPrecision(Uint16 precision);
-
-   /// Returns the output precision
-   Uint16 GetPrecision() const;
-
-   /// Sets the width of the output
-   void SetWidth(Uint16 width);
-
-   /// Returns the width of the output
-   Uint16 GetWidth() const;
 
    /// Sets the zero-tolerance value.
    ///
@@ -81,14 +60,8 @@ public:
    virtual std::_tstring AsString() const;
 
 protected:
+   Float64 m_Value = 0.0;
+   Float64 m_Tolerance = 0.0; ///< Absolute values less than this are taken as zero
 
-protected:
-   Float64 m_Value;
-   WBFL::System::NumericFormatTool::Format m_Format; 
-   Uint16 m_Precision; ///< Output precision
-   Uint16 m_Width; ///< Width of the output field
-   Float64 m_Tolerance; ///< Absolute values less than this are taken as zero
-
-   void Init(); ///< common initialization call by all constructors
 };
 

@@ -24,10 +24,3 @@
 #include <Reporter\ReporterLib.h>
 #include <Reporter\ParagraphVisitor.h>
 
-rptParagraphVisitor::rptParagraphVisitor()
-{
-}
-
-rptParagraphVisitor::~rptParagraphVisitor()
-{
-}

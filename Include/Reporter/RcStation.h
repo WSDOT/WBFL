@@ -36,11 +36,6 @@ public:
       const WBFL::Units::StationFormat* pFormat ///< Object used for unit conversion and formatting the value into a station string (e.g. 125+34.33)
    );
 
-   rptRcStation(const rptRcStation& rOther);
-   virtual ~rptRcStation();
-
-   rptRcStation& operator=(const rptRcStation& rOther);
-
     /// Accepts a visitor and calls VisitRcStation(this)
    virtual void Accept( rptRcVisitor& rVisitor ) override;
 
@@ -57,14 +52,6 @@ public:
 
    /// Returns the station as a formatted text string
    std::_tstring AsString() const;
-
-
-protected:
-   /// Copies the content from rOther to this object
-   void MakeCopy(const rptRcStation& rOther);
-
-   /// Assigns the content from oOther to this object
-   void MakeAssignment(const rptRcStation& rOther);
 
 private:
    rptRcStation() = delete;

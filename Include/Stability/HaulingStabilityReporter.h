@@ -27,6 +27,7 @@
 #include <Stability/StabilityProblem.h>
 #include <Stability/HaulingResults.h>
 #include <Stability/HaulingCheckArtifact.h>
+#include <Units/IndirectMeasure.h>
 
 namespace WBFL
 {

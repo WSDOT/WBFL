@@ -33,81 +33,37 @@
 rptRcTable::rptRcTable(ColumnIndexType NumColumns, Float64 InitWidth)
 {
    PRECONDITION(0 < NumColumns);
+
    m_NumColumns = NumColumns;
-
-   // first row is header unless overridden
-   m_NumberOfHeaderRows = 1;
-   m_NumberOfStripedRows = 1;
-   m_bStripeRows = true;
-
-   // set cell padding to 0"
-   m_CellPad = 0.0;
-
-   // set alignment
-   m_Alignment = rptRiStyle::LEFT;
-
-   // allocate style holders for each of the table columns and set
-   // the table as the next step in the style chain-of-dependency
-
-   m_pColumnStyles = new rptStyleHolder[m_NumColumns];
-   CHECK(m_pColumnStyles);
-   for (ColumnIndexType i = 0; i<NumColumns; i++)
-      (m_pColumnStyles+i)->SetParent(this);
-
-   m_pStripeRowColumnStyles = new rptStyleHolder[m_NumColumns];
-   CHECK(m_pStripeRowColumnStyles);
+   m_pColumnStyles = std::make_unique<rptStyleHolder[]>(NumColumns);
+   m_pStripeRowColumnStyles = std::make_unique<rptStyleHolder[]>(NumColumns);
+   m_ColumnWidths.assign(NumColumns, InitWidth / NumColumns);
+   m_TableData.resize(NumColumns);
    for (ColumnIndexType i = 0; i < NumColumns; i++)
    {
-      (m_pStripeRowColumnStyles+i)->SetParent(this);
+      m_pColumnStyles[i].SetParent(this);
+      m_pStripeRowColumnStyles[i].SetParent(this);
+
+      // the parent of the header row is the table itself
+      m_TableData[i].emplace_back();
+      m_TableData[i].back().SetParent(this);
    }
 
-   // push columns onto the rows and set cell widths
-
-   Float64 CellWidth = InitWidth / NumColumns;
-
-   for ( ColumnIndexType i = 0; i < NumColumns; i++)
-   {
-      m_TableData.emplace_back( /*ColumnVector()*/ );
-      // push the header row onto the table and set the parent of the 
-      // header row cells to be the table itself.
-      m_TableData[i].emplace_back( /*rptTableCellParagraph()*/ );
-      rptParagraph& rp = m_TableData[i][0];
-      rp.SetParent(this);
-
-      m_ColumnWidths.push_back(CellWidth);
-   }
-
-   // set style parent of label to this table
    m_Label.SetParent(this);
-
-   // set up some reasonable styles for cell borders
-   m_OutsideBorderStyle           = rptRiStyle::HAIR_THICK;
-   m_InsideBorderStyle            = rptRiStyle::NOBORDER;
-   m_HeaderBottomBorderStyle      = rptRiStyle::DOUBLE_LINE;
-
 }
-
 
 rptRcTable::rptRcTable(const rptRcTable& rOther) :
 rptReportContent(rOther)
 {
-   m_pColumnStyles = 0;
-   m_pStripeRowColumnStyles = 0;
    MakeCopy(rOther);
-}
-
-rptRcTable::~rptRcTable()
-{
-   // remove the array of column styles
-   delete[] m_pColumnStyles;
-   delete[] m_pStripeRowColumnStyles;
 }
 
 rptRcTable& rptRcTable::operator= (const rptRcTable& rOther)
 {
    if( this != &rOther )
    {
-      MakeAssignment(rOther);
+      rptReportContent::operator=(rOther);
+      MakeCopy(rOther);
    }
 
    return *this;
@@ -212,7 +168,7 @@ void rptRcTable::SetColumnStyle(ColumnIndexType ColNo, const rptStyleName& MySty
    PRECONDITION_INDEX(ColNo, m_NumColumns);
 
    // set the style for the style holder
-   (m_pColumnStyles+ColNo)->SetStyleName(MyStyleName);
+   m_pColumnStyles[ColNo].SetStyleName(MyStyleName);
 
    if ( m_NumberOfHeaderRows == 0 )
    {
@@ -225,7 +181,7 @@ void rptRcTable::SetStripeRowColumnStyle(ColumnIndexType ColNo, const rptStyleNa
    PRECONDITION_INDEX(ColNo, m_NumColumns);
 
    // set the style for the style holder
-   (m_pStripeRowColumnStyles+ColNo)->SetStyleName(MyStyleName);
+   m_pStripeRowColumnStyles[ColNo].SetStyleName(MyStyleName);
 }
 
 void rptRcTable::ClearColumnStyle(ColumnIndexType ColNo)
@@ -233,128 +189,41 @@ void rptRcTable::ClearColumnStyle(ColumnIndexType ColNo)
    PRECONDITION_INDEX(ColNo, m_NumColumns);
 
    // clear the style for the style holder
-   (m_pColumnStyles+ColNo)->ClearStyle();
-   (m_pStripeRowColumnStyles+ColNo)->ClearStyle();
+   m_pColumnStyles[ColNo].ClearStyle();
+   m_pStripeRowColumnStyles[ColNo].ClearStyle();
+}
+
+template <class F>
+void rptRcTable::AppendCells(ColumnIndexType col, IndexType nValues, F&& AddContent)
+{
+   PRECONDITION_INDEX(col, m_NumColumns);
+   for (IndexType i = 0; i < nValues; i++)
+   {
+      m_TableData[col].emplace_back();
+      rptParagraph& cell = m_TableData[col].back();
+      cell.SetParent(GetStyleHolder(m_TableData[col].size() - 1, col));
+      AddContent(cell, i);
+   }
 }
 
 void rptRcTable::FillColumn(ColumnIndexType ColNo, rptRcUnitValue& ProtoReal, const std::vector<Float64>& vValues)
 {
-   PRECONDITION_INDEX(ColNo, m_NumColumns);
-
-   // check if header row entry has been allocated.
-   CHECK(m_TableData[ColNo].size()>0);
-
-   RowIndexType nRows = vValues.size();
-
-   // cycle through all of the Float64s and push them into the table as rptRcReals
-
-   for ( RowIndexType i = 0; i < nRows; i++ )
-   {
-      m_TableData[ColNo].emplace_back( /*rptTableCellParagraph()*/ );
-      rptParagraph& rploc = m_TableData[ColNo].back();
-
-      if ( IsStripedRow(i) )
-      {
-         rploc.SetParent(m_pStripeRowColumnStyles+ColNo);
-      }
-      else
-      {
-         rploc.SetParent(m_pColumnStyles+ColNo);
-      }
-
-      // make a new real from the proto type and stream it away
-      ProtoReal.SetValue( vValues[i] );
-      rploc << ProtoReal.CreateClone();
-   }
+   AppendCells(ColNo, vValues.size(), [&](rptParagraph& cell, IndexType i) { cell << ProtoReal.SetValue(vValues[i]); });
 }
 
-void rptRcTable::FillColumn(ColumnIndexType colNo,rptRcSectionValue& rPrototype,const std::vector<WBFL::System::SectionValue>& vValues)
+void rptRcTable::FillColumn(ColumnIndexType colNo, rptRcSectionValue& rPrototype, const std::vector<WBFL::System::SectionValue>& vValues)
 {
-   PRECONDITION_INDEX(colNo, m_NumColumns);
-
-   // check if header row entry has been allocated.
-   CHECK( m_TableData[colNo].size() > 0 );
-
-   std::vector<WBFL::System::SectionValue>::const_iterator i;
-   RowIndexType row = 0;
-   for ( i = vValues.begin(); i != vValues.end(); i++ )
-   {
-      m_TableData[colNo].emplace_back( /*rptTableCellParagraph()*/ );
-      rptParagraph& rploc = m_TableData[colNo].back();
-
-      if ( IsStripedRow(row) )
-      {
-         rploc.SetParent(m_pStripeRowColumnStyles+colNo);
-      }
-      else
-      {
-         rploc.SetParent(m_pColumnStyles+colNo);
-      }
-
-      row++;
-
-      // make a new real from the proto type and stream it away
-      rPrototype.SetValue( *i );
-      rploc << rPrototype.CreateClone();
-   }
+   AppendCells(colNo, vValues.size(), [&](rptParagraph& cell, IndexType i) { cell << rPrototype.SetValue(vValues[i]); });
 }
 
 void rptRcTable::FillColumn(ColumnIndexType ColNo, rptRcInt& ProtoInt, const std::vector<Int64>& vValues)
 {
-   PRECONDITION_INDEX(ColNo, m_NumColumns);
-
-   // check if header row entry has been allocated.
-   CHECK(m_TableData[ColNo].size()>0);
-
-   RowIndexType nRows = vValues.size();
-
-   // cycle through all of the Float64s and push them into the table as rptRcInt's
-
-   for (RowIndexType i = 0; i<nRows; i++)
-   {
-      m_TableData[ColNo].emplace_back( /*rptTableCellParagraph()*/ );
-      rptParagraph& rploc = m_TableData[ColNo].back();
-      
-      if ( IsStripedRow(i) )
-      {
-         rploc.SetParent(m_pStripeRowColumnStyles+ColNo);
-      }
-      else
-      {
-         rploc.SetParent(m_pColumnStyles+ColNo);
-      }
-
-      rploc << ( ProtoInt.Sv(vValues[i] ) );
-   }
+   AppendCells(ColNo, vValues.size(), [&](rptParagraph& cell, IndexType i) { cell << ProtoInt.Sv(vValues[i]); });
 }
 
 void rptRcTable::FillColumn(ColumnIndexType ColNo, const std::vector<std::_tstring>& vValues)
 {
-   PRECONDITION_INDEX(ColNo, m_NumColumns);
-
-   // check if header row entry has been allocated. 
-   CHECK(m_TableData[ColNo].size()>0);
-
-   RowIndexType nRows = vValues.size();
-
-   // cycle through all of the strings and push them into the table as rptRcStrings
-
-   for (RowIndexType i = 0; i<nRows; i++)
-   {
-      m_TableData[ColNo].emplace_back( /*rptTableCellParagraph()*/ );
-      rptParagraph& rploc = m_TableData[ColNo].back();
-
-      if ( IsStripedRow(i) )
-      {
-         rploc.SetParent(m_pStripeRowColumnStyles+ColNo);
-      }
-      else
-      {
-         rploc.SetParent(m_pColumnStyles+ColNo);
-      }
-
-      rploc << new rptRcString(vValues[i] );
-   }
+   AppendCells(ColNo, vValues.size(), [&](rptParagraph& cell, IndexType i) { cell << vValues[i]; });
 }
 
 void rptRcTable::SetInsideBorderStyle(rptRiStyle::BorderStyle MyStyle)
@@ -507,13 +376,9 @@ void rptRcTable::SetNumberOfHeaderRows(RowIndexType nrows)
       // we are losing the header rows
       for (ColumnIndexType col = 0; col < m_NumColumns; col++ )
       {
+         GrowColumn(col, m_NumberOfHeaderRows);
          for (RowIndexType row = 0; row < m_NumberOfHeaderRows; row++ )
          {
-            if ((RowIndexType)m_TableData[col].size() <= row)
-            {
-               m_TableData[col].emplace_back(/*rptTableCellParagraph()*/);
-            }
-
             m_TableData[col][row].SetStyleName( m_pColumnStyles[col].GetStyleName() );
          }
       }
@@ -558,7 +423,7 @@ void rptRcTable::GrowColumn(ColumnIndexType col, RowIndexType nRows)
    for (RowIndexType row = m_TableData[col].size(); row < nRows; row++)
    {
       m_TableData[col].emplace_back();
-      m_TableData[col].back().SetParent((IsStripedRow(row) ? m_pStripeRowColumnStyles : m_pColumnStyles) + col);
+      m_TableData[col].back().SetParent(GetStyleHolder(row, col));
    }
 }
 
@@ -588,158 +453,73 @@ void rptRcTable::MakeCopy(const rptRcTable& rOther)
    // will still point to table being copied - need to rebuild chain.
    m_TableData                  = rOther.m_TableData;
 
-   // deal with column StyleHolders
-   //  first allocate room
-   delete[] m_pColumnStyles;
-   m_pColumnStyles = new rptStyleHolder[m_NumColumns];
-   CHECK(m_pColumnStyles);
-   // next copy the style holders and reset their parents to point to
-   // this table
-   for (ColumnIndexType i = 0; i<m_NumColumns; i++)
-   {
-      *(m_pColumnStyles+i) = *(rOther.m_pColumnStyles+i);
-      (m_pColumnStyles+i)->ClearParent();
-      (m_pColumnStyles+i)->SetParent(this);
-   }
-
-   // deal with column StyleHolders
-   //  first allocate room
-   delete[] m_pStripeRowColumnStyles;
-   m_pStripeRowColumnStyles = new rptStyleHolder[m_NumColumns];
-   CHECK(m_pStripeRowColumnStyles);
-   // next copy the style holders and reset their parents to point to
-   // this table
-   for (ColumnIndexType i = 0; i < m_NumColumns; i++)
-   {
-      *(m_pStripeRowColumnStyles+i) = *(rOther.m_pStripeRowColumnStyles+i);
-      (m_pStripeRowColumnStyles+i)->ClearParent();
-      (m_pStripeRowColumnStyles+i)->SetParent(this);
-   }
-
-   // loop over all cells in table and set up parents
-   for ( ColumnIndexType i = 0; i < m_NumColumns; i++)
-   {
-      ColumnIndexType clsize = m_TableData[i].size();
-      CHECK(clsize);
-
-      // first row in column is header - it's parent for styles is
-      // the table itself
-      m_TableData[i][0].ClearParent();
-      m_TableData[i][0].SetParent(this);
-
-      // the rest of the rows look to their ColumnStyles for style info.
-      for (ColumnIndexType j=1; j<clsize; j++)
-      {
-         m_TableData[i][j].ClearParent(); 
-         if ( IsStripedRow(j) )
-            m_TableData[i][j].SetParent(m_pStripeRowColumnStyles+i);
-         else
-            m_TableData[i][j].SetParent(m_pColumnStyles+i);
-      }
-   }
-
+   CopyColumnStyles(rOther.m_pColumnStyles, rOther.m_pStripeRowColumnStyles, m_NumColumns, m_NumColumns);
+   ResetCellParents();
 }
 
-void rptRcTable::MakeAssignment(const rptRcTable& rOther)
+rptStyleHolder* rptRcTable::GetStyleHolder(RowIndexType row, ColumnIndexType col) const
 {
-   rptReportContent::MakeAssignment( rOther );
-   MakeCopy( rOther );
+   return &(IsStripedRow(row) ? m_pStripeRowColumnStyles : m_pColumnStyles)[col];
+}
+
+void rptRcTable::CopyColumnStyles(const StyleHolders& columnStyles, const StyleHolders& stripeStyles, ColumnIndexType nOldColumns, ColumnIndexType nColumns)
+{
+   auto copy = [&](const StyleHolders& from)
+   {
+      auto to = std::make_unique<rptStyleHolder[]>(nColumns);
+      for (ColumnIndexType i = 0; i < nColumns; i++)
+      {
+         to[i] = from[i < nOldColumns ? i : nOldColumns - 1];
+         to[i].ClearParent();
+         to[i].SetParent(this);
+      }
+      return to;
+   };
+
+   // both copies are made before the holders are replaced: they can be the holders of this table
+   auto newColumnStyles = copy(columnStyles);
+   auto newStripeStyles = copy(stripeStyles);
+   m_pColumnStyles = std::move(newColumnStyles);
+   m_pStripeRowColumnStyles = std::move(newStripeStyles);
+}
+
+void rptRcTable::ResetCellParents()
+{
+   for (ColumnIndexType col = 0; col < m_NumColumns; col++)
+   {
+      for (RowIndexType row = 0; row < m_TableData[col].size(); row++)
+      {
+         auto& cell = m_TableData[col][row];
+         cell.ClearParent();
+         if (row == 0)
+            cell.SetParent(this);
+         else
+            cell.SetParent(GetStyleHolder(row, col));
+      }
+   }
 }
 
 void rptRcTable::SetNumberOfColumns(ColumnIndexType nColumns)
 {
    PRECONDITION(0 < nColumns);
 
-   // hang onto old points
-   rptStyleHolder* pColumnStyles = m_pColumnStyles;
-   rptStyleHolder* pStripeRowColumnStyles = m_pStripeRowColumnStyles;
+   const ColumnIndexType nOldColumns = m_NumColumns;
+   const RowIndexType nRows = GetNumberOfRows();
 
-   // create new style objects and copy the old styles into the new styles
-   m_pColumnStyles = new rptStyleHolder[nColumns];
-   m_pStripeRowColumnStyles = new rptStyleHolder[nColumns];
-   for ( ColumnIndexType i = 0; i < nColumns; i++ )
-   {
-      if ( i < m_NumColumns )
-      {
-         *(m_pColumnStyles+i) = *(pColumnStyles+i);
-         (m_pColumnStyles+i)->ClearParent();
-         (m_pColumnStyles+i)->SetParent(this);
-
-         *(m_pStripeRowColumnStyles+i) = *(pStripeRowColumnStyles+i);
-         (m_pStripeRowColumnStyles+i)->ClearParent();
-         (m_pStripeRowColumnStyles+i)->SetParent(this);
-      }
-      else
-      {
-         *(m_pColumnStyles+i) = *(m_pColumnStyles+i-1);
-         (m_pColumnStyles+i)->ClearParent();
-         (m_pColumnStyles+i)->SetParent(this);
-
-         *(m_pStripeRowColumnStyles+i) = *(m_pStripeRowColumnStyles+i-1);
-         (m_pStripeRowColumnStyles+i)->ClearParent();
-         (m_pStripeRowColumnStyles+i)->SetParent(this);
-      }
-   }
-
-   // loop over all cells in table and set up new parents
-   for ( ColumnIndexType i = 0; i < m_NumColumns; i++)
-   {
-      ColumnIndexType clsize = m_TableData[i].size();
-      CHECK(clsize);
-
-      // first row in column is header - it's parent for styles is
-      // the table itself
-      m_TableData[i][0].ClearParent();
-      m_TableData[i][0].SetParent(this);
-
-      // the rest of the rows look to their ColumnStyles for style info.
-      for (ColumnIndexType j=1; j<clsize; j++)
-      {
-         m_TableData[i][j].ClearParent(); 
-         if ( IsStripedRow(j) )
-         {
-            m_TableData[i][j].SetParent(m_pStripeRowColumnStyles+i);
-         }
-         else
-         {
-            m_TableData[i][j].SetParent(m_pColumnStyles+i);
-         }
-      }
-   }
-
-   // resize the column and tables
-   m_ColumnWidths.resize(nColumns,m_ColumnWidths.back());
-   m_TableData.resize(nColumns,ColumnVector());
+   CopyColumnStyles(m_pColumnStyles, m_pStripeRowColumnStyles, nOldColumns, nColumns);
+   m_ColumnWidths.resize(nColumns, m_ColumnWidths.back());
+   m_TableData.resize(nColumns);
+   m_NumColumns = nColumns;
+   ResetCellParents();
 
    // add default data to all new columns
-   for ( ColumnIndexType i = m_NumColumns; i < nColumns; i++ )
+   for (ColumnIndexType col = nOldColumns; col < nColumns; col++)
    {
-      RowIndexType nHeaderRows = GetNumberOfHeaderRows();
-      for ( RowIndexType j = 0; j < nHeaderRows; j++ )
+      for (RowIndexType row = 0; row < m_NumberOfHeaderRows; row++)
       {
-         m_TableData[i].emplace_back( /*rptTableCellParagraph()*/ );
-         m_TableData[i][j].SetStyleName( m_TableData[0][j].GetStyleName() );
+         m_TableData[col].emplace_back();
+         m_TableData[col].back().SetStyleName(m_TableData[0][row].GetStyleName());
       }
-
-      RowIndexType nRows = GetNumberOfRows();
-      for ( RowIndexType j = nHeaderRows; j < nRows; j++ )
-      {
-         m_TableData[i].emplace_back( /*rptTableCellParagraph()*/ );
-         if ( IsStripedRow(j) )
-         {
-            m_TableData[i][j].SetParent(m_pStripeRowColumnStyles+i);
-         }
-         else
-         {
-            m_TableData[i][j].SetParent(m_pColumnStyles+i);
-         }
-      }
+      GrowColumn(col, nRows);
    }
-
-   // done with the old styles
-   delete[] pColumnStyles;
-   delete[] pStripeRowColumnStyles;
-
-   // set the new number of columns
-   m_NumColumns = nColumns;
 }

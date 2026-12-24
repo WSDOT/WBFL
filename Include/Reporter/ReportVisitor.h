@@ -32,9 +32,9 @@ class REPORTERCLASS rptReport;
 class REPORTERCLASS rptReportVisitor
 {
 public:
-   rptReportVisitor();
+   rptReportVisitor() = default;
 
-   virtual ~rptReportVisitor();
+   virtual ~rptReportVisitor() = default;
 
    /// Visits a report by traversing all of the report content
    virtual void VisitReport(rptReport* pReport) = 0;

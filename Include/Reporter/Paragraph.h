@@ -21,14 +21,13 @@
 // Olympia, WA 98503, USA or e-mail Bridge_Support@wsdot.wa.gov
 ///////////////////////////////////////////////////////////////////////
 
-
 #pragma once
 
+#include <memory>
 #include <vector>
 #include <Reporter\ReporterExp.h>
 #include <Reporter\ParagraphVisitor.h>
 #include <Reporter\ReportContent.h>
-
 
 /// A paragraph in a report
 ///
@@ -44,14 +43,13 @@ public:
    using ConstParagraphContentIterator = ContentVec::const_iterator;
 
    /// Creates an unnamed paragraph that inherits the style of the parent chapter
-   rptParagraph();
+   rptParagraph() = default;
 
    /// Creates an unnamed paragraph with a named style
    rptParagraph( const rptStyleName& rMyStyle);
 
    rptParagraph(const rptParagraph& rParagraph);
 
-   virtual ~rptParagraph();
 
    rptParagraph& operator=(const rptParagraph& rParagraph);
 
@@ -66,6 +64,9 @@ public:
 
    /// Insertion operator for report content. The paragraph takes ownership of the content and will delete it when it is no longer used.
    virtual rptParagraph& operator << (rptReportContent* pContent );
+
+   /// Takes ownership from the unique_ptr
+   rptParagraph& operator<<(std::unique_ptr<rptReportContent> pItem);
    
    virtual rptParagraph& operator << (std::shared_ptr<rptReportContent>& pContent);
 
@@ -121,8 +122,6 @@ protected:
    /// Copies the content from rParagraph to this paragraph
    void MakeCopy(const rptParagraph& rParagraph);
    
-   /// Assigns the content from oOther to this paragraph
-   void MakeAssignment(const rptParagraph& rOther);
 
 private:
    // Vector of report content.
@@ -132,7 +131,4 @@ private:
 
    std::_tstring m_Name;
 };
-
-
-
 

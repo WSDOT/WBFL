@@ -36,7 +36,6 @@ public:
       std::_tostream* pMyOstream ///< output stream to receive the paragraph data
    );
 
-   virtual ~rptOutputReportVisitor();
 
    /// Visit the report
    virtual void VisitReport(rptReport* pReport) = 0;

@@ -39,6 +39,9 @@
     <ClCompile Include="TestFontStyleLibrary.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="TestProperties.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="TestHtmlOutput.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>

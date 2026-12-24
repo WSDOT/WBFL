@@ -37,15 +37,15 @@ public:
       std::_tostream* pMyOstream,///< output stream to receive the html code
       Uint32 logPixelsX,///< horizontal screen resolution in pixels per inch
       Uint32 logPixelsY,///< vertical screen resolution in pixels per inch
-      rptHtmlHelper::BrowserType browserType
+      rptHtmlHelper::BrowserType browserType, ///< the browser that will show the report
+      const rptFontStyleLibrary& styles = *rptFontStyleLibrary::Instance() ///< the styles of the report. The library must exist longer than this object
    ) :
-   rptOutputReportVisitor(pMyOstream), m_Helper(browserType)
+   rptOutputReportVisitor(pMyOstream), m_Helper(browserType, styles)
    {
       m_LogPixelsX = logPixelsX;
       m_LogPixelsY = logPixelsY;
    }
 
-   virtual ~rptHtmlReportVisitor();
 
    /// Visit a report and generate HTML code
    virtual void VisitReport(rptReport* pReport) override;

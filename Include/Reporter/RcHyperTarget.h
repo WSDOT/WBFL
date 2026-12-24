@@ -28,7 +28,6 @@
 #include <Reporter\RcVisitor.h>
 #include <string>
 
-
 /// Report content that defines a target to a hyperlink
 class REPORTERCLASS rptRcHyperTarget : public rptReportContent
 {
@@ -38,12 +37,6 @@ public:
       const std::_tstring& YourTarget ///< The target name
    );
 
-   rptRcHyperTarget(const rptRcHyperTarget& rRcHyperTarget);
-
-   virtual ~rptRcHyperTarget();
-
-   rptRcHyperTarget& operator=(const rptRcHyperTarget& rRcHyperTarget);
-
    /// Creates a clone
    rptReportContent* CreateClone() const;
 
@@ -52,13 +45,6 @@ public:
 
    /// Returns the hyperlink target name
    const std::_tstring& GetTargetName() const {return m_TheTarget; }
-
-protected:
-   /// Copies the content from rOther to this object
-   void MakeCopy(const rptRcHyperTarget& rOther);
-
-   /// Assigns the content from oOther to this object
-   void MakeAssignment(const rptRcHyperTarget& rOther);
 
 private:
    std::_tstring m_TheTarget;

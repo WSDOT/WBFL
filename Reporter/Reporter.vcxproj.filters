@@ -19,6 +19,12 @@
     <ClCompile Include="HtmlChapterVisitor.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="NumberFormat.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="ReportImages.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="HtmlHelper.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -31,10 +37,10 @@
     <ClCompile Include="HtmlReportVisitor.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="HtmlUnitTagFormat.cpp">
+    <ClCompile Include="HtmlBrowser.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="HyperLinkDefinition.cpp">
+    <ClCompile Include="HtmlUnitTagFormat.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="Main.cpp">
@@ -136,9 +142,6 @@
     <ClCompile Include="ReportContent.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="ReportExT.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
     <ClCompile Include="ReportItem.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -192,6 +195,12 @@
     <ClInclude Include="..\Include\Reporter\HtmlChapterVisitor.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="..\Include\Reporter\NumberFormat.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Include\Reporter\ReportImages.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="..\Include\Reporter\HtmlHelper.h">
       <Filter>Header Files</Filter>
     </ClInclude>
@@ -204,10 +213,10 @@
     <ClInclude Include="..\Include\Reporter\HtmlReportVisitor.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="HtmlUnitTagFormat.h">
+    <ClInclude Include="HtmlBrowser.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\Include\Reporter\HyperLinkDefinition.h">
+    <ClInclude Include="HtmlUnitTagFormat.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\Include\Reporter\OutputChapterVisitor.h">
@@ -313,9 +322,6 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\Include\Reporter\ReporterLib.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Include\Reporter\ReportExT.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\Include\Reporter\ReportingUtils.h">

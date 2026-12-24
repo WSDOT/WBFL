@@ -27,22 +27,8 @@
 #include <sstream>
 #include <math.h>
 
-rptRcPercentage::rptRcPercentage() :
-rptRcScalar()
-{
-}
-
 rptRcPercentage::rptRcPercentage(Float64 value) :
 rptRcScalar(value)
-{
-}
-
-rptRcPercentage::rptRcPercentage(const rptRcPercentage& rOther) :
-rptRcScalar(rOther)
-{
-}
-
-rptRcPercentage::~rptRcPercentage()
 {
 }
 
@@ -58,6 +44,5 @@ rptReportContent* rptRcPercentage::CreateClone() const
 
 std::_tstring rptRcPercentage::AsString() const
 {
-   WBFL::System::NumericFormatTool fmt(m_Format,m_Width,m_Precision);
-   return fmt.AsString( GetValue()*100 ) + _T(" %");
+   return FormatNumber( GetValue()*100 ) + _T(" %");
 }
