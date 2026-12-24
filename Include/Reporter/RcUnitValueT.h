@@ -24,6 +24,7 @@
 #pragma once
 
 
+#include <System\Checks.h>
 #include <Reporter\ReporterExp.h>
 #include <Reporter\RcUnitValue.h>
 #include <Units\PhysicalT.h>
@@ -93,6 +94,7 @@ public:
 
    virtual Float64 GetValue(bool bConvert = false) const
    {
+      if (bConvert) PRECONDITION_NOT_NULL(m_pUnitOfMeasure);
       Float64 value = bConvert ? WBFL::Units::ConvertFromSysUnits( m_Value, *m_pUnitOfMeasure ) : m_Value;
 
       if ( IsZero( value, m_ZeroTolerance ) )
@@ -110,6 +112,7 @@ public:
    /// Returns the unit tag for the output unit of measure.
    virtual const std::_tstring& GetUnitTag() const override
    {
+      PRECONDITION_NOT_NULL(m_pUnitOfMeasure);
       return m_pUnitOfMeasure->UnitTag();
    }
 

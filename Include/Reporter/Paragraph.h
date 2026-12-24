@@ -82,9 +82,9 @@ public:
    rptParagraph& operator<< (Float32 value);
    rptParagraph& operator<< (Float64 value);
 
-   /// Inserts content at the specified location in the paragraph. The paragraph takes ownership of the content and will delete it when it is no longer used.
+   /// Inserts content before the content at the specified location in the paragraph, or at the end if location is the number of contents. The paragraph takes ownership of the content and will delete it when it is no longer used.
    rptParagraph& InsertContent(
-      IndexType location, ///< Index of report content in the paragraph at which the new content will be inserted after
+      IndexType location, ///< Index of report content in the paragraph before which the new content will be inserted
       rptReportContent* pContent ///< Report content to be inserted into the paragraph
    );
 

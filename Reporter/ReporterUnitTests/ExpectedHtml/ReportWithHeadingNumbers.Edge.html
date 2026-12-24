@@ -1,0 +1,146 @@
+<!DOCTYPE HTML PUBLIC "-//Spyglass//DTD HTML 2.0 Extended//EN">
+<html>
+<head>
+<meta title="WSDOT Engineering Reporter on [date]">
+<title>"WSDOT Engineering Reporter on [date]"</title>
+<style>
+body {counter-reset: h1}
+h1 {counter-reset: h2}
+h2 {counter-reset: h3}
+h3 {counter-reset: h4}
+h4 {counter-reset: h5}
+h5 {counter-reset: h6}
+h1:before {counter-increment: h1; content: counter(h1) '. '}
+h2:before {counter-increment: h2; content: counter(h1) '.' counter(h2, lower-alpha) '. '}
+h3:before {counter-increment: h3; content: counter(h1) '.' counter(h2, lower-alpha) '.' counter(h3, decimal) '. '}
+h4:before {counter-increment: h4; content: counter(h1) '.' counter(h2, lower-alpha) '.' counter(h3, decimal) '.' counter(h4, upper-alpha) '. '}
+h5:before {counter-increment: h5; content: counter(h1) '.' counter(h2, lower-alpha) '.' counter(h3, decimal) '.' counter(h4, upper-alpha) '.' counter(h5, lower-roman) '. '}
+h6:before {counter-increment: h6; content: counter(h1) '.' counter(h2, lower-alpha) '.' counter(h3, decimal) '.' counter(h4, upper-alpha) '.' counter(h5, lower-roman) '.' counter(h6, decimal) '. '}
+h1.nocount:before, h2.nocount:before, h3.nocount:before, h4.nocount:before, h5.nocount:before, h6.nocount:before { content: ''; counter-increment: none; }
+</style>
+
+<style>
+   body {  background: white; }
+   P { margin: 0pt 0pt 0pt 0pt; font-size: 9pt; text-align: left; font-weight: normal; font-style: normal; color: #000000; font-family: Arial;  }
+   /* Tooltip container - only active on screen */
+   P.tableCaptionToolTip{ text-decoration-line: underline; text-decoration-style: dotted;}
+   /* Table Caption ToolTip text */
+   P.tableCaptionToolTip .tableCaptionToolTiptext{ visibility: hidden; width:auto; background-color: rgb(78, 78, 78); color: #fff; text-align: center; padding: 5px 0; border-radius: 6px; position: absolute; z-index: 1; }
+   /* Show the ToolTip text when you mouse over the table caption container */
+   P.tableCaptionToolTip:hover .tableCaptionToolTiptext{visibility: visible;}
+</style>
+
+<style media="print">
+   THEAD {display: table-header-group;}
+   TFOOT {display: table-footer-group;}
+
+   /* Tooltip container - do nothing for print */
+   P.tableCaptionToolTip{ text-decoration-line:none; }
+   P.tableCaptionToolTip .tableCaptionToolTiptext{ visibility: hidden; }
+   P.tableCaptionToolTip:hover .tableCaptionToolTiptext{ visibility: hidden; }
+
+</style>
+
+<style media="screen">
+
+</style>
+
+<style>
+/* ChapterTitle */
+   P.[ChapterTitle] {font-size: 13pt; text-align: left; font-weight: bold; font-style: normal; color: #0000ff; margin-top: +4pt; white-space: nowrap; font-family: Arial;  }
+/* ColumnHeading */
+   P.[ColumnHeading] {font-size: 9pt; text-align: center; font-weight: bold; font-style: normal; color: #000000; font-family: Arial;  }
+/* Copyright */
+   P.[Copyright] {font-size: 8pt; text-align: center; font-weight: normal; font-style: normal; color: #000000; font-family: Arial;  }
+/* Footnote */
+   P.[Footnote] {font-size: 8pt; text-align: left; font-weight: normal; font-style: normal; color: #000000; font-family: Arial;  }
+/* Heading */
+   P.[Heading] {font-size: 11pt; text-align: left; font-weight: bold; font-style: normal; color: #000000; margin-top: +3pt; white-space: nowrap; font-family: Arial;  }
+/* NB-CJ */
+   P.[NB-CJ] {font-size: 9pt; text-align: center; font-weight: normal; font-style: normal; color: #000000; font-family: Arial;  }
+/* NB-LJ */
+   P.[NB-LJ] {font-size: 9pt; text-align: left; font-weight: normal; font-style: normal; color: #000000; font-family: Arial;  }
+/* NB-RJ */
+   P.[NB-RJ] {font-size: 9pt; text-align: right; font-weight: normal; font-style: normal; color: #000000; font-family: Arial;  }
+/* ReportSubtitle */
+   P.[ReportSubtitle] {font-size: 15pt; text-align: center; font-weight: normal; font-style: italic; color: #000000; margin-top: +5pt; white-space: nowrap; font-family: Arial;  }
+/* ReportTitle */
+   P.[ReportTitle] {font-size: 16pt; text-align: center; font-weight: bold; font-style: normal; color: #000000; margin-top: +5pt; white-space: nowrap; font-family: Arial;  }
+/* SR-NB-CJ */
+   P.[SR-NB-CJ] {font-size: 9pt; text-align: center; font-weight: normal; font-style: normal; color: #000000; font-family: Arial;  }
+/* SR-NB-LJ */
+   P.[SR-NB-LJ] {font-size: 9pt; text-align: left; font-weight: normal; font-style: normal; color: #000000; font-family: Arial;  }
+/* SR-NB-RJ */
+   P.[SR-NB-RJ] {font-size: 9pt; text-align: right; font-weight: normal; font-style: normal; color: #000000; font-family: Arial;  }
+/* SR-TB-CJ */
+   P.[SR-TB-CJ] {font-size: 9pt; text-align: center; font-weight: normal; font-style: normal; color: #000000; font-family: Arial;  }
+/* SR-TB-LJ */
+   P.[SR-TB-LJ] {font-size: 9pt; text-align: left; font-weight: normal; font-style: normal; color: #000000; font-family: Arial;  }
+/* SR-TB-RJ */
+   P.[SR-TB-RJ] {font-size: 9pt; text-align: right; font-weight: normal; font-style: normal; color: #000000; font-family: Arial;  }
+/* Subheading */
+   P.[Subheading] {font-size: 9pt; text-align: left; font-weight: bold; font-style: italic; color: #000000; margin-top: +3pt; white-space: nowrap; font-family: Arial;  }
+/* TB-CJ */
+   P.[TB-CJ] {font-size: 9pt; text-align: center; font-weight: normal; font-style: normal; color: #000000; font-family: Arial;  }
+/* TB-LJ */
+   P.[TB-LJ] {font-size: 9pt; text-align: left; font-weight: normal; font-style: normal; color: #000000; font-family: Arial;  }
+/* TB-RJ */
+   P.[TB-RJ] {font-size: 9pt; text-align: right; font-weight: normal; font-style: normal; color: #000000; font-family: Arial;  }
+/*  */
+   h1 {font-size: 11pt; text-align: left; font-weight: bold; font-style: normal; color: #000000; margin-top: +3pt; white-space: nowrap; font-family: Arial;  }
+/*  */
+   h2 {font-size: 10pt; text-align: left; font-weight: bold; font-style: normal; color: #000000; margin-top: +3pt; white-space: nowrap; font-family: Arial;  }
+/*  */
+   h3 {font-size: 9pt; text-align: left; font-weight: bold; font-style: normal; color: #000000; margin-top: +3pt; white-space: nowrap; font-family: Arial;  }
+/*  */
+   h4 {font-size: 8pt; text-align: left; font-weight: bold; font-style: normal; color: #000000; margin-top: +2pt; white-space: nowrap; font-family: Arial;  }
+/*  */
+   h5 {font-size: 7pt; text-align: left; font-weight: bold; font-style: normal; color: #000000; margin-top: +2pt; white-space: nowrap; font-family: Arial;  }
+/*  */
+   h6 {font-size: 6pt; text-align: left; font-weight: bold; font-style: normal; color: #000000; margin-top: +2pt; white-space: nowrap; font-family: Arial;  }
+
+</style>
+
+<style>
+.no-border td {border:none; outline:none; border-collapse:collapse;}
+</style>
+<STYLE MEDIA="SCREEN">
+   BODY {margin:0,0,0,0}
+</STYLE>
+<STYLE MEDIA="PRINT">
+   BODY {margin-top:96; margin-bottom:96; margin-left:72; margin-right:72; }
+</STYLE>
+<script type="text/javascript">
+window.MathJax = { chtml: { displayAlign: "left", displayIndent: "0" } };
+</script>
+<script type="text/javascript" id="MathJax-script" async="async" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-chtml.js"></script>
+<style type="text/css">
+   mjx-container[display="true"] { margin: 0.25em 0 !important; }
+   mjx-container[display="true"] + br { display: none; }
+</style>
+</head>
+
+<BODY onDragStart="onde()" >
+<A ID="_0" TITLE="Chapter" NAME="_0"><A ID="_1000" TITLE="Paragraph" NAME="_1000"><p><SPAN STYLE="background-color: #ffffff">Text</SPAN></p>
+<A ID="_1" TITLE="Chapter" NAME="_1"><A ID="_1001" TITLE="Paragraph" NAME="_1001"><p><SPAN STYLE="background-color: #ffffff">Text</SPAN></p>
+</body>
+<SCRIPT LANGUAGE="JavaScript">
+function onde(){
+    var oEvent = window.event;
+    oEvent.returnValue = false;
+    oEvent.cancelBubble = true;
+}
+</SCRIPT>
+
+
+<script>
+   function TableCaptionFunction(x) {
+   var table = x.parentElement;
+   var range = document.createRange();
+   range.selectNodeContents(table);
+   var sel = window.getSelection();
+   sel.removeAllRanges();
+   sel.addRange(range);
+}
+</script>
+</html>

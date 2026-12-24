@@ -24,6 +24,7 @@
 #include <Reporter\ReporterLib.h>
 #include <Reporter\ReportLayoutItem.h>
 #include <Reporter\PageLayout.h>
+#include <System\Checks.h>
 
 rptReportLayoutItem::rptReportLayoutItem() :
 rptReportItem()
@@ -76,7 +77,7 @@ rptPageLayout* rptReportLayoutItem::GetPageLayout()
       // no PageLayout locally - ask parent.
 
       rptReportLayoutItem* myp = dynamic_cast<rptReportLayoutItem*>(GetpParent());
-      CHECKX(myp,_T("Child must have parent of type ReportLayoutItem to get PageLayout"));
+      PRECONDITIONX(myp,_T("Child must have parent of type ReportLayoutItem to get PageLayout"));
 
       return  myp->GetPageLayout();
    }

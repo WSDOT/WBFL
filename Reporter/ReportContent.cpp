@@ -24,6 +24,7 @@
 #include <Reporter\ReporterLib.h>
 #include <Reporter\ReportContent.h>
 #include <Reporter\HyperLinkDefinition.h>
+#include <System\Checks.h>
 
 rptReportContent::rptReportContent()
 {
@@ -60,7 +61,7 @@ inline bool rptReportContent::IsHyperLink() const
 
 const std::_tstring& rptReportContent::GetHyperTarget() const
 {
-   CHECK(m_pHyperLink);
+   PRECONDITION_NOT_NULL(m_pHyperLink);
    return m_pHyperLink->GetTargetName();
 }
 

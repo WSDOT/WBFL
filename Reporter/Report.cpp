@@ -45,38 +45,20 @@ rptReport::~rptReport()
 
 rptReport& rptReport::operator<<(rptChapter* pChapter)
 {
+   PRECONDITION_NOT_NULL(pChapter);
    std::shared_ptr<rptChapter> pc ( pChapter );
    pc->SetParent( this );
    m_ChapterVec.push_back( pc );
    return *this;
 }
 
-bool rptReport::InsertChapterAt(IndexType location, rptChapter* pChapter)
+void rptReport::InsertChapterAt(IndexType location, rptChapter* pChapter)
 {
-   if ( m_ChapterVec.size() == 0 )
-   {
-      CHECK(location == 0);
-      m_ChapterVec.emplace_back(pChapter);
-      m_ChapterVec.back()->SetParent(this);
-      return true;
-   }
-   else
-   {
-      if (0 <= location && location < m_ChapterVec.size())
-      {
-         std::shared_ptr<rptChapter> pc ( pChapter );
-         pc->SetParent( this );
-
-         ChapterListIterator it( m_ChapterVec.begin() );
-         m_ChapterVec.insert(it+location, pc );
-
-         return true;
-      }
-      else
-      {
-         return false;
-      }
-   }
+   PRECONDITION_NOT_NULL(pChapter);
+   std::shared_ptr<rptChapter> pc( pChapter ); // owns the chapter even if the location is wrong
+   PRECONDITION(location <= m_ChapterVec.size());
+   pc->SetParent( this );
+   m_ChapterVec.insert(m_ChapterVec.begin() + location, pc);
 }
 
 IndexType rptReport::GetChapterCount() const

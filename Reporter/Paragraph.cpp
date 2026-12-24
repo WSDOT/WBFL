@@ -30,6 +30,7 @@
 #include <Reporter\RcHyperTarget.h>
 #include <Reporter\RcSymbol.h>
 #include <Reporter\RcScalar.h>
+#include <System\Checks.h>
 
 rptParagraph::rptParagraph()
 {
@@ -71,6 +72,7 @@ rptParagraph& rptParagraph::operator << (const rptReportContent& rContent )
 
 rptParagraph& rptParagraph::operator << (rptReportContent* pContent )
 {
+   PRECONDITION_NOT_NULL(pContent);
    std::shared_ptr<rptReportContent> pc(pContent);
    pc->SetParent(this);
    m_ContentVec.push_back( pc );
@@ -181,12 +183,9 @@ rptParagraph& rptParagraph::operator<< (Float64 value)
 
 rptParagraph& rptParagraph::InsertContent(IndexType location,rptReportContent* pContent)
 {
-   if ( m_ContentVec.size() <= location )
-   {
-      location = m_ContentVec.size()-1;
-   }
-
-   std::shared_ptr<rptReportContent> pc(pContent);
+   PRECONDITION_NOT_NULL(pContent);
+   std::shared_ptr<rptReportContent> pc(pContent); // owns the content even if the location is wrong
+   PRECONDITION(location <= m_ContentVec.size());
    pc->SetParent(this);
    m_ContentVec.insert(m_ContentVec.begin()+location,pc);
    return *this;
@@ -216,7 +215,10 @@ void rptParagraph::MakeCopy( const rptParagraph& rParagraph)
    // Clone the paragraph's content.... both paragraphs can't own, and later try to delete, the same content
    for (auto rc : rParagraph.m_ContentVec)
    {
-      m_ContentVec.emplace_back(rc->CreateClone());
+      std::shared_ptr<rptReportContent> clone(rc->CreateClone());
+      clone->ClearParent();
+      clone->SetParent(this);
+      m_ContentVec.push_back(clone);
    }
 }
 

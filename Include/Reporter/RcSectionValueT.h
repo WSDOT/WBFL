@@ -23,6 +23,7 @@
 
 #pragma once
 
+#include <System\Checks.h>
 #include <Reporter\ReporterExp.h>
 #include <Reporter\RcSectionValue.h>
 #include <System\SectionValue.h>
@@ -116,6 +117,7 @@ public:
    /// Returns the unit tag for the output unit of measure.
    virtual const std::_tstring& GetUnitTag() const override
    {
+      PRECONDITION_NOT_NULL(m_pUnitOfMeasure);
       return m_pUnitOfMeasure->UnitTag();
    }
 
@@ -142,6 +144,7 @@ private:
 
    Float64 GetValue(Float64 v,bool bConvert = false) const
    {
+      if (bConvert) PRECONDITION_NOT_NULL(m_pUnitOfMeasure);
       Float64 value = bConvert ? WBFL::Units::ConvertFromSysUnits(v, *m_pUnitOfMeasure) : v;
 
       if ( IsZero( value, m_ZeroTolerance ) )

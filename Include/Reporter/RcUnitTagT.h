@@ -23,6 +23,7 @@
 
 #pragma once
 
+#include <System\Checks.h>
 #include <Reporter\ReporterExp.h>
 #include <Reporter\RcUnitTag.h>
 #include <Units\PhysicalT.h>
@@ -68,6 +69,7 @@ public:
    /// Returns the unit tag string
    virtual const std::_tstring& AsString() const override
    {
+      PRECONDITION_NOT_NULL(m_pUnitOfMeasure);
       return m_pUnitOfMeasure->UnitTag();
    }
 

@@ -243,6 +243,9 @@ protected:
 private:
    rptRcTable() = delete;
 
+   /// Adds placeholder cells to a column until it has at least nRows rows
+   void GrowColumn(ColumnIndexType col, RowIndexType nRows);
+
    ColumnIndexType m_NumColumns;
    RowIndexType m_NumberOfHeaderRows;
    RowIndexType m_NumberOfStripedRows;

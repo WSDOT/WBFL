@@ -23,6 +23,7 @@
 
 #include <Reporter\ReporterLib.h>
 #include <Reporter\ReportItem.h>
+#include <System\Checks.h>
 
 rptReportItem::rptReportItem()
 {
@@ -91,7 +92,7 @@ rptStyleName rptReportItem::GetStyleName() const
       // no style locally - ask parent.
 
       rptReportItem* myp = GetpParent();
-      CHECKX(myp,_T("Child must have parent to get style"));
+      PRECONDITIONX(myp,_T("Child must have parent to get style"));
 
       return  myp->GetStyleName();
    }

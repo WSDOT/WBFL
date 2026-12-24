@@ -23,6 +23,7 @@
 
 #include <Reporter\ReporterLib.h>
 #include <Reporter\Chapter.h>
+#include <System\Checks.h>
 
 /****************************************************************************
 CLASS
@@ -79,6 +80,7 @@ void rptChapter::Insert(const rptParagraph& rPara)
 
 void rptChapter::Insert(rptParagraph* pPara)
 {
+   PRECONDITION_NOT_NULL(pPara);
    std::shared_ptr<rptParagraph> pp(pPara);
    pp->SetParent( this );
    m_ParagraphVec.push_back( pp );
@@ -144,6 +146,7 @@ rptReportLayoutItem(rOther)
       // to be made.  We can't own the same paragraph as rOther
    }
 
-   m_Name.assign( rOther.GetName() );
+   m_Name = rOther.m_Name;
+   m_bEjectPageBefore = rOther.m_bEjectPageBefore;
 }
 

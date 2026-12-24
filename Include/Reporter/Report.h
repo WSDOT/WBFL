@@ -59,9 +59,9 @@ public:
    /// The report takes ownership of the chapter
    virtual rptReport& operator<<(rptChapter* pChapter );
 
-   /// Insert a chapter into a specific location in the report and takes ownership of the chapter
-   virtual bool InsertChapterAt(
-      IndexType location, ///< Index of chapter in the report at which the new chapter will be inserted after
+   /// Inserts a chapter before the chapter at the specified location, or at the end if location is the number of chapters. The report takes ownership of the chapter
+   virtual void InsertChapterAt(
+      IndexType location, ///< Index of chapter in the report before which the new chapter will be inserted
       rptChapter* pChapter ///< The chapter to insert
    );
 

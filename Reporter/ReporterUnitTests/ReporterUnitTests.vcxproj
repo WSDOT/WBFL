@@ -104,8 +104,10 @@
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Create</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="TestChapter.cpp" />
+    <ClCompile Include="TestContracts.cpp" />
     <ClCompile Include="TestFontStyleLibrary.cpp" />
     <ClCompile Include="TestHeading.cpp" />
+    <ClCompile Include="TestHtmlOutput.cpp" />
     <ClCompile Include="TestHtmlReportVisitor.cpp" />
     <ClCompile Include="TestParagraph.cpp" />
     <ClCompile Include="TestReportContent.cpp" />

@@ -28,10 +28,11 @@
 #include <Reporter\RcSectionValue.h>
 #include <xutility>
 #include <MathEx.h>
+#include <System\Checks.h>
 
 rptRcTable::rptRcTable(ColumnIndexType NumColumns, Float64 InitWidth)
 {
-   CHECK(0 < NumColumns);
+   PRECONDITION(0 < NumColumns);
    m_NumColumns = NumColumns;
 
    // first row is header unless overridden
@@ -114,43 +115,19 @@ rptRcTable& rptRcTable::operator= (const rptRcTable& rOther)
 
 rptTableCellParagraph& rptRcTable::operator()( RowIndexType RowNo, ColumnIndexType ColNo)
 {
-   CHECK(ColNo<m_NumColumns);
-   if ( m_NumColumns <= ColNo )
-   {
-      ColNo = m_NumColumns-1;
-   }
+   PRECONDITION_INDEX(ColNo, m_NumColumns);
 
-   // check if row entry has been allocated. if not, push default paragraphs
-   // on as a placeholder
-   RowIndexType nRows = m_TableData[ColNo].size();
-   if (nRows - m_NumberOfHeaderRows <= RowNo)
-   {
-      for (RowIndexType row = nRows; row <= RowNo; row++)
-      {
-         m_TableData[ColNo].emplace_back( /*rptTableCellParagraph()*/ );
-
-         if ( IsStripedRow(row) )
-            m_TableData[ColNo].back().SetParent(m_pStripeRowColumnStyles+ColNo);
-         else
-            m_TableData[ColNo].back().SetParent(m_pColumnStyles+ColNo);
-      }
-   }
+   GrowColumn(ColNo, RowNo + 1); // rows that don't exist yet are placeholders
 
    return m_TableData[ColNo][RowNo];
 }
 
 const rptTableCellParagraph& rptRcTable::operator()(RowIndexType RowNo, ColumnIndexType ColNo) const
 {
-   PRECONDITION(ColNo<m_NumColumns);
+   PRECONDITION_INDEX(ColNo, m_NumColumns);
 
-   if ( m_NumColumns <= ColNo )
-   {
-      ColNo = m_NumColumns-1;
-   }
-
-   // check if row entry has been allocated. If it has not, then assert out
    // We can't grow the table because this is a const method
-   CHECKX( RowNo < (RowIndexType)m_TableData[ColNo].size(), _T("The specified row has not been allocated"));
+   PRECONDITION_INDEX(RowNo, m_TableData[ColNo].size());
 
    return m_TableData[ColNo][RowNo];
 }
@@ -182,13 +159,8 @@ RowIndexType rptRcTable::GetNumberOfRows()
 
 void rptRcTable::SetColumnWidth(ColumnIndexType ColNo, Float64 MyWidth)
 {
-   CHECK(ColNo<m_NumColumns);
-   CHECK(MyWidth>0);
-
-   if ( m_NumColumns <= ColNo )
-   {
-      ColNo = m_NumColumns-1;
-   }
+   PRECONDITION(0 < MyWidth);
+   PRECONDITION_INDEX(ColNo, m_NumColumns);
 
    // set new width
    m_ColumnWidths[ColNo] = MyWidth;
@@ -209,19 +181,14 @@ Float64 rptRcTable::GetTableWidth() const
 
 Float64 rptRcTable::GetColumnWidth(ColumnIndexType ColNo) const
 {
-   CHECK(ColNo<m_NumColumns);
-
-   if ( m_NumColumns <= ColNo )
-   {
-      ColNo = m_NumColumns-1;
-   }
+   PRECONDITION_INDEX(ColNo, m_NumColumns);
 
    return  m_ColumnWidths[ColNo];
 }
 
 void rptRcTable::SetCellPad(Float64 MyCellPad)
 {
-   CHECK(MyCellPad>=0);
+   PRECONDITION(0 <= MyCellPad);
    m_CellPad = MyCellPad;
 }
 
@@ -242,12 +209,7 @@ rptRiStyle::AlignmentType rptRcTable::GetAlignment()
 
 void rptRcTable::SetColumnStyle(ColumnIndexType ColNo, const rptStyleName& MyStyleName)
 {
-   CHECK(ColNo<m_NumColumns);
-
-   if ( m_NumColumns <= ColNo )
-   {
-      ColNo = m_NumColumns-1;
-   }
+   PRECONDITION_INDEX(ColNo, m_NumColumns);
 
    // set the style for the style holder
    (m_pColumnStyles+ColNo)->SetStyleName(MyStyleName);
@@ -260,12 +222,7 @@ void rptRcTable::SetColumnStyle(ColumnIndexType ColNo, const rptStyleName& MySty
 
 void rptRcTable::SetStripeRowColumnStyle(ColumnIndexType ColNo, const rptStyleName& MyStyleName)
 {
-   CHECK(ColNo<m_NumColumns);
-
-   if ( m_NumColumns <= ColNo )
-   {
-      ColNo = m_NumColumns-1;
-   }
+   PRECONDITION_INDEX(ColNo, m_NumColumns);
 
    // set the style for the style holder
    (m_pStripeRowColumnStyles+ColNo)->SetStyleName(MyStyleName);
@@ -273,12 +230,7 @@ void rptRcTable::SetStripeRowColumnStyle(ColumnIndexType ColNo, const rptStyleNa
 
 void rptRcTable::ClearColumnStyle(ColumnIndexType ColNo)
 {
-   CHECK(ColNo<m_NumColumns);
-
-   if ( m_NumColumns <= ColNo )
-   {
-      ColNo = m_NumColumns-1;
-   }
+   PRECONDITION_INDEX(ColNo, m_NumColumns);
 
    // clear the style for the style holder
    (m_pColumnStyles+ColNo)->ClearStyle();
@@ -287,12 +239,7 @@ void rptRcTable::ClearColumnStyle(ColumnIndexType ColNo)
 
 void rptRcTable::FillColumn(ColumnIndexType ColNo, rptRcUnitValue& ProtoReal, const std::vector<Float64>& vValues)
 {
-   CHECK(ColNo<m_NumColumns);
-
-   if ( m_NumColumns <= ColNo )
-   {
-      ColNo = m_NumColumns-1;
-   }
+   PRECONDITION_INDEX(ColNo, m_NumColumns);
 
    // check if header row entry has been allocated.
    CHECK(m_TableData[ColNo].size()>0);
@@ -323,12 +270,7 @@ void rptRcTable::FillColumn(ColumnIndexType ColNo, rptRcUnitValue& ProtoReal, co
 
 void rptRcTable::FillColumn(ColumnIndexType colNo,rptRcSectionValue& rPrototype,const std::vector<WBFL::System::SectionValue>& vValues)
 {
-   CHECK( colNo < m_NumColumns );
-
-   if ( m_NumColumns <= colNo )
-   {
-      colNo = m_NumColumns-1;
-   }
+   PRECONDITION_INDEX(colNo, m_NumColumns);
 
    // check if header row entry has been allocated.
    CHECK( m_TableData[colNo].size() > 0 );
@@ -359,12 +301,7 @@ void rptRcTable::FillColumn(ColumnIndexType colNo,rptRcSectionValue& rPrototype,
 
 void rptRcTable::FillColumn(ColumnIndexType ColNo, rptRcInt& ProtoInt, const std::vector<Int64>& vValues)
 {
-   CHECK(ColNo<m_NumColumns);
-
-   if ( m_NumColumns <= ColNo )
-   {
-      ColNo = m_NumColumns-1;
-   }
+   PRECONDITION_INDEX(ColNo, m_NumColumns);
 
    // check if header row entry has been allocated.
    CHECK(m_TableData[ColNo].size()>0);
@@ -393,12 +330,7 @@ void rptRcTable::FillColumn(ColumnIndexType ColNo, rptRcInt& ProtoInt, const std
 
 void rptRcTable::FillColumn(ColumnIndexType ColNo, const std::vector<std::_tstring>& vValues)
 {
-   CHECK(ColNo<m_NumColumns);
-
-   if ( m_NumColumns <= ColNo )
-   {
-      ColNo = m_NumColumns-1;
-   }
+   PRECONDITION_INDEX(ColNo, m_NumColumns);
 
    // check if header row entry has been allocated. 
    CHECK(m_TableData[ColNo].size()>0);
@@ -484,144 +416,74 @@ void rptRcTable::SetTableHeaderStyle( const rptStyleName& MyStyleName)
 
 void rptRcTable::SetColumnSpan(RowIndexType RowNo, ColumnIndexType ColNo, ColumnIndexType span, bool bSkipSpannedCells)
 {
-   CHECK(ColNo<m_NumColumns);
-   CHECK(ColNo+(span==SKIP_CELL?1:span)-1<m_NumColumns);
-   //CHECK(span>=-1);
+   PRECONDITION_INDEX(ColNo, m_NumColumns);
+   const ColumnIndexType endCol = ColNo + (span == SKIP_CELL ? 1 : Max(span, (ColumnIndexType)1));
+   PRECONDITION(endCol <= m_NumColumns);
 
-   if(ColNo<m_NumColumns) 
+   for (ColumnIndexType c = ColNo; c < endCol; c++)
    {
-      // check if row entry has been allocated. if not, push default paragraphs
-      // on as a placeholder
-      ColumnIndexType cEnd = ColNo + (span == SKIP_CELL ? 1 : span);
-      cEnd = min(cEnd, m_NumColumns); // don't allow overflow
-      for ( ColumnIndexType c = ColNo; c < cEnd; c++)
+      GrowColumn(c, RowNo + 1);
+   }
+
+   m_TableData[ColNo][RowNo].m_ColSpan = span;
+
+   if (bSkipSpannedCells)
+   {
+      for (ColumnIndexType c = ColNo + 1; c < endCol; c++)
       {
-         RowIndexType nRows = m_TableData[c].size();
-         if (nRows-m_NumberOfHeaderRows <= RowNo)
-         {
-            for (RowIndexType i=nRows; i<=RowNo; i++)
-            {
-               bool bIsStripedRow = IsStripedRow(i);
-               m_TableData[c].emplace_back(/*rptTableCellParagraph()*/);
-
-               if (bIsStripedRow)
-               {
-                  m_TableData[c].back().SetParent(m_pStripeRowColumnStyles + c);
-               }
-               else
-               {
-                  m_TableData[c].back().SetParent(m_pColumnStyles + c);
-               }
-            }
-         }
-      }
-
-      m_TableData[ColNo][RowNo].m_ColSpan = span;
-
-      if (bSkipSpannedCells && span != SKIP_CELL)
-      {
-         ColumnIndexType endSkipping = ColNo + span;
-         for (ColumnIndexType i = ColNo+1; i < endSkipping && i < m_NumColumns; i++)
-         {
-            CHECK(m_TableData[i][RowNo].m_ColSpan != SKIP_CELL); // if this fires, the current cell is already skipped... you have overlapping spanning regions
-            m_TableData[i][RowNo].m_ColSpan = SKIP_CELL;
-         }
+         CHECK(m_TableData[c][RowNo].m_ColSpan != SKIP_CELL); // if this fires, the current cell is already skipped... you have overlapping spanning regions
+         m_TableData[c][RowNo].m_ColSpan = SKIP_CELL;
       }
    }
 }
 
 void rptRcTable::SetRowSpan(RowIndexType RowNo, ColumnIndexType ColNo, RowIndexType span,bool bSkipSpannedCells)
 {
-   CHECK(ColNo<m_NumColumns);
-   //CHECK(span>=-1);
+   PRECONDITION_INDEX(ColNo, m_NumColumns);
+   const RowIndexType endRow = RowNo + (span == SKIP_CELL ? 0 : span);
+   GrowColumn(ColNo, endRow + 1);
 
-   if(ColNo<m_NumColumns) 
+   m_TableData[ColNo][RowNo].m_RowSpan = span;
+
+   if (bSkipSpannedCells)
    {
-      // check if row entry has been allocated. if not, push default paragraphs
-      // on as a placeholder
-      RowIndexType nRows = m_TableData[ColNo].size();
-      RowIndexType endRow = RowNo + (span == SKIP_CELL ? 0 : span);
-      if (nRows-m_NumberOfHeaderRows <= endRow)
+      for (RowIndexType r = RowNo + 1; r < endRow; r++)
       {
-         for (RowIndexType i = nRows; i <= endRow; i++)
-         {
-            m_TableData[ColNo].emplace_back( /*rptTableCellParagraph()*/ );
-
-            if (IsStripedRow(i))
-            {
-               m_TableData[ColNo].back().SetParent(m_pStripeRowColumnStyles + ColNo);
-            }
-            else
-            {
-               m_TableData[ColNo].back().SetParent(m_pColumnStyles + ColNo);
-            }
-         }
-      }
-
-      m_TableData[ColNo][RowNo].m_RowSpan = span;
-      if (bSkipSpannedCells && span != SKIP_CELL)
-      {
-         for (RowIndexType r = RowNo + 1; r < endRow; r++)
-         {
-            m_TableData[ColNo][r].m_RowSpan = SKIP_CELL;
-         }
+         m_TableData[ColNo][r].m_RowSpan = SKIP_CELL;
       }
    }
 }
 
 void rptRcTable::SetRowColumnSpan(RowIndexType RowNo, ColumnIndexType ColNo, RowIndexType rowSpan, ColumnIndexType colSpan, bool bSkipSpannedCells)
 {
-   CHECK(ColNo < m_NumColumns);
-   CHECK(ColNo + (colSpan == SKIP_CELL ? 1 : colSpan) - 1 < m_NumColumns);
-   //CHECK(span>=-1);
+   PRECONDITION_INDEX(ColNo, m_NumColumns);
+   const ColumnIndexType endCol = ColNo + (colSpan == SKIP_CELL ? 1 : Max(colSpan, (ColumnIndexType)1));
+   PRECONDITION(endCol <= m_NumColumns);
 
-   if (ColNo < m_NumColumns)
+   const bool bSkip = bSkipSpannedCells && colSpan != SKIP_CELL;
+   const RowIndexType endRow = RowNo + (bSkip && rowSpan != SKIP_CELL ? Max(rowSpan, (RowIndexType)1) : 1);
+   for (ColumnIndexType c = ColNo; c < endCol; c++)
    {
-      // check if row entry has been allocated. if not, push default paragraphs
-      // on as a placeholder
-      RowIndexType nRows = m_TableData[ColNo].size();
-      if (nRows - m_NumberOfHeaderRows <= RowNo)
-      {
-         for (RowIndexType i = nRows; i <= RowNo; i++)
-         {
-            bool bIsStripedRow = IsStripedRow(i);
-            ColumnIndexType jEnd = (colSpan == SKIP_CELL ? 1 : colSpan);
-            for (ColumnIndexType j = 0; j < jEnd; j++)
-            {
-               m_TableData[ColNo + j].emplace_back(/*rptTableCellParagraph()*/);
+      GrowColumn(c, endRow);
+   }
 
-               if (bIsStripedRow)
-               {
-                  m_TableData[ColNo + j].back().SetParent(m_pStripeRowColumnStyles + ColNo + j);
-               }
-               else
-               {
-                  m_TableData[ColNo + j].back().SetParent(m_pColumnStyles + ColNo + j);
-               }
-            }
-         }
+   m_TableData[ColNo][RowNo].m_RowSpan = rowSpan;
+   m_TableData[ColNo][RowNo].m_ColSpan = colSpan;
+
+   if (bSkip)
+   {
+      for (ColumnIndexType c = ColNo + 1; c < endCol; c++)
+      {
+         m_TableData[c][RowNo].m_ColSpan = SKIP_CELL; // skip remaining cells on the primary row in this skip range
       }
 
-      m_TableData[ColNo][RowNo].m_RowSpan = rowSpan;
-      m_TableData[ColNo][RowNo].m_ColSpan = colSpan;
-   
-      if (bSkipSpannedCells && colSpan != SKIP_CELL)
+      // for all the remaining rows, skip the entire column span
+      for (RowIndexType r = RowNo + 1; r < endRow; r++)
       {
-         ColumnIndexType endColumnSkipping = ColNo + colSpan;
-         RowIndexType endRowSkipping = RowNo + (rowSpan == SKIP_CELL ? 0 : rowSpan);
-         for (ColumnIndexType c = ColNo + 1; c < endColumnSkipping && c < m_NumColumns; c++)
+         for (ColumnIndexType c = ColNo; c < endCol; c++)
          {
-            m_TableData[c][RowNo].m_ColSpan = SKIP_CELL; // skip remaining cells on the primary row in this skip range
-         }
-
-         // for all the remaining rows, skip the entire column span
-         for (RowIndexType r = RowNo + 1; r < endRowSkipping; r++)
-         {
-            for (ColumnIndexType c = ColNo; c < endColumnSkipping && c < m_NumColumns; c++)
-            {
-               m_TableData[c][r].m_RowSpan = SKIP_CELL;
-               m_TableData[c][r].m_ColSpan = SKIP_CELL;
-            }
+            m_TableData[c][r].m_RowSpan = SKIP_CELL;
+            m_TableData[c][r].m_ColSpan = SKIP_CELL;
          }
       }
    }
@@ -629,28 +491,9 @@ void rptRcTable::SetRowColumnSpan(RowIndexType RowNo, ColumnIndexType ColNo, Row
 
 void rptRcTable::GetCellSpans(RowIndexType RowNo, ColumnIndexType ColNo, RowIndexType* pRowSpan, ColumnIndexType* pColSpan)
 {
-   CHECK(ColNo<m_NumColumns);
+   PRECONDITION_INDEX(ColNo, m_NumColumns);
 
-   if ( m_NumColumns <= ColNo )
-   {
-      ColNo = m_NumColumns-1;
-   }
-
-   // check if row entry has been allocated. if not, push default paragraphs
-   // on as a placeholder
-   RowIndexType nRows = m_TableData[ColNo].size();
-   if (nRows-m_NumberOfHeaderRows < RowNo + (m_NumberOfHeaderRows == 0 ? 1 : 0))
-   {
-      for (RowIndexType i=nRows; i<=RowNo; i++)
-      {
-         m_TableData[ColNo].emplace_back( /*rptTableCellParagraph()*/ );
-
-         if ( IsStripedRow(i) )
-            m_TableData[ColNo].back().SetParent(m_pStripeRowColumnStyles+ColNo);
-         else
-            m_TableData[ColNo].back().SetParent(m_pColumnStyles+ColNo);
-      }
-   }
+   GrowColumn(ColNo, RowNo + 1);
 
    rptTableCellParagraph& rpara = m_TableData[ColNo][RowNo];
    *pRowSpan = rpara.m_RowSpan;
@@ -701,12 +544,22 @@ bool rptRcTable::EnableRowStriping() const
 
 void rptRcTable::SetNumberOfStripedRows(RowIndexType nrows)
 {
+   PRECONDITION(0 < nrows);
    m_NumberOfStripedRows = nrows;
 }
 
 RowIndexType rptRcTable::GetNumberOfStripedRows()
 {
    return m_NumberOfStripedRows;
+}
+
+void rptRcTable::GrowColumn(ColumnIndexType col, RowIndexType nRows)
+{
+   for (RowIndexType row = m_TableData[col].size(); row < nRows; row++)
+   {
+      m_TableData[col].emplace_back();
+      m_TableData[col].back().SetParent((IsStripedRow(row) ? m_pStripeRowColumnStyles : m_pColumnStyles) + col);
+   }
 }
 
 bool rptRcTable::IsStripedRow(RowIndexType row) const
@@ -719,6 +572,8 @@ void rptRcTable::MakeCopy(const rptRcTable& rOther)
 {
    m_NumColumns                 = rOther.m_NumColumns;
    m_Label                      = rOther.m_Label;
+   m_Label.ClearParent(); // the copy points to the parent of the original
+   m_Label.SetParent(this);
    m_ColumnWidths               = rOther.m_ColumnWidths;
    m_OutsideBorderStyle         = rOther.m_OutsideBorderStyle;
    m_InsideBorderStyle          = rOther.m_InsideBorderStyle;
@@ -793,7 +648,7 @@ void rptRcTable::MakeAssignment(const rptRcTable& rOther)
 
 void rptRcTable::SetNumberOfColumns(ColumnIndexType nColumns)
 {
-   CHECK(nColumns>0);
+   PRECONDITION(0 < nColumns);
 
    // hang onto old points
    rptStyleHolder* pColumnStyles = m_pColumnStyles;
