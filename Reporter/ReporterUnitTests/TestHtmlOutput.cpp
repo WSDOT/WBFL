@@ -436,7 +436,7 @@ namespace ReporterUnitTests
          }, [&](std::wstring& html)
          {
             ReplaceAll(html, date, L"[date]");
-            html = std::regex_replace(html, std::wregex(L"\\d{1,2}:\\d{2}:\\d{2}( [AP]M)?"), L"[time]");
+            html = std::regex_replace(html, std::wregex(L"\\d{1,2}:\\d{2}:\\d{2}( [AaPp][Mm])?"), L"[time]");
          });
       }
 
