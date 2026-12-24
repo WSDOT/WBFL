@@ -30,7 +30,8 @@
 class REPORTERCLASS rptFormattedLengthUnitValue : public rptLengthUnitValue
 {
 public:
-   /// Specifies how values are rounded
+   /// Specifies how values are rounded to a fraction of an inch. A value within 0.01 mm of a fraction is that fraction.
+   /// Rounding up and down apply to the size of the length: -2.3" to 1/8" is -2 3/8" rounded up and -2 1/4" rounded down.
    enum Rounding
    {
       RoundOff, ///< rounds to the nearest value

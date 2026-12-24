@@ -113,7 +113,29 @@ public:
    /// Visit a composite report content object
    void VisitRcComposite(rptRcComposite*);
 
+   /// Ends the font modifiers and colors that are still on. Call it after the last content of a paragraph.
+   void EndAllFormats();
+
 private:
+   /// A font modifier or color that is on, which is an HTML element that must be closed
+   struct Format
+   {
+      std::_tstring name; ///< the CSS property, CSS style or element that identifies the format
+      std::_tstring startTag;
+      std::_tstring endTag;
+   };
+   std::vector<Format> m_Formats; ///< in the order they started
+
+   void StartFormat(const Format& format);
+
+   /// Ends the last format with this name that is on. Does nothing if there isn't one.
+   void EndFormat(const std::_tstring& name);
+
+   void SetFormat(bool bOn, const std::_tstring& name, const std::_tstring& startTag, const std::_tstring& endTag);
+
+   /// Starts a color, which ends the color before it
+   void ReplaceFormat(const std::_tstring& property, const std::_tstring& value);
+
    const rptPageLayout* m_pPageLayout;
    const rptHtmlHelper& m_Helper;
 

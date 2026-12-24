@@ -55,13 +55,15 @@ rptFormattedLengthUnitValue::FeetInches rptFormattedLengthUnitValue::GetFeetInch
    length.inches = int(value);
    value -= length.inches; // fraction of an inch
 
-   value = ::RoundOff(value, 1.0 / m_Denominator); // round off to the accuracy of the denominator
+   // A length this close to a fraction is that fraction (3" can be stored as 2.9999999"). 0.01 mm, as for slab offsets.
+   static const Float64 tolerance = WBFL::Units::ConvertFromSysUnits(1.0e-5, WBFL::Units::Measure::Inch);
 
+   // the length is positive here, so up and down apply to its size, whatever its sign
    length.denominator = m_Denominator;
    switch (m_Rounding)
    {
-   case RoundUp:   length.numerator = int(::CeilOff(value*m_Denominator, 1)); break;
-   case RoundDown: length.numerator = int(::FloorOff(value*m_Denominator, 1)); break;
+   case RoundUp:   length.numerator = int(std::ceil((value - tolerance)*m_Denominator)); break;
+   case RoundDown: length.numerator = int(std::floor((value + tolerance)*m_Denominator)); break;
    default:        length.numerator = int(::RoundOff(value*m_Denominator, 1)); break;
    } // coverage: the compiler puts nothing that runs here
 

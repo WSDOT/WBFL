@@ -35,10 +35,12 @@
 
 #include <filesystem>
 #include <fstream>
+#include <algorithm>
 #include <functional>
 #include <map>
 #include <memory>
 #include <regex>
+#include <set>
 #include <sstream>
 
 using namespace Microsoft::VisualStudio::CppUnitTestFramework;
@@ -120,10 +122,44 @@ namespace ReporterUnitTests
          Assert::IsTrue(expected == actual, L"The ends are different");
       }
 
+      // Every element is closed, in the opposite order of the start tags, and tags are complete
+      static void IsBalanced(const std::wstring& html, const std::wstring& name)
+      {
+         static const std::set<std::wstring> empty{ L"BR", L"IMG", L"META", L"LINK", L"HR" };
+         std::vector<std::wstring> open;
+         for (auto pos = html.find(L'<'); pos != std::wstring::npos; pos = html.find(L'<', pos))
+         {
+            const auto end = html.find(L'>', pos), next = html.find(L'<', pos + 1);
+            const std::wstring tag = html.substr(pos, end == std::wstring::npos ? end : end - pos + 1);
+            const std::wstring where = name + L": " + tag;
+            Assert::IsTrue(end != std::wstring::npos && end < next, (where + L" isn't complete").c_str());
+            Assert::IsTrue(std::count(tag.begin(), tag.end(), L'"') % 2 == 0, (where + L" has a quotation mark too many").c_str());
+            pos = end;
+
+            const bool bEnd = tag[1] == L'/';
+            std::wstring element = tag.substr(bEnd ? 2 : 1, tag.find_first_of(L" />", bEnd ? 2 : 1) - (bEnd ? 2 : 1));
+            for (auto& c : element) c = (wchar_t)towupper(c);
+            if (element[0] == L'!' || empty.contains(element)) continue;
+
+            if (bEnd)
+            {
+               Assert::IsTrue(!open.empty() && open.back() == element, (where + L" doesn't close the last element").c_str());
+               open.pop_back();
+            }
+            else
+            {
+               open.push_back(element);
+               if (element == L"SCRIPT" || element == L"STYLE") pos = html.find(L"</", pos); // < has another meaning in the code
+            }
+         }
+         Assert::IsTrue(open.empty(), (name + L": " + (open.empty() ? L"" : open.back()) + L" isn't closed").c_str());
+      }
+
       // Most HTML is the same for both browsers and has one file, <name>.html. Only HTML that is different has a
       // file for each browser, <name>.IE.html and <name>.Edge.html.
       static void Compare(const std::wstring& name, const std::map<Browser, std::wstring>& html)
       {
+         for (const auto& [browser, text] : html) IsBalanced(text, name);
          auto ie = ToUtf8(NameStyles(html.at(Browser::IE))), edge = ToUtf8(NameStyles(html.at(Browser::Edge)));
          auto file = Folder() / (name + L".html"), ieFile = Folder() / (name + L".IE.html"), edgeFile = Folder() / (name + L".Edge.html");
 
@@ -248,6 +284,11 @@ namespace ReporterUnitTests
             para << color(Red) << _T("red") << color(Black) << color(Default) << rptNewLine;
             para << new rptRcBgColor(rptRiStyle::Yellow) << _T("on yellow") << new rptRcBgColor(rptRiStyle::Default) << rptNewLine;
             para << RPT_PASS << RPT_FAIL << RPT_NA << rptNewLine;
+
+            // formats that overlap instead of being nested, a format that isn't on, and formats that stay on
+            para << bold(ON) << _T("bold ") << color(Red) << _T("bold red ") << bold(OFF) << _T("red ") << color(Blue) << _T("blue") << italic(OFF) << rptNewLine;
+            para << subscript(ON) << color(Green) << _T("green subscript") << subscript(OFF) << _T("green") << underline(ON) << _T("green underline");
+            AddParagraph(chapter) << _T("Plain text");
          });
       }
 
@@ -267,7 +308,7 @@ namespace ReporterUnitTests
             using Format = WBFL::System::NumericFormatTool::Format;
             auto& para = AddParagraph(chapter);
             para << Int32(-12) << Int64(123456789012) << Uint32(12) << 1.5 << rptNewLine;
-            para << new rptRcInt(7, 3) << rptNewLine;
+            para << new rptRcInt(7, 3) << _T(" ") << new rptRcInt(-7, 4) << rptNewLine;
             auto* us = new rptRcUnsigned(7);
             us->SetWidth(3);
             para << us << rptNewLine;
@@ -460,7 +501,7 @@ namespace ReporterUnitTests
                chapter << heading;
             }
             auto* named = new rptParagraph;
-            named->SetName(_T("Paragraph name"));
+            named->SetName(_T("Paragraph \"name\""));
             *named << _T("Named");
             chapter << named;
          });
@@ -561,6 +602,11 @@ namespace ReporterUnitTests
             spans->SetRowSpan(1, 3, 2);
             spans->SetRowSpan(4, 0, 3); // past the last row
             para << spans;
+
+            // a table that is only a header, and one without rows
+            auto* onlyHeader = rptStyleManager::CreateDefaultTable(2);
+            (*onlyHeader)(0, 0) << _T("Heading");
+            para << onlyHeader << new rptRcTable(2, 0.0);
          });
       }
 

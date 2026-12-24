@@ -47,8 +47,6 @@ rptHtmlParagraphVisitor::rptHtmlParagraphVisitor(std::_tostream* pMyOstream,
 
 void rptHtmlParagraphVisitor::GenerateHtmlHelper(rptParagraph* pPara, const std::_tstring& tag)
 {
-   bool lib_style = false;
-
    // get the paragraph's style name
    rptStyleName style = pPara->GetStyleName();
    // get corresponding element name for style name
@@ -58,9 +56,15 @@ void rptHtmlParagraphVisitor::GenerateHtmlHelper(rptParagraph* pPara, const std:
    LPCTSTR name = pPara->GetName();
    if (name!=0)
    {
-      Uint32 anchor = GetNextAnchor();
-      std::_tstring sname(name);
-      *m_pOstream<< _T("<A ID=\"_") << anchor << _T("\" TITLE=\"") << sname << _T("\" NAME=\"_") << anchor << _T("\">");
+      rptHtmlHelper::WriteAnchor(*m_pOstream, GetNextAnchor(), name);
+   }
+
+   // bullets - need to pull style from library. The list contains the paragraph, a paragraph can't contain a list
+   const rptRiStyle& rstyle = m_Helper.GetStyleLibrary().GetNamedStyle(style);
+   const bool bBullet = (rstyle.GetBullet() != rptRiStyle::NOBULLET); // a dash is a round bullet too, HTML doesn't have it
+   if (bBullet)
+   {
+      *m_pOstream << _T("<UL><LI>")<<std::endl;
    }
 
    // Default styles use the <tag> style
@@ -69,23 +73,7 @@ void rptHtmlParagraphVisitor::GenerateHtmlHelper(rptParagraph* pPara, const std:
    else
    {
       *m_pOstream << _T("<") << tag << _T(" CLASS = ") << el_name << _T(">");
-      lib_style=true;
    }
-
-   // bullets - need to pull style from library
-
-   const rptRiStyle& rstyle = m_Helper.GetStyleLibrary().GetNamedStyle(style);
-
-   rptRiStyle::BulletType my_btype = rstyle.GetBullet();
-   switch (my_btype)
-   {
-   case rptRiStyle::DASH:
-      *m_pOstream << _T("<UL><LI>")<<std::endl; // dash doesn't work in html
-      break;
-   case rptRiStyle::ROUND:
-      *m_pOstream << _T("<UL><LI>")<<std::endl;
-      break;
-   } // coverage: the compiler puts nothing that runs here
 
    // background color
    rptRiStyle::FontColor bg_color = rstyle.GetBGColor();
@@ -107,6 +95,7 @@ void rptHtmlParagraphVisitor::GenerateHtmlHelper(rptParagraph* pPara, const std:
    {
       (*pci)->Accept( my_visitor );
    }
+   my_visitor.EndAllFormats();
 
    if (rptRiStyle::Default != bg_color)
    {
@@ -114,19 +103,14 @@ void rptHtmlParagraphVisitor::GenerateHtmlHelper(rptParagraph* pPara, const std:
    }
 
 
-   // close out bullet if needed
-   if (my_btype != rptRiStyle::NOBULLET)
-      *m_pOstream << _T("</LI></UL>")<<std::endl;
-   else
-
    // send end tag
-   if (!lib_style)
-      *m_pOstream << _T("</") << tag << _T(">") << std::endl;
-   else
-      // only "Hn" elements include a line break
-      *m_pOstream << _T("</") << tag << _T(">") << std::endl;
+   *m_pOstream << _T("</") << tag << _T(">") << std::endl;
 
-
+   // close out bullet if needed
+   if (bBullet)
+   {
+      *m_pOstream << _T("</LI></UL>")<<std::endl;
+   }
 }
 
 

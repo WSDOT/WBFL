@@ -64,9 +64,7 @@ void rptHtmlChapterVisitor::VisitChapter(rptChapter* pChapter)
    LPCTSTR name = pChapter->GetName();
    if (name!=0)
    {
-      Uint32 anchor = GetNextAnchor();
-      std::_tstring sname(name);
-      *m_pOstream<<_T("<A ID=\"_")<<anchor<<_T("\" TITLE=\"")<<sname<<_T("\" NAME=\"_")<<anchor<<_T("\">");
+      rptHtmlHelper::WriteAnchor(*m_pOstream, GetNextAnchor(), name);
    }
    // create a paragraph visitor
    rptHtmlParagraphVisitor my_visitor(m_pOstream, /*m_pUnitSnapShot,*/ pr_layout, m_Helper, m_LogPixelsX, m_LogPixelsY);

@@ -309,8 +309,8 @@ void rptRcTable::SetColumnSpan(RowIndexType RowNo, ColumnIndexType ColNo, Column
 void rptRcTable::SetRowSpan(RowIndexType RowNo, ColumnIndexType ColNo, RowIndexType span,bool bSkipSpannedCells)
 {
    PRECONDITION_INDEX(ColNo, m_NumColumns);
-   const RowIndexType endRow = RowNo + (span == SKIP_CELL ? 0 : span);
-   GrowColumn(ColNo, endRow + 1);
+   const RowIndexType endRow = RowNo + (span == SKIP_CELL ? 1 : Max(span, (RowIndexType)1));
+   GrowColumn(ColNo, endRow);
 
    m_TableData[ColNo][RowNo].m_RowSpan = span;
 

@@ -40,7 +40,7 @@ void rptHtmlBrowser::WriteCaptionStart(std::_tostream& os, const std::_tstring& 
 
 void rptHtmlBrowser::WriteCaptionEnd(std::_tostream& os) const
 {
-   os << _T("</P") << std::endl;
+   os << _T("</P>") << std::endl;
    os << _T("</CAPTION>") << std::endl;
 }
 
@@ -76,13 +76,23 @@ namespace
 
       void WriteEquation(std::_tostream& os, const rptRcEquation& equation, rptRcVisitor& /*visitor*/) const override
       {
+         // a less than sign would start an HTML element. MathJax reads the text, where it is a less than sign again
+         std::_tstring latex;
+         for (const auto c : equation.GetLaTeX())
+         {
+            if (c == _T('<'))
+               latex += _T("&lt;");
+            else
+               latex += c;
+         }
+
          if (equation.GetMathDisplay() == rptRcEquation::DisplayType::InLine)
          {
-            os << _T("\\({\\displaystyle ") << equation.GetLaTeX() << _T("}\\)") << std::endl;
+            os << _T("\\({\\displaystyle ") << latex << _T("}\\)") << std::endl;
          }
          else
          {
-            os << _T("$$\\displaystyle ") << equation.GetLaTeX() << _T("$$") << std::endl;
+            os << _T("$$\\displaystyle ") << latex << _T("$$") << std::endl;
          }
       }
 

@@ -91,9 +91,7 @@ ReportBrowser::~ReportBrowser()
 
 void ReportBrowser::UpdateReport(std::shared_ptr<rptReport>& pReport,bool bRefresh)
 {
-   std::_tofstream ofile( m_Filename.c_str() );
-   CHECK( ofile.is_open() == true );
-
+   std::_tostringstream html;
    Uint32 logPixX;
    Uint32 logPixY;
    CDC dc;
@@ -101,8 +99,13 @@ void ReportBrowser::UpdateReport(std::shared_ptr<rptReport>& pReport,bool bRefre
    logPixX = dc.GetDeviceCaps(LOGPIXELSX);
    logPixY = dc.GetDeviceCaps(LOGPIXELSY);
 
-   rptHtmlReportVisitor visitor( &ofile, logPixX, logPixY, m_BrowserType==Type::IE ? rptHtmlHelper::BrowserType::IE : rptHtmlHelper::BrowserType::Edge);
+   rptHtmlReportVisitor visitor( &html, logPixX, logPixY, m_BrowserType==Type::IE ? rptHtmlHelper::BrowserType::IE : rptHtmlHelper::BrowserType::Edge);
    visitor.VisitReport( pReport.get() );
+
+   std::ofstream ofile( m_Filename.c_str() );
+   CHECK( ofile.is_open() == true );
+   rptHtmlHelper::WriteFile(ofile, html.str());
+   ofile.close(); // the browser reads the file next
 
    // For the Edge browser we need to manually create the TOC
    auto pedge = dynamic_cast<EdgeReportView*>(m_pReportView.get());

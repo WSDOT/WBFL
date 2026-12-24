@@ -234,6 +234,27 @@ void rptHtmlHelper::WriteBodyStyle(std::_tostream& os) const
    os << _T("</style>") << std::endl;
 }
 
+void rptHtmlHelper::WriteAnchor(std::_tostream& os, Uint32 id, const std::_tstring& name)
+{
+   std::_tstring title;
+   for (const auto c : name)
+   {
+      if (c == _T('"'))
+         title += _T("&quot;"); // a quotation mark would end the title
+      else
+         title += c;
+   }
+   os << _T("<A ID=\"_") << id << _T("\" TITLE=\"") << title << _T("\" NAME=\"_") << id << _T("\"></A>");
+}
+
+void rptHtmlHelper::WriteFile(std::ostream& file, const std::_tstring& html)
+{
+   const int length = static_cast<int>(html.length());
+   std::string utf8(::WideCharToMultiByte(CP_UTF8, 0, html.c_str(), length, nullptr, 0, nullptr, nullptr), '\0');
+   ::WideCharToMultiByte(CP_UTF8, 0, html.c_str(), length, utf8.data(), static_cast<int>(utf8.length()), nullptr, nullptr);
+   file << "\xEF\xBB\xBF" << utf8; // the byte order mark is first
+}
+
 std::_tstring rptHtmlHelper::GetElementName(const rptStyleName& rstyleName) const
 {
    auto found = m_StyleElementMap.find(rstyleName);

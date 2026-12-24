@@ -67,6 +67,14 @@ public:
    /// string is returned empty if no name exists
    std::_tstring GetElementName(const rptStyleName& rstyleName) const;
 
+   /// Writes the anchor that the table of contents uses to go to a chapter or a paragraph
+   static void WriteAnchor(std::_tostream& os, Uint32 id, const std::_tstring& name);
+
+   /// Writes the HTML of a report to a file. The encoding is UTF-8 with a byte order mark, which tells every browser
+   /// what the encoding is, so all characters can be used. (A wide file stream stops at the first character that
+   /// isn't in its code page.)
+   static void WriteFile(std::ostream& file, const std::_tstring& html);
+
    BrowserType GetBrowserType() const { return m_BrowserType; }
 
    /// Returns the writer of the HTML that is different for each browser

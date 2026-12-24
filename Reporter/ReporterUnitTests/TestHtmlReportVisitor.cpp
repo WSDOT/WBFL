@@ -59,6 +59,18 @@ namespace ReporterUnitTests
             Assert::IsTrue(fileContents.find("This is a test") != std::string::npos);
         }
 
+        // All characters are in the file, also the ones that aren't in the code page
+        TEST_METHOD(ReportFile)
+        {
+            std::ostringstream file;
+            rptHtmlHelper::WriteFile(file, L"<p>\x00E9 \x2264 \x03B1 \x6A4B</p>");
+            Assert::AreEqual(std::string("\xEF\xBB\xBF<p>\xC3\xA9 \xE2\x89\xA4 \xCE\xB1 \xE6\xA9\x8B</p>"), file.str());
+
+            std::ostringstream empty;
+            rptHtmlHelper::WriteFile(empty, L"");
+            Assert::AreEqual(std::string("\xEF\xBB\xBF"), empty.str());
+        }
+
     private:
 
         std::shared_ptr<rptReport> testReport = std::make_shared<rptReport>(_T("Test Report"));

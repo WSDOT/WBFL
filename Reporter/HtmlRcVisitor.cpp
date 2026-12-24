@@ -57,6 +57,8 @@
 
 #include <System\Checks.h>
 
+#include <algorithm>
+#include <iterator>
 #include <sstream>
 
 namespace
@@ -105,7 +107,7 @@ namespace
       std::_tostringstream os;
       os.width(width);
       os.fill(_T('0'));
-      os << value;
+      os << std::internal << value; // a minus sign is before the zeros
       return os.str();
    }
 
@@ -116,7 +118,7 @@ namespace
       case rptRiStyle::RIGHT:  return _T("RIGHT");
       case rptRiStyle::LEFT:   return _T("LEFT");
       case rptRiStyle::CENTER: return _T("CENTER");
-      default:                 return _T("");
+      default:                 return _T("JUSTIFY");
       } // coverage: not reached: every path above returns
    }
 
@@ -217,7 +219,7 @@ void rptHtmlRcVisitor::VisitRcTable(rptRcTable* pTable)
    const RowIndexType nHeaderRows = pTable->GetNumberOfHeaderRows();
    for (RowIndexType row = 0; row < nRows; row++)
    {
-      if (row == 0)
+      if (row == 0 && 0 < nHeaderRows)
       {
          *m_pOstream << _T("<THEAD>")<<std::endl;
       }
@@ -225,14 +227,20 @@ void rptHtmlRcVisitor::VisitRcTable(rptRcTable* pTable)
       if (row == nHeaderRows)
       {
          // first row of body
-         *m_pOstream << _T("</THEAD>")<<std::endl;
+         if (0 < nHeaderRows)
+         {
+            *m_pOstream << _T("</THEAD>")<<std::endl;
+         }
          *m_pOstream << _T("<TBODY>")<<std::endl;
       }
 
       WriteTableRow(*pTable, row, row < nHeaderRows);
    }
 
-   *m_pOstream << _T("</TBODY>")<<std::endl;
+   if (0 < nRows)
+   {
+      *m_pOstream << (nHeaderRows < nRows ? _T("</TBODY>") : _T("</THEAD>"))<<std::endl; // the header can be the whole table
+   }
    *m_pOstream << _T("</TABLE>")<<std::endl;
 
    if (bAlign)
@@ -252,10 +260,10 @@ void rptHtmlRcVisitor::WriteTableStart(rptRcTable& table)
    const Uint32 width = ToPixels(table.GetTableWidth());
    if (0 < width)
    {
-      *m_pOstream << _T(" WIDTH=\"") << width;
+      *m_pOstream << _T(" WIDTH=\"") << width << _T("\"");
    }
 
-   *m_pOstream << _T("\">") << std::endl;
+   *m_pOstream << _T(">") << std::endl;
 }
 
 void rptHtmlRcVisitor::WriteTableCaption(rptRcTable& table)
@@ -272,6 +280,7 @@ void rptHtmlRcVisitor::WriteTableCaption(rptRcTable& table)
    {
       (*i)->Accept(visitor);
    }
+   visitor.EndAllFormats();
 
    m_Helper.GetBrowser().WriteCaptionEnd(*m_pOstream);
 }
@@ -301,15 +310,14 @@ void rptHtmlRcVisitor::WriteTableCell(rptRcTable& table, RowIndexType row, Colum
    rptTableCellParagraph& cell = table(row, col);
    const rptRiStyle& style = m_Helper.GetStyleLibrary().GetNamedStyle(cell.GetStyleName());
 
-   const std::_tstring startTag(bHeading ? _T("<TH ") : _T("<TD "));
-   *m_pOstream << startTag << _T("ALIGN=") << HorizontalAlignment(style.GetAlignment()) << _T(" VALIGN=") << VerticalAlignment(style.GetVerticalAlignment());
+   *m_pOstream << (bHeading ? _T("<TH ") : _T("<TD ")) << _T("ALIGN=") << HorizontalAlignment(style.GetAlignment()) << _T(" VALIGN=") << VerticalAlignment(style.GetVerticalAlignment());
 
    if (rowSpan == 1 && colSpan == 1)
    {
       const Uint32 width = ToPixels(table.GetColumnWidth(col));
       if (0 < width)
       {
-         *m_pOstream << startTag << _T("WIDTH=\"") << width << _T("\"");
+         *m_pOstream << _T(" WIDTH=\"") << width << _T("\"");
       }
    }
    else
@@ -368,19 +376,16 @@ void rptHtmlRcVisitor::VisitRcFontModifier(rptRcFontModifier* pModifier)
    const bool bOn = (pModifier->GetState() == rptRcFontModifier::ON);
    if (modifier == rptRiStyle::SUBSCRIPT)
    {
-      *m_pOstream << (bOn ? _T("<SUB>") : _T("</SUB>"));
+      SetFormat(bOn, _T("SUB"), _T("<SUB>"), _T("</SUB>"));
    }
    else if (modifier == rptRiStyle::SUPERSCRIPT)
    {
-      *m_pOstream << (bOn ? _T("<SUP>") : _T("</SUP>"));
-   }
-   else if (bOn)
-   {
-      *m_pOstream << _T("<SPAN STYLE=\"") << FontModifierStyle(modifier) << _T("\">");
+      SetFormat(bOn, _T("SUP"), _T("<SUP>"), _T("</SUP>"));
    }
    else
    {
-      *m_pOstream << _T("</SPAN>");
+      const std::_tstring style = FontModifierStyle(modifier);
+      SetFormat(bOn, style, _T("<SPAN STYLE=\"") + style + _T("\">"), _T("</SPAN>"));
    }
 }
 
@@ -389,7 +394,7 @@ void rptHtmlRcVisitor::VisitRcColor(rptRcColor* pColor)
    const auto color = pColor->GetFontColor();
    if (color != rptRiStyle::Default)
    {
-      *m_pOstream << _T("<SPAN STYLE=\"color:") << rptRiStyle::GetColorCode(color) << _T("\";>");
+      ReplaceFormat(_T("color"), rptRiStyle::GetColorCode(color));
    }
 }
 
@@ -398,7 +403,7 @@ void rptHtmlRcVisitor::VisitRcBgColor(rptRcBgColor* pColor)
    const auto color = pColor->GetColor();
    if (color != rptRiStyle::Default)
    {
-      *m_pOstream << _T("<SPAN STYLE=\"background-color: ") << rptRiStyle::GetColorCode(color) << _T("\";>");
+      ReplaceFormat(_T("background-color"), rptRiStyle::GetColorCode(color));
    }
 }
 
@@ -416,8 +421,8 @@ void rptHtmlRcVisitor::VisitRcImage(rptRcImage* pImage)
    CHECKX(::GetFileAttributes(file_name.c_str()) != INVALID_FILE_ATTRIBUTES, _T("The image file doesn't exist"));
 
    *m_pOstream << _T("<img ")
-               << _T("style=\"vertical-align:") << ImageAlignment(pImage->GetImageAlignment()) << _T("\" ")
-               << _T("style=\"float:") << ImageFloat(pImage->GetImageFloat()) << _T("\" ")
+               << _T("style=\"vertical-align:") << ImageAlignment(pImage->GetImageAlignment())
+               << _T("; float:") << ImageFloat(pImage->GetImageFloat()) << _T("\" ")
                << _T("src=\"") << file_name << _T("\"");
    if (!pImage->GetPictureDescription().empty())
    {
@@ -467,7 +472,7 @@ void rptHtmlRcVisitor::VisitRcDateTime(rptRcDateTime* pDateTime)
 
 void rptHtmlRcVisitor::VisitRcInt(rptRcInt* pInt)
 {
-   Write(pInt, NoWrap(IntegerText(pInt->GetValue()))); // the width isn't used, unlike for rptRcUnsigned
+   Write(pInt, NoWrap(IntegerText(pInt->GetValue(), pInt->GetWidth())));
 }
 
 void rptHtmlRcVisitor::VisitRcUnsigned(rptRcUnsigned* pUs)
@@ -527,6 +532,61 @@ void rptHtmlRcVisitor::VisitRcComposite(rptRcComposite* pRC)
    {
       (*i)->Accept(*this);
    }
+}
+
+void rptHtmlRcVisitor::EndAllFormats()
+{
+   for (auto i = m_Formats.crbegin(); i != m_Formats.crend(); i++)
+   {
+      *m_pOstream << i->endTag;
+   }
+   m_Formats.clear();
+}
+
+void rptHtmlRcVisitor::StartFormat(const Format& format)
+{
+   *m_pOstream << format.startTag;
+   m_Formats.push_back(format);
+}
+
+void rptHtmlRcVisitor::EndFormat(const std::_tstring& name)
+{
+   const auto found = std::find_if(m_Formats.rbegin(), m_Formats.rend(), [&name](const Format& format) { return format.name == name; });
+   if (found == m_Formats.rend())
+      return; // it isn't on
+
+   // HTML elements must be nested, so the formats that started later end too, and start again
+   const auto position = std::prev(found.base());
+   const std::vector<Format> later(std::next(position), m_Formats.end());
+   for (auto i = later.crbegin(); i != later.crend(); i++)
+   {
+      *m_pOstream << i->endTag;
+   }
+   *m_pOstream << position->endTag;
+   m_Formats.erase(position, m_Formats.end());
+
+   for (const auto& format : later)
+   {
+      StartFormat(format);
+   }
+}
+
+void rptHtmlRcVisitor::SetFormat(bool bOn, const std::_tstring& name, const std::_tstring& startTag, const std::_tstring& endTag)
+{
+   if (bOn)
+   {
+      StartFormat({ name, startTag, endTag });
+   }
+   else
+   {
+      EndFormat(name);
+   }
+}
+
+void rptHtmlRcVisitor::ReplaceFormat(const std::_tstring& property, const std::_tstring& value)
+{
+   EndFormat(property);
+   StartFormat({ property, _T("<SPAN STYLE=\"") + property + _T(": ") + value + _T("\">"), _T("</SPAN>") });
 }
 
 Uint32 rptHtmlRcVisitor::ToPixels(Float64 inches) const

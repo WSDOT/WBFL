@@ -99,6 +99,53 @@ namespace ReporterUnitTests
          Assert::AreEqual(_T("1'-0\""), feet.AsString().c_str());
       }
 
+      TEST_METHOD(FractionRounding)
+      {
+         using Length = rptFormattedLengthUnitValue;
+         auto text = [](Float64 inches, Length::Rounding rounding, Uint16 denominator = 8)
+         {
+            return Length(WBFL::Units::ConvertToSysUnits(inches, Measure::Inch), &Measure::Inch, 0.0, true, true, denominator, true, rounding).AsString();
+         };
+
+         struct { Float64 inches; LPCTSTR nearest; LPCTSTR up; LPCTSTR down; } lengths[]
+         {
+            { 0.0,         _T("0\""),               _T("0\""),               _T("0\"") },
+            { 2.25,        _T("2^1_/_4^\""),        _T("2^1_/_4^\""),        _T("2^1_/_4^\"") },       // exactly on a fraction
+            { 2.26,        _T("2^1_/_4^\""),        _T("2^3_/_8^\""),        _T("2^1_/_4^\"") },       // just above
+            { 2.24,        _T("2^1_/_4^\""),        _T("2^1_/_4^\""),        _T("2^1_/_8^\"") },       // just below
+            { 2.32,        _T("2^3_/_8^\""),        _T("2^3_/_8^\""),        _T("2^1_/_4^\"") },
+            { 2.9999999,   _T("3\""),               _T("3\""),               _T("3\"") },              // 3" with a numerical error
+            { 3.0000001,   _T("3\""),               _T("3\""),               _T("3\"") },
+            { 2.95,        _T("3\""),               _T("3\""),               _T("2^7_/_8^\"") },       // next inch
+            { 11.9,        _T("11^7_/_8^\""),       _T("1'-0\""),            _T("11^7_/_8^\"") },      // next foot
+            { 23.99,       _T("2'-0\""),            _T("2'-0\""),            _T("1'-11^7_/_8^\"") },
+            { 0.01,        _T("0\""),               _T("^1_/_8^\""),         _T("0\"") },
+            { -2.26,       _T("-2^1_/_4^\""),       _T("-2^3_/_8^\""),       _T("-2^1_/_4^\"") },      // the size is rounded
+            { -0.01,       _T("0\""),               _T("-^1_/_8^\""),        _T("0\"") },
+         };
+         for (const auto& length : lengths)
+         {
+            Assert::AreEqual(length.nearest, text(length.inches, Length::RoundOff).c_str());
+            Assert::AreEqual(length.up, text(length.inches, Length::RoundUp).c_str());
+            Assert::AreEqual(length.down, text(length.inches, Length::RoundDown).c_str());
+         }
+
+         // other fractions
+         Assert::AreEqual(_T("2^5_/_16^\""), text(2.26, Length::RoundUp, 16).c_str());
+         Assert::AreEqual(_T("2^1_/_2^\""), text(2.26, Length::RoundUp, 4).c_str());
+         Assert::AreEqual(_T("3\""), text(2.26, Length::RoundUp, 1).c_str());
+         Assert::AreEqual(_T("2\""), text(2.96, Length::RoundDown, 1).c_str());
+
+         // every 1/1000 of an inch: up is the smallest eighth that isn't less, down the largest that isn't more
+         for (int i = 0; i <= 13000; i++)
+         {
+            const Float64 inches = i / 1000.0;
+            const Float64 up = std::ceil(i / 125.0) / 8, down = std::floor(i / 125.0) / 8;
+            Assert::AreEqual(text(up, Length::RoundOff), text(inches, Length::RoundUp));
+            Assert::AreEqual(text(down, Length::RoundOff), text(inches, Length::RoundDown));
+         }
+      }
+
       TEST_METHOD(SimpleContents)
       {
          rptRcInt i(1, _T("Target"));
@@ -321,8 +368,8 @@ namespace ReporterUnitTests
          Contains(html, L"P.S2 {display: none;} ");
          Contains(html, L"P.S3 {display: none;} ");
          Contains(html, L"<UL><LI>");
-         Contains(html, L"</LI></UL>");
-         Contains(html, L"ALIGN= VALIGN=BASELINE");
+         Contains(html, L"</p>\n</LI></UL>"); // the paragraph is in the list
+         Contains(html, L"ALIGN=JUSTIFY VALIGN=BASELINE");
          Contains(html, L"VALIGN=BOTTOM");
          Assert::IsTrue(rptHtmlHelper(rptHtmlHelper::BrowserType::Edge).GetBrowserType() == rptHtmlHelper::BrowserType::Edge);
       }
