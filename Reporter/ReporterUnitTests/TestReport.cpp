@@ -1,6 +1,8 @@
 #include "pch.h"
 #include "CppUnitTest.h"
 
+using namespace WBFL::Reporter;
+
 
 using namespace Microsoft::VisualStudio::CppUnitTestFramework;
 
@@ -15,10 +17,10 @@ namespace ReporterUnitTests
 
 			//Use a parameterized constructor
 
-			rptReport report(_T("Test Report"), rptStyleManager::GetHeadingStyle(),rptPageLayout());
+			Report report(_T("Test Report"), StyleManager::GetHeadingStyle(),PageLayout());
 			std::_tostringstream os;
 			os << "Chapter 1";
-			auto chapter = new rptChapter(os.str());
+			auto chapter = new Chapter(os.str());
 
 			// Test if chapter is inserted successfully
 			report << chapter;
@@ -28,13 +30,13 @@ namespace ReporterUnitTests
 
 		TEST_METHOD(InsertChapterAtTest)
 		{
-			rptReport report(_T("Test Report"));
+			Report report(_T("Test Report"));
 			std::_tostringstream os1;
 			os1 << "Chapter 1";
-			auto chapter1 = new rptChapter(os1.str());
+			auto chapter1 = new Chapter(os1.str());
 			std::_tostringstream os2;
 			os2 << "Chapter 2";
-			auto chapter2 = new rptChapter(os2.str());
+			auto chapter2 = new Chapter(os2.str());
 
 			report << chapter1;
 
@@ -46,7 +48,7 @@ namespace ReporterUnitTests
 
 		TEST_METHOD(EnableHeadingNumbersTest)
 		{
-			rptReport report(_T("Test Report"));
+			Report report(_T("Test Report"));
 
 			// Test if heading numbers can be enabled successfully
 			report.EnableHeadingNumbers(true);
@@ -56,13 +58,13 @@ namespace ReporterUnitTests
 
 		TEST_METHOD(ChapterIteratorTest)
 		{
-			rptReport report(_T("Test Report"));
+			Report report(_T("Test Report"));
 			std::_tostringstream os1;
 			os1 << "Chapter 1";
-			auto chapter1 = new rptChapter(os1.str());
+			auto chapter1 = new Chapter(os1.str());
 			std::_tostringstream os2;
 			os2 << "Chapter 2";
-			auto chapter2 = new rptChapter(os2.str());
+			auto chapter2 = new Chapter(os2.str());
 
 			report << chapter1 << chapter2;
 
@@ -76,12 +78,12 @@ namespace ReporterUnitTests
 
 		TEST_METHOD(AcceptVisitorTest)
 		{
-			rptReport report(_T("Test Report"));
+			Report report(_T("Test Report"));
 			// Create a mock visitor for testing purposes
-			class MockVisitor : public rptReportVisitor
+			class MockVisitor : public ReportVisitor
 			{
 			public:
-				void VisitReport(rptReport* report) override
+				void VisitReport(Report* report) override
 				{
 					Assert::IsTrue(report != nullptr);
 				}

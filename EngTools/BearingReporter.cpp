@@ -24,6 +24,8 @@
 #include <Reporter\Reporter.h>
 #include <EngTools\BearingReporter.h>
 
+using namespace WBFL::Reporter;
+
 using namespace WBFL::EngTools;
 
 BearingReporter::BearingReporter()
@@ -31,7 +33,7 @@ BearingReporter::BearingReporter()
 }
 
 
-void BearingReporter::ReportIntroduction(rptParagraph* pPara, const BearingCheckArtifact& artifact, const BearingCheckArtifact* tArtifact)
+void BearingReporter::ReportIntroduction(Paragraph* pPara, const BearingCheckArtifact& artifact, const BearingCheckArtifact* tArtifact)
 {
 
 	const auto& criteria = artifact.GetBearingDesignCriteria();
@@ -57,13 +59,13 @@ void BearingReporter::ReportIntroduction(rptParagraph* pPara, const BearingCheck
 	*pPara << Bold(_T("-Peak hydrostatic stress must be checked for bearings with externally bonded steel plates.")) << rptNewLine << rptNewLine;
 
 	*pPara << Bold(_T("Bearing Orientation:")) << rptNewLine;
-	*pPara << rptRcImage(std::_tstring(rptStyleManager::GetImagePath()) + _T("BearingOrientation.png")) << rptNewLine << rptNewLine;
+	*pPara << Image(std::_tstring(StyleManager::GetImagePath()) + _T("BearingOrientation.png")) << rptNewLine << rptNewLine;
 	*pPara << Bold(_T("-The primary rotation axis is about the axis parallel to the tranverse axis of the bridge.")) << rptNewLine;
 	*pPara << Bold(_T("-x, L are perpendicular; y,W are parallel, to the primary rotation axis. Usually W>L.")) << rptNewLine << rptNewLine; 
 }
 
 void BearingReporter::ReportBearingProperties(const WBFL::Units::IndirectMeasure* pDispUnits,
-	rptChapter* pChapter, rptParagraph* pPara, const BearingCheckArtifact& artifact, const WBFL::EngTools::BearingCheckArtifact* tArtifact)
+	Chapter* pChapter, Paragraph* pPara, const BearingCheckArtifact& artifact, const WBFL::EngTools::BearingCheckArtifact* tArtifact)
 {
 
 
@@ -114,21 +116,21 @@ void BearingReporter::ReportBearingProperties(const WBFL::Units::IndirectMeasure
 	Float64 tlayer = brg.GetIntermediateLayerThickness();
 	Float64 tshim = brg.GetSteelShimThickness();
 
-	rptHeading* pHeading = rptStyleManager::CreateHeading(1);
+	Heading* pHeading = StyleManager::CreateHeading(1);
 
 	(*pChapter) << pHeading;
 	pHeading->SetName(_T("Initial Parameters"));
 	*pHeading << _T("Bearing Design Parameters");
-	pPara = new rptParagraph;
+	pPara = new Paragraph;
 	(*pChapter) << pPara;
 
 	
-	INIT_UV_PROTOTYPE(rptLengthUnitValue, length, pDispUnits->ComponentDim, true);
-	INIT_UV_PROTOTYPE(rptAngleUnitValue, angle, pDispUnits->RadAngle, true);
-	INIT_UV_PROTOTYPE(rptAreaUnitValue, area, pDispUnits->Area, true);
-	INIT_UV_PROTOTYPE(rptForceUnitValue, force, pDispUnits->GeneralForce, true);
-	INIT_UV_PROTOTYPE(rptStressUnitValue, stress, pDispUnits->Stress, true);
-	INIT_UV_PROTOTYPE(rptStressUnitValue, E, pDispUnits->ModE, true);
+	INIT_UV_PROTOTYPE(LengthUnitValue, length, pDispUnits->ComponentDim, true);
+	INIT_UV_PROTOTYPE(AngleUnitValue, angle, pDispUnits->RadAngle, true);
+	INIT_UV_PROTOTYPE(AreaUnitValue, area, pDispUnits->Area, true);
+	INIT_UV_PROTOTYPE(ForceUnitValue, force, pDispUnits->GeneralForce, true);
+	INIT_UV_PROTOTYPE(StressUnitValue, stress, pDispUnits->Stress, true);
+	INIT_UV_PROTOTYPE(StressUnitValue, E, pDispUnits->ModE, true);
 
 	length.ShowUnitTag(false);
 	angle.ShowUnitTag(false);
@@ -137,20 +139,20 @@ void BearingReporter::ReportBearingProperties(const WBFL::Units::IndirectMeasure
 	stress.ShowUnitTag(false);
 	E.ShowUnitTag(false);
 
-	rptRcTable* pTable = rptStyleManager::CreateDefaultTable(10, _T("Geometric Properties"));
+	Table* pTable = StyleManager::CreateDefaultTable(10, _T("Geometric Properties"));
 	*pPara << pTable << rptNewLine;
 
 
-	(*pTable)(0, 0) << COLHDR(_T("H"), rptLengthUnitTag, pDispUnits->ComponentDim);
+	(*pTable)(0, 0) << COLHDR(_T("H"), LengthUnitTag, pDispUnits->ComponentDim);
 	(*pTable)(1, 0) << length.SetValue(total_bearing_height);
 
-	(*pTable)(0, 1) << COLHDR(_T("L"), rptLengthUnitTag, pDispUnits->ComponentDim);
+	(*pTable)(0, 1) << COLHDR(_T("L"), LengthUnitTag, pDispUnits->ComponentDim);
 	(*pTable)(1, 1) << length.SetValue(l);
 
-	(*pTable)(0, 2) << COLHDR(_T("W"), rptLengthUnitTag, pDispUnits->ComponentDim);
+	(*pTable)(0, 2) << COLHDR(_T("W"), LengthUnitTag, pDispUnits->ComponentDim);
 	(*pTable)(1, 2) << length.SetValue(w);
 
-	(*pTable)(0, 3) << COLHDR(_T("A"), rptAreaUnitTag, pDispUnits->Area);
+	(*pTable)(0, 3) << COLHDR(_T("A"), AreaUnitTag, pDispUnits->Area);
 	(*pTable)(1, 3) << area.SetValue(a);
 
 	(*pTable)(0, 4) << Sub2(_T("N"), _T("shim"));
@@ -159,13 +161,13 @@ void BearingReporter::ReportBearingProperties(const WBFL::Units::IndirectMeasure
 	(*pTable)(0, 5) << Sub2(_T("N"), _T("lay"));
 	(*pTable)(1, 5) << n;
 
-	(*pTable)(0, 6) << COLHDR(Sub2(_T("h"), _T("ri")), rptLengthUnitTag, pDispUnits->ComponentDim);
+	(*pTable)(0, 6) << COLHDR(Sub2(_T("h"), _T("ri")), LengthUnitTag, pDispUnits->ComponentDim);
 	(*pTable)(1, 6) << length.SetValue(tlayer);
 
-	(*pTable)(0, 7) << COLHDR(Sub2(_T("h"), _T("c")), rptLengthUnitTag, pDispUnits->ComponentDim);
+	(*pTable)(0, 7) << COLHDR(Sub2(_T("h"), _T("c")), LengthUnitTag, pDispUnits->ComponentDim);
 	(*pTable)(1, 7) << length.SetValue(tcover);
 
-	(*pTable)(0, 8) << COLHDR(Sub2(_T("h"), _T("rt")), rptLengthUnitTag, pDispUnits->ComponentDim);
+	(*pTable)(0, 8) << COLHDR(Sub2(_T("h"), _T("rt")), LengthUnitTag, pDispUnits->ComponentDim);
 	(*pTable)(1, 8) << length.SetValue(total_elastomer_thickness);
 
 	(*pTable)(0, 9) << _T("S");
@@ -174,61 +176,61 @@ void BearingReporter::ReportBearingProperties(const WBFL::Units::IndirectMeasure
 	IndexType nCol = 4;
 	if (criteria.AnalysisMethod == WBFL::EngTools::BearingAnalysisMethod::MethodA)
 		nCol = 5;
-	rptRcTable* pTable2 = rptStyleManager::CreateDefaultTable(nCol, _T("Material Properties"));
+	Table* pTable2 = StyleManager::CreateDefaultTable(nCol, _T("Material Properties"));
 
 	*pPara << pTable2 << rptNewLine;
-	(*pTable2)(0, 0) << COLHDR(_T("K"), rptStressUnitTag, pDispUnits->ModE);
+	(*pTable2)(0, 0) << COLHDR(_T("K"), StressUnitTag, pDispUnits->ModE);
 	(*pTable2)(1, 0) << E.SetValue(K);
-	(*pTable2)(0, 1) << COLHDR(Sub2(_T("F"), _T("y")), rptStressUnitTag, pDispUnits->ModE);
+	(*pTable2)(0, 1) << COLHDR(Sub2(_T("F"), _T("y")), StressUnitTag, pDispUnits->ModE);
 	(*pTable2)(1, 1) << E.SetValue(fy);
-	(*pTable2)(0, 2) << COLHDR(Sub2(symbol(DELTA) << _T("F"), _T("TH")), rptStressUnitTag, pDispUnits->ModE);
+	(*pTable2)(0, 2) << COLHDR(Sub2(symbol(DELTA) << _T("F"), _T("TH")), StressUnitTag, pDispUnits->ModE);
 	(*pTable2)(1, 2) << E.SetValue(fth);
-	(*pTable2)(0, 3) << COLHDR(Sub2(_T("G"), _T("min")), rptStressUnitTag, pDispUnits->ModE);
+	(*pTable2)(0, 3) << COLHDR(Sub2(_T("G"), _T("min")), StressUnitTag, pDispUnits->ModE);
 	(*pTable2)(1, 3) << E.SetValue(Gmin);
 
 	if (criteria.AnalysisMethod == WBFL::EngTools::BearingAnalysisMethod::MethodA)
 	{
-		(*pTable2)(0, 4) << COLHDR(Sub2(_T("G"), _T("max")), rptStressUnitTag, pDispUnits->ModE);
+		(*pTable2)(0, 4) << COLHDR(Sub2(_T("G"), _T("max")), StressUnitTag, pDispUnits->ModE);
 		(*pTable2)(1, 4) << E.SetValue(Gmax);
 	}
 
-	rptRcTable* pTable3 = rptStyleManager::CreateDefaultTable(4, _T("Loads"));
+	Table* pTable3 = StyleManager::CreateDefaultTable(4, _T("Loads"));
 	*pPara << pTable3 << rptNewLine;
-	(*pTable3)(0, 0) << COLHDR(Sub2(_T("P"), _T("D")), rptForceUnitTag, pDispUnits->GeneralForce);
+	(*pTable3)(0, 0) << COLHDR(Sub2(_T("P"), _T("D")), ForceUnitTag, pDispUnits->GeneralForce);
 	(*pTable3)(1, 0) << force.SetValue(dl);
-	(*pTable3)(0, 1) << COLHDR(Sub2(_T("P"), _T("L")), rptForceUnitTag, pDispUnits->GeneralForce);
+	(*pTable3)(0, 1) << COLHDR(Sub2(_T("P"), _T("L")), ForceUnitTag, pDispUnits->GeneralForce);
 	(*pTable3)(1, 1) << force.SetValue(ll);
-	(*pTable3)(0, 2) << COLHDR(Sub2(_T("P"), _T("s")), rptForceUnitTag, pDispUnits->GeneralForce);
+	(*pTable3)(0, 2) << COLHDR(Sub2(_T("P"), _T("s")), ForceUnitTag, pDispUnits->GeneralForce);
 	(*pTable3)(1, 2) << force.SetValue(tl);
-	(*pTable3)(0, 3) << COLHDR(Sub2(symbol(sigma), _T("s")), rptStressUnitTag, pDispUnits->Stress);
+	(*pTable3)(0, 3) << COLHDR(Sub2(symbol(sigma), _T("s")), StressUnitTag, pDispUnits->Stress);
 	(*pTable3)(1, 3) << stress.SetValue(tl_stress);
 
 	nCol = 3;
 	if (tArtifact != nullptr && criteria.AnalysisMethod == WBFL::EngTools::BearingAnalysisMethod::MethodB)
 		nCol = 5;
-	rptRcTable* pTable4 = rptStyleManager::CreateDefaultTable(nCol, _T("Movements"));
+	Table* pTable4 = StyleManager::CreateDefaultTable(nCol, _T("Movements"));
 	*pPara << pTable4 << rptNewLine;
-	(*pTable4)(0, 0) << COLHDR(Sub2(symbol(DELTA), _T("s")), rptLengthUnitTag, pDispUnits->ComponentDim);
+	(*pTable4)(0, 0) << COLHDR(Sub2(symbol(DELTA), _T("s")), LengthUnitTag, pDispUnits->ComponentDim);
 	(*pTable4)(1, 0) << length.SetValue(sdef);
 
 	if (criteria.AnalysisMethod == WBFL::EngTools::BearingAnalysisMethod::MethodA)
 	{
-		(*pTable4)(0, 1) << COLHDR(Sub2(symbol(theta), _T("x")), rptAngleUnitTag, pDispUnits->RadAngle);
+		(*pTable4)(0, 1) << COLHDR(Sub2(symbol(theta), _T("x")), AngleUnitTag, pDispUnits->RadAngle);
 		(*pTable4)(1, 1) << angle.SetValue(x_rotation);
-		(*pTable4)(0, 2) << COLHDR(Sub2(symbol(theta), _T("y")), rptAngleUnitTag, pDispUnits->RadAngle);
+		(*pTable4)(0, 2) << COLHDR(Sub2(symbol(theta), _T("y")), AngleUnitTag, pDispUnits->RadAngle);
 		(*pTable4)(1, 2) << angle.SetValue(y_rotation);
 	}
 	else
 	{
-		(*pTable4)(0, 1) << COLHDR(Sub2(symbol(theta), (tArtifact != nullptr ? _T("f,st") : _T("st"))), rptAngleUnitTag, pDispUnits->RadAngle);
+		(*pTable4)(0, 1) << COLHDR(Sub2(symbol(theta), (tArtifact != nullptr ? _T("f,st") : _T("st"))), AngleUnitTag, pDispUnits->RadAngle);
 		(*pTable4)(1, 1) << angle.SetValue(static_rotation);
-		(*pTable4)(0, 2) << COLHDR(Sub2(symbol(theta), (tArtifact != nullptr ? _T("f,cy") : _T("cy"))), rptAngleUnitTag, pDispUnits->RadAngle);
+		(*pTable4)(0, 2) << COLHDR(Sub2(symbol(theta), (tArtifact != nullptr ? _T("f,cy") : _T("cy"))), AngleUnitTag, pDispUnits->RadAngle);
 		(*pTable4)(1, 2) << angle.SetValue(cyclic_rotation);
 		if (tArtifact != nullptr)
 		{
-			(*pTable4)(0, 3) << COLHDR(Sub2(symbol(theta), _T("t,st")), rptAngleUnitTag, pDispUnits->RadAngle);
+			(*pTable4)(0, 3) << COLHDR(Sub2(symbol(theta), _T("t,st")), AngleUnitTag, pDispUnits->RadAngle);
 			(*pTable4)(1, 3) << angle.SetValue(t_static_rotation);
-			(*pTable4)(0, 4) << COLHDR(Sub2(symbol(theta), _T("t,cy")), rptAngleUnitTag, pDispUnits->RadAngle);
+			(*pTable4)(0, 4) << COLHDR(Sub2(symbol(theta), _T("t,cy")), AngleUnitTag, pDispUnits->RadAngle);
 			(*pTable4)(1, 4) << angle.SetValue(t_cyclic_rotation);
 		}
 	}
@@ -237,7 +239,7 @@ void BearingReporter::ReportBearingProperties(const WBFL::Units::IndirectMeasure
 
 
 void CommonReportBearingSpecificationCheck(const WBFL::Units::IndirectMeasure* pDispUnits,
-	rptChapter* pChapter, rptParagraph* pPara,
+	Chapter* pChapter, Paragraph* pPara,
 	const WBFL::EngTools::BearingCheckArtifact& artifact)
 {
 
@@ -247,10 +249,10 @@ void CommonReportBearingSpecificationCheck(const WBFL::Units::IndirectMeasure* p
 	const auto& criteria = artifact.GetBearingDesignCriteria();
 	const auto& spec = criteria.GetSpecification();
 
-	INIT_UV_PROTOTYPE(rptLengthUnitValue, length, pDispUnits->ComponentDim, true); length.SetPrecision(4);
-	INIT_UV_PROTOTYPE(rptStressUnitValue, stress, pDispUnits->Stress, true);
-	INIT_UV_PROTOTYPE(rptForceUnitValue, force, pDispUnits->GeneralForce, true);
-	INIT_UV_PROTOTYPE(rptStressUnitValue, E, pDispUnits->ModE, true);
+	INIT_UV_PROTOTYPE(LengthUnitValue, length, pDispUnits->ComponentDim, true); length.SetPrecision(4);
+	INIT_UV_PROTOTYPE(StressUnitValue, stress, pDispUnits->Stress, true);
+	INIT_UV_PROTOTYPE(ForceUnitValue, force, pDispUnits->GeneralForce, true);
+	INIT_UV_PROTOTYPE(StressUnitValue, E, pDispUnits->ModE, true);
 
 	Float64 l = brg.GetLength();
 	Float64 w = brg.GetWidth();
@@ -292,14 +294,14 @@ void CommonReportBearingSpecificationCheck(const WBFL::Units::IndirectMeasure* p
 	Float64 tl = brg_loads.GetTotalLoad();
 	bool maxTLcheck = artifact.MaximumTotalLoadCheck();
 
-	INIT_UV_PROTOTYPE(rptAreaUnitValue, area, pDispUnits->Area, true);
+	INIT_UV_PROTOTYPE(AreaUnitValue, area, pDispUnits->Area, true);
 
-	rptHeading* pHeading = rptStyleManager::CreateHeading(1);
+	Heading* pHeading = StyleManager::CreateHeading(1);
 	(*pChapter) << pHeading;
 	pHeading->SetName(_T("Details"));
 	*pHeading << _T("Details");
 
-	pPara = new rptParagraph;
+	pPara = new Paragraph;
 	(*pChapter) << pPara;
 
 	*pPara << _T("Area, A = ") << length.SetValue(l) << _T(" ") << symbol(TIMES) << length.SetValue(w) << _T(" = ") << area.SetValue(a) << rptNewLine;
@@ -325,11 +327,11 @@ void CommonReportBearingSpecificationCheck(const WBFL::Units::IndirectMeasure* p
 		*pPara << symbol(RIGHT_SINGLE_ARROW) << symbol(eta) << _T(" = 0 (n-adjustment factor, 14.7.5.3.3)") << rptNewLine;
 	}
 
-	rptHeading* pSubHeading = rptStyleManager::CreateSubHeading();
+	Heading* pSubHeading = StyleManager::CreateSubHeading();
 	(*pChapter) << pSubHeading;
 	*pSubHeading << _T("Minimum Allowable Steel Shim Thickness Check:");
 
-	pPara = new rptParagraph;
+	pPara = new Paragraph;
 	(*pChapter) << pPara;
 
 	*pPara << Sub2(_T("h"), _T("s,minimum")) << _T(" = ") << length.SetValue(t_min_shim_absolute) << _T(" (Article 4.5, AASHTO M 251)") << rptNewLine;
@@ -387,11 +389,11 @@ void CommonReportBearingSpecificationCheck(const WBFL::Units::IndirectMeasure* p
 
 	if (spec >= WBFL::LRFD::BDSManager::Edition::TenthEdition2024)
 	{
-		pSubHeading = rptStyleManager::CreateSubHeading();
+		pSubHeading = StyleManager::CreateSubHeading();
 		(*pChapter) << pSubHeading;
 		*pSubHeading << _T("Minimum Allowable Elastomer Cover Thickness Check:");
 
-		pPara = new rptParagraph;
+		pPara = new Paragraph;
 		(*pChapter) << pPara;
 
 		*pPara << Sub2(_T("h"), _T("c,min")) << _T(" = ") << length.SetValue(t_min_cover) << rptNewLine;
@@ -410,11 +412,11 @@ void CommonReportBearingSpecificationCheck(const WBFL::Units::IndirectMeasure* p
 		*pPara << _T(" (14.7.5.1)") << rptNewLine << rptNewLine;
 	}
 
-	pSubHeading = rptStyleManager::CreateSubHeading();
+	pSubHeading = StyleManager::CreateSubHeading();
 	(*pChapter) << pSubHeading;
 	*pSubHeading << _T("Maximum Allowable Elastomer Cover Thickness Check:");
 
-	pPara = new rptParagraph;
+	pPara = new Paragraph;
 	(*pChapter) << pPara;
 
 	if (spec >= WBFL::LRFD::BDSManager::Edition::TenthEdition2024)
@@ -444,11 +446,11 @@ void CommonReportBearingSpecificationCheck(const WBFL::Units::IndirectMeasure* p
 
 	if (criteria.bRequiredIntermediateElastomerThickness)
 	{
-		pSubHeading = rptStyleManager::CreateSubHeading();
+		pSubHeading = StyleManager::CreateSubHeading();
 		(*pChapter) << pSubHeading;
 		*pSubHeading << _T("Required Intermediate Elastomer Layer Thickness Check:");
 
-		pPara = new rptParagraph;
+		pPara = new Paragraph;
 		(*pChapter) << pPara;
 
 
@@ -469,11 +471,11 @@ void CommonReportBearingSpecificationCheck(const WBFL::Units::IndirectMeasure* p
 
 	if (criteria.bMinimumTotalBearingHeight)
 	{
-		pSubHeading = rptStyleManager::CreateSubHeading();
+		pSubHeading = StyleManager::CreateSubHeading();
 		(*pChapter) << pSubHeading;
 		*pSubHeading << _T("Minimum Bearing Height Check:");
 
-		pPara = new rptParagraph;
+		pPara = new Paragraph;
 		(*pChapter) << pPara;
 
 
@@ -498,10 +500,10 @@ void CommonReportBearingSpecificationCheck(const WBFL::Units::IndirectMeasure* p
 	if (criteria.bRequiredBearingEdgeToGirderEdgeDistance)
 	{
 
-		pSubHeading = rptStyleManager::CreateSubHeading();
+		pSubHeading = StyleManager::CreateSubHeading();
 		(*pChapter) << pSubHeading;
 		*pSubHeading << _T("Required Girder Edge to Bearing Edge Distance Check:");
-		pPara = new rptParagraph;
+		pPara = new Paragraph;
 		(*pChapter) << pPara;
 
 		*pPara << Sub2(_T("d"), _T("rqd")) << _T(" = ") << length.SetValue(reqDistBrg2gBf) << rptNewLine;
@@ -523,10 +525,10 @@ void CommonReportBearingSpecificationCheck(const WBFL::Units::IndirectMeasure* p
 
 	if (criteria.bMinimumBearingEdgeToGirderEdgeDistance)
 	{
-		pSubHeading = rptStyleManager::CreateSubHeading();
+		pSubHeading = StyleManager::CreateSubHeading();
 		(*pChapter) << pSubHeading;
 		*pSubHeading << _T("Minimum Girder Edge to Bearing Edge Distance Check:");
-		pPara = new rptParagraph;
+		pPara = new Paragraph;
 		(*pChapter) << pPara;
 
 		*pPara << Sub2(_T("d"), _T("min")) << _T(" = ") << length.SetValue(criteria.MinimumBearingEdgeToGirderEdgeDistance) << rptNewLine;
@@ -549,10 +551,10 @@ void CommonReportBearingSpecificationCheck(const WBFL::Units::IndirectMeasure* p
 	if (criteria.bMaximumBearingEdgeToGirderEdgeDistance)
 	{
 
-		pSubHeading = rptStyleManager::CreateSubHeading();
+		pSubHeading = StyleManager::CreateSubHeading();
 		(*pChapter) << pSubHeading;
 		*pSubHeading << _T("Maximum Girder Edge to Bearing Edge Distance Check:");
-		pPara = new rptParagraph;
+		pPara = new Paragraph;
 		(*pChapter) << pPara;
 
 		*pPara << Sub2(_T("d"), _T("max")) << _T(" = ") << length.SetValue(criteria.MaximumBearingEdgeToGirderEdgeDistance) << rptNewLine;
@@ -573,11 +575,11 @@ void CommonReportBearingSpecificationCheck(const WBFL::Units::IndirectMeasure* p
 
 	if (criteria.bMaximumTotalLoad)
 	{
-		pSubHeading = rptStyleManager::CreateSubHeading();
+		pSubHeading = StyleManager::CreateSubHeading();
 		(*pChapter) << pSubHeading;
 		*pSubHeading << _T("Maximum Total Vertical Load Check:");
 
-		pPara = new rptParagraph;
+		pPara = new Paragraph;
 		(*pChapter) << pPara;
 
 
@@ -599,7 +601,7 @@ void CommonReportBearingSpecificationCheck(const WBFL::Units::IndirectMeasure* p
 
 }
 
-void BearingReporter::ReportBearingSpecCheckSummaryA(const WBFL::Units::IndirectMeasure* pDispUnits, rptChapter* pChapter, rptParagraph* pPara,
+void BearingReporter::ReportBearingSpecCheckSummaryA(const WBFL::Units::IndirectMeasure* pDispUnits, Chapter* pChapter, Paragraph* pPara,
 	const WBFL::EngTools::BearingCheckArtifact& artifact)
 {
 
@@ -776,14 +778,14 @@ void BearingReporter::ReportBearingSpecCheckSummaryA(const WBFL::Units::Indirect
 }
 
 void BearingReporter::ReportBearingSpecificationCheckA(const WBFL::Units::IndirectMeasure* pDispUnits,
-	rptChapter* pChapter, rptParagraph* pPara,
+	Chapter* pChapter, Paragraph* pPara,
 	const WBFL::EngTools::BearingCheckArtifact& artifact)
 {
-	INIT_UV_PROTOTYPE(rptLengthUnitValue, length, pDispUnits->ComponentDim, true);
-	INIT_UV_PROTOTYPE(rptAreaUnitValue, area, pDispUnits->Area, true);
-	INIT_UV_PROTOTYPE(rptForceUnitValue, force, pDispUnits->GeneralForce, true);
-	INIT_UV_PROTOTYPE(rptStressUnitValue, stress, pDispUnits->Stress, true);
-	INIT_UV_PROTOTYPE(rptStressUnitValue, E, pDispUnits->ModE, true);
+	INIT_UV_PROTOTYPE(LengthUnitValue, length, pDispUnits->ComponentDim, true);
+	INIT_UV_PROTOTYPE(AreaUnitValue, area, pDispUnits->Area, true);
+	INIT_UV_PROTOTYPE(ForceUnitValue, force, pDispUnits->GeneralForce, true);
+	INIT_UV_PROTOTYPE(StressUnitValue, stress, pDispUnits->Stress, true);
+	INIT_UV_PROTOTYPE(StressUnitValue, E, pDispUnits->ModE, true);
 
 	const BearingCalculator brg_calc;
 	const auto& brg = artifact.GetBearing();
@@ -861,17 +863,17 @@ void BearingReporter::ReportBearingSpecificationCheckA(const WBFL::Units::Indire
 
 	CommonReportBearingSpecificationCheck(pDispUnits, pChapter, pPara, artifact);
 
-	rptHeading* pHeading = rptStyleManager::CreateHeading();
+	Heading* pHeading = StyleManager::CreateHeading();
 	(*pChapter) << pHeading;
 	pHeading->SetName(_T("Method A Analysis:"));
 	*pHeading << _T("Method A Analysis:");
-	pPara = new rptParagraph;
+	pPara = new Paragraph;
 	(*pChapter) << pPara;
 
-	rptHeading* pSubHeading = rptStyleManager::CreateSubHeading();
+	Heading* pSubHeading = StyleManager::CreateSubHeading();
 	(*pChapter) << pSubHeading;
 	*pSubHeading << _T("Maximum Allowable Shape Factor, for applicability of Method A:");
-	pPara = new rptParagraph;
+	pPara = new Paragraph;
 	(*pChapter) << pPara;
 
 	*pPara << Sub2(_T("S"), _T("max")) << _T(" = ") << symbol(ROOT) << _T(" 22 ") << symbol(TIMES) << _T(" (n + ");
@@ -887,10 +889,10 @@ void BearingReporter::ReportBearingSpecificationCheckA(const WBFL::Units::Indire
 	}
 	*pPara << rptNewLine;
 
-	pSubHeading = pSubHeading = rptStyleManager::CreateSubHeading();
+	pSubHeading = pSubHeading = StyleManager::CreateSubHeading();
 	(*pChapter) << pSubHeading;
 	*pSubHeading << _T("Minimum Allowable Shape Factor Checks:");
-	pPara = new rptParagraph;
+	pPara = new Paragraph;
 	(*pChapter) << pPara;
 
 	if (smax_multiplier == 0)
@@ -973,10 +975,10 @@ void BearingReporter::ReportBearingSpecificationCheckA(const WBFL::Units::Indire
 
 
 
-	pSubHeading = pSubHeading = rptStyleManager::CreateSubHeading();
+	pSubHeading = pSubHeading = StyleManager::CreateSubHeading();
 	(*pChapter) << pSubHeading;
 	*pSubHeading << _T("Maximum Allowable Stress Check:");
-	pPara = new rptParagraph;
+	pPara = new Paragraph;
 	(*pChapter) << pPara;
 
 	*pPara << Sub2(symbol(sigma), _T("max")) << _T(" = ") << stress.SetValue(smax) << rptNewLine;
@@ -994,16 +996,16 @@ void BearingReporter::ReportBearingSpecificationCheckA(const WBFL::Units::Indire
 
 	*pPara << rptNewLine << rptNewLine;
 
-	pSubHeading = rptStyleManager::CreateSubHeading();
+	pSubHeading = StyleManager::CreateSubHeading();
 	(*pChapter) << pSubHeading;
 	*pSubHeading << _T("Minimum Allowable Layers Checks:");
-	pPara = new rptParagraph;
+	pPara = new Paragraph;
 	(*pChapter) << pPara;
 
-	rptHeading* pLevel3Heading = rptStyleManager::CreateHeading(3);
+	Heading* pLevel3Heading = StyleManager::CreateHeading(3);
 	(*pChapter) << pLevel3Heading;
 	*pLevel3Heading << _T("Shear Deformation:");
-	pPara = new rptParagraph;
+	pPara = new Paragraph;
 	(*pChapter) << pPara;
 
 
@@ -1025,17 +1027,17 @@ void BearingReporter::ReportBearingSpecificationCheckA(const WBFL::Units::Indire
 
 	*pPara << rptNewLine;
 
-	pLevel3Heading = rptStyleManager::CreateHeading(3);
+	pLevel3Heading = StyleManager::CreateHeading(3);
 	(*pChapter) << pLevel3Heading;
 	*pLevel3Heading << _T("Primary Direction:");
 
-	rptHeading* pLevel4Heading = rptStyleManager::CreateHeading(4);
+	Heading* pLevel4Heading = StyleManager::CreateHeading(4);
 
 	if (spec < WBFL::LRFD::BDSManager::Edition::SixthEdition2012)
 	{
 		(*pChapter) << pLevel4Heading;
 		*pLevel4Heading << _T("Rotation:");
-		pPara = new rptParagraph;
+		pPara = new Paragraph;
 		(*pChapter) << pPara;
 
 		if (n_min_rot_x <= 0)
@@ -1074,10 +1076,10 @@ void BearingReporter::ReportBearingSpecificationCheckA(const WBFL::Units::Indire
 		*pPara << rptNewLine;
 	}
 
-	pLevel4Heading = rptStyleManager::CreateHeading(4);
+	pLevel4Heading = StyleManager::CreateHeading(4);
 	(*pChapter) << pLevel4Heading;
 	*pLevel4Heading << _T("Stability:");
-	pPara = new rptParagraph;
+	pPara = new Paragraph;
 	(*pChapter) << pPara;
 
 	*pPara << Sub2(_T("n"), _T("max Stab X")) << _T(" = (L / 3 - 2 ");
@@ -1100,17 +1102,17 @@ void BearingReporter::ReportBearingSpecificationCheckA(const WBFL::Units::Indire
 
 	*pPara << rptNewLine;
 
-	pLevel3Heading = rptStyleManager::CreateHeading(3);
+	pLevel3Heading = StyleManager::CreateHeading(3);
 	(*pChapter) << pLevel3Heading;
 	*pLevel3Heading << _T("Secondary Direction:");
 
 	if (spec < WBFL::LRFD::BDSManager::Edition::SixthEdition2012)
 	{
 
-		pLevel4Heading = rptStyleManager::CreateHeading(4);
+		pLevel4Heading = StyleManager::CreateHeading(4);
 		(*pChapter) << pLevel4Heading;
 		*pLevel4Heading << _T("Rotation:");
-		pPara = new rptParagraph;
+		pPara = new Paragraph;
 		(*pChapter) << pPara;
 
 
@@ -1153,10 +1155,10 @@ void BearingReporter::ReportBearingSpecificationCheckA(const WBFL::Units::Indire
 		*pPara << rptNewLine;
 	}
 
-	pLevel4Heading = rptStyleManager::CreateHeading(4);
+	pLevel4Heading = StyleManager::CreateHeading(4);
 	(*pChapter) << pLevel4Heading;
 	*pLevel4Heading << _T("Stability:");
-	pPara = new rptParagraph;
+	pPara = new Paragraph;
 	(*pChapter) << pPara;
 
 	*pPara << Sub2(_T("n"), _T("max Stab Y")) << _T(" = (W / 3 - 2");
@@ -1176,10 +1178,10 @@ void BearingReporter::ReportBearingSpecificationCheckA(const WBFL::Units::Indire
 
 	*pPara << rptNewLine << rptNewLine;
 
-	pSubHeading = pSubHeading = rptStyleManager::CreateSubHeading();
+	pSubHeading = pSubHeading = StyleManager::CreateSubHeading();
 	(*pChapter) << pSubHeading;
 	*pSubHeading << _T("Maximum Compressive Strain:");
-	pPara = new rptParagraph;
+	pPara = new Paragraph;
 	(*pChapter) << pPara;
 	*pPara << _T("Elastomer Elastic Modulus, ") << Sub2(_T("E"), _T("A")) << _T(" = ") << Ecoeff;
 	*pPara << _T(" ") << symbol(TIMES) << Sub2(_T(" (G"), _T("min")) << _T(" + ") << Sub2(_T("G"), _T("max")) << _T(")/2 ");
@@ -1200,10 +1202,10 @@ void BearingReporter::ReportBearingSpecificationCheckA(const WBFL::Units::Indire
 
 	*pPara << rptNewLine << rptNewLine;
 
-	pSubHeading = pSubHeading = rptStyleManager::CreateSubHeading();
+	pSubHeading = pSubHeading = StyleManager::CreateSubHeading();
 	(*pChapter) << pSubHeading;
 	*pSubHeading << _T("Initial Dead Load Deflection:");
-	pPara = new rptParagraph;
+	pPara = new Paragraph;
 	(*pChapter) << pPara;
 
 	*pPara << Sub2(symbol(delta), _T("D-initial")) << _T(" = ") << Sub2(_T("P"), _T("D ")) << symbol(TIMES) << Sub2(_T(" h"), _T("rt"));
@@ -1214,10 +1216,10 @@ void BearingReporter::ReportBearingSpecificationCheckA(const WBFL::Units::Indire
 
 	*pPara << rptNewLine << rptNewLine;
 
-	pSubHeading = pSubHeading = rptStyleManager::CreateSubHeading();
+	pSubHeading = pSubHeading = StyleManager::CreateSubHeading();
 	(*pChapter) << pSubHeading;
 	*pSubHeading << _T("Instantaneous Live Load Deflection:");
-	pPara = new rptParagraph;
+	pPara = new Paragraph;
 	(*pChapter) << pPara;
 
 	*pPara << Sub2(symbol(delta), _T("L")) << _T(" = ") << Sub2(_T("P"), _T("L ")) << symbol(TIMES) << Sub2(_T(" h"), _T("rt"));
@@ -1237,7 +1239,7 @@ void BearingReporter::ReportBearingSpecificationCheckA(const WBFL::Units::Indire
 
 }
 
-void BearingReporter::ReportBearingSpecCheckSummaryB(const WBFL::Units::IndirectMeasure* pDispUnits, rptChapter* pChapter, rptParagraph* pPara,
+void BearingReporter::ReportBearingSpecCheckSummaryB(const WBFL::Units::IndirectMeasure* pDispUnits, Chapter* pChapter, Paragraph* pPara,
 	const WBFL::EngTools::BearingCheckArtifact& artifact, const WBFL::EngTools::BearingCheckArtifact* tArtifact)
 {
 
@@ -1414,16 +1416,16 @@ void BearingReporter::ReportBearingSpecCheckSummaryB(const WBFL::Units::Indirect
 }
 
 void BearingReporter::ReportBearingSpecificationCheckB(const WBFL::Units::IndirectMeasure* pDispUnits,
-	rptChapter* pChapter, rptParagraph* pPara,
+	Chapter* pChapter, Paragraph* pPara,
 	const WBFL::EngTools::BearingCheckArtifact& artifact,
 	const WBFL::EngTools::BearingCheckArtifact* tArtifact)
 {
 
-	INIT_UV_PROTOTYPE(rptLengthUnitValue, length, pDispUnits->ComponentDim, true);
-	INIT_UV_PROTOTYPE(rptAreaUnitValue, area, pDispUnits->Area, true);
-	INIT_UV_PROTOTYPE(rptForceUnitValue, force, pDispUnits->GeneralForce, true);
-	INIT_UV_PROTOTYPE(rptStressUnitValue, stress, pDispUnits->Stress, true);
-	INIT_UV_PROTOTYPE(rptStressUnitValue, E, pDispUnits->ModE, true);
+	INIT_UV_PROTOTYPE(LengthUnitValue, length, pDispUnits->ComponentDim, true);
+	INIT_UV_PROTOTYPE(AreaUnitValue, area, pDispUnits->Area, true);
+	INIT_UV_PROTOTYPE(ForceUnitValue, force, pDispUnits->GeneralForce, true);
+	INIT_UV_PROTOTYPE(StressUnitValue, stress, pDispUnits->Stress, true);
+	INIT_UV_PROTOTYPE(StressUnitValue, E, pDispUnits->ModE, true);
 
 	const BearingCalculator brg_calc;
 	const auto& brg = artifact.GetBearing();
@@ -1582,19 +1584,19 @@ void BearingReporter::ReportBearingSpecificationCheckB(const WBFL::Units::Indire
 
 	CommonReportBearingSpecificationCheck(pDispUnits, pChapter, pPara, artifact);
 
-	rptHeading* pHeading = rptStyleManager::CreateHeading();
+	Heading* pHeading = StyleManager::CreateHeading();
 	(*pChapter) << pHeading;
 	pHeading->SetName(_T("Method B Analysis:"));
 	*pHeading << _T("Method B Analysis:");
-	pPara = new rptParagraph;
+	pPara = new Paragraph;
 	(*pChapter) << pPara;
 
 	*pPara << rptNewLine;
 
-	rptHeading* pSubHeading = rptStyleManager::CreateSubHeading();
+	Heading* pSubHeading = StyleManager::CreateSubHeading();
 	(*pChapter) << pSubHeading;
 	*pSubHeading << _T("Minimum Allowable Total Elastomer Thickness Check:");
-	pPara = new rptParagraph;
+	pPara = new Paragraph;
 	(*pChapter) << pPara;
 
 	*pPara << _T("2 ") << symbol(TIMES) << _T(" |") << Sub2(symbol(DELTA), _T("s-st")) << _T("| = 2 (") << length.SetValue(abs(sdef));
@@ -1614,10 +1616,10 @@ void BearingReporter::ReportBearingSpecificationCheckB(const WBFL::Units::Indire
 
 	*pPara << rptNewLine << rptNewLine;
 
-	pSubHeading = rptStyleManager::CreateSubHeading();
+	pSubHeading = StyleManager::CreateSubHeading();
 	(*pChapter) << pSubHeading;
 	*pSubHeading << _T("Shear Strain Combination Check:");
-	pPara = new rptParagraph;
+	pPara = new Paragraph;
 	(*pChapter) << pPara;
 
 
@@ -1638,10 +1640,10 @@ void BearingReporter::ReportBearingSpecificationCheckB(const WBFL::Units::Indire
 
 	*pPara << rptNewLine;
 
-	rptHeading* pLevel3Heading = rptStyleManager::CreateHeading(3);
+	Heading* pLevel3Heading = StyleManager::CreateHeading(3);
 	(*pChapter) << pLevel3Heading;
 	*pLevel3Heading << _T("Primary Direction : ");
-	pPara = new rptParagraph;
+	pPara = new Paragraph;
 	(*pChapter) << pPara;
 
 	*pPara << symbol(RIGHT_SINGLE_ARROW) << Sub2(_T("d"), _T("a2")) << _T(" + ");
@@ -1731,10 +1733,10 @@ void BearingReporter::ReportBearingSpecificationCheckB(const WBFL::Units::Indire
 
 	*pPara << rptNewLine;
 
-	pLevel3Heading = rptStyleManager::CreateHeading(3);
+	pLevel3Heading = StyleManager::CreateHeading(3);
 	(*pChapter) << pLevel3Heading;
 	*pLevel3Heading << _T("Secondary Direction:");
-	pPara = new rptParagraph;
+	pPara = new Paragraph;
 	(*pChapter) << pPara;
 
 
@@ -1838,14 +1840,14 @@ void BearingReporter::ReportBearingSpecificationCheckB(const WBFL::Units::Indire
 
 
 
-	pSubHeading = pSubHeading = rptStyleManager::CreateSubHeading();
+	pSubHeading = pSubHeading = StyleManager::CreateSubHeading();
 	(*pChapter) << pSubHeading;
 	*pSubHeading << _T("Stability:");
 
-	pLevel3Heading = rptStyleManager::CreateHeading(3);
+	pLevel3Heading = StyleManager::CreateHeading(3);
 	(*pChapter) << pLevel3Heading;
 	*pLevel3Heading << _T("Primary Direction:");
-	pPara = new rptParagraph;
+	pPara = new Paragraph;
 	(*pChapter) << pPara;
 
 
@@ -1900,10 +1902,10 @@ void BearingReporter::ReportBearingSpecificationCheckB(const WBFL::Units::Indire
 
 
 
-	pLevel3Heading = rptStyleManager::CreateHeading(3);
+	pLevel3Heading = StyleManager::CreateHeading(3);
 	(*pChapter) << pLevel3Heading;
 	*pLevel3Heading << _T("Secondary Direction:");
-	pPara = new rptParagraph;
+	pPara = new Paragraph;
 	(*pChapter) << pPara;
 
 
@@ -1958,10 +1960,10 @@ void BearingReporter::ReportBearingSpecificationCheckB(const WBFL::Units::Indire
 
 	if (!use_ext_plates)
 	{
-		pSubHeading = pSubHeading = rptStyleManager::CreateSubHeading();
+		pSubHeading = pSubHeading = StyleManager::CreateSubHeading();
 		(*pChapter) << pSubHeading;
 		*pSubHeading << _T("Restraint System Requirement:");
-		pPara = new rptParagraph;
+		pPara = new Paragraph;
 		(*pChapter) << pPara;
 
 		*pPara << _T("Elastomer Elastic Modulus Method B, ") << Sub2(_T("E"), _T("B"));
@@ -1971,10 +1973,10 @@ void BearingReporter::ReportBearingSpecificationCheckB(const WBFL::Units::Indire
 
 		if (tArtifact != nullptr)
 		{
-			pLevel3Heading = rptStyleManager::CreateHeading(3);
+			pLevel3Heading = StyleManager::CreateHeading(3);
 			(*pChapter) << pLevel3Heading;
 			*pLevel3Heading << _T("Primary Direction:");
-			pPara = new rptParagraph;
+			pPara = new Paragraph;
 			(*pChapter) << pPara;
 		}
 
@@ -2007,10 +2009,10 @@ void BearingReporter::ReportBearingSpecificationCheckB(const WBFL::Units::Indire
 
 		if (tArtifact != nullptr)
 		{
-			pLevel3Heading = rptStyleManager::CreateHeading(3);
+			pLevel3Heading = StyleManager::CreateHeading(3);
 			(*pChapter) << pLevel3Heading;
 			*pLevel3Heading << _T("Secondary Direction:");
-			pPara = new rptParagraph;
+			pPara = new Paragraph;
 			(*pChapter) << pPara;
 
 			if (secondary_rest_system_req_check)
@@ -2045,18 +2047,18 @@ void BearingReporter::ReportBearingSpecificationCheckB(const WBFL::Units::Indire
 	if (use_ext_plates)
 	{
 
-		pSubHeading = pSubHeading = rptStyleManager::CreateSubHeading();
+		pSubHeading = pSubHeading = StyleManager::CreateSubHeading();
 		(*pChapter) << pSubHeading;
 		*pSubHeading << _T("Hydrostatic Stress:");
-		pPara = new rptParagraph;
+		pPara = new Paragraph;
 		(*pChapter) << pPara;
 
 		if (tArtifact != nullptr)
 		{
-			pLevel3Heading = rptStyleManager::CreateHeading(3);
+			pLevel3Heading = StyleManager::CreateHeading(3);
 			(*pChapter) << pLevel3Heading;
 			*pLevel3Heading << _T("Primary Direction:");
-			pPara = new rptParagraph;
+			pPara = new Paragraph;
 			(*pChapter) << pPara;
 		}
 
@@ -2101,10 +2103,10 @@ void BearingReporter::ReportBearingSpecificationCheckB(const WBFL::Units::Indire
 
 		if (tArtifact != nullptr)
 		{
-			pLevel3Heading = rptStyleManager::CreateHeading(3);
+			pLevel3Heading = StyleManager::CreateHeading(3);
 			(*pChapter) << pLevel3Heading;
 			*pLevel3Heading << _T("Secondary Direction:");
-			pPara = new rptParagraph;
+			pPara = new Paragraph;
 			(*pChapter) << pPara;
 
 			*pPara << _T("Total axial strain, ") << Sub2(symbol(epsilon), _T("a"));
@@ -2150,10 +2152,10 @@ void BearingReporter::ReportBearingSpecificationCheckB(const WBFL::Units::Indire
 
 	if (!use_ext_plates)
 	{
-		pSubHeading = pSubHeading = rptStyleManager::CreateSubHeading();
+		pSubHeading = pSubHeading = StyleManager::CreateSubHeading();
 		(*pChapter) << pSubHeading;
 		*pSubHeading << _T("Bearing Slip Check:");
-		pPara = new rptParagraph;
+		pPara = new Paragraph;
 		(*pChapter) << pPara;
 
 		*pPara << _T("Horizontal Force, ") << Sub2(_T("F"), _T("horiz")) << _T(" = |") << Sub2(_T("G"), _T("min ")) << symbol(TIMES);
@@ -2178,10 +2180,10 @@ void BearingReporter::ReportBearingSpecificationCheckB(const WBFL::Units::Indire
 		*pPara << rptNewLine << rptNewLine;
 	}
 
-	pSubHeading = rptStyleManager::CreateSubHeading();
+	pSubHeading = StyleManager::CreateSubHeading();
 	(*pChapter) << pSubHeading;
 	*pSubHeading << _T("Initial Dead Load Deflection:");
-	pPara = new rptParagraph;
+	pPara = new Paragraph;
 	(*pChapter) << pPara;
 
 	*pPara << Sub2(symbol(delta), _T("D-initial")) << Sub2(_T(" = P"), _T("D")) << symbol(TIMES) << Sub2(_T(" h"), _T("rt"));
@@ -2192,10 +2194,10 @@ void BearingReporter::ReportBearingSpecificationCheckB(const WBFL::Units::Indire
 
 	*pPara << rptNewLine << rptNewLine;
 
-	pSubHeading = rptStyleManager::CreateSubHeading();
+	pSubHeading = StyleManager::CreateSubHeading();
 	(*pChapter) << pSubHeading;
 	*pSubHeading << _T("Instantaneous Live Load Deflection:");
-	pPara = new rptParagraph;
+	pPara = new Paragraph;
 	(*pChapter) << pPara;
 
 	*pPara << Sub2(symbol(delta), _T("L ")) << _T(" = LL ") << symbol(TIMES) << Sub2(_T(" h"), _T("rt"));
@@ -2215,10 +2217,10 @@ void BearingReporter::ReportBearingSpecificationCheckB(const WBFL::Units::Indire
 
 	*pPara << rptNewLine << rptNewLine;
 
-	pSubHeading = pSubHeading = rptStyleManager::CreateSubHeading();
+	pSubHeading = pSubHeading = StyleManager::CreateSubHeading();
 	(*pChapter) << pSubHeading;
 	*pSubHeading << _T("Maximum Allowable Shape Factor, for applicability of Method A:");
-	pPara = new rptParagraph;
+	pPara = new Paragraph;
 	(*pChapter) << pPara;
 
 	*pPara << Sub2(_T("S"), _T("max")) << _T(" = ") << symbol(ROOT) << _T("22 ") << symbol(TIMES) << _T(" (n + ");
@@ -2238,7 +2240,7 @@ void BearingReporter::ReportBearingSpecificationCheckB(const WBFL::Units::Indire
 
 
 void BearingReporter::BuildSpecCheckChapter(const WBFL::Units::IndirectMeasure* pDispUnits, 
-	rptChapter* pChapter, rptParagraph* pPara, const WBFL::EngTools::BearingCheckArtifact& artifact, 
+	Chapter* pChapter, Paragraph* pPara, const WBFL::EngTools::BearingCheckArtifact& artifact, 
 	const WBFL::EngTools::BearingCheckArtifact* tArtifact)
 {
 

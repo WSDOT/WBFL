@@ -24,7 +24,9 @@
 #include "stdafx.h"
 #include <ReportManager\TimeChapterBuilder.h>
 #include <Reporter\Chapter.h>
-#include <Reporter\RcFlowModifier.h>
+#include <Reporter\FlowControl.h>
+
+using namespace WBFL::Reporter;
 
 
 using namespace WBFL::ReportMgr;
@@ -44,20 +46,20 @@ bool TimeChapterBuilder::Select() const
    return true;
 }
 
-rptChapter* TimeChapterBuilder::Build(const std::shared_ptr<const ReportSpecification>& pRptSpec,Uint16 level) const
+Chapter* TimeChapterBuilder::Build(const std::shared_ptr<const ReportSpecification>& pRptSpec,Uint16 level) const
 {
    CHECK(false); // don't call this method
-   rptChapter* pChapter = new rptChapter(GetName());
-   rptParagraph* pPara = new rptParagraph;
+   Chapter* pChapter = new Chapter(GetName());
+   Paragraph* pPara = new Paragraph;
    *pPara << _T("DON'T CALL THE STANDARD BUILD METHOD") << rptNewLine;
    return pChapter;
 }
 
-rptChapter* TimeChapterBuilder::Build(std::chrono::steady_clock::time_point start, std::chrono::steady_clock::time_point end) const
+Chapter* TimeChapterBuilder::Build(std::chrono::steady_clock::time_point start, std::chrono::steady_clock::time_point end) const
 {
    auto elapsedTime = static_cast<Uint32>(std::chrono::duration_cast<std::chrono::seconds>(end - start).count());
-   rptChapter* pChapter = new rptChapter(GetName());
-   rptParagraph* pPara = new rptParagraph;
+   Chapter* pChapter = new Chapter(GetName());
+   Paragraph* pPara = new Paragraph;
    *pChapter << pPara;
    *pPara << _T("Elapsed Time = ") << elapsedTime << _T(" sec") << rptNewLine;
    return pChapter;

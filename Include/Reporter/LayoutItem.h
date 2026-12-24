@@ -1,0 +1,69 @@
+///////////////////////////////////////////////////////////////////////
+// Reporter - Report Creation and Representation Library
+// Copyright © 1999-2026  Washington State Department of Transportation
+//                        Bridge and Structures Office
+//
+// This library is a part of the Washington Bridge Foundation Libraries
+// and was developed as part of the Alternate Route Project
+//
+// This library is free software; you can redistribute it and/or modify it under
+// the terms of the Alternate Route Library Open Source License as published by 
+// the Washington State Department of Transportation, Bridge and Structures Office.
+//
+// This program is distributed in the hope that it will be useful, but is distributed 
+// AS IS, WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY 
+// or FITNESS FOR A PARTICULAR PURPOSE. See the Alternate Route Library Open Source 
+// License for more details.
+//
+// You should have received a copy of the Alternate Route Library Open Source License 
+// along with this program; if not, write to the Washington State Department of 
+// Transportation, Bridge and Structures Office, P.O. Box  47340, 
+// Olympia, WA 98503, USA or e-mail Bridge_Support@wsdot.wa.gov
+///////////////////////////////////////////////////////////////////////
+
+#pragma once
+
+#include <Reporter\ReporterExp.h>
+#include <Reporter\ReportItem.h>
+#include <memory>
+
+namespace WBFL::Reporter
+{
+
+class REPORTERCLASS PageLayout;
+
+/// This class has both a report item's style and a page layout
+///
+/// This class adds page layout properties to the ReportItem class, which already 
+/// owns the report item style and can chain responsibility for style.
+class REPORTERCLASS LayoutItem : public ReportItem
+{
+public:
+   LayoutItem();
+
+   LayoutItem( 
+      const StyleName& rStyleName, ///< style to initialize this item with
+      const PageLayout& rLayout ///< layout for this item
+   );
+
+   LayoutItem(const LayoutItem& rOther);
+
+   virtual ~LayoutItem();
+
+   LayoutItem& operator = (const LayoutItem& rOther);
+
+   /// Returns the page layout object. 
+   ///
+   /// Be very careful in changing the page layout returned from this call because it's gotten from a chain of dependency 
+   /// (i.e., you might not know who's page layout your changing!).
+   virtual PageLayout* GetPageLayout();
+
+   /// Set the page layout
+   void SetPageLayout( const PageLayout& rPageLayout);
+
+private:
+   std::unique_ptr<PageLayout> m_pPageLayout;
+};
+
+} // namespace WBFL::Reporter
+

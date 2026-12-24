@@ -23,23 +23,25 @@
 
 #include <Reporter\ReporterLib.h>
 #include <Reporter\FormattedLengthUnitValue.h>
-#include <Reporter\RcVisitor.h>
+#include <Reporter\ContentVisitor.h>
 
-rptReportContent* rptFormattedLengthUnitValue::CreateClone() const
+using namespace WBFL::Reporter;
+
+ReportContent* FormattedLengthUnitValue::CreateClone() const
 {
-   return new rptFormattedLengthUnitValue( *this );
+   return new FormattedLengthUnitValue( *this );
 }
 
-std::_tstring rptFormattedLengthUnitValue::AsString() const
+std::_tstring FormattedLengthUnitValue::AsString() const
 {
    if (!m_bEnglish)
-      return rptLengthUnitValue::AsString();
+      return LengthUnitValue::AsString();
 
    const std::_tstring str = AsString(GetFeetInches());
-   return m_bFractionOnly ? str : rptLengthUnitValue::AsString() + _T(" (") + str + _T(")");
+   return m_bFractionOnly ? str : LengthUnitValue::AsString() + _T(" (") + str + _T(")");
 }
 
-rptFormattedLengthUnitValue::FeetInches rptFormattedLengthUnitValue::GetFeetInches() const
+FormattedLengthUnitValue::FeetInches FormattedLengthUnitValue::GetFeetInches() const
 {
    Float64 value = WBFL::Units::ConvertFromSysUnits(GetValue(), WBFL::Units::Measure::Feet);
    if (IsZero(value, GetZeroTolerance()))
@@ -88,7 +90,7 @@ rptFormattedLengthUnitValue::FeetInches rptFormattedLengthUnitValue::GetFeetInch
    return length;
 }
 
-std::_tstring rptFormattedLengthUnitValue::AsString(const FeetInches& length)
+std::_tstring FormattedLengthUnitValue::AsString(const FeetInches& length)
 {
    const bool bZero = (length.feet == 0 && length.inches == 0 && length.numerator == 0);
 

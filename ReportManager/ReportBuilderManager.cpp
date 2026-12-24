@@ -27,6 +27,8 @@
 #include <Reporter\Reporter.h>
 #include "ReportDlg.h"
 
+using namespace WBFL::Reporter;
+
 using namespace WBFL::ReportMgr;
 
 std::shared_ptr<ReportBuilderManager> ReportBuilderManager::Create()
@@ -186,7 +188,7 @@ ReportBrowser::Type ReportBuilderManager::GetReportBrowserType() const
 
 std::shared_ptr<ReportBrowser> ReportBuilderManager::CreateReportBrowser(HWND hwndParent, DWORD dwStyle, const std::shared_ptr<ReportSpecification>& pRptSpec,const std::shared_ptr<const ReportSpecificationBuilder>& pRptSpecBuilder) const
 {
-   std::shared_ptr<rptReport> pReport = CreateReport(pRptSpec);
+   std::shared_ptr<Report> pReport = CreateReport(pRptSpec);
    std::shared_ptr<ReportBrowser> pBrowser( std::make_shared<ReportBrowser>(m_BrowserType) );
    bool bSuccess = pBrowser->Initialize(hwndParent, dwStyle ,shared_from_this(), pRptSpec, pRptSpecBuilder, pReport);
    if ( !bSuccess )
@@ -205,7 +207,7 @@ INT_PTR ReportBuilderManager::DisplayReportDialog(DWORD flags, const std::shared
    return dlg.DoModal();
 }
 
-std::shared_ptr<rptReport> ReportBuilderManager::CreateReport(const std::shared_ptr<ReportSpecification>& pRptSpec) const
+std::shared_ptr<Report> ReportBuilderManager::CreateReport(const std::shared_ptr<ReportSpecification>& pRptSpec) const
 {
    auto pRptBuilder = FindReportBuilder(pRptSpec->GetReportName());
    return pRptBuilder->CreateReport( pRptSpec );

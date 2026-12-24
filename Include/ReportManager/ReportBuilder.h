@@ -29,13 +29,13 @@
 #include <ReportManager\ReportSpecificationBuilder.h>
 
 
-class rptReport;
+namespace WBFL::Reporter { class Report; }
 
 namespace WBFL
 {
    namespace ReportMgr
    {
-      /// Creates a rptReport based using the associated ChapterBuilder and ReportSpecification
+      /// Creates a WBFL::Reporter::Report based using the associated ChapterBuilder and ReportSpecification
       class REPORTMANAGERCLASS ReportBuilder  
       {
       public:
@@ -111,7 +111,7 @@ namespace WBFL
          std::shared_ptr<const ReportSpecificationBuilder> GetReportSpecificationBuilder() const;
 
          /// Creates a report using the report specification
-         virtual std::shared_ptr<rptReport> CreateReport(const std::shared_ptr<const ReportSpecification> pRptSpec) const;
+         virtual std::shared_ptr<WBFL::Reporter::Report> CreateReport(const std::shared_ptr<const ReportSpecification> pRptSpec) const;
 
          /// Enable heading numbers
          void EnableHeadingNumbers(bool enabled);

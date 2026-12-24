@@ -28,33 +28,35 @@
 
 #include <WBFLGenericBridgeTools\GeneralSectionDetailsTable.h>
 
+using namespace WBFL::Reporter;
+
 using namespace WBFL::Stability;
 
 OneEndSeatedStabilityReporter::OneEndSeatedStabilityReporter()
 {
 }
 
-void OneEndSeatedStabilityReporter::BuildSpecCheckChapter(const IGirder* pGirder,const IOneEndSeatedStabilityProblem* pStabilityProblem,const OneEndSeatedCheckArtifact* pArtifact,rptChapter* pChapter, const WBFL::Units::IndirectMeasure* pDisplayUnits,LPCTSTR lpszLocColumnLabel,Float64 offset)
+void OneEndSeatedStabilityReporter::BuildSpecCheckChapter(const IGirder* pGirder,const IOneEndSeatedStabilityProblem* pStabilityProblem,const OneEndSeatedCheckArtifact* pArtifact,Chapter* pChapter, const WBFL::Units::IndirectMeasure* pDisplayUnits,LPCTSTR lpszLocColumnLabel,Float64 offset)
 {
-   rptParagraph* pPara = new rptParagraph(rptStyleManager::GetHeadingStyle());
+   Paragraph* pPara = new Paragraph(StyleManager::GetHeadingStyle());
    *pChapter << pPara;
    *pPara << _T("Check for One End Seated [5.5.4.3]") << rptNewLine;
 
-   pPara = new rptParagraph;
+   pPara = new Paragraph;
    *pChapter << pPara;
 
-   INIT_SCALAR_PROTOTYPE(rptRcScalar, scalar, pDisplayUnits->Scalar);
-   INIT_UV_PROTOTYPE( rptStressUnitValue,   stress,       pDisplayUnits->Stress, true);
-   INIT_UV_PROTOTYPE( rptLengthUnitValue,  location,  pDisplayUnits->SpanLength,   false);
-   INIT_UV_PROTOTYPE( rptSqrtPressureValue, tension_coeff, pDisplayUnits->SqrtPressure, false);
-   INIT_UV_PROTOTYPE( rptForceUnitValue, force, pDisplayUnits->GeneralForce, false);
+   INIT_SCALAR_PROTOTYPE(Scalar, scalar, pDisplayUnits->Scalar);
+   INIT_UV_PROTOTYPE( StressUnitValue,   stress,       pDisplayUnits->Stress, true);
+   INIT_UV_PROTOTYPE( LengthUnitValue,  location,  pDisplayUnits->SpanLength,   false);
+   INIT_UV_PROTOTYPE( SqrtPressureSectionValue, tension_coeff, pDisplayUnits->SqrtPressure, false);
+   INIT_UV_PROTOTYPE( ForceUnitValue, force, pDisplayUnits->GeneralForce, false);
 
    const OneEndSeatedResults& results = pArtifact->GetOneEndSeatedResults();
    const OneEndSeatedCriteria& criteria = pArtifact->GetCriteria();
 
    std::shared_ptr<IAlternateTensStressDataProvider> pAlternateTensStressDataProvider = pGirder->GetAlternateTensStressDataProvider();
 
-   rptCDRatio cdRatio;
+   CDRatio cdRatio;
 
    LPCTSTR strCorner[] = {_T("Top Left"),_T("Top Right"),_T("Bottom Left"),_T("Bottom Right")};
    LPCTSTR strFace[] = { _T("Top"), _T("Bottom") };
@@ -99,11 +101,11 @@ void OneEndSeatedStabilityReporter::BuildSpecCheckChapter(const IGirder* pGirder
 
    stress.ShowUnitTag(true);
 
-   pPara = new rptParagraph(rptStyleManager::GetHeadingStyle());
+   pPara = new Paragraph(StyleManager::GetHeadingStyle());
    *pChapter << pPara;
    *pPara << _T("Stresses and Factor of Safety against Cracking") << rptNewLine;
 
-   pPara = new rptParagraph;
+   pPara = new Paragraph;
    *pChapter << pPara;
 
    bool bRotationalInstability = false;
@@ -216,10 +218,10 @@ void OneEndSeatedStabilityReporter::BuildSpecCheckChapter(const IGirder* pGirder
       nColSpan++;
    }
 
-   rptRcTable* pStressTable = rptStyleManager::CreateDefaultTable(nColumns,_T(""));
+   Table* pStressTable = StyleManager::CreateDefaultTable(nColumns,_T(""));
    *pPara << pStressTable << rptNewLine;
 
-   pPara = new rptParagraph(rptStyleManager::GetFootnoteStyle());
+   pPara = new Paragraph(StyleManager::GetFootnoteStyle());
    *pChapter << pPara;
    *pPara << _T("* = upper row is stress with lateral bending, lower row is stress without lateral bending") << rptNewLine;
 
@@ -228,16 +230,16 @@ void OneEndSeatedStabilityReporter::BuildSpecCheckChapter(const IGirder* pGirder
 
    if (lpszLocColumnLabel)
    {
-      (*pStressTable)(0, col++) << COLHDR(rptRcStringLiteral(lpszLocColumnLabel), rptLengthUnitTag, pDisplayUnits->SpanLength);
+      (*pStressTable)(0, col++) << COLHDR(TextLiteral(lpszLocColumnLabel), LengthUnitTag, pDisplayUnits->SpanLength);
    }
    else
    {
-      (*pStressTable)(0, col++) << COLHDR(_T("Dist from left") << rptNewLine << _T("end of girder"), rptLengthUnitTag, pDisplayUnits->SpanLength);
+      (*pStressTable)(0, col++) << COLHDR(_T("Dist from left") << rptNewLine << _T("end of girder"), LengthUnitTag, pDisplayUnits->SpanLength);
    }
 
    pStressTable->SetColumnSpan(0, col, nColSpan);
    (*pStressTable)(0, col) << _T("Maximum Stress");
-   (*pStressTable)(1, col++) << COLHDR(RPT_STRESS(_T("")), rptStressUnitTag, pDisplayUnits->Stress);
+   (*pStressTable)(1, col++) << COLHDR(RPT_STRESS(_T("")), StressUnitTag, pDisplayUnits->Stress);
    (*pStressTable)(1, col++) << _T("Location");
    if (bLabelImpact)
    {
@@ -249,14 +251,14 @@ void OneEndSeatedStabilityReporter::BuildSpecCheckChapter(const IGirder* pGirder
    }
 
    pStressTable->SetRowSpan(0, col, 2);
-   (*pStressTable)(0, col++) << COLHDR(RPT_STRESS(_T("Limit")), rptStressUnitTag, pDisplayUnits->Stress);
+   (*pStressTable)(0, col++) << COLHDR(RPT_STRESS(_T("Limit")), StressUnitTag, pDisplayUnits->Stress);
 
    pStressTable->SetRowSpan(0, col, 2);
    (*pStressTable)(0, col++) << _T("Tension") << rptNewLine << _T("Status") << rptNewLine << _T("(C/D)");
 
    pStressTable->SetColumnSpan(0, col, nColSpan);
    (*pStressTable)(0, col) << _T("Minimum Stress *");
-   (*pStressTable)(1, col++) << COLHDR(RPT_STRESS(_T("")), rptStressUnitTag, pDisplayUnits->Stress);
+   (*pStressTable)(1, col++) << COLHDR(RPT_STRESS(_T("")), StressUnitTag, pDisplayUnits->Stress);
    (*pStressTable)(1, col++) << _T("Location");
    if (bLabelImpact)
    {
@@ -295,7 +297,7 @@ void OneEndSeatedStabilityReporter::BuildSpecCheckChapter(const IGirder* pGirder
       col = 0;
 
       const auto& pAnalysisPoint = pStabilityProblem->GetAnalysisPoint(sectionResult.AnalysisPointIndex);
-      (*pStressTable)(row, col++) << rptRcStringLiteral(pAnalysisPoint->AsString(pDisplayUnits->SpanLength, offset, false));
+      (*pStressTable)(row, col++) << TextLiteral(pAnalysisPoint->AsString(pDisplayUnits->SpanLength, offset, false));
 
       auto [impact, wind, corner, fAllow, bPassed, cd] = pArtifact->GetControllingTensionCase(sectionResult);
 
@@ -409,10 +411,10 @@ void OneEndSeatedStabilityReporter::BuildSpecCheckChapter(const IGirder* pGirder
       row++;
    }
 
-   pPara = new rptParagraph;
+   pPara = new Paragraph;
    *pChapter << pPara;
 
-   rptRcTable* pTable = rptStyleManager::CreateTableNoHeading(2,_T("Factor of Safety Against Failure"));
+   Table* pTable = StyleManager::CreateTableNoHeading(2,_T("Factor of Safety Against Failure"));
    *pPara << pTable << rptNewLine;
 
    row = pTable->GetNumberOfHeaderRows();
@@ -442,10 +444,10 @@ void OneEndSeatedStabilityReporter::BuildSpecCheckChapter(const IGirder* pGirder
       (*pTable)(row,1) << RPT_FAIL;
    }
 
-   pPara = new rptParagraph;
+   pPara = new Paragraph;
    *pChapter << pPara;
 
-   pTable = rptStyleManager::CreateTableNoHeading(2,_T("Factor of Safety Against Failure at Rollover"));
+   pTable = StyleManager::CreateTableNoHeading(2,_T("Factor of Safety Against Failure at Rollover"));
    *pPara << pTable << rptNewLine;
 
    row = pTable->GetNumberOfHeaderRows();
@@ -475,11 +477,11 @@ void OneEndSeatedStabilityReporter::BuildSpecCheckChapter(const IGirder* pGirder
       (*pTable)(row,1) << RPT_FAIL;
    }
 
-   pPara = new rptParagraph;
+   pPara = new Paragraph;
    *pChapter << pPara;
 }
 
-void OneEndSeatedStabilityReporter::BuildDetailsChapter(const IGirder* pGirder,const IOneEndSeatedStabilityProblem* pStabilityProblem,const OneEndSeatedResults* pResults,rptChapter* pChapter, const WBFL::Units::IndirectMeasure* pDisplayUnits,LPCTSTR lpszLocColumnLabel,Float64 offset, bool bReportTensileForceDetails)
+void OneEndSeatedStabilityReporter::BuildDetailsChapter(const IGirder* pGirder,const IOneEndSeatedStabilityProblem* pStabilityProblem,const OneEndSeatedResults* pResults,Chapter* pChapter, const WBFL::Units::IndirectMeasure* pDisplayUnits,LPCTSTR lpszLocColumnLabel,Float64 offset, bool bReportTensileForceDetails)
 {
    std::shared_ptr<IAlternateTensStressDataProvider> pAlternateTensStressDataProvider = pGirder->GetAlternateTensStressDataProvider();
 
@@ -548,33 +550,33 @@ void OneEndSeatedStabilityReporter::BuildDetailsChapter(const IGirder* pGirder,c
    constexpr bool bSimpleFormat = false; // the simple format needs REBAR_FOR_DIRECT_TENSION
 #endif
 
-   INIT_SCALAR_PROTOTYPE(rptRcScalar, scalar, pDisplayUnits->Scalar);
-   INIT_UV_PROTOTYPE( rptForceUnitValue,   force,       pDisplayUnits->GeneralForce, true);
-   INIT_UV_PROTOTYPE(rptForcePerLengthUnitValue, force_per_length, pDisplayUnits->ForcePerLength, true);
-   INIT_UV_PROTOTYPE( rptLengthUnitValue,  longLength,  pDisplayUnits->SpanLength,   true);
-   INIT_UV_PROTOTYPE( rptLengthUnitValue,  shortLength, pDisplayUnits->ComponentDim, true);
-   INIT_UV_PROTOTYPE(rptMomentUnitValue, moment, pDisplayUnits->Moment, false);
-   INIT_UV_PROTOTYPE(rptMomentUnitValue, ot_moment, pDisplayUnits->SmallMoment, true);
-   INIT_UV_PROTOTYPE( rptStressUnitValue,  stress,      pDisplayUnits->Stress,       true);
-   INIT_UV_PROTOTYPE( rptStressUnitValue,  modE,        pDisplayUnits->ModE,         true);
-   INIT_UV_PROTOTYPE( rptAngleUnitValue,   tiltAngle,   pDisplayUnits->RadAngle,     true);
-   INIT_UV_PROTOTYPE( rptAngleUnitValue,   crackAngle,  pDisplayUnits->RadAngle,     false);
-   INIT_UV_PROTOTYPE( rptAngleUnitValue,   angle,       pDisplayUnits->Angle,        true);
-   INIT_UV_PROTOTYPE( rptAreaUnitValue,    area,        pDisplayUnits->Area,         false);
-   INIT_UV_PROTOTYPE( rptLength4UnitValue, inertia,     pDisplayUnits->MomentOfInertia, false);
-   INIT_UV_PROTOTYPE( rptPressureUnitValue, pressure,   pDisplayUnits->WindPressure, true);
-   INIT_UV_PROTOTYPE( rptMomentPerAngleUnitValue,   rotational_stiffness, pDisplayUnits->MomentPerAngle, true);
-   INIT_UV_PROTOTYPE( rptVelocityUnitValue, velocity, pDisplayUnits->Velocity, true);
+   INIT_SCALAR_PROTOTYPE(Scalar, scalar, pDisplayUnits->Scalar);
+   INIT_UV_PROTOTYPE( ForceUnitValue,   force,       pDisplayUnits->GeneralForce, true);
+   INIT_UV_PROTOTYPE(ForcePerLengthUnitValue, force_per_length, pDisplayUnits->ForcePerLength, true);
+   INIT_UV_PROTOTYPE( LengthUnitValue,  longLength,  pDisplayUnits->SpanLength,   true);
+   INIT_UV_PROTOTYPE( LengthUnitValue,  shortLength, pDisplayUnits->ComponentDim, true);
+   INIT_UV_PROTOTYPE(MomentUnitValue, moment, pDisplayUnits->Moment, false);
+   INIT_UV_PROTOTYPE(MomentUnitValue, ot_moment, pDisplayUnits->SmallMoment, true);
+   INIT_UV_PROTOTYPE( StressUnitValue,  stress,      pDisplayUnits->Stress,       true);
+   INIT_UV_PROTOTYPE( StressUnitValue,  modE,        pDisplayUnits->ModE,         true);
+   INIT_UV_PROTOTYPE( AngleUnitValue,   tiltAngle,   pDisplayUnits->RadAngle,     true);
+   INIT_UV_PROTOTYPE( AngleUnitValue,   crackAngle,  pDisplayUnits->RadAngle,     false);
+   INIT_UV_PROTOTYPE( AngleUnitValue,   angle,       pDisplayUnits->Angle,        true);
+   INIT_UV_PROTOTYPE( AreaUnitValue,    area,        pDisplayUnits->Area,         false);
+   INIT_UV_PROTOTYPE( Length4UnitValue, inertia,     pDisplayUnits->MomentOfInertia, false);
+   INIT_UV_PROTOTYPE( PressureUnitValue, pressure,   pDisplayUnits->WindPressure, true);
+   INIT_UV_PROTOTYPE( MomentPerAngleUnitValue,   rotational_stiffness, pDisplayUnits->MomentPerAngle, true);
+   INIT_UV_PROTOTYPE( VelocityUnitValue, velocity, pDisplayUnits->Velocity, true);
 
-   rptParagraph* pPara = new rptParagraph(rptStyleManager::GetHeadingStyle());
+   Paragraph* pPara = new Paragraph(StyleManager::GetHeadingStyle());
    *pChapter << pPara;
    pPara->SetName(_T("One End Seated Analysis Details"));
    *pPara << _T("One End Seated Analysis Details") << rptNewLine;
 
-   pPara = new rptParagraph(rptStyleManager::GetSubheadingStyle());
+   pPara = new Paragraph(StyleManager::GetSubheadingStyle());
    *pChapter << pPara;
    *pPara << _T("General Parameters") << rptNewLine;
-   pPara = new rptParagraph;
+   pPara = new Paragraph;
    *pChapter << pPara;
 
    Float64 Lg = pGirder->GetGirderLength();
@@ -673,10 +675,10 @@ void OneEndSeatedStabilityReporter::BuildDetailsChapter(const IGirder* pGirder,c
       {
          bPrismaticBeam = true;
 
-         pPara = new rptParagraph(rptStyleManager::GetSubheadingStyle());
+         pPara = new Paragraph(StyleManager::GetSubheadingStyle());
          *pChapter << pPara;
          *pPara << _T("Section Properties") << rptNewLine;
-         pPara = new rptParagraph;
+         pPara = new Paragraph;
          *pChapter << pPara;
 
          area.ShowUnitTag(true);
@@ -698,10 +700,10 @@ void OneEndSeatedStabilityReporter::BuildDetailsChapter(const IGirder* pGirder,c
 
          if (!bSimpleFormat)
          {
-            pPara = new rptParagraph(rptStyleManager::GetSubheadingStyle());
+            pPara = new Paragraph(StyleManager::GetSubheadingStyle());
             *pChapter << pPara;
             *pPara << _T("Stress Points") << rptNewLine;
-            pPara = new rptParagraph;
+            pPara = new Paragraph;
             *pChapter << pPara;
 
             Point pntTL, pntTR, pntBL, pntBR;
@@ -732,13 +734,13 @@ void OneEndSeatedStabilityReporter::BuildDetailsChapter(const IGirder* pGirder,c
       {
          nCol += 2;
       }
-      rptRcTable* pSectPropTable = rptStyleManager::CreateDefaultTable(nCol, _T("Section Properties"));
+      Table* pSectPropTable = StyleManager::CreateDefaultTable(nCol, _T("Section Properties"));
       *pPara << pSectPropTable << rptNewLine;
       ColumnIndexType col = 0;
       pSectPropTable->SetNumberOfHeaderRows(2);
 
       pSectPropTable->SetRowSpan(0, 0, 2);
-      (*pSectPropTable)(0, col++) << COLHDR(_T("Section") << rptNewLine << _T("Length"), rptLengthUnitTag, pDisplayUnits->SpanLength);
+      (*pSectPropTable)(0, col++) << COLHDR(_T("Section") << rptNewLine << _T("Length"), LengthUnitTag, pDisplayUnits->SpanLength);
 
       ColumnIndexType nColSpan = 8;
       if (pStabilityProblem->IncludeLateralRollAxisOffset())
@@ -747,90 +749,90 @@ void OneEndSeatedStabilityReporter::BuildDetailsChapter(const IGirder* pGirder,c
       }
       pSectPropTable->SetColumnSpan(0, col, nColSpan);
       (*pSectPropTable)(0, col) << _T("Start of Section");
-      (*pSectPropTable)(1, col++) << COLHDR(Sub2(_T("A"), _T("g")), rptAreaUnitTag, pDisplayUnits->Area);
-      (*pSectPropTable)(1, col++) << COLHDR(Sub2(_T("I"), _T("xx")), rptLength4UnitTag, pDisplayUnits->MomentOfInertia);
-      (*pSectPropTable)(1, col++) << COLHDR(Sub2(_T("I"), _T("yy")), rptLength4UnitTag, pDisplayUnits->MomentOfInertia);
-      (*pSectPropTable)(1, col++) << COLHDR(Sub2(_T("I"), _T("xy")), rptLength4UnitTag, pDisplayUnits->MomentOfInertia);
+      (*pSectPropTable)(1, col++) << COLHDR(Sub2(_T("A"), _T("g")), AreaUnitTag, pDisplayUnits->Area);
+      (*pSectPropTable)(1, col++) << COLHDR(Sub2(_T("I"), _T("xx")), Length4UnitTag, pDisplayUnits->MomentOfInertia);
+      (*pSectPropTable)(1, col++) << COLHDR(Sub2(_T("I"), _T("yy")), Length4UnitTag, pDisplayUnits->MomentOfInertia);
+      (*pSectPropTable)(1, col++) << COLHDR(Sub2(_T("I"), _T("xy")), Length4UnitTag, pDisplayUnits->MomentOfInertia);
       if (pStabilityProblem->IncludeLateralRollAxisOffset())
       {
-         (*pSectPropTable)(1, col++) << COLHDR(Sub2(_T("X"), _T("left")), rptLengthUnitTag, pDisplayUnits->ComponentDim);
+         (*pSectPropTable)(1, col++) << COLHDR(Sub2(_T("X"), _T("left")), LengthUnitTag, pDisplayUnits->ComponentDim);
       }
-      (*pSectPropTable)(1, col++) << COLHDR(Sub2(_T("Y"), _T("top")), rptLengthUnitTag, pDisplayUnits->ComponentDim);
-      (*pSectPropTable)(1, col++) << COLHDR(Sub2(_T("H"), _T("g")), rptLengthUnitTag, pDisplayUnits->ComponentDim);
-      (*pSectPropTable)(1, col++) << COLHDR(Sub2(_T("W"), _T("top")), rptLengthUnitTag, pDisplayUnits->ComponentDim);
-      (*pSectPropTable)(1, col++) << COLHDR(Sub2(_T("W"), _T("bot")), rptLengthUnitTag, pDisplayUnits->ComponentDim);
+      (*pSectPropTable)(1, col++) << COLHDR(Sub2(_T("Y"), _T("top")), LengthUnitTag, pDisplayUnits->ComponentDim);
+      (*pSectPropTable)(1, col++) << COLHDR(Sub2(_T("H"), _T("g")), LengthUnitTag, pDisplayUnits->ComponentDim);
+      (*pSectPropTable)(1, col++) << COLHDR(Sub2(_T("W"), _T("top")), LengthUnitTag, pDisplayUnits->ComponentDim);
+      (*pSectPropTable)(1, col++) << COLHDR(Sub2(_T("W"), _T("bot")), LengthUnitTag, pDisplayUnits->ComponentDim);
 
       pSectPropTable->SetColumnSpan(0, col, nColSpan);
       (*pSectPropTable)(0, col) << _T("End of Section");
-      (*pSectPropTable)(1, col++) << COLHDR(Sub2(_T("A"), _T("g")), rptAreaUnitTag, pDisplayUnits->Area);
-      (*pSectPropTable)(1, col++) << COLHDR(Sub2(_T("I"), _T("xx")), rptLength4UnitTag, pDisplayUnits->MomentOfInertia);
-      (*pSectPropTable)(1, col++) << COLHDR(Sub2(_T("I"), _T("yy")), rptLength4UnitTag, pDisplayUnits->MomentOfInertia);
-      (*pSectPropTable)(1, col++) << COLHDR(Sub2(_T("I"), _T("xy")), rptLength4UnitTag, pDisplayUnits->MomentOfInertia);
+      (*pSectPropTable)(1, col++) << COLHDR(Sub2(_T("A"), _T("g")), AreaUnitTag, pDisplayUnits->Area);
+      (*pSectPropTable)(1, col++) << COLHDR(Sub2(_T("I"), _T("xx")), Length4UnitTag, pDisplayUnits->MomentOfInertia);
+      (*pSectPropTable)(1, col++) << COLHDR(Sub2(_T("I"), _T("yy")), Length4UnitTag, pDisplayUnits->MomentOfInertia);
+      (*pSectPropTable)(1, col++) << COLHDR(Sub2(_T("I"), _T("xy")), Length4UnitTag, pDisplayUnits->MomentOfInertia);
       if (pStabilityProblem->IncludeLateralRollAxisOffset())
       {
-         (*pSectPropTable)(1, col++) << COLHDR(Sub2(_T("X"), _T("left")), rptLengthUnitTag, pDisplayUnits->ComponentDim);
+         (*pSectPropTable)(1, col++) << COLHDR(Sub2(_T("X"), _T("left")), LengthUnitTag, pDisplayUnits->ComponentDim);
       }
-      (*pSectPropTable)(1, col++) << COLHDR(Sub2(_T("Y"), _T("top")), rptLengthUnitTag, pDisplayUnits->ComponentDim);
-      (*pSectPropTable)(1, col++) << COLHDR(Sub2(_T("H"), _T("g")), rptLengthUnitTag, pDisplayUnits->ComponentDim);
-      (*pSectPropTable)(1, col++) << COLHDR(Sub2(_T("W"), _T("top")), rptLengthUnitTag, pDisplayUnits->ComponentDim);
-      (*pSectPropTable)(1, col++) << COLHDR(Sub2(_T("W"), _T("bot")), rptLengthUnitTag, pDisplayUnits->ComponentDim);
+      (*pSectPropTable)(1, col++) << COLHDR(Sub2(_T("Y"), _T("top")), LengthUnitTag, pDisplayUnits->ComponentDim);
+      (*pSectPropTable)(1, col++) << COLHDR(Sub2(_T("H"), _T("g")), LengthUnitTag, pDisplayUnits->ComponentDim);
+      (*pSectPropTable)(1, col++) << COLHDR(Sub2(_T("W"), _T("top")), LengthUnitTag, pDisplayUnits->ComponentDim);
+      (*pSectPropTable)(1, col++) << COLHDR(Sub2(_T("W"), _T("bot")), LengthUnitTag, pDisplayUnits->ComponentDim);
 
-      rptRcTable* pStressPointTable = nullptr;
+      Table* pStressPointTable = nullptr;
       if (!bSimpleFormat)
       {
-         pStressPointTable = rptStyleManager::CreateDefaultTable(17, _T("Stress Points"));
+         pStressPointTable = StyleManager::CreateDefaultTable(17, _T("Stress Points"));
          *pPara << pStressPointTable << rptNewLine;
 
          pStressPointTable->SetNumberOfHeaderRows(3);
          col = 0;
          pStressPointTable->SetRowSpan(0, col, 3);
-         (*pStressPointTable)(0, col++) << COLHDR(_T("Section") << rptNewLine << _T("Length"), rptLengthUnitTag, pDisplayUnits->SpanLength);
+         (*pStressPointTable)(0, col++) << COLHDR(_T("Section") << rptNewLine << _T("Length"), LengthUnitTag, pDisplayUnits->SpanLength);
 
          pStressPointTable->SetColumnSpan(0, col, 8);
          (*pStressPointTable)(0, col) << _T("Start of Section");
 
          pStressPointTable->SetColumnSpan(1, col, 2);
          (*pStressPointTable)(1, col) << _T("Top Left");
-         (*pStressPointTable)(2, col++) << COLHDR(_T("X"), rptLengthUnitTag, pDisplayUnits->ComponentDim);
-         (*pStressPointTable)(2, col++) << COLHDR(_T("Y"), rptLengthUnitTag, pDisplayUnits->ComponentDim);
+         (*pStressPointTable)(2, col++) << COLHDR(_T("X"), LengthUnitTag, pDisplayUnits->ComponentDim);
+         (*pStressPointTable)(2, col++) << COLHDR(_T("Y"), LengthUnitTag, pDisplayUnits->ComponentDim);
 
          pStressPointTable->SetColumnSpan(1, col, 2);
          (*pStressPointTable)(1, col) << _T("Top Right");
-         (*pStressPointTable)(2, col++) << COLHDR(_T("X"), rptLengthUnitTag, pDisplayUnits->ComponentDim);
-         (*pStressPointTable)(2, col++) << COLHDR(_T("Y"), rptLengthUnitTag, pDisplayUnits->ComponentDim);
+         (*pStressPointTable)(2, col++) << COLHDR(_T("X"), LengthUnitTag, pDisplayUnits->ComponentDim);
+         (*pStressPointTable)(2, col++) << COLHDR(_T("Y"), LengthUnitTag, pDisplayUnits->ComponentDim);
 
          pStressPointTable->SetColumnSpan(1, col, 2);
          (*pStressPointTable)(1, col) << _T("Bottom Left");
-         (*pStressPointTable)(2, col++) << COLHDR(_T("X"), rptLengthUnitTag, pDisplayUnits->ComponentDim);
-         (*pStressPointTable)(2, col++) << COLHDR(_T("Y"), rptLengthUnitTag, pDisplayUnits->ComponentDim);
+         (*pStressPointTable)(2, col++) << COLHDR(_T("X"), LengthUnitTag, pDisplayUnits->ComponentDim);
+         (*pStressPointTable)(2, col++) << COLHDR(_T("Y"), LengthUnitTag, pDisplayUnits->ComponentDim);
 
          pStressPointTable->SetColumnSpan(1, col, 2);
          (*pStressPointTable)(1, col) << _T("Bottom Right");
-         (*pStressPointTable)(2, col++) << COLHDR(_T("X"), rptLengthUnitTag, pDisplayUnits->ComponentDim);
-         (*pStressPointTable)(2, col++) << COLHDR(_T("Y"), rptLengthUnitTag, pDisplayUnits->ComponentDim);
+         (*pStressPointTable)(2, col++) << COLHDR(_T("X"), LengthUnitTag, pDisplayUnits->ComponentDim);
+         (*pStressPointTable)(2, col++) << COLHDR(_T("Y"), LengthUnitTag, pDisplayUnits->ComponentDim);
 
          pStressPointTable->SetColumnSpan(0, col, 8);
          (*pStressPointTable)(0, col) << _T("End of Section");
 
          pStressPointTable->SetColumnSpan(1, col, 2);
          (*pStressPointTable)(1, col) << _T("Top Left");
-         (*pStressPointTable)(2, col++) << COLHDR(_T("X"), rptLengthUnitTag, pDisplayUnits->ComponentDim);
-         (*pStressPointTable)(2, col++) << COLHDR(_T("Y"), rptLengthUnitTag, pDisplayUnits->ComponentDim);
+         (*pStressPointTable)(2, col++) << COLHDR(_T("X"), LengthUnitTag, pDisplayUnits->ComponentDim);
+         (*pStressPointTable)(2, col++) << COLHDR(_T("Y"), LengthUnitTag, pDisplayUnits->ComponentDim);
 
          pStressPointTable->SetColumnSpan(1, col, 2);
          (*pStressPointTable)(1, col) << _T("Top Right");
-         (*pStressPointTable)(2, col++) << COLHDR(_T("X"), rptLengthUnitTag, pDisplayUnits->ComponentDim);
-         (*pStressPointTable)(2, col++) << COLHDR(_T("Y"), rptLengthUnitTag, pDisplayUnits->ComponentDim);
+         (*pStressPointTable)(2, col++) << COLHDR(_T("X"), LengthUnitTag, pDisplayUnits->ComponentDim);
+         (*pStressPointTable)(2, col++) << COLHDR(_T("Y"), LengthUnitTag, pDisplayUnits->ComponentDim);
 
          pStressPointTable->SetColumnSpan(1, col, 2);
          (*pStressPointTable)(1, col) << _T("Bottom Left");
-         (*pStressPointTable)(2, col++) << COLHDR(_T("X"), rptLengthUnitTag, pDisplayUnits->ComponentDim);
-         (*pStressPointTable)(2, col++) << COLHDR(_T("Y"), rptLengthUnitTag, pDisplayUnits->ComponentDim);
+         (*pStressPointTable)(2, col++) << COLHDR(_T("X"), LengthUnitTag, pDisplayUnits->ComponentDim);
+         (*pStressPointTable)(2, col++) << COLHDR(_T("Y"), LengthUnitTag, pDisplayUnits->ComponentDim);
 
          pStressPointTable->SetColumnSpan(1, col, 2);
          (*pStressPointTable)(1, col) << _T("Bottom Right");
-         (*pStressPointTable)(2, col++) << COLHDR(_T("X"), rptLengthUnitTag, pDisplayUnits->ComponentDim);
-         (*pStressPointTable)(2, col++) << COLHDR(_T("Y"), rptLengthUnitTag, pDisplayUnits->ComponentDim);
+         (*pStressPointTable)(2, col++) << COLHDR(_T("X"), LengthUnitTag, pDisplayUnits->ComponentDim);
+         (*pStressPointTable)(2, col++) << COLHDR(_T("Y"), LengthUnitTag, pDisplayUnits->ComponentDim);
       }
 
       RowIndexType row = pSectPropTable->GetNumberOfHeaderRows();
@@ -910,10 +912,10 @@ void OneEndSeatedStabilityReporter::BuildDetailsChapter(const IGirder* pGirder,c
    *pPara << rptNewLine;
 
    // Vertical location of center of gravity
-   pPara = new rptParagraph(rptStyleManager::GetSubheadingStyle());
+   pPara = new Paragraph(StyleManager::GetSubheadingStyle());
    *pChapter << pPara;
    *pPara << _T("Vertical Location of Center of Gravity") << rptNewLine;
-   pPara = new rptParagraph;
+   pPara = new Paragraph;
    *pChapter << pPara;
 
    *pPara << _T("Offset Factor, ") << FO << _T(" = [(") << LG << _T(" - 2");
@@ -936,10 +938,10 @@ void OneEndSeatedStabilityReporter::BuildDetailsChapter(const IGirder* pGirder,c
    *pPara << rptNewLine;
 
    // Lateral Deflection Parameters
-   pPara = new rptParagraph(rptStyleManager::GetSubheadingStyle());
+   pPara = new Paragraph(StyleManager::GetSubheadingStyle());
    *pChapter << pPara;
    *pPara << _T("Lateral Deflection Parameters") << rptNewLine;
-   pPara = new rptParagraph;
+   pPara = new Paragraph;
    *pChapter << pPara;
    if (pStabilityProblem->IncludeLateralRollAxisOffset())
    {
@@ -1050,10 +1052,10 @@ void OneEndSeatedStabilityReporter::BuildDetailsChapter(const IGirder* pGirder,c
    *pPara << rptNewLine;
 
    // Wind Load Parameters
-   pPara = new rptParagraph(rptStyleManager::GetSubheadingStyle());
+   pPara = new Paragraph(StyleManager::GetSubheadingStyle());
    *pChapter << pPara;
    *pPara << _T("Wind Load Parameters") << rptNewLine;
-   pPara = new rptParagraph;
+   pPara = new Paragraph;
    *pChapter << pPara;
    if ( windLoadType == WindLoadType::Speed )
    {
@@ -1096,7 +1098,7 @@ void OneEndSeatedStabilityReporter::BuildDetailsChapter(const IGirder* pGirder,c
    // 2/4 for stress (top & bottom for simple format otherwise all 4 corners)
    // 2/3 * number of prestress types (2 for Fpe and Yps, 3 for Fpe, Xps, and Yps)
    ColumnIndexType nColumns = 1 + (bSimpleFormat ? 2 : 4) + (bSimpleFormat ? 2 : 3)*vNames.size();
-   rptRcTable* pPrestressTable = rptStyleManager::CreateDefaultTable(nColumns, _T("Stress due to Effective Prestress"));
+   Table* pPrestressTable = StyleManager::CreateDefaultTable(nColumns, _T("Stress due to Effective Prestress"));
    *pPara << pPrestressTable << rptNewLine;
 
    ColumnIndexType col = 0;
@@ -1104,11 +1106,11 @@ void OneEndSeatedStabilityReporter::BuildDetailsChapter(const IGirder* pGirder,c
    pPrestressTable->SetRowSpan(0, col, 2);
    if (lpszLocColumnLabel)
    {
-      (*pPrestressTable)(0, col++) << COLHDR(rptRcStringLiteral(lpszLocColumnLabel), rptLengthUnitTag, pDisplayUnits->SpanLength);
+      (*pPrestressTable)(0, col++) << COLHDR(TextLiteral(lpszLocColumnLabel), LengthUnitTag, pDisplayUnits->SpanLength);
    }
    else
    {
-      (*pPrestressTable)(0, col++) << COLHDR(_T("Dist from") << rptNewLine << _T("left end"), rptLengthUnitTag, pDisplayUnits->SpanLength);
+      (*pPrestressTable)(0, col++) << COLHDR(_T("Dist from") << rptNewLine << _T("left end"), LengthUnitTag, pDisplayUnits->SpanLength);
    }
 
    for (const auto strName : vNames)
@@ -1116,15 +1118,15 @@ void OneEndSeatedStabilityReporter::BuildDetailsChapter(const IGirder* pGirder,c
       ColumnIndexType nColSpan = (bSimpleFormat ? 2 : 3);
       pPrestressTable->SetColumnSpan(0, col, nColSpan);
       (*pPrestressTable)(0, col) << strName;
-      (*pPrestressTable)(1, col++) << COLHDR(Sub2(_T("F"), _T("pe")), rptForceUnitTag, pDisplayUnits->GeneralForce);
+      (*pPrestressTable)(1, col++) << COLHDR(Sub2(_T("F"), _T("pe")), ForceUnitTag, pDisplayUnits->GeneralForce);
       IF_SIMPLE_FORMAT
       {
-         (*pPrestressTable)(1, col++) << COLHDR(Sub2(_T("e"), _T("ps")), rptLengthUnitTag, pDisplayUnits->ComponentDim);
+         (*pPrestressTable)(1, col++) << COLHDR(Sub2(_T("e"), _T("ps")), LengthUnitTag, pDisplayUnits->ComponentDim);
       }
       else
       {
-         (*pPrestressTable)(1, col++) << COLHDR(Sub2(_T("e"), _T("psx")), rptLengthUnitTag, pDisplayUnits->ComponentDim);
-         (*pPrestressTable)(1, col++) << COLHDR(Sub2(_T("e"), _T("psy")), rptLengthUnitTag, pDisplayUnits->ComponentDim);
+         (*pPrestressTable)(1, col++) << COLHDR(Sub2(_T("e"), _T("psx")), LengthUnitTag, pDisplayUnits->ComponentDim);
+         (*pPrestressTable)(1, col++) << COLHDR(Sub2(_T("e"), _T("psy")), LengthUnitTag, pDisplayUnits->ComponentDim);
       }
    }
 
@@ -1134,15 +1136,15 @@ void OneEndSeatedStabilityReporter::BuildDetailsChapter(const IGirder* pGirder,c
 
    IF_SIMPLE_FORMAT
    {
-      (*pPrestressTable)(1, col++) << COLHDR(_T("Top"), rptStressUnitTag, pDisplayUnits->Stress);
-      (*pPrestressTable)(1, col++) << COLHDR(_T("Bottom"), rptStressUnitTag, pDisplayUnits->Stress);
+      (*pPrestressTable)(1, col++) << COLHDR(_T("Top"), StressUnitTag, pDisplayUnits->Stress);
+      (*pPrestressTable)(1, col++) << COLHDR(_T("Bottom"), StressUnitTag, pDisplayUnits->Stress);
    }
    else
    {
-      (*pPrestressTable)(1, col++) << COLHDR(_T("Top Left"), rptStressUnitTag, pDisplayUnits->Stress);
-      (*pPrestressTable)(1, col++) << COLHDR(_T("Top Right"), rptStressUnitTag, pDisplayUnits->Stress);
-      (*pPrestressTable)(1, col++) << COLHDR(_T("Bottom Left"), rptStressUnitTag, pDisplayUnits->Stress);
-      (*pPrestressTable)(1, col++) << COLHDR(_T("Bottom Right"), rptStressUnitTag, pDisplayUnits->Stress);
+      (*pPrestressTable)(1, col++) << COLHDR(_T("Top Left"), StressUnitTag, pDisplayUnits->Stress);
+      (*pPrestressTable)(1, col++) << COLHDR(_T("Top Right"), StressUnitTag, pDisplayUnits->Stress);
+      (*pPrestressTable)(1, col++) << COLHDR(_T("Bottom Left"), StressUnitTag, pDisplayUnits->Stress);
+      (*pPrestressTable)(1, col++) << COLHDR(_T("Bottom Right"), StressUnitTag, pDisplayUnits->Stress);
    }
 
    longLength.ShowUnitTag(false);
@@ -1158,7 +1160,7 @@ void OneEndSeatedStabilityReporter::BuildDetailsChapter(const IGirder* pGirder,c
 
       const auto& pAnalysisPoint = pStabilityProblem->GetAnalysisPoint(sectionResult.AnalysisPointIndex);
 
-      (*pPrestressTable)(row, col++) << rptRcStringLiteral(pAnalysisPoint->AsString(pDisplayUnits->SpanLength, offset, false));
+      (*pPrestressTable)(row, col++) << TextLiteral(pAnalysisPoint->AsString(pDisplayUnits->SpanLength, offset, false));
 
       CHECK(sectionResult.vPrestress.size() == vNames.size());
       for (const auto& prestress : sectionResult.vPrestress)
@@ -1211,7 +1213,7 @@ void OneEndSeatedStabilityReporter::BuildDetailsChapter(const IGirder* pGirder,c
          << Sub2(_T("F"), _T("pe")) << _T("/") << Sub2(_T("A"), _T("g")) << rptNewLine;
    }
 
-   rptRcTable* pStressTable = rptStyleManager::CreateDefaultTable(bSimpleFormat ? 9 : 11, _T("Stress due to External Loads"));
+   Table* pStressTable = StyleManager::CreateDefaultTable(bSimpleFormat ? 9 : 11, _T("Stress due to External Loads"));
    *pPara << pStressTable << rptNewLine;
 
    col = 0;
@@ -1219,41 +1221,41 @@ void OneEndSeatedStabilityReporter::BuildDetailsChapter(const IGirder* pGirder,c
    pStressTable->SetRowSpan(0, col, 2);
    if (lpszLocColumnLabel)
    {
-      (*pStressTable)(0, col++) << COLHDR(rptRcStringLiteral(lpszLocColumnLabel), rptLengthUnitTag, pDisplayUnits->SpanLength);
+      (*pStressTable)(0, col++) << COLHDR(TextLiteral(lpszLocColumnLabel), LengthUnitTag, pDisplayUnits->SpanLength);
    }
    else
    {
-      (*pStressTable)(0, col++) << COLHDR(_T("Dist from") << rptNewLine << _T("left end"), rptLengthUnitTag, pDisplayUnits->SpanLength);
+      (*pStressTable)(0, col++) << COLHDR(_T("Dist from") << rptNewLine << _T("left end"), LengthUnitTag, pDisplayUnits->SpanLength);
    }
 
    pStressTable->SetRowSpan(0, col, 2);
-   (*pStressTable)(0, col++) << COLHDR(Sub2(_T("M"), _T("girder")), rptMomentUnitTag, pDisplayUnits->Moment);
+   (*pStressTable)(0, col++) << COLHDR(Sub2(_T("M"), _T("girder")), MomentUnitTag, pDisplayUnits->Moment);
 
    nColSpan = (bSimpleFormat ? 2 : 4);
    pStressTable->SetColumnSpan(0, col, nColSpan);
    (*pStressTable)(0, col) << RPT_STRESS(_T("g"));
    IF_SIMPLE_FORMAT
    {
-      (*pStressTable)(1, col++) << COLHDR(_T("Top"), rptStressUnitTag, pDisplayUnits->Stress);
-      (*pStressTable)(1, col++) << COLHDR(_T("Bottom"), rptStressUnitTag, pDisplayUnits->Stress);
+      (*pStressTable)(1, col++) << COLHDR(_T("Top"), StressUnitTag, pDisplayUnits->Stress);
+      (*pStressTable)(1, col++) << COLHDR(_T("Bottom"), StressUnitTag, pDisplayUnits->Stress);
    }
    else
    {
-      (*pStressTable)(1, col++) << COLHDR(_T("Top Left"), rptStressUnitTag, pDisplayUnits->Stress);
-      (*pStressTable)(1, col++) << COLHDR(_T("Top Right"), rptStressUnitTag, pDisplayUnits->Stress);
-      (*pStressTable)(1, col++) << COLHDR(_T("Bottom Left"), rptStressUnitTag, pDisplayUnits->Stress);
-      (*pStressTable)(1, col++) << COLHDR(_T("Bottom Right"), rptStressUnitTag, pDisplayUnits->Stress);
+      (*pStressTable)(1, col++) << COLHDR(_T("Top Left"), StressUnitTag, pDisplayUnits->Stress);
+      (*pStressTable)(1, col++) << COLHDR(_T("Top Right"), StressUnitTag, pDisplayUnits->Stress);
+      (*pStressTable)(1, col++) << COLHDR(_T("Bottom Left"), StressUnitTag, pDisplayUnits->Stress);
+      (*pStressTable)(1, col++) << COLHDR(_T("Bottom Right"), StressUnitTag, pDisplayUnits->Stress);
    }
 
    pStressTable->SetRowSpan(0, col, 2);
-   (*pStressTable)(0, col++) << COLHDR(Sub2(_T("M"), _T("wind")), rptMomentUnitTag, pDisplayUnits->Moment);
+   (*pStressTable)(0, col++) << COLHDR(Sub2(_T("M"), _T("wind")), MomentUnitTag, pDisplayUnits->Moment);
 
    pStressTable->SetColumnSpan(0, col, 4);
    (*pStressTable)(0, col) << RPT_STRESS(_T("w"));
-   (*pStressTable)(1, col++) << COLHDR(_T("Top Left"), rptStressUnitTag, pDisplayUnits->Stress);
-   (*pStressTable)(1, col++) << COLHDR(_T("Top Right"), rptStressUnitTag, pDisplayUnits->Stress);
-   (*pStressTable)(1, col++) << COLHDR(_T("Bottom Left"), rptStressUnitTag, pDisplayUnits->Stress);
-   (*pStressTable)(1, col++) << COLHDR(_T("Bottom Right"), rptStressUnitTag, pDisplayUnits->Stress);
+   (*pStressTable)(1, col++) << COLHDR(_T("Top Left"), StressUnitTag, pDisplayUnits->Stress);
+   (*pStressTable)(1, col++) << COLHDR(_T("Top Right"), StressUnitTag, pDisplayUnits->Stress);
+   (*pStressTable)(1, col++) << COLHDR(_T("Bottom Left"), StressUnitTag, pDisplayUnits->Stress);
+   (*pStressTable)(1, col++) << COLHDR(_T("Bottom Right"), StressUnitTag, pDisplayUnits->Stress);
 
    longLength.ShowUnitTag(false);
    shortLength.ShowUnitTag(false);
@@ -1268,7 +1270,7 @@ void OneEndSeatedStabilityReporter::BuildDetailsChapter(const IGirder* pGirder,c
 
       const auto& pAnalysisPoint = pStabilityProblem->GetAnalysisPoint(sectionResult.AnalysisPointIndex);
 
-      (*pStressTable)(row, col++) << rptRcStringLiteral(pAnalysisPoint->AsString(pDisplayUnits->SpanLength, offset, false));
+      (*pStressTable)(row, col++) << TextLiteral(pAnalysisPoint->AsString(pDisplayUnits->SpanLength, offset, false));
 
       (*pStressTable)(row, col++) << moment.SetValue(sectionResult.Mg);
 
@@ -1359,12 +1361,12 @@ void OneEndSeatedStabilityReporter::BuildDetailsChapter(const IGirder* pGirder,c
 
          auto strTitle = os.str();
 
-         pPara = new rptParagraph(rptStyleManager::GetHeadingStyle());
+         pPara = new Paragraph(StyleManager::GetHeadingStyle());
          *pChapter << pPara;
          pPara->SetName(strTitle.c_str());
          *pPara << strTitle << rptNewLine;
 
-         pPara = new rptParagraph;
+         pPara = new Paragraph;
          *pChapter << pPara;
 
          *pPara << _T("IM = ") << scalar.SetValue(pResults->ImpactFactor[+impactDir[impactCase]]) << rptNewLine;
@@ -1408,7 +1410,7 @@ void OneEndSeatedStabilityReporter::BuildDetailsChapter(const IGirder* pGirder,c
 
          *pPara << rptNewLine;
 
-         rptRcTable* pTotalStressTable = rptStyleManager::CreateDefaultTable(13, _T("Stresses"));
+         Table* pTotalStressTable = StyleManager::CreateDefaultTable(13, _T("Stresses"));
          (*pPara) << pTotalStressTable << rptNewLine;
          (*pPara) << RPT_STRESS(_T("direct")) << _T(" = ") << RPT_STRESS(_T("ps")) << _T(" + (IM)") << RPT_STRESS(_T("g")) << rptNewLine;
          (*pPara) << RPT_STRESS(_T("tilt")) << _T(" = stress induced by girder rotation") << rptNewLine;
@@ -1424,42 +1426,42 @@ void OneEndSeatedStabilityReporter::BuildDetailsChapter(const IGirder* pGirder,c
          pTotalStressTable->SetRowSpan(0, col, 2);
          if (lpszLocColumnLabel)
          {
-            (*pTotalStressTable)(0, col++) << COLHDR(rptRcStringLiteral(lpszLocColumnLabel), rptLengthUnitTag, pDisplayUnits->SpanLength);
+            (*pTotalStressTable)(0, col++) << COLHDR(TextLiteral(lpszLocColumnLabel), LengthUnitTag, pDisplayUnits->SpanLength);
          }
          else
          {
-            (*pTotalStressTable)(0, col++) << COLHDR(_T("Dist from") << rptNewLine << _T("left end"), rptLengthUnitTag, pDisplayUnits->SpanLength);
+            (*pTotalStressTable)(0, col++) << COLHDR(_T("Dist from") << rptNewLine << _T("left end"), LengthUnitTag, pDisplayUnits->SpanLength);
          }
 
          pTotalStressTable->SetColumnSpan(0, col, 4);
          (*pTotalStressTable)(0, col) << RPT_STRESS(_T("direct"));
-         (*pTotalStressTable)(1, col++) << COLHDR(_T("Top Left"), rptStressUnitTag, pDisplayUnits->Stress);
-         (*pTotalStressTable)(1, col++) << COLHDR(_T("Top Right"), rptStressUnitTag, pDisplayUnits->Stress);
-         (*pTotalStressTable)(1, col++) << COLHDR(_T("Bottom Left"), rptStressUnitTag, pDisplayUnits->Stress);
-         (*pTotalStressTable)(1, col++) << COLHDR(_T("Bottom Right"), rptStressUnitTag, pDisplayUnits->Stress);
+         (*pTotalStressTable)(1, col++) << COLHDR(_T("Top Left"), StressUnitTag, pDisplayUnits->Stress);
+         (*pTotalStressTable)(1, col++) << COLHDR(_T("Top Right"), StressUnitTag, pDisplayUnits->Stress);
+         (*pTotalStressTable)(1, col++) << COLHDR(_T("Bottom Left"), StressUnitTag, pDisplayUnits->Stress);
+         (*pTotalStressTable)(1, col++) << COLHDR(_T("Bottom Right"), StressUnitTag, pDisplayUnits->Stress);
 
          pTotalStressTable->SetColumnSpan(0, col, 4);
          (*pTotalStressTable)(0, col) << RPT_STRESS(_T("tilt"));
-         (*pTotalStressTable)(1, col++) << COLHDR(_T("Top Left"), rptStressUnitTag, pDisplayUnits->Stress);
-         (*pTotalStressTable)(1, col++) << COLHDR(_T("Top Right"), rptStressUnitTag, pDisplayUnits->Stress);
-         (*pTotalStressTable)(1, col++) << COLHDR(_T("Bottom Left"), rptStressUnitTag, pDisplayUnits->Stress);
-         (*pTotalStressTable)(1, col++) << COLHDR(_T("Bottom Right"), rptStressUnitTag, pDisplayUnits->Stress);
+         (*pTotalStressTable)(1, col++) << COLHDR(_T("Top Left"), StressUnitTag, pDisplayUnits->Stress);
+         (*pTotalStressTable)(1, col++) << COLHDR(_T("Top Right"), StressUnitTag, pDisplayUnits->Stress);
+         (*pTotalStressTable)(1, col++) << COLHDR(_T("Bottom Left"), StressUnitTag, pDisplayUnits->Stress);
+         (*pTotalStressTable)(1, col++) << COLHDR(_T("Bottom Right"), StressUnitTag, pDisplayUnits->Stress);
 
          pTotalStressTable->SetColumnSpan(0, col, 4);
          (*pTotalStressTable)(0, col) << RPT_STRESS(_T("total"));
-         (*pTotalStressTable)(1, col++) << COLHDR(_T("Top Left"), rptStressUnitTag, pDisplayUnits->Stress);
-         (*pTotalStressTable)(1, col++) << COLHDR(_T("Top Right"), rptStressUnitTag, pDisplayUnits->Stress);
-         (*pTotalStressTable)(1, col++) << COLHDR(_T("Bottom Left"), rptStressUnitTag, pDisplayUnits->Stress);
-         (*pTotalStressTable)(1, col++) << COLHDR(_T("Bottom Right"), rptStressUnitTag, pDisplayUnits->Stress);
+         (*pTotalStressTable)(1, col++) << COLHDR(_T("Top Left"), StressUnitTag, pDisplayUnits->Stress);
+         (*pTotalStressTable)(1, col++) << COLHDR(_T("Top Right"), StressUnitTag, pDisplayUnits->Stress);
+         (*pTotalStressTable)(1, col++) << COLHDR(_T("Bottom Left"), StressUnitTag, pDisplayUnits->Stress);
+         (*pTotalStressTable)(1, col++) << COLHDR(_T("Bottom Right"), StressUnitTag, pDisplayUnits->Stress);
 
          ///////////////////////////////////////////////////////////////////////
          // Cracking
          ///////////////////////////////////////////////////////////////////////
 
-         pPara = new rptParagraph(rptStyleManager::GetSubheadingStyle());
+         pPara = new Paragraph(StyleManager::GetSubheadingStyle());
          *pChapter << pPara;
          *pPara << _T("Factor of Safety against Cracking") << rptNewLine;
-         pPara = new rptParagraph;
+         pPara = new Paragraph;
          *pChapter << pPara;
 
          (*pPara) << M_CR << _T(" = Cracking Moment") << rptNewLine;
@@ -1492,10 +1494,10 @@ void OneEndSeatedStabilityReporter::BuildDetailsChapter(const IGirder* pGirder,c
          (*pPara) << _T("]") << _T(" + ") << M_OT << _T("}") << rptNewLine;
 
 #if defined SHOW_FULL_CRACKING_TABLE
-         rptRcTable* pFullCrackingTable = rptStyleManager::CreateDefaultTable(13, _T("Factor of Safety against Cracking"));
+         Table* pFullCrackingTable = StyleManager::CreateDefaultTable(13, _T("Factor of Safety against Cracking"));
          (*pPara) << pFullCrackingTable << rptNewLine;
 #endif
-         rptRcTable* pCrackingTable = rptStyleManager::CreateDefaultTable(5, _T("Factor of Safety against Cracking Summary"));
+         Table* pCrackingTable = StyleManager::CreateDefaultTable(5, _T("Factor of Safety against Cracking Summary"));
          (*pPara) << pCrackingTable << rptNewLine;
 
 #if defined SHOW_FULL_CRACKING_TABLE
@@ -1504,63 +1506,63 @@ void OneEndSeatedStabilityReporter::BuildDetailsChapter(const IGirder* pGirder,c
          pFullCrackingTable->SetRowSpan(0, col, 2);
          if (lpszLocColumnLabel)
          {
-            (*pFullCrackingTable)(0, col++) << COLHDR(rptRcStringLiteral(lpszLocColumnLabel), rptLengthUnitTag, pDisplayUnits->SpanLength);
+            (*pFullCrackingTable)(0, col++) << COLHDR(TextLiteral(lpszLocColumnLabel), LengthUnitTag, pDisplayUnits->SpanLength);
          }
          else
          {
-            (*pFullCrackingTable)(0, col++) << COLHDR(_T("Dist from") << rptNewLine << _T("left end"), rptLengthUnitTag, pDisplayUnits->SpanLength);
+            (*pFullCrackingTable)(0, col++) << COLHDR(_T("Dist from") << rptNewLine << _T("left end"), LengthUnitTag, pDisplayUnits->SpanLength);
          }
 
          pFullCrackingTable->SetColumnSpan(0, col, 3);
          (*pFullCrackingTable)(0, col) << _T("Top Left");
-         (*pFullCrackingTable)(1, col++) << COLHDR(M_CR, rptMomentUnitTag, pDisplayUnits->Moment);
-         (*pFullCrackingTable)(1, col++) << COLHDR(THETA_CRACK, rptAngleUnitTag, pDisplayUnits->RadAngle);
+         (*pFullCrackingTable)(1, col++) << COLHDR(M_CR, MomentUnitTag, pDisplayUnits->Moment);
+         (*pFullCrackingTable)(1, col++) << COLHDR(THETA_CRACK, AngleUnitTag, pDisplayUnits->RadAngle);
          (*pFullCrackingTable)(1, col++) << FS_CR;
 
          pFullCrackingTable->SetColumnSpan(0, col, 3);
          (*pFullCrackingTable)(0, col) << _T("Top Right");
-         (*pFullCrackingTable)(1, col++) << COLHDR(M_CR, rptMomentUnitTag, pDisplayUnits->Moment);
-         (*pFullCrackingTable)(1, col++) << COLHDR(THETA_CRACK, rptAngleUnitTag, pDisplayUnits->RadAngle);
+         (*pFullCrackingTable)(1, col++) << COLHDR(M_CR, MomentUnitTag, pDisplayUnits->Moment);
+         (*pFullCrackingTable)(1, col++) << COLHDR(THETA_CRACK, AngleUnitTag, pDisplayUnits->RadAngle);
          (*pFullCrackingTable)(1, col++) << FS_CR;
 
          pFullCrackingTable->SetColumnSpan(0, col, 3);
          (*pFullCrackingTable)(0, col) << _T("Bottom Left");
-         (*pFullCrackingTable)(1, col++) << COLHDR(M_CR, rptMomentUnitTag, pDisplayUnits->Moment);
-         (*pFullCrackingTable)(1, col++) << COLHDR(THETA_CRACK, rptAngleUnitTag, pDisplayUnits->RadAngle);
+         (*pFullCrackingTable)(1, col++) << COLHDR(M_CR, MomentUnitTag, pDisplayUnits->Moment);
+         (*pFullCrackingTable)(1, col++) << COLHDR(THETA_CRACK, AngleUnitTag, pDisplayUnits->RadAngle);
          (*pFullCrackingTable)(1, col++) << FS_CR;
 
          pFullCrackingTable->SetColumnSpan(0, col, 3);
          (*pFullCrackingTable)(0, col) << _T("Bottom Right");
-         (*pFullCrackingTable)(1, col++) << COLHDR(M_CR, rptMomentUnitTag, pDisplayUnits->Moment);
-         (*pFullCrackingTable)(1, col++) << COLHDR(THETA_CRACK, rptAngleUnitTag, pDisplayUnits->RadAngle);
+         (*pFullCrackingTable)(1, col++) << COLHDR(M_CR, MomentUnitTag, pDisplayUnits->Moment);
+         (*pFullCrackingTable)(1, col++) << COLHDR(THETA_CRACK, AngleUnitTag, pDisplayUnits->RadAngle);
          (*pFullCrackingTable)(1, col++) << FS_CR;
 #endif
 
          col = 0;
          if (lpszLocColumnLabel)
          {
-            (*pCrackingTable)(0, col++) << COLHDR(rptRcStringLiteral(lpszLocColumnLabel), rptLengthUnitTag, pDisplayUnits->SpanLength);
+            (*pCrackingTable)(0, col++) << COLHDR(TextLiteral(lpszLocColumnLabel), LengthUnitTag, pDisplayUnits->SpanLength);
          }
          else
          {
-            (*pCrackingTable)(0, col++) << COLHDR(_T("Dist from") << rptNewLine << _T("left end"), rptLengthUnitTag, pDisplayUnits->SpanLength);
+            (*pCrackingTable)(0, col++) << COLHDR(_T("Dist from") << rptNewLine << _T("left end"), LengthUnitTag, pDisplayUnits->SpanLength);
          }
-         (*pCrackingTable)(0, col++) << COLHDR(M_CR, rptMomentUnitTag, pDisplayUnits->Moment);
+         (*pCrackingTable)(0, col++) << COLHDR(M_CR, MomentUnitTag, pDisplayUnits->Moment);
          (*pCrackingTable)(0, col++) << _T("Cracked Flange");
-         (*pCrackingTable)(0, col++) << COLHDR(THETA_CRACK, rptAngleUnitTag, pDisplayUnits->RadAngle);
+         (*pCrackingTable)(0, col++) << COLHDR(THETA_CRACK, AngleUnitTag, pDisplayUnits->RadAngle);
          (*pCrackingTable)(0, col++) << FS_CR;
 
 
 #if !defined REBAR_FOR_DIRECT_TENSION
-         rptRcTable* pRebarTable = nullptr;
+         Table* pRebarTable = nullptr;
          if (pAlternateTensStressDataProvider && concrete.GetType() != WBFL::Materials::ConcreteType::UHPC)
          {
             std::_tstring strTitle(_T("Bonded reinforcement requirements [") + std::_tstring(WBFL::LRFD::LrfdCw8th(_T("C5.9.4.1.2"), _T("C5.9.2.3.1b"))) + std::_tstring(_T("]")));
 
-            pPara = new rptParagraph(rptStyleManager::GetSubheadingStyle());
+            pPara = new Paragraph(StyleManager::GetSubheadingStyle());
             *pChapter << pPara;
             *pPara << strTitle << rptNewLine;
-            pPara = new rptParagraph;
+            pPara = new Paragraph;
             *pChapter << pPara;
 
             ColumnIndexType nColumns = (bSimpleFormat ? 4 : 5);
@@ -1572,7 +1574,7 @@ void OneEndSeatedStabilityReporter::BuildDetailsChapter(const IGirder* pGirder,c
             {
                nColumns += 2; // adds At and T columns if details not given
             }
-            pRebarTable = rptStyleManager::CreateDefaultTable(nColumns, _T("Bonded Reinforcement Requirements"));
+            pRebarTable = StyleManager::CreateDefaultTable(nColumns, _T("Bonded Reinforcement Requirements"));
 
 
             (*pPara) << _T("The neutral axis is defined by its location with respect to the top center of the girder (") << Sub2(_T("Y"), _T("na")) << _T(")");
@@ -1589,30 +1591,30 @@ void OneEndSeatedStabilityReporter::BuildDetailsChapter(const IGirder* pGirder,c
             *pPara << rptNewLine;
 
             // neutral axis column, left justify
-            pRebarTable->SetColumnStyle(1, rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-            pRebarTable->SetStripeRowColumnStyle(1, rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+            pRebarTable->SetColumnStyle(1, StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+            pRebarTable->SetStripeRowColumnStyle(1, StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
 
             // beam stress column, left justify
-            pRebarTable->SetColumnStyle(2, rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-            pRebarTable->SetStripeRowColumnStyle(2, rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+            pRebarTable->SetColumnStyle(2, StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+            pRebarTable->SetStripeRowColumnStyle(2, StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
 
             // tension force details, center justify
-            pRebarTable->SetColumnStyle(3, rptStyleManager::GetTableCellStyle(CB_NONE | CJ_CENTER));
-            pRebarTable->SetStripeRowColumnStyle(3, rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_CENTER));
+            pRebarTable->SetColumnStyle(3, StyleManager::GetTableCellStyle(CB_NONE | CJ_CENTER));
+            pRebarTable->SetStripeRowColumnStyle(3, StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_CENTER));
 
             col = 0;
             if (lpszLocColumnLabel)
             {
-               (*pRebarTable)(0, col++) << COLHDR(rptRcStringLiteral(lpszLocColumnLabel), rptLengthUnitTag, pDisplayUnits->SpanLength);
+               (*pRebarTable)(0, col++) << COLHDR(TextLiteral(lpszLocColumnLabel), LengthUnitTag, pDisplayUnits->SpanLength);
             }
             else
             {
-               (*pRebarTable)(0, col++) << COLHDR(_T("Dist from") << rptNewLine << _T("left end"), rptLengthUnitTag, pDisplayUnits->SpanLength);
+               (*pRebarTable)(0, col++) << COLHDR(_T("Dist from") << rptNewLine << _T("left end"), LengthUnitTag, pDisplayUnits->SpanLength);
             }
 
             IF_SIMPLE_FORMAT
             {
-               (*pRebarTable)(0, col++) << COLHDR(Sub2(_T("Y"), _T("na")), rptLengthUnitTag, pDisplayUnits->ComponentDim);
+               (*pRebarTable)(0, col++) << COLHDR(Sub2(_T("Y"), _T("na")), LengthUnitTag, pDisplayUnits->ComponentDim);
             }
             else
             {
@@ -1627,11 +1629,11 @@ void OneEndSeatedStabilityReporter::BuildDetailsChapter(const IGirder* pGirder,c
             }
             else
             {
-               (*pRebarTable)(0, col++) << COLHDR(Sub2(_T("A"), _T("t")), rptAreaUnitTag, pDisplayUnits->Area);
-               (*pRebarTable)(0, col++) << COLHDR(_T("T"), rptForceUnitTag, pDisplayUnits->GeneralForce);
+               (*pRebarTable)(0, col++) << COLHDR(Sub2(_T("A"), _T("t")), AreaUnitTag, pDisplayUnits->Area);
+               (*pRebarTable)(0, col++) << COLHDR(_T("T"), ForceUnitTag, pDisplayUnits->GeneralForce);
             }
-            (*pRebarTable)(0, col++) << COLHDR(Sub2(_T("A"), _T("s")) << rptNewLine << _T("Provided") << Super(_T("*")), rptAreaUnitTag, pDisplayUnits->Area);
-            (*pRebarTable)(0, col++) << COLHDR(Sub2(_T("A"), _T("s")) << rptNewLine << _T("Required") << Super(_T("**")), rptAreaUnitTag, pDisplayUnits->Area);
+            (*pRebarTable)(0, col++) << COLHDR(Sub2(_T("A"), _T("s")) << rptNewLine << _T("Provided") << Super(_T("*")), AreaUnitTag, pDisplayUnits->Area);
+            (*pRebarTable)(0, col++) << COLHDR(Sub2(_T("A"), _T("s")) << rptNewLine << _T("Required") << Super(_T("**")), AreaUnitTag, pDisplayUnits->Area);
          }
 #endif
 
@@ -1658,7 +1660,7 @@ void OneEndSeatedStabilityReporter::BuildDetailsChapter(const IGirder* pGirder,c
             shortLength.ShowUnitTag(false);
             stress.ShowUnitTag(false);
 
-            (*pTotalStressTable)(srow, col++) << rptRcStringLiteral(pAnalysisPoint->AsString(pDisplayUnits->SpanLength, offset, false));
+            (*pTotalStressTable)(srow, col++) << TextLiteral(pAnalysisPoint->AsString(pDisplayUnits->SpanLength, offset, false));
 
             (*pTotalStressTable)(srow, col++) << stress.SetValue(sectionResult.fDirect[+impactDir[impactCase]][+Corner::TopLeft]);
             (*pTotalStressTable)(srow, col++) << stress.SetValue(sectionResult.fDirect[+impactDir[impactCase]][+Corner::TopRight]);
@@ -1679,7 +1681,7 @@ void OneEndSeatedStabilityReporter::BuildDetailsChapter(const IGirder* pGirder,c
 
 #if defined SHOW_FULL_CRACKING_TABLE
             col = 0;
-            (*pFullCrackingTable)(fcrow, col++) << rptRcStringLiteral(pAnalysisPoint->AsString(pDisplayUnits->SpanLength, offset, false));
+            (*pFullCrackingTable)(fcrow, col++) << TextLiteral(pAnalysisPoint->AsString(pDisplayUnits->SpanLength, offset, false));
             for (int c = 0; c < 4; c++)
             {
                Corner corner = (Corner)c;
@@ -1692,7 +1694,7 @@ void OneEndSeatedStabilityReporter::BuildDetailsChapter(const IGirder* pGirder,c
 #endif
 
             col = 0;
-            (*pCrackingTable)(crow, col++) << rptRcStringLiteral(pAnalysisPoint->AsString(pDisplayUnits->SpanLength, offset, false));
+            (*pCrackingTable)(crow, col++) << TextLiteral(pAnalysisPoint->AsString(pDisplayUnits->SpanLength, offset, false));
             Corner corner = sectionResult.MinFScrCorner[+impactDir[impactCase]][+wind];
             (*pCrackingTable)(crow, col++) << moment.SetValue(sectionResult.Mcr[+impactDir[impactCase]][+wind][+corner]);
             (*pCrackingTable)(crow, col++) << strFlange[+corner];
@@ -1708,7 +1710,7 @@ void OneEndSeatedStabilityReporter::BuildDetailsChapter(const IGirder* pGirder,c
                stress.ShowUnitTag(true);
 
                col = 0;
-               (*pRebarTable)(rrow, col++) << rptRcStringLiteral(pAnalysisPoint->AsString(pDisplayUnits->SpanLength, offset, false));
+               (*pRebarTable)(rrow, col++) << TextLiteral(pAnalysisPoint->AsString(pDisplayUnits->SpanLength, offset, false));
                IF_SIMPLE_FORMAT
                {
                   (*pRebarTable)(rrow, col++) << shortLength.SetValue(sectionResult.altTensionRequirements[+impactDir[impactCase]][+wind].Yna);
@@ -1756,7 +1758,7 @@ void OneEndSeatedStabilityReporter::BuildDetailsChapter(const IGirder* pGirder,c
                {
                   if (sectionResult.altTensionRequirements[+impactDir[impactCase]][+wind].tensionForceSolution)
                   {
-                     rptRcTable* pDetailsTable = CreateGeneralSectionDetailsTable(sectionResult.altTensionRequirements[+impactDir[impactCase]][+wind].tensionForceSolution, sectionResult.altTensionRequirements[+impactDir[impactCase]][+wind].Ytg, bSimpleFormat, pDisplayUnits);
+                     Table* pDetailsTable = CreateGeneralSectionDetailsTable(sectionResult.altTensionRequirements[+impactDir[impactCase]][+wind].tensionForceSolution, sectionResult.altTensionRequirements[+impactDir[impactCase]][+wind].Ytg, bSimpleFormat, pDisplayUnits);
                      (*pRebarTable)(rrow, col) << pDetailsTable;
 
                      force.ShowUnitTag(true);
@@ -1799,10 +1801,10 @@ void OneEndSeatedStabilityReporter::BuildDetailsChapter(const IGirder* pGirder,c
          // Failure
          ///////////////////////////////////////////////////////////////////////
 
-         pPara = new rptParagraph(rptStyleManager::GetSubheadingStyle());
+         pPara = new Paragraph(StyleManager::GetSubheadingStyle());
          *pChapter << pPara;
          *pPara << _T("Factor of Safety Against Failure") << rptNewLine;
-         pPara = new rptParagraph;
+         pPara = new Paragraph;
          *pChapter << pPara;
 
          *pPara << THETA_FAILURE << _T(" = ") << symbol(alpha);
@@ -1883,10 +1885,10 @@ void OneEndSeatedStabilityReporter::BuildDetailsChapter(const IGirder* pGirder,c
          // Rollover
          ///////////////////////////////////////////////////////////////////////
 
-         pPara = new rptParagraph(rptStyleManager::GetSubheadingStyle());
+         pPara = new Paragraph(StyleManager::GetSubheadingStyle());
          *pChapter << pPara;
          *pPara << _T("Factor of Safety Against Failure at Rollover") << rptNewLine;
-         pPara = new rptParagraph;
+         pPara = new Paragraph;
          *pChapter << pPara;
 
          shortLength.ShowUnitTag(true);
@@ -1979,14 +1981,14 @@ void OneEndSeatedStabilityReporter::BuildDetailsChapter(const IGirder* pGirder,c
 #if defined REBAR_FOR_DIRECT_TENSION
       if (pAlternateTensStressDataProvider && concrete.GetType() != WBFL::Materials::ConcreteType::UHPC)
       {
-         rptRcTable* pRebarTable = nullptr;
+         Table* pRebarTable = nullptr;
          std::_tstring strTitle(_T("Bonded reinforcement requirements [") + std::_tstring(WBFL::LRFD::LrfdCw8th(_T("C5.9.4.1.2"), _T("C5.9.2.3.1b"))) + std::_tstring(_T("]")));
          ColumnIndexType nColumns = (bSimpleFormat ? 8 : 19);
          if (bReportTensileForceDetails)
          {
             nColumns++;
          }
-         pRebarTable = rptStyleManager::CreateDefaultTable(nColumns, strTitle);
+         pRebarTable = StyleManager::CreateDefaultTable(nColumns, strTitle);
          (*pPara) << pRebarTable << rptNewLine;
          (*pPara) << _T("The neutral axis is defined by its location with respect to the top center of the girder (") << Sub2(_T("Y"), _T("na")) << _T(")");
          if (!bSimpleFormat)
@@ -2008,18 +2010,18 @@ void OneEndSeatedStabilityReporter::BuildDetailsChapter(const IGirder* pGirder,c
          col = 0;
          if (lpszLocColumnLabel)
          {
-            (*pRebarTable)(0, col++) << COLHDR(rptRcStringLiteral(lpszLocColumnLabel), rptLengthUnitTag, pDisplayUnits->SpanLength);
+            (*pRebarTable)(0, col++) << COLHDR(TextLiteral(lpszLocColumnLabel), LengthUnitTag, pDisplayUnits->SpanLength);
          }
          else
          {
-            (*pRebarTable)(0, col++) << COLHDR(_T("Dist from") << rptNewLine << _T("left end"), rptLengthUnitTag, pDisplayUnits->SpanLength);
+            (*pRebarTable)(0, col++) << COLHDR(_T("Dist from") << rptNewLine << _T("left end"), LengthUnitTag, pDisplayUnits->SpanLength);
          }
-         (*pRebarTable)(0, col++) << COLHDR(Sub2(_T("Y"), _T("na")), rptLengthUnitTag, pDisplayUnits->ComponentDim);
+         (*pRebarTable)(0, col++) << COLHDR(Sub2(_T("Y"), _T("na")), LengthUnitTag, pDisplayUnits->ComponentDim);
 
          IF_SIMPLE_FORMAT
          {
-            (*pRebarTable)(0, col++) << COLHDR(RPT_STRESS(_T("t")), rptStressUnitTag, pDisplayUnits->Stress);
-            (*pRebarTable)(0, col++) << COLHDR(RPT_STRESS(_T("b")), rptStressUnitTag, pDisplayUnits->Stress);
+            (*pRebarTable)(0, col++) << COLHDR(RPT_STRESS(_T("t")), StressUnitTag, pDisplayUnits->Stress);
+            (*pRebarTable)(0, col++) << COLHDR(RPT_STRESS(_T("b")), StressUnitTag, pDisplayUnits->Stress);
          }
          else
          {
@@ -2037,27 +2039,27 @@ void OneEndSeatedStabilityReporter::BuildDetailsChapter(const IGirder* pGirder,c
 
             pRebarTable->SetColumnSpan(0, col, 3);
             (*pRebarTable)(0, col) << _T("Top Left");
-            (*pRebarTable)(1, col++) << COLHDR(Sub2(_T("x"), _T("tl")), rptLengthUnitTag, pDisplayUnits->ComponentDim);
-            (*pRebarTable)(1, col++) << COLHDR(Sub2(_T("y"), _T("tl")), rptLengthUnitTag, pDisplayUnits->ComponentDim);
-            (*pRebarTable)(1, col++) << COLHDR(RPT_STRESS(_T("tl")), rptStressUnitTag, pDisplayUnits->Stress);
+            (*pRebarTable)(1, col++) << COLHDR(Sub2(_T("x"), _T("tl")), LengthUnitTag, pDisplayUnits->ComponentDim);
+            (*pRebarTable)(1, col++) << COLHDR(Sub2(_T("y"), _T("tl")), LengthUnitTag, pDisplayUnits->ComponentDim);
+            (*pRebarTable)(1, col++) << COLHDR(RPT_STRESS(_T("tl")), StressUnitTag, pDisplayUnits->Stress);
 
             pRebarTable->SetColumnSpan(0, col, 3);
             (*pRebarTable)(0, col) << _T("Top Right");
-            (*pRebarTable)(1, col++) << COLHDR(Sub2(_T("x"), _T("tr")), rptLengthUnitTag, pDisplayUnits->ComponentDim);
-            (*pRebarTable)(1, col++) << COLHDR(Sub2(_T("y"), _T("tr")), rptLengthUnitTag, pDisplayUnits->ComponentDim);
-            (*pRebarTable)(1, col++) << COLHDR(RPT_STRESS(_T("tr")), rptStressUnitTag, pDisplayUnits->Stress);
+            (*pRebarTable)(1, col++) << COLHDR(Sub2(_T("x"), _T("tr")), LengthUnitTag, pDisplayUnits->ComponentDim);
+            (*pRebarTable)(1, col++) << COLHDR(Sub2(_T("y"), _T("tr")), LengthUnitTag, pDisplayUnits->ComponentDim);
+            (*pRebarTable)(1, col++) << COLHDR(RPT_STRESS(_T("tr")), StressUnitTag, pDisplayUnits->Stress);
 
             pRebarTable->SetColumnSpan(0, col, 3);
             (*pRebarTable)(0, col) << _T("Bottom Left");
-            (*pRebarTable)(1, col++) << COLHDR(Sub2(_T("x"), _T("bl")), rptLengthUnitTag, pDisplayUnits->ComponentDim);
-            (*pRebarTable)(1, col++) << COLHDR(Sub2(_T("y"), _T("bl")), rptLengthUnitTag, pDisplayUnits->ComponentDim);
-            (*pRebarTable)(1, col++) << COLHDR(RPT_STRESS(_T("bl")), rptStressUnitTag, pDisplayUnits->Stress);
+            (*pRebarTable)(1, col++) << COLHDR(Sub2(_T("x"), _T("bl")), LengthUnitTag, pDisplayUnits->ComponentDim);
+            (*pRebarTable)(1, col++) << COLHDR(Sub2(_T("y"), _T("bl")), LengthUnitTag, pDisplayUnits->ComponentDim);
+            (*pRebarTable)(1, col++) << COLHDR(RPT_STRESS(_T("bl")), StressUnitTag, pDisplayUnits->Stress);
 
             pRebarTable->SetColumnSpan(0, col, 3);
             (*pRebarTable)(0, col) << _T("Bottom Right");
-            (*pRebarTable)(1, col++) << COLHDR(Sub2(_T("x"), _T("br")), rptLengthUnitTag, pDisplayUnits->ComponentDim);
-            (*pRebarTable)(1, col++) << COLHDR(Sub2(_T("y"), _T("br")), rptLengthUnitTag, pDisplayUnits->ComponentDim);
-            (*pRebarTable)(1, col++) << COLHDR(RPT_STRESS(_T("br")), rptStressUnitTag, pDisplayUnits->Stress);
+            (*pRebarTable)(1, col++) << COLHDR(Sub2(_T("x"), _T("br")), LengthUnitTag, pDisplayUnits->ComponentDim);
+            (*pRebarTable)(1, col++) << COLHDR(Sub2(_T("y"), _T("br")), LengthUnitTag, pDisplayUnits->ComponentDim);
+            (*pRebarTable)(1, col++) << COLHDR(RPT_STRESS(_T("br")), StressUnitTag, pDisplayUnits->Stress);
 
             ColumnIndexType colOffset = 0;
             if (bReportTensileForceDetails)
@@ -2076,17 +2078,17 @@ void OneEndSeatedStabilityReporter::BuildDetailsChapter(const IGirder* pGirder,c
             (*pRebarTable)(0, col++) << _T("Tension Force Details");
          }
 
-         (*pRebarTable)(0, col++) << COLHDR(Sub2(_T("A"), _T("t")), rptAreaUnitTag, pDisplayUnits->Area);
-         (*pRebarTable)(0, col++) << COLHDR(_T("T"), rptForceUnitTag, pDisplayUnits->GeneralForce);
-         (*pRebarTable)(0, col++) << COLHDR(Sub2(_T("A"), _T("s")) << rptNewLine << _T("Provided") << Super(_T("*")), rptAreaUnitTag, pDisplayUnits->Area);
-         (*pRebarTable)(0, col++) << COLHDR(Sub2(_T("A"), _T("s")) << rptNewLine << _T("Required") << Super(_T("**")), rptAreaUnitTag, pDisplayUnits->Area);
+         (*pRebarTable)(0, col++) << COLHDR(Sub2(_T("A"), _T("t")), AreaUnitTag, pDisplayUnits->Area);
+         (*pRebarTable)(0, col++) << COLHDR(_T("T"), ForceUnitTag, pDisplayUnits->GeneralForce);
+         (*pRebarTable)(0, col++) << COLHDR(Sub2(_T("A"), _T("s")) << rptNewLine << _T("Provided") << Super(_T("*")), AreaUnitTag, pDisplayUnits->Area);
+         (*pRebarTable)(0, col++) << COLHDR(Sub2(_T("A"), _T("s")) << rptNewLine << _T("Required") << Super(_T("**")), AreaUnitTag, pDisplayUnits->Area);
 
          RowIndexType rrow = pRebarTable->GetNumberOfHeaderRows();
          for (const auto& sectionResult : pResults->vSectionResults)
          {
             col = 0;
             const auto& pAnalysisPoint = pStabilityProblem->GetAnalysisPoint(sectionResult.AnalysisPointIndex);
-            (*pRebarTable)(rrow, col++) << rptRcStringLiteral(pAnalysisPoint->AsString(pDisplayUnits->SpanLength, offset, false));
+            (*pRebarTable)(rrow, col++) << TextLiteral(pAnalysisPoint->AsString(pDisplayUnits->SpanLength, offset, false));
             (*pRebarTable)(rrow, col++) << shortLength.SetValue(sectionResult.altTensionRequirements[+impactDir[impactCase]].Yna);
             IF_SIMPLE_FORMAT
             {
@@ -2118,7 +2120,7 @@ void OneEndSeatedStabilityReporter::BuildDetailsChapter(const IGirder* pGirder,c
             {
                if (sectionResult.altTensionRequirements[+impactDir[impactCase]].tensionForceSolution)
                {
-                  rptRcTable* pDetailsTable = CreateGeneralSectionDetailsTable(sectionResult.altTensionRequirements[+impactDir[impactCase]].tensionForceSolution, sectionResult.altTensionRequirements[+impactDir[impactCase]].Ytg, bSimpleFormat, pDisplayUnits);
+                  Table* pDetailsTable = CreateGeneralSectionDetailsTable(sectionResult.altTensionRequirements[+impactDir[impactCase]].tensionForceSolution, sectionResult.altTensionRequirements[+impactDir[impactCase]].Ytg, bSimpleFormat, pDisplayUnits);
                   (*pRebarTable)(rrow, col++) << pDetailsTable;
                }
                else
@@ -2147,10 +2149,10 @@ void OneEndSeatedStabilityReporter::BuildDetailsChapter(const IGirder* pGirder,c
 
    if (pResults->IsStable())
    {
-      pPara = new rptParagraph(rptStyleManager::GetSubheadingStyle());
+      pPara = new Paragraph(StyleManager::GetSubheadingStyle());
       *pChapter << pPara;
       *pPara << _T("Controlling Factors of Safety") << rptNewLine;
-      pPara = new rptParagraph;
+      pPara = new Paragraph;
       *pChapter << pPara;
 
       std::_tstringstream os;
@@ -2178,7 +2180,7 @@ void OneEndSeatedStabilityReporter::BuildDetailsChapter(const IGirder* pGirder,c
       auto strTitle = os.str();
 
       longLength.ShowUnitTag(true);
-      *pPara << _T("The minimum factor of safety against cracking, ") << rptRcStringLiteral(pStabilityProblem->GetAnalysisPoint(pResults->vSectionResults[pResults->FScrAnalysisPointIndex].AnalysisPointIndex)->AsString(pDisplayUnits->SpanLength, offset, true)) << _T(" ");
+      *pPara << _T("The minimum factor of safety against cracking, ") << TextLiteral(pStabilityProblem->GetAnalysisPoint(pResults->vSectionResults[pResults->FScrAnalysisPointIndex].AnalysisPointIndex)->AsString(pDisplayUnits->SpanLength, offset, true)) << _T(" ");
 
       *pPara << strFlange[+pResults->vSectionResults[pResults->FScrAnalysisPointIndex].FScrCorner] << _T(" flange tip");
       if (strTitle.empty())

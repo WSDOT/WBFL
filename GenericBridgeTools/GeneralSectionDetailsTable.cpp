@@ -28,28 +28,30 @@
 #include <WBFLGenericBridgeTools\GeneralSectionDetailsTable.h>
 #include <Reporter\Reporter.h>
 
+using namespace WBFL::Reporter;
 
-rptRcTable* CreateGeneralSectionDetailsTable(IGeneralSectionSolution* pSolution, Float64 Ytg, bool bSimpleFormat, const WBFL::Units::ForceData& GeneralForce, const WBFL::Units::LengthData& ComponentDim, const WBFL::Units::PressureData& Stress, const WBFL::Units::Length2Data& Area);
 
-rptRcTable* CreateGeneralSectionDetailsTable(IGeneralSectionSolution* pSolution, Float64 Ytg, bool bSimpleFormat, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits)
+Table* CreateGeneralSectionDetailsTable(IGeneralSectionSolution* pSolution, Float64 Ytg, bool bSimpleFormat, const WBFL::Units::ForceData& GeneralForce, const WBFL::Units::LengthData& ComponentDim, const WBFL::Units::PressureData& Stress, const WBFL::Units::Length2Data& Area);
+
+Table* CreateGeneralSectionDetailsTable(IGeneralSectionSolution* pSolution, Float64 Ytg, bool bSimpleFormat, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits)
 {
    return CreateGeneralSectionDetailsTable(pSolution, Ytg, bSimpleFormat, pDisplayUnits->GetGeneralForceUnit(), pDisplayUnits->GetComponentDimUnit(), pDisplayUnits->GetStressUnit(), pDisplayUnits->GetAreaUnit());
 }
 
-rptRcTable* CreateGeneralSectionDetailsTable(IGeneralSectionSolution* pSolution, Float64 Ytg, bool bSimpleFormat, const WBFL::Units::IndirectMeasure* pDisplayUnits)
+Table* CreateGeneralSectionDetailsTable(IGeneralSectionSolution* pSolution, Float64 Ytg, bool bSimpleFormat, const WBFL::Units::IndirectMeasure* pDisplayUnits)
 {
    return CreateGeneralSectionDetailsTable(pSolution, Ytg, bSimpleFormat, pDisplayUnits->GeneralForce, pDisplayUnits->ComponentDim, pDisplayUnits->Stress, pDisplayUnits->Area);
 }
 
-rptRcTable* CreateGeneralSectionDetailsTable(IGeneralSectionSolution* pSolution, Float64 Ytg, bool bSimpleFormat, const WBFL::Units::ForceData& GeneralForce,const WBFL::Units::LengthData& ComponentDim, const WBFL::Units::PressureData& Stress, const WBFL::Units::Length2Data& Area)
+Table* CreateGeneralSectionDetailsTable(IGeneralSectionSolution* pSolution, Float64 Ytg, bool bSimpleFormat, const WBFL::Units::ForceData& GeneralForce,const WBFL::Units::LengthData& ComponentDim, const WBFL::Units::PressureData& Stress, const WBFL::Units::Length2Data& Area)
 {
-   INIT_UV_PROTOTYPE(rptForceUnitValue, force, GeneralForce, false);
-   INIT_UV_PROTOTYPE(rptLengthUnitValue, shortLength, ComponentDim, false);
-   INIT_UV_PROTOTYPE(rptStressUnitValue, stress, Stress, false);
-   INIT_UV_PROTOTYPE(rptAreaUnitValue, area, Area, false);
+   INIT_UV_PROTOTYPE(ForceUnitValue, force, GeneralForce, false);
+   INIT_UV_PROTOTYPE(LengthUnitValue, shortLength, ComponentDim, false);
+   INIT_UV_PROTOTYPE(StressUnitValue, stress, Stress, false);
+   INIT_UV_PROTOTYPE(AreaUnitValue, area, Area, false);
 
    ColumnIndexType nColumns = (bSimpleFormat ? 7 : 8);
-   rptRcTable* pTable = rptStyleManager::CreateDefaultTable(nColumns);
+   Table* pTable = StyleManager::CreateDefaultTable(nColumns);
 
    ColumnIndexType col = 0;
 
@@ -57,12 +59,12 @@ rptRcTable* CreateGeneralSectionDetailsTable(IGeneralSectionSolution* pSolution,
    if (bSimpleFormat)
    {
       (*pTable)(0, col++) << _T("Slice");
-      (*pTable)(0, col++) << COLHDR(Sub2(_T("y"), _T("top")), rptLengthUnitTag, ComponentDim);
-      (*pTable)(0, col++) << COLHDR(Sub2(_T("y"), _T("bot")), rptLengthUnitTag, ComponentDim);
-      (*pTable)(0, col++) << COLHDR(Sub2(_T("y"), _T("cg")), rptLengthUnitTag, ComponentDim);
-      (*pTable)(0, col++) << COLHDR(Sub2(_T("A"), _T("slice")), rptAreaUnitTag, Area);
-      (*pTable)(0, col++) << COLHDR(Sub2(_T("f"), _T("slice")), rptStressUnitTag, Stress);
-      (*pTable)(0, col++) << COLHDR(Sub2(_T("T"), _T("slice")), rptForceUnitTag, GeneralForce);
+      (*pTable)(0, col++) << COLHDR(Sub2(_T("y"), _T("top")), LengthUnitTag, ComponentDim);
+      (*pTable)(0, col++) << COLHDR(Sub2(_T("y"), _T("bot")), LengthUnitTag, ComponentDim);
+      (*pTable)(0, col++) << COLHDR(Sub2(_T("y"), _T("cg")), LengthUnitTag, ComponentDim);
+      (*pTable)(0, col++) << COLHDR(Sub2(_T("A"), _T("slice")), AreaUnitTag, Area);
+      (*pTable)(0, col++) << COLHDR(Sub2(_T("f"), _T("slice")), StressUnitTag, Stress);
+      (*pTable)(0, col++) << COLHDR(Sub2(_T("T"), _T("slice")), ForceUnitTag, GeneralForce);
    }
    else
    {
@@ -73,22 +75,22 @@ rptRcTable* CreateGeneralSectionDetailsTable(IGeneralSectionSolution* pSolution,
 
       pTable->SetColumnSpan(0, col, 2);
       (*pTable)(0, col) << _T("Points");
-      (*pTable)(1, col++) << COLHDR(_T("x"), rptLengthUnitTag, ComponentDim);
-      (*pTable)(1, col++) << COLHDR(_T("y"), rptLengthUnitTag, ComponentDim);
+      (*pTable)(1, col++) << COLHDR(_T("x"), LengthUnitTag, ComponentDim);
+      (*pTable)(1, col++) << COLHDR(_T("y"), LengthUnitTag, ComponentDim);
 
       pTable->SetColumnSpan(0, col, 2);
       (*pTable)(0, col) << _T("Centroid");
-      (*pTable)(1, col++) << COLHDR(Sub2(_T("x"), _T("cg")), rptLengthUnitTag, ComponentDim);
-      (*pTable)(1, col++) << COLHDR(Sub2(_T("y"), _T("cg")), rptLengthUnitTag, ComponentDim);
+      (*pTable)(1, col++) << COLHDR(Sub2(_T("x"), _T("cg")), LengthUnitTag, ComponentDim);
+      (*pTable)(1, col++) << COLHDR(Sub2(_T("y"), _T("cg")), LengthUnitTag, ComponentDim);
 
       pTable->SetRowSpan(0, col, 2);
-      (*pTable)(0, col++) << COLHDR(Sub2(_T("A"), _T("slice")), rptAreaUnitTag, Area);
+      (*pTable)(0, col++) << COLHDR(Sub2(_T("A"), _T("slice")), AreaUnitTag, Area);
 
       pTable->SetRowSpan(0, col, 2);
-      (*pTable)(0, col++) << COLHDR(RPT_STRESS(_T("slice")), rptStressUnitTag, Stress);
+      (*pTable)(0, col++) << COLHDR(RPT_STRESS(_T("slice")), StressUnitTag, Stress);
 
       pTable->SetRowSpan(0, col, 2);
-      (*pTable)(0, col++) << COLHDR(Sub2(_T("T"), _T("slice")), rptForceUnitTag, GeneralForce);
+      (*pTable)(0, col++) << COLHDR(Sub2(_T("T"), _T("slice")), ForceUnitTag, GeneralForce);
    }
 
 

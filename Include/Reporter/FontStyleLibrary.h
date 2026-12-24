@@ -28,10 +28,13 @@
 #include <map>
 #include <vector>
 #include <Reporter\ReporterExp.h>
-#include <Reporter\RiStyle.h>
+#include <Reporter\Style.h>
+
+namespace WBFL::Reporter
+{
 
 /// Report style name
-using rptStyleName = std::_tstring;
+using StyleName = std::_tstring;
 
 
 /// A library of font styles for an application
@@ -41,59 +44,59 @@ using rptStyleName = std::_tstring;
 /// This library has a built-in default style that uses the reserved name "Default". 
 /// This style is meant to be used as the "body text" style for your documents and should be used that way.
 
-class REPORTERCLASS rptFontStyleLibrary
+class REPORTERCLASS FontStyleLibrary
 {
 public:
-   rptFontStyleLibrary() = default;
+   FontStyleLibrary() = default;
 
    /// Get the library that reports use by default
-   static rptFontStyleLibrary* Instance();
+   static FontStyleLibrary* Instance();
 
    /// Add a new style to the library. Returns true if successful.
    /// Will not overwrite an existing style of the same name if one exists.
    /// Do not add a style named "Default" here - change default style by
    /// calling GetDefaultStyle and changing it directly.
    bool AddNamedStyle(
-      const rptStyleName& rmyName,  ///< name of style
-      const rptRiStyle& rmyStyle ///< style definition
+      const StyleName& rmyName,  ///< name of style
+      const Style& rmyStyle ///< style definition
    );
 
    /// Sets thes heading style
-   void SetHeadingStyle(IndexType hLevel, const rptRiStyle& rmyStyle);
+   void SetHeadingStyle(IndexType hLevel, const Style& rmyStyle);
 
    /// Fills a vector with the names of all styles in the library
    /// The first name in this list will always be "Default".
-   void GetStyleNames( std::vector<rptStyleName, std::allocator<rptStyleName> >& myNames ) const;
+   void GetStyleNames( std::vector<StyleName, std::allocator<StyleName> >& myNames ) const;
 
    /// Returns a named style definition. "Default" or a style added with AddNamedStyle must be named (precondition).
-   const rptRiStyle& GetNamedStyle(const rptStyleName& rmyStyleName) const;
+   const Style& GetNamedStyle(const StyleName& rmyStyleName) const;
 
    /// Returns a named style definition. "Default" or a style added with AddNamedStyle must be named (precondition).
-   rptRiStyle& GetNamedStyle(const rptStyleName& myStyle);
+   Style& GetNamedStyle(const StyleName& myStyle);
 
    /// Returns the heading style definition
-   const rptRiStyle& GetHeadingStyle(IndexType hLevel) const;
+   const Style& GetHeadingStyle(IndexType hLevel) const;
 
    /// Returns the default style definition
-   const rptRiStyle& GetDefaultStyle() const;
+   const Style& GetDefaultStyle() const;
 
    /// Returns the default style definition
-   rptRiStyle& GetDefaultStyle();
+   Style& GetDefaultStyle();
 
 private:
    // map of custom styles
-   using StyleMap = std::map<rptStyleName, rptRiStyle, std::less<rptStyleName>>;
+   using StyleMap = std::map<StyleName, Style, std::less<StyleName>>;
    StyleMap m_StyleMap;
 
    // array of html headings
-   using HeadingStyleArray = std::array<rptRiStyle, 6>;
+   using HeadingStyleArray = std::array<Style, 6>;
    HeadingStyleArray m_headingStyleArray;
 
    // a default style
-   rptRiStyle m_DefaultStyle;
+   Style m_DefaultStyle;
 
-   rptFontStyleLibrary(const rptFontStyleLibrary&) = delete;
-   rptFontStyleLibrary& operator=(const rptFontStyleLibrary&) = delete;
+   FontStyleLibrary(const FontStyleLibrary&) = delete;
+   FontStyleLibrary& operator=(const FontStyleLibrary&) = delete;
 
    // GROUP: OPERATORS
    // GROUP: OPERATIONS
@@ -106,4 +109,6 @@ private:
 
 // EXTERNAL REFERENCES
 //
+
+} // namespace WBFL::Reporter
 

@@ -27,8 +27,11 @@
 #include <System\NumericFormatTool.h>
 #include <string>
 
+namespace WBFL::Reporter
+{
+
 /// The format of the numbers in report content
-class REPORTERCLASS rptNumberFormat
+class REPORTERCLASS NumberFormat
 {
 public:
    using FormatType = WBFL::System::NumericFormatTool::Format;
@@ -53,8 +56,8 @@ public:
 
 protected:
    // only for report content to derive from
-   rptNumberFormat() = default;
-   ~rptNumberFormat() = default;
+   NumberFormat() = default;
+   ~NumberFormat() = default;
 
    /// Returns the text of a number
    std::_tstring FormatNumber(Float64 value) const;
@@ -64,3 +67,5 @@ private:
    Uint16 m_Precision = 0;
    Uint16 m_Width = 0;
 };
+
+} // namespace WBFL::Reporter

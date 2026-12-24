@@ -28,24 +28,29 @@
 #include <Reporter\ReportVisitor.h>
 #include <Reporter\Report.h>
 
+namespace WBFL::Reporter
+{
+
 /// An abstract report visitor specialized to render content to an output stream
-class REPORTERCLASS rptOutputReportVisitor : public rptReportVisitor
+class REPORTERCLASS OutputReportVisitor : public ReportVisitor
 {
 public:
-   rptOutputReportVisitor(
+   OutputReportVisitor(
       std::_tostream* pMyOstream ///< output stream to receive the paragraph data
    );
 
 
    /// Visit the report
-   virtual void VisitReport(rptReport* pReport) = 0;
+   virtual void VisitReport(Report* pReport) = 0;
 
 protected:
    std::_tostream* m_pOstream; ///< The output stream
 
 private:
-   rptOutputReportVisitor() = delete;
-   rptOutputReportVisitor(const rptOutputReportVisitor&) = delete;
-   rptOutputReportVisitor& operator=(const rptOutputReportVisitor&) = delete;
+   OutputReportVisitor() = delete;
+   OutputReportVisitor(const OutputReportVisitor&) = delete;
+   OutputReportVisitor& operator=(const OutputReportVisitor&) = delete;
 };
+
+} // namespace WBFL::Reporter
 

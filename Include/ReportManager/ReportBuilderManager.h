@@ -29,7 +29,7 @@
 
 #include <map>
 
-class rptReport;
+namespace WBFL::Reporter { class Report; }
 
 namespace WBFL
 {
@@ -107,7 +107,7 @@ namespace WBFL
          using RptBuilderEntry = std::pair<std::_tstring, std::shared_ptr<ReportBuilder>>;
          RptBuilderContainer m_RptBuilders;
 
-         std::shared_ptr<rptReport> CreateReport(const std::shared_ptr<ReportSpecification>& pRptSpec) const;
+         std::shared_ptr<WBFL::Reporter::Report> CreateReport(const std::shared_ptr<ReportSpecification>& pRptSpec) const;
 
          ReportBrowser::Type m_BrowserType{ ReportBrowser::Type::IE };
       };

@@ -29,44 +29,47 @@
 
 // :WARNING: Bad dependancy
 // The only reason this header depends on FontStyleLibrary is for
-// the rptStyleName typedef.
+// the StyleName typedef.
 #include <Reporter\FontStyleLibrary.h>
 
-class rptReportVisitor;
+namespace WBFL::Reporter
+{
+
+class ReportVisitor;
 
 /// Base class that represents all items that may be part of a report.
 ///
 /// This class is an abstract representation of the qualities needed for items that are
 /// to be a part of a report. The main duty of this class is to implement the style chain
 /// of responsibility.
-class REPORTERCLASS rptReportItem
+class REPORTERCLASS ReportItem
 {
 public:
-   rptReportItem() = default;
+   ReportItem() = default;
 
    /// The new object points to the same parent as rOther. Use ClearParent and then SetParent to change family.
-   rptReportItem(const rptReportItem& rOther) = default;
+   ReportItem(const ReportItem& rOther) = default;
 
-   virtual ~rptReportItem() = default;
+   virtual ~ReportItem() = default;
 
    /// This object will point to the same parent as rOther. Use ClearParent and then SetParent to change family.
-   rptReportItem& operator=(const rptReportItem& rOther) = default;
+   ReportItem& operator=(const ReportItem& rOther) = default;
 
    /// Set parent for chain of responsibility
    ///
    /// This call will fail if the item already has a parent. If you want to 
    /// change parents, you must add and intermediate call to ClearParent.
-   virtual void SetParent( rptReportItem* pParent);
+   virtual void SetParent( ReportItem* pParent);
 
    /// Clear parent for chain of responsibility. This will typically be done
    /// after a ReportItem is copied.
    virtual void ClearParent() { m_pParent = nullptr; }
 
    /// Returns a copy of the style name
-   virtual rptStyleName GetStyleName() const;
+   virtual StyleName GetStyleName() const;
 
    /// Sets the local style
-   void SetStyleName(const rptStyleName& rStyleName);
+   void SetStyleName(const StyleName& rStyleName);
 
    // Returns true if this element has a local style, or false if the style is inherited from a parent
    bool IsStyleLocal() const {return m_StyleName.has_value();}
@@ -82,13 +85,15 @@ public:
 
 protected:
    /// Constructor for derived classes to initialize this report item with a style
-   rptReportItem(const rptStyleName& rStyleName /**! name of style for this item **/);
+   ReportItem(const StyleName& rStyleName /**! name of style for this item **/);
 
    /// Return a pointer to the style parent of this object.
-	rptReportItem*  GetpParent() const {return  m_pParent;}
+	ReportItem*  GetpParent() const {return  m_pParent;}
 
 private:
-   rptReportItem* m_pParent = nullptr; ///< pointer to parent for chain of responsibility
-   std::optional<rptStyleName> m_StyleName; ///< name of the local style, if there is one
+   ReportItem* m_pParent = nullptr; ///< pointer to parent for chain of responsibility
+   std::optional<StyleName> m_StyleName; ///< name of the local style, if there is one
 };
+
+} // namespace WBFL::Reporter
 

@@ -44,10 +44,10 @@ namespace WBFL
          virtual Uint16 GetMaxLevel() const override;
          virtual bool Select() const override;
          /// Builds a dummy chapter without timing information. Use the overloaded Build method
-         virtual rptChapter* Build(const std::shared_ptr<const ReportSpecification>& pRptSpec, Uint16 level) const override;
+         virtual WBFL::Reporter::Chapter* Build(const std::shared_ptr<const ReportSpecification>& pRptSpec, Uint16 level) const override;
 
          /// Use this Build method to report timing
-         virtual rptChapter* Build(
+         virtual WBFL::Reporter::Chapter* Build(
             std::chrono::steady_clock::time_point start,  ///< Time when an operation begins
             std::chrono::steady_clock::time_point end ///< Time when an operation ends
          ) const;

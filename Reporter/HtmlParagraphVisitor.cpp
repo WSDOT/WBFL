@@ -25,18 +25,20 @@
 #include <Reporter\HtmlParagraphVisitor.h>
 #include <Reporter\PageLayout.h>
 #include <Reporter\HtmlHelper.h>
-#include <Reporter\HtmlRcVisitor.h>
-#include <Reporter\RiStyle.h>
+#include <Reporter\HtmlContentVisitor.h>
+#include <Reporter\Style.h>
 #include "Reporter\Heading.h"
 
-rptHtmlParagraphVisitor::rptHtmlParagraphVisitor(std::_tostream* pMyOstream, 
-                                                 const rptPageLayout*   MypPageLayout,
-                                                 const rptHtmlHelper&   rmyHelper,
+using namespace WBFL::Reporter;
+
+HtmlParagraphVisitor::HtmlParagraphVisitor(std::_tostream* pMyOstream, 
+                                                 const PageLayout*   MypPageLayout,
+                                                 const HtmlHelper&   rmyHelper,
                                                  Uint32 logPixelsX,
                                                  Uint32 logPixelsY):
-   rptOutputParagraphVisitor( pMyOstream ),
+   OutputParagraphVisitor( pMyOstream ),
    m_Helper(rmyHelper),
-   m_CurrAnchor(rptHtmlHelper::ParaStart),
+   m_CurrAnchor(HtmlHelper::ParaStart),
    m_LogPixelsX(logPixelsX),
    m_LogPixelsY(logPixelsY)
 {
@@ -45,10 +47,10 @@ rptHtmlParagraphVisitor::rptHtmlParagraphVisitor(std::_tostream* pMyOstream,
 }
 
 
-void rptHtmlParagraphVisitor::GenerateHtmlHelper(rptParagraph* pPara, const std::_tstring& tag)
+void HtmlParagraphVisitor::GenerateHtmlHelper(Paragraph* pPara, const std::_tstring& tag)
 {
    // get the paragraph's style name
-   rptStyleName style = pPara->GetStyleName();
+   StyleName style = pPara->GetStyleName();
    // get corresponding element name for style name
    std::_tstring el_name = m_Helper.GetElementName(style);
 
@@ -56,12 +58,12 @@ void rptHtmlParagraphVisitor::GenerateHtmlHelper(rptParagraph* pPara, const std:
    LPCTSTR name = pPara->GetName();
    if (name!=0)
    {
-      rptHtmlHelper::WriteAnchor(*m_pOstream, GetNextAnchor(), name);
+      HtmlHelper::WriteAnchor(*m_pOstream, GetNextAnchor(), name);
    }
 
    // bullets - need to pull style from library. The list contains the paragraph, a paragraph can't contain a list
-   const rptRiStyle& rstyle = m_Helper.GetStyleLibrary().GetNamedStyle(style);
-   const bool bBullet = (rstyle.GetBullet() != rptRiStyle::NOBULLET); // a dash is a round bullet too, HTML doesn't have it
+   const Style& rstyle = m_Helper.GetStyleLibrary().GetNamedStyle(style);
+   const bool bBullet = (rstyle.GetBullet() != Style::NOBULLET); // a dash is a round bullet too, HTML doesn't have it
    if (bBullet)
    {
       *m_pOstream << _T("<UL><LI>")<<std::endl;
@@ -76,10 +78,10 @@ void rptHtmlParagraphVisitor::GenerateHtmlHelper(rptParagraph* pPara, const std:
    }
 
    // background color
-   rptRiStyle::FontColor bg_color = rstyle.GetBGColor();
-   if (rptRiStyle::Default != bg_color)
+   Style::FontColor bg_color = rstyle.GetBGColor();
+   if (Style::Default != bg_color)
    {
-      *m_pOstream << _T("<SPAN STYLE=\"background-color: ") << rptRiStyle::GetColorCode(bg_color) << _T("\">");
+      *m_pOstream << _T("<SPAN STYLE=\"background-color: ") << Style::GetColorCode(bg_color) << _T("\">");
    }
 
 
@@ -87,17 +89,17 @@ void rptHtmlParagraphVisitor::GenerateHtmlHelper(rptParagraph* pPara, const std:
    // TODO:could try table later if paragraph borders are really needed
 
    // create a report content visitor
-   rptHtmlRcVisitor my_visitor(m_pOstream, m_pPageLayout, m_Helper, m_LogPixelsX, m_LogPixelsY);
+   HtmlContentVisitor my_visitor(m_pOstream, m_pPageLayout, m_Helper, m_LogPixelsX, m_LogPixelsY);
 
    // iterate over all report content 
-   rptParagraph::ConstParagraphContentIterator pci;
+   Paragraph::ConstParagraphContentIterator pci;
    for (pci=pPara->ConstBegin(); pci!=pPara->ConstEnd(); pci++)
    {
       (*pci)->Accept( my_visitor );
    }
    my_visitor.EndAllFormats();
 
-   if (rptRiStyle::Default != bg_color)
+   if (Style::Default != bg_color)
    {
       *m_pOstream << _T("</SPAN>");
    }
@@ -114,7 +116,7 @@ void rptHtmlParagraphVisitor::GenerateHtmlHelper(rptParagraph* pPara, const std:
 }
 
 
-void rptHtmlParagraphVisitor::VisitHeading(rptHeading* pHeading)
+void HtmlParagraphVisitor::VisitHeading(Heading* pHeading)
 {
     std::_tostringstream os;
     os << "h" << pHeading->GetHeadingLevel();
@@ -122,7 +124,7 @@ void rptHtmlParagraphVisitor::VisitHeading(rptHeading* pHeading)
 }
 
 
-void rptHtmlParagraphVisitor::VisitParagraph(rptParagraph* pPara)
+void HtmlParagraphVisitor::VisitParagraph(Paragraph* pPara)
 {
     std::_tostringstream os;
     os << "p";

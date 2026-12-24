@@ -26,6 +26,8 @@
 #include <Stability/HaulingCheckArtifact.h>
 #include <Units\Units.h>
 
+using namespace WBFL::Reporter;
+
 using namespace WBFL::Stability;
 
 CCHaulingTensionStressLimit::CCHaulingTensionStressLimit()
@@ -76,10 +78,10 @@ Float64 CCHaulingTensionStressLimit::GetRequiredFcTension(HaulingSlope slope, co
    return Min(GetRequiredFcTensionWithoutRebar(slope,pArtifact), GetRequiredFcTensionWithRebar(slope,pArtifact));
 }
 
-void CCHaulingTensionStressLimit::ReportTensionLimit(HaulingSlope slope, rptParagraph* pPara, const WBFL::Units::IndirectMeasure* pDisplayUnits) const
+void CCHaulingTensionStressLimit::ReportTensionLimit(HaulingSlope slope, Paragraph* pPara, const WBFL::Units::IndirectMeasure* pDisplayUnits) const
 {
-   INIT_UV_PROTOTYPE(rptSqrtPressureValue, tension_coeff, pDisplayUnits->SqrtPressure, false);
-   INIT_UV_PROTOTYPE(rptStressUnitValue, stress, pDisplayUnits->Stress, true);
+   INIT_UV_PROTOTYPE(SqrtPressureSectionValue, tension_coeff, pDisplayUnits->SqrtPressure, false);
+   INIT_UV_PROTOTYPE(StressUnitValue, stress, pDisplayUnits->Stress, true);
 
    bool bLambda = (WBFL::LRFD::BDSManager::Edition::SeventhEditionWith2016Interims <= WBFL::LRFD::BDSManager::GetEdition() ? true : false);
 
@@ -111,9 +113,9 @@ void CCHaulingTensionStressLimit::ReportTensionLimit(HaulingSlope slope, rptPara
    }
 }
 
-void CCHaulingTensionStressLimit::ReportRequiredConcreteStrength(HaulingSlope slope,const HaulingCheckArtifact* pArtifact, rptParagraph* pPara, const WBFL::Units::IndirectMeasure* pDisplayUnits) const
+void CCHaulingTensionStressLimit::ReportRequiredConcreteStrength(HaulingSlope slope,const HaulingCheckArtifact* pArtifact, Paragraph* pPara, const WBFL::Units::IndirectMeasure* pDisplayUnits) const
 {
-   INIT_UV_PROTOTYPE(rptStressUnitValue, stress, pDisplayUnits->Stress, true);
+   INIT_UV_PROTOTYPE(StressUnitValue, stress, pDisplayUnits->Stress, true);
 
    Float64 fcReqd = GetRequiredFcTensionWithoutRebar(slope,pArtifact);
    *pPara << RPT_FC << _T(" required for tensile stress = ");
@@ -195,15 +197,15 @@ Float64 PCIUHPCHaulingTensionStressLimit::GetRequiredFcTension(HaulingSlope slop
    return fcReqd;
 }
 
-void PCIUHPCHaulingTensionStressLimit::ReportTensionLimit(HaulingSlope slope, rptParagraph* pPara, const WBFL::Units::IndirectMeasure* pDisplayUnits) const
+void PCIUHPCHaulingTensionStressLimit::ReportTensionLimit(HaulingSlope slope, Paragraph* pPara, const WBFL::Units::IndirectMeasure* pDisplayUnits) const
 {
-   INIT_UV_PROTOTYPE(rptStressUnitValue, stress, pDisplayUnits->Stress, true);
+   INIT_UV_PROTOTYPE(StressUnitValue, stress, pDisplayUnits->Stress, true);
    *pPara << _T("Tension stress limit = (2/3)(") << RPT_STRESS(_T("fc")) << _T(")") << symbol(ROOT) << overline(ON) << _T("(") << RPT_FCI << _T("/") << RPT_FC << _T(")") << overline(OFF) << _T(" = ") << stress.SetValue(AllowableTension[+slope]) << rptNewLine;
 }
 
-void PCIUHPCHaulingTensionStressLimit::ReportRequiredConcreteStrength(HaulingSlope slope, const HaulingCheckArtifact* pArtifact, rptParagraph* pPara, const WBFL::Units::IndirectMeasure* pDisplayUnits) const
+void PCIUHPCHaulingTensionStressLimit::ReportRequiredConcreteStrength(HaulingSlope slope, const HaulingCheckArtifact* pArtifact, Paragraph* pPara, const WBFL::Units::IndirectMeasure* pDisplayUnits) const
 {
-   INIT_UV_PROTOTYPE(rptStressUnitValue, stress, pDisplayUnits->Stress, true);
+   INIT_UV_PROTOTYPE(StressUnitValue, stress, pDisplayUnits->Stress, true);
 
    Float64 fcReqd = GetRequiredFcTension(slope,pArtifact);
    *pPara << RPT_FCI << _T(" required for tensile stress = ");
@@ -241,15 +243,15 @@ Float64 UHPCHaulingTensionStressLimit::GetRequiredFcTension(HaulingSlope slope, 
    return ft_cr_reqd;
 }
 
-void UHPCHaulingTensionStressLimit::ReportTensionLimit(HaulingSlope slope, rptParagraph* pPara, const WBFL::Units::IndirectMeasure* pDisplayUnits) const
+void UHPCHaulingTensionStressLimit::ReportTensionLimit(HaulingSlope slope, Paragraph* pPara, const WBFL::Units::IndirectMeasure* pDisplayUnits) const
 {
-   INIT_UV_PROTOTYPE(rptStressUnitValue, stress, pDisplayUnits->Stress, true);
+   INIT_UV_PROTOTYPE(StressUnitValue, stress, pDisplayUnits->Stress, true);
    *pPara << _T("Tension stress limit = ") << Sub2(symbol(gamma), _T("u")) << RPT_STRESS(_T("t,cr")) << _T(" = ") << stress.SetValue(AllowableTension[+slope]) << rptNewLine;
 }
 
-void UHPCHaulingTensionStressLimit::ReportRequiredConcreteStrength(HaulingSlope slope, const HaulingCheckArtifact* pArtifact, rptParagraph* pPara, const WBFL::Units::IndirectMeasure* pDisplayUnits) const
+void UHPCHaulingTensionStressLimit::ReportRequiredConcreteStrength(HaulingSlope slope, const HaulingCheckArtifact* pArtifact, Paragraph* pPara, const WBFL::Units::IndirectMeasure* pDisplayUnits) const
 {
-   INIT_UV_PROTOTYPE(rptStressUnitValue, stress, pDisplayUnits->Stress, true);
+   INIT_UV_PROTOTYPE(StressUnitValue, stress, pDisplayUnits->Stress, true);
 
    Float64 ft_cr_Reqd = GetRequiredFcTension(slope,pArtifact);
    *pPara << RPT_STRESS(_T("t,cr")) << _T(" required for tensile stress = ");

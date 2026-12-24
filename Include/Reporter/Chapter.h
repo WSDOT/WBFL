@@ -26,56 +26,59 @@
 #include <memory>
 #include <Reporter\ReporterExp.h>
 #include <Reporter\Paragraph.h>
-#include <Reporter\ReportLayoutItem.h>
+#include <Reporter\LayoutItem.h>
 #include <Reporter\ChapterVisitor.h>
+
+namespace WBFL::Reporter
+{
 
 /// Defines a chapter in a report
 ///
 /// This class acts as a container for paragraphs. Chapters can also be used to
 /// define the page layout of a group of report paragraphs
-class REPORTERCLASS rptChapter : public rptReportLayoutItem
+class REPORTERCLASS Chapter : public LayoutItem
 {
 public:
 
-   using ParagraphVec = std::vector<std::shared_ptr<rptParagraph>>;
+   using ParagraphVec = std::vector<std::shared_ptr<Paragraph>>;
    using ChapterParagraphIterator = ParagraphVec::iterator;
    using ConstChapterParagraphIterator = ParagraphVec::const_iterator;
 
    /// Constructs default chapter with name, style and page layout inherited from the report or to be defined later
-   rptChapter();
+   Chapter();
 
    /// Constructs default chapter with style and page layout inherited from the report or to be defined later
-   rptChapter(
+   Chapter(
       const std::_tstring& name ///< chapter name
    );
 
-   rptChapter(const std::_tstring& name,  ///< chapter name
-              const rptStyleName& rStyleName,  ///< chapter style
-              const rptPageLayout& rLayout ///< page layout for the chapter
+   Chapter(const std::_tstring& name,  ///< chapter name
+              const StyleName& rStyleName,  ///< chapter style
+              const PageLayout& rLayout ///< page layout for the chapter
    );
 
 
    /// Insertion operator for paragraphs.
    ///
    /// A clone of the paragraph is inserted into the chapter
-   virtual rptChapter& operator<<(const rptParagraph& rParagraph );
+   virtual Chapter& operator<<(const Paragraph& rParagraph );
 
    /// Inseration operator for paragraphs.
    ///
    /// The chapter takes ownership of the paragraph
-   virtual rptChapter& operator<<(rptParagraph* pParagraph );
+   virtual Chapter& operator<<(Paragraph* pParagraph );
 
    /// Takes ownership from the unique_ptr
-   rptChapter& operator<<(std::unique_ptr<rptParagraph> pItem);
+   Chapter& operator<<(std::unique_ptr<Paragraph> pItem);
 
    /// Inserts a clone of a paragraph into the chapter
-   void Insert(const rptParagraph& rPara);
+   void Insert(const Paragraph& rPara);
 
    /// Inserts a paragraph into the chapter and takes ownership
-   void Insert(rptParagraph* pPara);
+   void Insert(Paragraph* pPara);
 
    /// Accept a chapter visitor and calls VisitChapter(this)
-   virtual void Accept( rptChapterVisitor& MyVisitor );
+   virtual void Accept( ChapterVisitor& MyVisitor );
 
 
    /// Returns status of page break
@@ -109,17 +112,19 @@ public:
 
 protected:
    /// Copy constructure for derived classes
-   rptChapter(const rptChapter& rOther);
+   Chapter(const Chapter& rOther);
 
 private:
    // Vector of paragraphs within the chapter.
    // This vector is responsible for deleting what the
-   // rptParagraph pointers point to.
+   // Paragraph pointers point to.
    ParagraphVec     m_ParagraphVec;
 
    std::_tstring m_Name;
    bool m_bEjectPageBefore;
 
-   rptChapter& operator = (const rptChapter& rOther) = delete;
+   Chapter& operator = (const Chapter& rOther) = delete;
 };
+
+} // namespace WBFL::Reporter
 

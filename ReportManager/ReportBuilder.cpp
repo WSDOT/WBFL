@@ -27,6 +27,8 @@
 #include <ReportManager\TimeChapterBuilder.h>
 #include <Reporter\Reporter.h>
 
+using namespace WBFL::Reporter;
+
 using namespace WBFL::ReportMgr;
 
 ReportBuilder::ReportBuilder(LPCTSTR strName,bool bHidden,bool bIncludeTimingChapter) :
@@ -213,11 +215,11 @@ bool ReportBuilder::NeedsUpdate(const std::shared_ptr<const ReportHint> pHint, c
    return false;
 }
 
-std::shared_ptr<rptReport> ReportBuilder::CreateReport(const std::shared_ptr<const ReportSpecification> pRptSpec) const
+std::shared_ptr<Report> ReportBuilder::CreateReport(const std::shared_ptr<const ReportSpecification> pRptSpec) const
 {
    auto start = std::chrono::steady_clock::now();
 
-   std::shared_ptr<rptReport> pReport( std::make_shared<rptReport>(pRptSpec->GetReportName()) );
+   std::shared_ptr<Report> pReport( std::make_shared<Report>(pRptSpec->GetReportName()) );
 
    if (m_headingNumbersEnabled)
    {
@@ -231,7 +233,7 @@ std::shared_ptr<rptReport> ReportBuilder::CreateReport(const std::shared_ptr<con
       auto pChBuilder = FindChapterBuilder( chInfo.Key.c_str() );
       if ( pChBuilder )
       {
-         rptChapter* pChapter = pChBuilder->Build( pRptSpec, chInfo.MaxLevel );
+         Chapter* pChapter = pChBuilder->Build( pRptSpec, chInfo.MaxLevel );
          if ( pChapter )
          {
             (*pReport) << pChapter;
@@ -242,7 +244,7 @@ std::shared_ptr<rptReport> ReportBuilder::CreateReport(const std::shared_ptr<con
    // Build title page after all others to assure that all status items have been created
    if ( m_pTitlePageBuilder.get() )
    {
-      rptChapter* pTitlePage = m_pTitlePageBuilder->Build( pRptSpec );
+      Chapter* pTitlePage = m_pTitlePageBuilder->Build( pRptSpec );
       pReport->InsertChapterAt(0, pTitlePage);
    }
 
@@ -250,7 +252,7 @@ std::shared_ptr<rptReport> ReportBuilder::CreateReport(const std::shared_ptr<con
    if ( m_bIncludeTimingChapter )
    {
       TimeChapterBuilder timeChapterBuilder;
-      rptChapter* pChapter = timeChapterBuilder.Build(start,end);
+      Chapter* pChapter = timeChapterBuilder.Build(start,end);
       (*pReport) << pChapter;
    }
 

@@ -22,7 +22,7 @@
 #include <Reporter/ParagraphVisitor.h>
 #include <Reporter/OutputParagraphVisitor.h>
 #include <Reporter/HtmlParagraphVisitor.h>
-#include <Reporter/RcVisitor.h>
-#include <Reporter/OutputRcVisitor.h>
-#include <Reporter/HtmlRcVisitor.h>
+#include <Reporter/ContentVisitor.h>
+#include <Reporter/OutputContentVisitor.h>
+#include <Reporter/HtmlContentVisitor.h>
 

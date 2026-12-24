@@ -7,6 +7,8 @@
 #include <fstream>
 #include <sstream>
 
+using namespace WBFL::Reporter;
+
 using namespace Microsoft::VisualStudio::CppUnitTestFramework;
 
 namespace ReporterUnitTests
@@ -18,8 +20,8 @@ namespace ReporterUnitTests
         TEST_METHOD(VisitReportTest)
         {
             // Creating a test report with a chapter and paragraph
-            rptChapter* pChapter = new rptChapter;
-            rptParagraph* pPara = new rptParagraph;
+            Chapter* pChapter = new Chapter;
+            Paragraph* pPara = new Paragraph;
             (*pChapter) << pPara;
             (*testReport) << pChapter;
 
@@ -33,7 +35,7 @@ namespace ReporterUnitTests
             std::_tofstream ofile(m_Filename.c_str());
 
             // Initializing the report visitor
-            rptHtmlReportVisitor visitor(&ofile, m_LogPixelsX, m_LogPixelsY, rptHtmlHelper::BrowserType::IE);
+            HtmlReportVisitor visitor(&ofile, m_LogPixelsX, m_LogPixelsY, HtmlHelper::BrowserType::IE);
 
             // Visiting the report
             visitor.VisitReport(testReport.get());
@@ -63,17 +65,17 @@ namespace ReporterUnitTests
         TEST_METHOD(ReportFile)
         {
             std::ostringstream file;
-            rptHtmlHelper::WriteFile(file, L"<p>\x00E9 \x2264 \x03B1 \x6A4B</p>");
+            HtmlHelper::WriteFile(file, L"<p>\x00E9 \x2264 \x03B1 \x6A4B</p>");
             Assert::AreEqual(std::string("\xEF\xBB\xBF<p>\xC3\xA9 \xE2\x89\xA4 \xCE\xB1 \xE6\xA9\x8B</p>"), file.str());
 
             std::ostringstream empty;
-            rptHtmlHelper::WriteFile(empty, L"");
+            HtmlHelper::WriteFile(empty, L"");
             Assert::AreEqual(std::string("\xEF\xBB\xBF"), empty.str());
         }
 
     private:
 
-        std::shared_ptr<rptReport> testReport = std::make_shared<rptReport>(_T("Test Report"));
+        std::shared_ptr<Report> testReport = std::make_shared<Report>(_T("Test Report"));
         Uint32 m_LogPixelsX{ static_cast<Uint32>(96) };
         Uint32 m_LogPixelsY{ static_cast<Uint32>(96) };
     };

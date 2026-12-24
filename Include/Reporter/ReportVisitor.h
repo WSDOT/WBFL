@@ -26,21 +26,26 @@
 #include <Reporter\ReporterExp.h>
 #include <Reporter\Report.h>
 
-class REPORTERCLASS rptReport;
+namespace WBFL::Reporter
+{
+
+class REPORTERCLASS Report;
 
 /// Abstract class for top-level report visitor
-class REPORTERCLASS rptReportVisitor
+class REPORTERCLASS ReportVisitor
 {
 public:
-   rptReportVisitor() = default;
+   ReportVisitor() = default;
 
-   virtual ~rptReportVisitor() = default;
+   virtual ~ReportVisitor() = default;
 
    /// Visits a report by traversing all of the report content
-   virtual void VisitReport(rptReport* pReport) = 0;
+   virtual void VisitReport(Report* pReport) = 0;
 
 private:
-   rptReportVisitor(const rptReportVisitor&) = delete;
-   rptReportVisitor& operator=(const rptReportVisitor&) = delete;
+   ReportVisitor(const ReportVisitor&) = delete;
+   ReportVisitor& operator=(const ReportVisitor&) = delete;
 };
+
+} // namespace WBFL::Reporter
 

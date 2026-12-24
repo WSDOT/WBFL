@@ -3,6 +3,8 @@
 #include <Reporter/ReporterLib.h>
 #include <functional>
 
+using namespace WBFL::Reporter;
+
 using namespace Microsoft::VisualStudio::CppUnitTestFramework;
 using namespace WBFL::Stability;
 
@@ -326,7 +328,7 @@ namespace StabilityUnitTests
       template <class T, class A> static void Report(const T& limit, const A& artifact)
       {
          WBFL::Units::IndirectMeasure units;
-         rptParagraph limits, strength;
+         Paragraph limits, strength;
          limit.ReportTensionLimit(&limits, &units);
          limit.ReportRequiredConcreteStrength(&artifact, &strength, &units);
       }
@@ -334,7 +336,7 @@ namespace StabilityUnitTests
       template <class T, class A> static void Report(HaulingSlope slope, const T& limit, const A& artifact)
       {
          WBFL::Units::IndirectMeasure units;
-         rptParagraph limits, strength;
+         Paragraph limits, strength;
          limit.ReportTensionLimit(slope, &limits, &units);
          limit.ReportRequiredConcreteStrength(slope, &artifact, &strength, &units);
       }

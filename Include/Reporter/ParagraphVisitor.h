@@ -25,28 +25,33 @@
 
 #include <Reporter\ReporterExp.h>
 
+namespace WBFL::Reporter
+{
 
-class REPORTERCLASS rptParagraph;
-class REPORTERCLASS rptHeading;
+
+class REPORTERCLASS Paragraph;
+class REPORTERCLASS Heading;
 
 
 /// Abstract class for visiting a paragraph in a report
-class REPORTERCLASS rptParagraphVisitor
+class REPORTERCLASS ParagraphVisitor
 {
 public:
-   rptParagraphVisitor() = default;
-   virtual ~rptParagraphVisitor() = default;
+   ParagraphVisitor() = default;
+   virtual ~ParagraphVisitor() = default;
 
    /// Visit a heading
-   virtual void VisitHeading(rptHeading* pHeading) = 0;
+   virtual void VisitHeading(Heading* pHeading) = 0;
 
    /// Visit a paragraph
-   virtual void VisitParagraph(rptParagraph* pPara) = 0;
+   virtual void VisitParagraph(Paragraph* pPara) = 0;
 
 private:
-   rptParagraphVisitor(const rptParagraphVisitor&) = delete;
+   ParagraphVisitor(const ParagraphVisitor&) = delete;
 
 
 };
+
+} // namespace WBFL::Reporter
 
 

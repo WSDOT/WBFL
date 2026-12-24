@@ -2,6 +2,8 @@
 #include "CppUnitTest.h"
 #include "Reporter\Heading.h"
 
+using namespace WBFL::Reporter;
+
 using namespace Microsoft::VisualStudio::CppUnitTestFramework;
 
 namespace ReporterUnitTests
@@ -13,21 +15,21 @@ namespace ReporterUnitTests
 		TEST_METHOD(ConstructorTest)
 		{
 			Uint8 hLevel = 3;
-			rptHeading heading(hLevel);
+			Heading heading(hLevel);
 
 			// Check if the heading level matches the assigned value
 			Assert::AreEqual(hLevel, heading.GetHeadingLevel());
 		}
 
-		class MockParagraphVisitor : public rptParagraphVisitor {
+		class MockParagraphVisitor : public ParagraphVisitor {
 		public:
 			bool visited = false;
 
-			void VisitParagraph(rptParagraph* paragraph) override {
+			void VisitParagraph(Paragraph* paragraph) override {
 				visited = true;
 			}
 
-			void VisitHeading(rptHeading* heading) override {
+			void VisitHeading(Heading* heading) override {
 				visited = true;
 			}
 		};
@@ -35,7 +37,7 @@ namespace ReporterUnitTests
 		TEST_METHOD(AcceptTest)
 		{
 			Uint8 hLevel = 4;
-			rptHeading heading(hLevel);
+			Heading heading(hLevel);
 			MockParagraphVisitor mockVisitor;
 			heading.Accept(mockVisitor);
 
@@ -47,8 +49,8 @@ namespace ReporterUnitTests
 		{
 			Uint8 hLevel1 = 3;
 			Uint8 hLevel2 = 3;
-			rptHeading heading1(hLevel1);
-			rptHeading heading2(hLevel2);
+			Heading heading1(hLevel1);
+			Heading heading2(hLevel2);
 
 			// Check if two headings with the same heading level are considered equal
 			Assert::IsTrue(heading1 == heading2);

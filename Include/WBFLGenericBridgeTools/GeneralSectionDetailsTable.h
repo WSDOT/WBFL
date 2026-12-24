@@ -27,9 +27,9 @@
 
 #include <WBFLGenericBridgeTools\WBFLGenericBridgeToolsExp.h>
 #include <WBFLRCCapacity.h>
-#include <Reporter\RcTable.h>
+#include <Reporter\Table.h>
 #include <Units\IndirectMeasure.h>
 #include <EAF\EAFDisplayUnits.h>
 
-WBFLGENERICBRIDGETOOLSFUNC rptRcTable* CreateGeneralSectionDetailsTable(IGeneralSectionSolution* pSolution, Float64 Ytg, bool bSimpleFormat,const WBFL::Units::IndirectMeasure* pDisplayUnits);
-WBFLGENERICBRIDGETOOLSFUNC rptRcTable* CreateGeneralSectionDetailsTable(IGeneralSectionSolution* pSolution, Float64 Ytg, bool bSimpleFormat, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits);
+WBFLGENERICBRIDGETOOLSFUNC WBFL::Reporter::Table* CreateGeneralSectionDetailsTable(IGeneralSectionSolution* pSolution, Float64 Ytg, bool bSimpleFormat,const WBFL::Units::IndirectMeasure* pDisplayUnits);
+WBFLGENERICBRIDGETOOLSFUNC WBFL::Reporter::Table* CreateGeneralSectionDetailsTable(IGeneralSectionSolution* pSolution, Float64 Ytg, bool bSimpleFormat, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits);

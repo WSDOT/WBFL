@@ -27,12 +27,15 @@
 #include <Reporter\ReporterExp.h>
 #include <Reporter\Chapter.h>
 
+namespace WBFL::Reporter
+{
+
 /// Abstract chapter visitor class that sends information to an output string
-class REPORTERCLASS rptOutputChapterVisitor : public rptChapterVisitor
+class REPORTERCLASS OutputChapterVisitor : public ChapterVisitor
 {
 public:
    /// Constructor
-   rptOutputChapterVisitor(
+   OutputChapterVisitor(
       std::_tostream* pMyOstream ///< the output stream
    )
    {
@@ -41,14 +44,16 @@ public:
 
 
    /// Visit a chapter
-   virtual void VisitChapter(rptChapter* pChapter) = 0;
+   virtual void VisitChapter(Chapter* pChapter) = 0;
 
 protected:
    std::_tostream* m_pOstream; ///< the output stream object
 
 private:
-   rptOutputChapterVisitor() = delete;
-   rptOutputChapterVisitor(const rptOutputChapterVisitor&) = delete;
-   rptOutputChapterVisitor& operator=(const rptOutputChapterVisitor&) = delete;
+   OutputChapterVisitor() = delete;
+   OutputChapterVisitor(const OutputChapterVisitor&) = delete;
+   OutputChapterVisitor& operator=(const OutputChapterVisitor&) = delete;
 };
+
+} // namespace WBFL::Reporter
 

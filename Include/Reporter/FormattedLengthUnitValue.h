@@ -24,10 +24,13 @@
 #pragma once
 
 #include <Reporter\ReporterExp.h>
-#include <Reporter\RcUnitValueT.h>
+#include <Reporter\UnitValueT.h>
+
+namespace WBFL::Reporter
+{
 
 /// Unit value formating class that reports length values as feet, inches and fractions e.g. 125.27083333 ft = 125'-3 1/4".
-class REPORTERCLASS rptFormattedLengthUnitValue : public rptLengthUnitValue
+class REPORTERCLASS FormattedLengthUnitValue : public LengthUnitValue
 {
 public:
    /// Specifies how values are rounded to a fraction of an inch. A value within 0.01 mm of a fraction is that fraction.
@@ -39,7 +42,7 @@ public:
       RoundDown ///< rounds down
    };
 
-   rptFormattedLengthUnitValue(Float64 value,               ///< unit value in system units
+   FormattedLengthUnitValue(Float64 value,               ///< unit value in system units
                                  const WBFL::Units::Length* pUnitOfMeasure, ///< Unit of measure
                                  Float64 zeroTolerance,  ///< tolerance for zeroness
                                  bool bShowUnitTag, ///< Indicates if the unit tag is shown
@@ -48,7 +51,7 @@ public:
                                  bool bFractionOnly, ///< if true, reports the number as a fraction only
                                  Rounding rounding ///< indicates how the value is to be rounded to the specified precision
                                  ) :  
-   rptLengthUnitValue( value, pUnitOfMeasure, zeroTolerance, bShowUnitTag )
+   LengthUnitValue( value, pUnitOfMeasure, zeroTolerance, bShowUnitTag )
    {
       m_bEnglish = bEnglish;
       m_Denominator = fraPrecision;
@@ -56,7 +59,7 @@ public:
       m_Rounding = rounding;
    }
 
-   rptFormattedLengthUnitValue(  const WBFL::Units::Length* pUnitOfMeasure, ///< Unit of measure
+   FormattedLengthUnitValue(  const WBFL::Units::Length* pUnitOfMeasure, ///< Unit of measure
                                  Float64 zeroTolerance,  ///< tolerance for zeroness
                                  bool bShowUnitTag, ///< Indicates if the unit tag is shown
                                  bool bEnglish,///< true if this is an english unit (if not, just use base class formatting)
@@ -64,7 +67,7 @@ public:
                                  bool bFractionOnly,///< if true, reports the number as a fraction only
                                  Rounding rounding///< indicates how the value is to be rounded to the specified precision
                                ) :  
-   rptLengthUnitValue( pUnitOfMeasure, zeroTolerance, bShowUnitTag )
+   LengthUnitValue( pUnitOfMeasure, zeroTolerance, bShowUnitTag )
    {
       m_bEnglish = bEnglish;
       m_Denominator = fraPrecision;
@@ -73,7 +76,7 @@ public:
    }
 
    /// Creates a clone
-   virtual rptReportContent* CreateClone() const override;
+   virtual ReportContent* CreateClone() const override;
 
    /// Returns the value as a formatted string
    virtual std::_tstring AsString() const override;
@@ -92,7 +95,7 @@ private:
    /// Rounds the value to the fraction of an inch
    FeetInches GetFeetInches() const;
 
-   /// Returns text such as 1'-2 1/4", with ^ and _ around the parts of the fraction for rptHtmlUnitTagFormat
+   /// Returns text such as 1'-2 1/4", with ^ and _ around the parts of the fraction for HtmlUnitTagFormat
    static std::_tstring AsString(const FeetInches& length);
 
    bool m_bEnglish;
@@ -100,3 +103,5 @@ private:
    bool m_bFractionOnly; // if true and if m_bEnglish is true, show only the fraction equivalent
    Rounding m_Rounding;
 };
+
+} // namespace WBFL::Reporter

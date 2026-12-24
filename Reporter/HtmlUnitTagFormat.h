@@ -25,19 +25,24 @@
 
 #include <Reporter\ReporterExp.h> // even though this class isn't exported, we need this to bring in WBFLTypes and other related headers
 
+namespace WBFL::Reporter
+{
+
 /// Formats a unit tag.
 ///
 /// Text following ^ are superscripted and text following _ are subscripted.
 /// Example: "m^2" results in m<sup>2</sup>
-class rptHtmlUnitTagFormat
+class HtmlUnitTagFormat
 {
 public:
    /// returns the HTML code for the unit tag.
    static std::_tstring Format(const std::_tstring& tag);
 
 private:
-   rptHtmlUnitTagFormat() = delete;
-   rptHtmlUnitTagFormat(const rptHtmlUnitTagFormat&) = delete;
-   rptHtmlUnitTagFormat& operator=(const rptHtmlUnitTagFormat&) = delete;
+   HtmlUnitTagFormat() = delete;
+   HtmlUnitTagFormat(const HtmlUnitTagFormat&) = delete;
+   HtmlUnitTagFormat& operator=(const HtmlUnitTagFormat&) = delete;
 };
+
+} // namespace WBFL::Reporter
 

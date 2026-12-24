@@ -23,162 +23,164 @@
 
 #include <Reporter\ReporterLib.h>
 #include <Reporter\Paragraph.h>
-#include <Reporter\RcString.h>
-#include <Reporter\RcInt.h>
-#include <Reporter\RcUnsigned.h>
-#include <Reporter\RcDateTime.h>
-#include <Reporter\RcHyperTarget.h>
-#include <Reporter\RcSymbol.h>
-#include <Reporter\RcScalar.h>
+#include <Reporter\Text.h>
+#include <Reporter\Integer.h>
+#include <Reporter\UnsignedInteger.h>
+#include <Reporter\DateTime.h>
+#include <Reporter\LinkTarget.h>
+#include <Reporter\Symbol.h>
+#include <Reporter\Scalar.h>
 #include <System\Checks.h>
 
-rptParagraph::rptParagraph(const rptStyleName& rStyleName):
-rptReportItem(rStyleName)
+using namespace WBFL::Reporter;
+
+Paragraph::Paragraph(const StyleName& rStyleName):
+ReportItem(rStyleName)
 {
 }
 
-rptParagraph::rptParagraph(const rptParagraph& rParagraph):
-rptReportItem(rParagraph)
+Paragraph::Paragraph(const Paragraph& rParagraph):
+ReportItem(rParagraph)
 {
    MakeCopy(rParagraph);
 }
 
 
-rptParagraph& rptParagraph::operator = (const rptParagraph& rParagraph)
+Paragraph& Paragraph::operator = (const Paragraph& rParagraph)
 {
    if(this != &rParagraph)
    {
-      rptReportItem::operator=(rParagraph);
+      ReportItem::operator=(rParagraph);
       MakeCopy(rParagraph);
    }
 
    return *this;
 }
 
-rptParagraph& rptParagraph::operator << (const rptReportContent& rContent )
+Paragraph& Paragraph::operator << (const ReportContent& rContent )
 {
    // create a clone and set its parent
-   std::shared_ptr<rptReportContent> rcp( rContent.CreateClone() );
+   std::shared_ptr<ReportContent> rcp( rContent.CreateClone() );
    rcp->SetParent(this);
    m_ContentVec.push_back(rcp);
    return *this;
 }
 
-rptParagraph& rptParagraph::operator << (rptReportContent* pContent )
+Paragraph& Paragraph::operator << (ReportContent* pContent )
 {
    PRECONDITION_NOT_NULL(pContent);
-   std::shared_ptr<rptReportContent> pc(pContent);
+   std::shared_ptr<ReportContent> pc(pContent);
    pc->SetParent(this);
    m_ContentVec.push_back( pc );
    return *this;
 }
 
-rptParagraph& rptParagraph::operator << (std::shared_ptr<rptReportContent>& pContent)
+Paragraph& Paragraph::operator << (std::shared_ptr<ReportContent>& pContent)
 {
    m_ContentVec.emplace_back(pContent);
    return *this;
 }
 
-rptParagraph& rptParagraph::operator << (const std::_tstring& str)
+Paragraph& Paragraph::operator << (const std::_tstring& str)
 {
-   std::shared_ptr<rptReportContent> rcp( std::make_shared<rptRcString>(str) );
+   std::shared_ptr<ReportContent> rcp( std::make_shared<Text>(str) );
    rcp->SetParent(this);
    m_ContentVec.push_back( rcp );
    return *this;
 }
 
-rptParagraph& rptParagraph::operator << (LPCTSTR str)
+Paragraph& Paragraph::operator << (LPCTSTR str)
 {
-   std::shared_ptr<rptReportContent> rcp(std::make_shared<rptRcString>(str) );
+   std::shared_ptr<ReportContent> rcp(std::make_shared<Text>(str) );
    rcp->SetParent(this);
    m_ContentVec.push_back( rcp );
    return *this;
 }
 
-rptParagraph& rptParagraph::operator<< (Int8 value)
+Paragraph& Paragraph::operator<< (Int8 value)
 {
-   std::shared_ptr<rptReportContent> rcp(std::make_shared<rptRcString>(std::_tstring(1,value)));
+   std::shared_ptr<ReportContent> rcp(std::make_shared<Text>(std::_tstring(1,value)));
    rcp->SetParent(this);
    m_ContentVec.push_back( rcp );
    return *this;
 }
 
-rptParagraph& rptParagraph::operator<< (Int16 value)
+Paragraph& Paragraph::operator<< (Int16 value)
 {
-   std::shared_ptr<rptReportContent> p_rc( std::make_shared<rptRcInt>( (Int64)value ) );
+   std::shared_ptr<ReportContent> p_rc( std::make_shared<Integer>( (Int64)value ) );
    p_rc->SetParent( this );
    m_ContentVec.push_back( p_rc );
    return *this;
 }
 
-rptParagraph& rptParagraph::operator<< (Int32 value)
+Paragraph& Paragraph::operator<< (Int32 value)
 {
-   std::shared_ptr<rptReportContent> p_rc( std::make_shared<rptRcInt>( (Int64)value ) );
+   std::shared_ptr<ReportContent> p_rc( std::make_shared<Integer>( (Int64)value ) );
    p_rc->SetParent( this );
    m_ContentVec.push_back( p_rc );
    return *this;
 }
 
-rptParagraph& rptParagraph::operator<< (Int64 value)
+Paragraph& Paragraph::operator<< (Int64 value)
 {
-   std::shared_ptr<rptReportContent> p_rc( std::make_shared<rptRcInt>( (Int64)value ) );
+   std::shared_ptr<ReportContent> p_rc( std::make_shared<Integer>( (Int64)value ) );
    p_rc->SetParent( this );
    m_ContentVec.push_back( p_rc );
    return *this;
 }
 
-rptParagraph& rptParagraph::operator<< (Uint8 value)
+Paragraph& Paragraph::operator<< (Uint8 value)
 {
-   std::shared_ptr<rptReportContent> p_rc(std::make_shared<rptRcUnsigned>( (Uint64)value ));
+   std::shared_ptr<ReportContent> p_rc(std::make_shared<UnsignedInteger>( (Uint64)value ));
    p_rc->SetParent( this );
    m_ContentVec.push_back( p_rc );
    return *this;
 }
 
-rptParagraph& rptParagraph::operator<< (Uint16 value)
+Paragraph& Paragraph::operator<< (Uint16 value)
 {
-   std::shared_ptr<rptReportContent> p_rc( std::make_shared<rptRcUnsigned>( (Uint64)value ) );
+   std::shared_ptr<ReportContent> p_rc( std::make_shared<UnsignedInteger>( (Uint64)value ) );
    p_rc->SetParent( this );
    m_ContentVec.push_back( p_rc );
    return *this;
 }
 
-rptParagraph& rptParagraph::operator<< (Uint32 value)
+Paragraph& Paragraph::operator<< (Uint32 value)
 {
-   std::shared_ptr<rptReportContent> p_rc( std::make_shared<rptRcUnsigned>( (Uint64)value ) );
+   std::shared_ptr<ReportContent> p_rc( std::make_shared<UnsignedInteger>( (Uint64)value ) );
    p_rc->SetParent( this );
    m_ContentVec.push_back( p_rc );
    return *this;
 }
 
-rptParagraph& rptParagraph::operator<< (Uint64 value)
+Paragraph& Paragraph::operator<< (Uint64 value)
 {
-   std::shared_ptr<rptReportContent> p_rc( std::make_shared<rptRcUnsigned>( (Uint64)value ) );
+   std::shared_ptr<ReportContent> p_rc( std::make_shared<UnsignedInteger>( (Uint64)value ) );
    p_rc->SetParent( this );
    m_ContentVec.push_back( p_rc );
    return *this;
 }
 
-rptParagraph& rptParagraph::operator<< (Float32 value)
+Paragraph& Paragraph::operator<< (Float32 value)
 {
-   std::shared_ptr<rptReportContent> rcp( std::make_shared<rptRcScalar>( (Float64)value ) );
+   std::shared_ptr<ReportContent> rcp( std::make_shared<Scalar>( (Float64)value ) );
    rcp->SetParent(this);
    m_ContentVec.push_back( rcp );
    return *this;
 }
 
-rptParagraph& rptParagraph::operator<< (Float64 value)
+Paragraph& Paragraph::operator<< (Float64 value)
 {
-   std::shared_ptr<rptReportContent> rcp( std::make_shared<rptRcScalar>( (Float64)value ));
+   std::shared_ptr<ReportContent> rcp( std::make_shared<Scalar>( (Float64)value ));
    rcp->SetParent(this);
    m_ContentVec.push_back( rcp );
    return *this;
 }
 
-rptParagraph& rptParagraph::InsertContent(IndexType location,rptReportContent* pContent)
+Paragraph& Paragraph::InsertContent(IndexType location,ReportContent* pContent)
 {
    PRECONDITION_NOT_NULL(pContent);
-   std::shared_ptr<rptReportContent> pc(pContent); // owns the content even if the location is wrong
+   std::shared_ptr<ReportContent> pc(pContent); // owns the content even if the location is wrong
    PRECONDITION(location <= m_ContentVec.size());
    pc->SetParent(this);
    m_ContentVec.insert(m_ContentVec.begin()+location,pc);
@@ -187,20 +189,20 @@ rptParagraph& rptParagraph::InsertContent(IndexType location,rptReportContent* p
 
 //======================== OPERATIONS =======================================
 
-void rptParagraph::Accept( rptParagraphVisitor& MyVisitor )
+void Paragraph::Accept( ParagraphVisitor& MyVisitor )
 {
    MyVisitor.VisitParagraph(this);
 }
 
-rptParagraph* rptParagraph::CreateClone() const
+Paragraph* Paragraph::CreateClone() const
 {
-   std::unique_ptr<rptParagraph> tmp( std::make_unique<rptParagraph>() );
+   std::unique_ptr<Paragraph> tmp( std::make_unique<Paragraph>() );
    *tmp = *this;
    return tmp.release();
 }
 
 
-void rptParagraph::MakeCopy( const rptParagraph& rParagraph) 
+void Paragraph::MakeCopy( const Paragraph& rParagraph) 
 {
    m_Name = rParagraph.m_Name;
 
@@ -209,7 +211,7 @@ void rptParagraph::MakeCopy( const rptParagraph& rParagraph)
    // Clone the paragraph's content.... both paragraphs can't own, and later try to delete, the same content
    for (auto rc : rParagraph.m_ContentVec)
    {
-      std::shared_ptr<rptReportContent> clone(rc->CreateClone());
+      std::shared_ptr<ReportContent> clone(rc->CreateClone());
       clone->ClearParent();
       clone->SetParent(this);
       m_ContentVec.push_back(clone);
@@ -217,7 +219,7 @@ void rptParagraph::MakeCopy( const rptParagraph& rParagraph)
 }
 
 //======================== ACCESS     =======================================
-LPCTSTR rptParagraph::GetName() const
+LPCTSTR Paragraph::GetName() const
 {
    if (!m_Name.empty())
       return m_Name.c_str();
@@ -225,33 +227,33 @@ LPCTSTR rptParagraph::GetName() const
       return nullptr;
 }
 
-void rptParagraph::SetName(LPCTSTR name)
+void Paragraph::SetName(LPCTSTR name)
 {
    m_Name.assign( name ? name : _T("") );
 }
 
 
-rptParagraph::ConstParagraphContentIterator rptParagraph::ConstBegin()
+Paragraph::ConstParagraphContentIterator Paragraph::ConstBegin()
 {
    return m_ContentVec.begin();
 }
 
-rptParagraph::ConstParagraphContentIterator rptParagraph::ConstEnd()
+Paragraph::ConstParagraphContentIterator Paragraph::ConstEnd()
 {
    return m_ContentVec.end();
 }
 
-rptParagraph::ParagraphContentIterator rptParagraph::Begin()
+Paragraph::ParagraphContentIterator Paragraph::Begin()
 {
    return m_ContentVec.begin();
 }
 
-rptParagraph::ParagraphContentIterator rptParagraph::End()
+Paragraph::ParagraphContentIterator Paragraph::End()
 {
    return m_ContentVec.end();
 }
 
-rptParagraph& rptParagraph::operator<<(std::unique_ptr<rptReportContent> pItem)
+Paragraph& Paragraph::operator<<(std::unique_ptr<ReportContent> pItem)
 {
    return *this << pItem.release();
 }

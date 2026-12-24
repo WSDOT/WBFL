@@ -28,65 +28,67 @@
 #include <WBFLSTL.h>
 #include <System\Flags.h>
 
-std::_tstring rptStyleManager::ms_ReportTitleStyle           = _T("ReportTitle");
-std::_tstring rptStyleManager::ms_ReportSubtitleStyle        = _T("ReportSubtitle");
-std::_tstring rptStyleManager::ms_ChapterTitleStyle          = _T("ChapterTitle");
-std::_tstring rptStyleManager::ms_HeadingStyle               = _T("Heading");
-std::_tstring rptStyleManager::ms_SubheadingStyle            = _T("Subheading");
-std::_tstring rptStyleManager::ms_TableColumnHeadingStyle    = _T("ColumnHeading");
-std::_tstring rptStyleManager::ms_FootnoteStyle              = _T("Footnote");
-std::_tstring rptStyleManager::ms_CopyrightStyle             = _T("Copyright");
-std::array<std::_tstring, 6> rptStyleManager::ms_TableCellStyle = {   _T("NB-LJ"),   _T("TB-LJ"),   _T("NB-RJ"),   _T("TB-RJ"),   _T("NB-CJ"),   _T("TB-CJ")};
-std::array<std::_tstring, 6> rptStyleManager::ms_TableStripeRowCellStyle = {_T("SR-NB-LJ"),_T("SR-TB-LJ"),_T("SR-NB-RJ"),_T("SR-TB-RJ"),_T("SR-NB-CJ"),_T("SR-TB-CJ")};
+using namespace WBFL::Reporter;
+
+std::_tstring StyleManager::ms_ReportTitleStyle           = _T("ReportTitle");
+std::_tstring StyleManager::ms_ReportSubtitleStyle        = _T("ReportSubtitle");
+std::_tstring StyleManager::ms_ChapterTitleStyle          = _T("ChapterTitle");
+std::_tstring StyleManager::ms_HeadingStyle               = _T("Heading");
+std::_tstring StyleManager::ms_SubheadingStyle            = _T("Subheading");
+std::_tstring StyleManager::ms_TableColumnHeadingStyle    = _T("ColumnHeading");
+std::_tstring StyleManager::ms_FootnoteStyle              = _T("Footnote");
+std::_tstring StyleManager::ms_CopyrightStyle             = _T("Copyright");
+std::array<std::_tstring, 6> StyleManager::ms_TableCellStyle = {   _T("NB-LJ"),   _T("TB-LJ"),   _T("NB-RJ"),   _T("TB-RJ"),   _T("NB-CJ"),   _T("TB-CJ")};
+std::array<std::_tstring, 6> StyleManager::ms_TableStripeRowCellStyle = {_T("SR-NB-LJ"),_T("SR-TB-LJ"),_T("SR-NB-RJ"),_T("SR-TB-RJ"),_T("SR-NB-CJ"),_T("SR-TB-CJ")};
 
 
-Float64 rptStyleManager::ms_MaxTableWidth = 7.5; // 7.5" wide tables
+Float64 StyleManager::ms_MaxTableWidth = 7.5; // 7.5" wide tables
 
-void rptStyleManager::InitStyles()
+void StyleManager::InitStyles()
 {
    // load up the style library
    bool flag;
-   rptFontStyleLibrary* psl = rptFontStyleLibrary::Instance();
+   FontStyleLibrary* psl = FontStyleLibrary::Instance();
 
    // Configure the default style
-   rptRiStyle& default_style = psl->GetDefaultStyle();
-   default_style.SetFontType(rptRiStyle::SWISS);
+   Style& default_style = psl->GetDefaultStyle();
+   default_style.SetFontType(Style::SWISS);
    default_style.SetFontSize(9);
 
    // Report Title
-   rptRiStyle rpttitle;
+   Style rpttitle;
    rpttitle.SetFontSize(16);
    rpttitle.SetIsHeading(true);
    rpttitle.SetBold( true );
-   rpttitle.SetFontType(rptRiStyle::SWISS);
-   rpttitle.SetAlignment(rptRiStyle::CENTER);
+   rpttitle.SetFontType(Style::SWISS);
+   rpttitle.SetAlignment(Style::CENTER);
    flag = psl->AddNamedStyle(ms_ReportTitleStyle, rpttitle);
    //ATLASSERT(flag);
 
    // Report Subtitle
-   rptRiStyle rptsubtitle;
+   Style rptsubtitle;
    rptsubtitle.SetFontSize(15);
    rptsubtitle.SetIsHeading(true);
    rptsubtitle.SetItalic( true );
-   rptsubtitle.SetFontType(rptRiStyle::SWISS);
-   rptsubtitle.SetAlignment(rptRiStyle::CENTER);
+   rptsubtitle.SetFontType(Style::SWISS);
+   rptsubtitle.SetAlignment(Style::CENTER);
    flag = psl->AddNamedStyle(ms_ReportSubtitleStyle, rptsubtitle);
    //ATLASSERT(flag);
 
    // Chapter Titles
-   rptRiStyle  chaptertitle;
-   chaptertitle.SetFontType(rptRiStyle::SWISS);
+   Style  chaptertitle;
+   chaptertitle.SetFontType(Style::SWISS);
    chaptertitle.SetFontSize(13);
    chaptertitle.SetIsHeading(true);
-   chaptertitle.SetAlignment(rptRiStyle::LEFT);
+   chaptertitle.SetAlignment(Style::LEFT);
    chaptertitle.SetBold( true );
-   chaptertitle.SetColor( rptRiStyle::Blue );
+   chaptertitle.SetColor( Style::Blue );
    flag = psl->AddNamedStyle(ms_ChapterTitleStyle, chaptertitle);
    //ATLASSERT(flag);
    
    // Headings
-   rptRiStyle headings;
-   headings.SetFontType(rptRiStyle::SWISS);
+   Style headings;
+   headings.SetFontType(Style::SWISS);
    headings.SetFontSize(11);
    headings.SetIsHeading(true);
    headings.SetBold( true );
@@ -94,8 +96,8 @@ void rptStyleManager::InitStyles()
    //ATLASSERT(flag);
    
    // SubHeadings
-   rptRiStyle subheadings;
-   subheadings.SetFontType(rptRiStyle::SWISS);
+   Style subheadings;
+   subheadings.SetFontType(Style::SWISS);
    subheadings.SetFontSize(9);
    subheadings.SetIsHeading(true);
    subheadings.SetItalic( true );
@@ -109,8 +111,8 @@ void rptStyleManager::InitStyles()
        PRECONDITION_RANGE(hLevel, 1, 6);
 
        // HTML Level Headings
-       rptRiStyle heading;
-       heading.SetFontType(rptRiStyle::SWISS);
+       Style heading;
+       heading.SetFontType(Style::SWISS);
        heading.SetFontSize(12 - hLevel);
        heading.SetIsHeading(true);
        heading.SetBold(true);
@@ -118,133 +120,133 @@ void rptStyleManager::InitStyles()
        //ATLASSERT(flag);
    }
 
-   //rptRiStyle  chaptertitle;
-   //chaptertitle.SetFontType(rptRiStyle::SWISS);
+   //Style  chaptertitle;
+   //chaptertitle.SetFontType(Style::SWISS);
    //chaptertitle.SetFontSize(13);
    //chaptertitle.SetIsHeading(true);
-   //chaptertitle.SetAlignment(rptRiStyle::LEFT);
+   //chaptertitle.SetAlignment(Style::LEFT);
    //chaptertitle.SetBold(true);
-   //chaptertitle.SetColor(rptRiStyle::Blue);
+   //chaptertitle.SetColor(Style::Blue);
    //psl->SetHeadingStyle(1, chaptertitle);
 
 
    // Table Column Headings
-   rptRiStyle colheadings;
+   Style colheadings;
    colheadings.SetFontSize(9);
-   colheadings.SetFontType(rptRiStyle::SWISS);
-   colheadings.SetAlignment(rptRiStyle::CENTER);
-   colheadings.SetVerticalAlignment( rptRiStyle::TOP );
+   colheadings.SetFontType(Style::SWISS);
+   colheadings.SetAlignment(Style::CENTER);
+   colheadings.SetVerticalAlignment( Style::TOP );
    colheadings.SetBold( true );
-   colheadings.SetBGColor( rptRiStyle::LightSteelBlue );
+   colheadings.SetBGColor( Style::LightSteelBlue );
    flag = psl->AddNamedStyle(ms_TableColumnHeadingStyle, colheadings);
    //ATLASSERT(flag);
 
    // Setup basic style
-   rptRiStyle cell;
-   cell.SetFontType(rptRiStyle::SWISS);
+   Style cell;
+   cell.SetFontType(Style::SWISS);
    cell.SetFontSize(9);
 
    // Style for No Border, Left Justified
-   cell.SetAlignment(rptRiStyle::LEFT);
-   cell.SetVerticalAlignment( rptRiStyle::TOP );
-   cell.SetTopBorder(rptRiStyle::NOBORDER);
-   cell.SetBottomBorder(rptRiStyle::NOBORDER);
-   cell.SetLeftBorder(rptRiStyle::NOBORDER);
-   cell.SetRightBorder(rptRiStyle::NOBORDER);
+   cell.SetAlignment(Style::LEFT);
+   cell.SetVerticalAlignment( Style::TOP );
+   cell.SetTopBorder(Style::NOBORDER);
+   cell.SetBottomBorder(Style::NOBORDER);
+   cell.SetLeftBorder(Style::NOBORDER);
+   cell.SetRightBorder(Style::NOBORDER);
    psl->AddNamedStyle(ms_TableCellStyle[0],cell);
 
    // Style for Thin Border, Left Justified
-   cell.SetTopBorder(rptRiStyle::HAIR_THICK);
-   cell.SetBottomBorder(rptRiStyle::HAIR_THICK);
-   cell.SetLeftBorder(rptRiStyle::HAIR_THICK);
-   cell.SetRightBorder(rptRiStyle::HAIR_THICK);
+   cell.SetTopBorder(Style::HAIR_THICK);
+   cell.SetBottomBorder(Style::HAIR_THICK);
+   cell.SetLeftBorder(Style::HAIR_THICK);
+   cell.SetRightBorder(Style::HAIR_THICK);
    psl->AddNamedStyle(ms_TableCellStyle[1],cell);
 
 
    // Style for No Border, Right Justified
-   cell.SetAlignment(rptRiStyle::RIGHT);
-   cell.SetTopBorder(rptRiStyle::NOBORDER);
-   cell.SetBottomBorder(rptRiStyle::NOBORDER);
-   cell.SetLeftBorder(rptRiStyle::NOBORDER);
-   cell.SetRightBorder(rptRiStyle::NOBORDER);
+   cell.SetAlignment(Style::RIGHT);
+   cell.SetTopBorder(Style::NOBORDER);
+   cell.SetBottomBorder(Style::NOBORDER);
+   cell.SetLeftBorder(Style::NOBORDER);
+   cell.SetRightBorder(Style::NOBORDER);
    psl->AddNamedStyle(ms_TableCellStyle[2],cell);
 
    // Style for Thin Border, Right Justified
-   cell.SetTopBorder(rptRiStyle::HAIR_THICK);
-   cell.SetBottomBorder(rptRiStyle::HAIR_THICK);
-   cell.SetLeftBorder(rptRiStyle::HAIR_THICK);
-   cell.SetRightBorder(rptRiStyle::HAIR_THICK);
+   cell.SetTopBorder(Style::HAIR_THICK);
+   cell.SetBottomBorder(Style::HAIR_THICK);
+   cell.SetLeftBorder(Style::HAIR_THICK);
+   cell.SetRightBorder(Style::HAIR_THICK);
    psl->AddNamedStyle(ms_TableCellStyle[3],cell);
 
    // Style for No Border, Center Justified
-   cell.SetAlignment(rptRiStyle::CENTER);
-   cell.SetTopBorder(rptRiStyle::NOBORDER);
-   cell.SetBottomBorder(rptRiStyle::NOBORDER);
-   cell.SetLeftBorder(rptRiStyle::NOBORDER);
-   cell.SetRightBorder(rptRiStyle::NOBORDER);
+   cell.SetAlignment(Style::CENTER);
+   cell.SetTopBorder(Style::NOBORDER);
+   cell.SetBottomBorder(Style::NOBORDER);
+   cell.SetLeftBorder(Style::NOBORDER);
+   cell.SetRightBorder(Style::NOBORDER);
    psl->AddNamedStyle(ms_TableCellStyle[4],cell);
 
    // Style for Thin Border, Right Justified
-   cell.SetTopBorder(rptRiStyle::HAIR_THICK);
-   cell.SetBottomBorder(rptRiStyle::HAIR_THICK);
-   cell.SetLeftBorder(rptRiStyle::HAIR_THICK);
-   cell.SetRightBorder(rptRiStyle::HAIR_THICK);
+   cell.SetTopBorder(Style::HAIR_THICK);
+   cell.SetBottomBorder(Style::HAIR_THICK);
+   cell.SetLeftBorder(Style::HAIR_THICK);
+   cell.SetRightBorder(Style::HAIR_THICK);
    psl->AddNamedStyle(ms_TableCellStyle[5],cell);
 
    for ( int i = 0; i < 6; i++ )
    {
-      rptRiStyle stripe_row_cell = psl->GetNamedStyle(ms_TableCellStyle[i]);
-      stripe_row_cell.SetBGColor( rptRiStyle::AliceBlue );
+      Style stripe_row_cell = psl->GetNamedStyle(ms_TableCellStyle[i]);
+      stripe_row_cell.SetBGColor( Style::AliceBlue );
       psl->AddNamedStyle( ms_TableStripeRowCellStyle[i],stripe_row_cell);
    }
 
    // Footnote style
-   rptRiStyle footnote;
-   footnote.SetFontType( rptRiStyle::SWISS );
+   Style footnote;
+   footnote.SetFontType( Style::SWISS );
    footnote.SetFontSize(8);
-   footnote.SetAlignment(rptRiStyle::LEFT);
+   footnote.SetAlignment(Style::LEFT);
    flag = psl->AddNamedStyle( ms_FootnoteStyle, footnote );
 
    // Copyright style
-   rptRiStyle copyright;
-   copyright.SetFontType( rptRiStyle::SWISS );
+   Style copyright;
+   copyright.SetFontType( Style::SWISS );
    copyright.SetFontSize(8);
-   copyright.SetAlignment(rptRiStyle::CENTER);
+   copyright.SetAlignment(Style::CENTER);
    flag = psl->AddNamedStyle( ms_CopyrightStyle, copyright );
 }
 
 
-LPCTSTR rptStyleManager::GetReportTitleStyle()
+LPCTSTR StyleManager::GetReportTitleStyle()
 {
    return ms_ReportTitleStyle.c_str();
 }
 
-LPCTSTR rptStyleManager::GetReportSubtitleStyle()
+LPCTSTR StyleManager::GetReportSubtitleStyle()
 {
    return ms_ReportSubtitleStyle.c_str();
 }
 
-LPCTSTR rptStyleManager::GetChapterTitleStyle()
+LPCTSTR StyleManager::GetChapterTitleStyle()
 {
    return ms_ChapterTitleStyle.c_str();
 }
 
-LPCTSTR rptStyleManager::GetHeadingStyle()
+LPCTSTR StyleManager::GetHeadingStyle()
 {
    return ms_HeadingStyle.c_str();
 }
 
-LPCTSTR rptStyleManager::GetSubheadingStyle()
+LPCTSTR StyleManager::GetSubheadingStyle()
 {
    return ms_SubheadingStyle.c_str();
 }
 
-LPCTSTR rptStyleManager::GetTableColumnHeadingStyle()
+LPCTSTR StyleManager::GetTableColumnHeadingStyle()
 {
    return ms_TableColumnHeadingStyle.c_str();
 }
 
-LPCTSTR rptStyleManager::GetTableCellStyle(Uint32 style)
+LPCTSTR StyleManager::GetTableCellStyle(Uint32 style)
 {
    // Bit 1 = Border Style
    // Bit 2 = Justification
@@ -285,7 +287,7 @@ LPCTSTR rptStyleManager::GetTableCellStyle(Uint32 style)
    return ms_TableCellStyle[index].c_str();
 }
 
-LPCTSTR rptStyleManager::GetTableStripeRowCellStyle(Uint32 style)
+LPCTSTR StyleManager::GetTableStripeRowCellStyle(Uint32 style)
 {
    // Bit 1 = Border Style
    // Bit 2 = Justification
@@ -326,105 +328,105 @@ LPCTSTR rptStyleManager::GetTableStripeRowCellStyle(Uint32 style)
    return ms_TableStripeRowCellStyle[index].c_str();
 }
 
-LPCTSTR rptStyleManager::GetFootnoteStyle()
+LPCTSTR StyleManager::GetFootnoteStyle()
 {
    return ms_FootnoteStyle.c_str();
 }
 
-LPCTSTR rptStyleManager::GetCopyrightStyle()
+LPCTSTR StyleManager::GetCopyrightStyle()
 {
    return ms_CopyrightStyle.c_str();
 }
 
-Float64 rptStyleManager::GetMaxTableWidth()
+Float64 StyleManager::GetMaxTableWidth()
 {
    return ms_MaxTableWidth;
 }
 
-rptHeading* rptStyleManager::CreateHeading(Uint8 hLevel)
+Heading* StyleManager::CreateHeading(Uint8 hLevel)
 {
     PRECONDITION_RANGE(hLevel, 1, 6);
 
-    rptHeading* pHeading = new rptHeading(hLevel);
+    Heading* pHeading = new Heading(hLevel);
 
     return pHeading;
 }
 
-rptHeading* rptStyleManager::CreateChapterHeading()
+Heading* StyleManager::CreateChapterHeading()
 {
    return CreateHeading(1);
 }
 
-rptHeading* rptStyleManager::CreateHeading()
+Heading* StyleManager::CreateHeading()
 {
     return CreateHeading(1);
 }
 
-rptHeading* rptStyleManager::CreateSubHeading()
+Heading* StyleManager::CreateSubHeading()
 {
     return CreateHeading(2);
 }
 
-rptRcTable* rptStyleManager::CreateDefaultTable(ColumnIndexType numColumns, const std::_tstring& strLabel)
+Table* StyleManager::CreateDefaultTable(ColumnIndexType numColumns, const std::_tstring& strLabel)
 {
    return CreateDefaultTable(numColumns,strLabel.c_str());
 }
 
-rptRcTable* rptStyleManager::CreateDefaultTable(ColumnIndexType numColumns, LPCTSTR lpszLabel)
+Table* StyleManager::CreateDefaultTable(ColumnIndexType numColumns, LPCTSTR lpszLabel)
 {
-   rptRcTable* pTable = new rptRcTable( numColumns, 0.0/*rptStyleManager::GetMaxTableWidth()*/ );
+   Table* pTable = new Table( numColumns, 0.0/*StyleManager::GetMaxTableWidth()*/ );
    if (lstrlen(lpszLabel) > 0)
    {
       pTable->TableLabel() << lpszLabel;
    }
 
-   rptStyleManager::ConfigureTable(pTable);
+   StyleManager::ConfigureTable(pTable);
 
    return pTable;
 }
 
-rptRcTable* rptStyleManager::CreateTableNoHeading(ColumnIndexType numColumns, const std::_tstring& strLabel)
+Table* StyleManager::CreateTableNoHeading(ColumnIndexType numColumns, const std::_tstring& strLabel)
 {
    return CreateTableNoHeading(numColumns,strLabel.c_str());
 }
 
-rptRcTable* rptStyleManager::CreateTableNoHeading(ColumnIndexType numColumns, LPCTSTR lpszLabel)
+Table* StyleManager::CreateTableNoHeading(ColumnIndexType numColumns, LPCTSTR lpszLabel)
 {
-   rptRcTable* pTable = CreateDefaultTable(numColumns,lpszLabel);
+   Table* pTable = CreateDefaultTable(numColumns,lpszLabel);
 
-   pTable->SetTableHeaderStyle( rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT) );
+   pTable->SetTableHeaderStyle( StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT) );
    pTable->SetNumberOfHeaderRows(0);
 
    for ( Uint16 i = 0; i < numColumns; i++ )
    {
-      pTable->SetColumnStyle(i, rptStyleManager::GetTableCellStyle( CB_NONE | CJ_LEFT ) );
-      pTable->SetStripeRowColumnStyle( i, rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT) );
+      pTable->SetColumnStyle(i, StyleManager::GetTableCellStyle( CB_NONE | CJ_LEFT ) );
+      pTable->SetStripeRowColumnStyle( i, StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT) );
    }
 
    return pTable;
 }
 
-rptRcTable* rptStyleManager::CreateLayoutTable(ColumnIndexType nColumns,const std::_tstring& strLabel)
+Table* StyleManager::CreateLayoutTable(ColumnIndexType nColumns,const std::_tstring& strLabel)
 {
    return CreateLayoutTable(nColumns,strLabel.c_str());
 }
 
-rptRcTable* rptStyleManager::CreateLayoutTable(ColumnIndexType nColumns,LPCTSTR lpszLabel)
+Table* StyleManager::CreateLayoutTable(ColumnIndexType nColumns,LPCTSTR lpszLabel)
 {
-   rptRcTable* pLayoutTable = CreateTableNoHeading(nColumns,lpszLabel);
-   pLayoutTable->SetInsideBorderStyle(rptRiStyle::NOBORDER);
-   pLayoutTable->SetOutsideBorderStyle(rptRiStyle::NOBORDER);
+   Table* pLayoutTable = CreateTableNoHeading(nColumns,lpszLabel);
+   pLayoutTable->SetInsideBorderStyle(Style::NOBORDER);
+   pLayoutTable->SetOutsideBorderStyle(Style::NOBORDER);
    pLayoutTable->EnableRowStriping(false);
    return pLayoutTable;
 }
 
-void rptStyleManager::ConfigureTable(rptRcTable* pTable)
+void StyleManager::ConfigureTable(Table* pTable)
 {
-   pTable->SetStyleName( rptStyleManager::GetTableCellStyle(CB_NONE | CJ_RIGHT) );
-   pTable->TableLabel().SetStyleName( rptStyleManager::GetHeadingStyle() );
-   pTable->SetTableHeaderStyle( rptStyleManager::GetTableColumnHeadingStyle() );
-   pTable->SetOutsideBorderStyle( rptRiStyle::HAIR_THICK );
-   pTable->SetInsideBorderStyle( rptRiStyle::NOBORDER );
+   pTable->SetStyleName( StyleManager::GetTableCellStyle(CB_NONE | CJ_RIGHT) );
+   pTable->TableLabel().SetStyleName( StyleManager::GetHeadingStyle() );
+   pTable->SetTableHeaderStyle( StyleManager::GetTableColumnHeadingStyle() );
+   pTable->SetOutsideBorderStyle( Style::HAIR_THICK );
+   pTable->SetInsideBorderStyle( Style::NOBORDER );
    pTable->SetCellPad( 0.015625 );
 
    pTable->EnableRowStriping(true);
@@ -433,22 +435,22 @@ void rptStyleManager::ConfigureTable(rptRcTable* pTable)
 
    for ( ColumnIndexType i = 0; i < numColumns; i++ )
    {
-      pTable->SetColumnStyle( i, rptStyleManager::GetTableCellStyle(CB_NONE | CJ_RIGHT) );
-      pTable->SetStripeRowColumnStyle( i, rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_RIGHT) );
+      pTable->SetColumnStyle( i, StyleManager::GetTableCellStyle(CB_NONE | CJ_RIGHT) );
+      pTable->SetStripeRowColumnStyle( i, StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_RIGHT) );
    }
 }
 
-LPCTSTR rptStyleManager::GetImagePath()
+LPCTSTR StyleManager::GetImagePath()
 {
-   return rptReportImages::GetImagePath();
+   return ReportImages::GetImagePath();
 }
 
-void rptStyleManager::SetReportCoverImage(LPCTSTR strImagePath)
+void StyleManager::SetReportCoverImage(LPCTSTR strImagePath)
 {
-   rptReportImages::SetCoverImage(strImagePath);
+   ReportImages::SetCoverImage(strImagePath);
 }
 
-LPCTSTR rptStyleManager::GetReportCoverImage()
+LPCTSTR StyleManager::GetReportCoverImage()
 {
-   return rptReportImages::GetCoverImage();
+   return ReportImages::GetCoverImage();
 }

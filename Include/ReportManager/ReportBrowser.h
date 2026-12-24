@@ -29,7 +29,7 @@
 
 #include <ReportManager/IReportView.h>
 
-class rptReport;
+namespace WBFL::Reporter { class Report; }
 class TweakIESettings;
 
 namespace WBFL
@@ -52,20 +52,20 @@ namespace WBFL
 	      ~ReportBrowser();
 
          /// Initializes the report browser window
-         /// \todo The rptReport should be constant, but can't be until the WBFL::Reporter framework is updated
+         /// \todo The WBFL::Reporter::Report should be constant, but can't be until the WBFL::Reporter framework is updated
          bool Initialize(
             HWND hwnd, ///< handle to the parent window
             DWORD dwStyle, ///< additional window styles (WS_CHILD | WS_VISIBLE are provided)
             const std::shared_ptr<const ReportBuilderManager>& pRptMgr, ///< Report builder manager
             const std::shared_ptr<ReportSpecification>& pRptSpec, ///< The report specification
             const std::shared_ptr<const ReportSpecificationBuilder>& pRptSpecBuilder, ///< The Report specification builder
-            std::shared_ptr<rptReport>& pReport ///< The report to display
+            std::shared_ptr<WBFL::Reporter::Report>& pReport ///< The report to display
          );
 
          /// Updates the browser's content with the new report.
-         /// \todo The rptReport should be constant, but can't be until the WBFL::Reporter framework is updated
+         /// \todo The WBFL::Reporter::Report should be constant, but can't be until the WBFL::Reporter framework is updated
          void UpdateReport(
-            std::shared_ptr<rptReport>& pReport, ///< The new report
+            std::shared_ptr<WBFL::Reporter::Report>& pReport, ///< The new report
             bool bRefresh ///< If true, the browser window is refreshed with the new report content
          );
 
@@ -73,8 +73,8 @@ namespace WBFL
          std::shared_ptr<ReportSpecification> GetReportSpecification();
 
          /// Returns the report
-         /// \todo The rptReport should be constant, but can't be until the WBFL::Reporter framework is updated
-         std::shared_ptr<rptReport> GetReport();
+         /// \todo The WBFL::Reporter::Report should be constant, but can't be until the WBFL::Reporter framework is updated
+         std::shared_ptr<WBFL::Reporter::Report> GetReport();
 
          /// Returns the report title
          std::_tstring GetReportTitle();
@@ -128,7 +128,7 @@ namespace WBFL
          std::_tstring m_Filename;
          std::shared_ptr<ReportSpecification> m_pRptSpec;
          std::shared_ptr<const ReportSpecificationBuilder> m_pRptSpecBuilder;
-         std::shared_ptr<rptReport> m_pReport;
+         std::shared_ptr<WBFL::Reporter::Report> m_pReport;
          std::shared_ptr<const ReportBuilderManager> m_pRptMgr;
 
          Type m_BrowserType;

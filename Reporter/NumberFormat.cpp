@@ -24,7 +24,9 @@
 #include <Reporter\ReporterLib.h>
 #include <Reporter\NumberFormat.h>
 
-std::_tstring rptNumberFormat::FormatNumber(Float64 value) const
+using namespace WBFL::Reporter;
+
+std::_tstring NumberFormat::FormatNumber(Float64 value) const
 {
    WBFL::System::NumericFormatTool tool(m_Format, m_Width, m_Precision);
    return tool.AsString(value);

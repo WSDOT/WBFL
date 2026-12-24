@@ -26,6 +26,8 @@
 #include <Stability/LiftingCheckArtifact.h>
 #include <Units\Units.h>
 
+using namespace WBFL::Reporter;
+
 using namespace WBFL::Stability;
 
 CCLiftingTensionStressLimit::CCLiftingTensionStressLimit()
@@ -103,10 +105,10 @@ Float64 CCLiftingTensionStressLimit::GetRequiredFcTensionWithRebar(const Lifting
    return fcReqd;
 }
 
-void CCLiftingTensionStressLimit::ReportTensionLimit(rptParagraph* pPara, const WBFL::Units::IndirectMeasure* pDisplayUnits) const
+void CCLiftingTensionStressLimit::ReportTensionLimit(Paragraph* pPara, const WBFL::Units::IndirectMeasure* pDisplayUnits) const
 {
-   INIT_UV_PROTOTYPE(rptSqrtPressureValue, tension_coeff, pDisplayUnits->SqrtPressure, false);
-   INIT_UV_PROTOTYPE(rptStressUnitValue, stress, pDisplayUnits->Stress, true);
+   INIT_UV_PROTOTYPE(SqrtPressureSectionValue, tension_coeff, pDisplayUnits->SqrtPressure, false);
+   INIT_UV_PROTOTYPE(StressUnitValue, stress, pDisplayUnits->Stress, true);
 
    bool bLambda = (WBFL::LRFD::BDSManager::Edition::SeventhEditionWith2016Interims <= WBFL::LRFD::BDSManager::GetEdition() ? true : false);
 
@@ -138,9 +140,9 @@ void CCLiftingTensionStressLimit::ReportTensionLimit(rptParagraph* pPara, const 
    }
 }
 
-void CCLiftingTensionStressLimit::ReportRequiredConcreteStrength(const LiftingCheckArtifact* pArtifact, rptParagraph* pPara, const WBFL::Units::IndirectMeasure* pDisplayUnits) const
+void CCLiftingTensionStressLimit::ReportRequiredConcreteStrength(const LiftingCheckArtifact* pArtifact, Paragraph* pPara, const WBFL::Units::IndirectMeasure* pDisplayUnits) const
 {
-   INIT_UV_PROTOTYPE(rptStressUnitValue, stress, pDisplayUnits->Stress, true);
+   INIT_UV_PROTOTYPE(StressUnitValue, stress, pDisplayUnits->Stress, true);
 
    Float64 fcReqd = GetRequiredFcTensionWithoutRebar(pArtifact);;
    *pPara << RPT_FCI << _T(" required for tensile stress = ");
@@ -202,15 +204,15 @@ Float64 PCIUHPCLiftingTensionStressLimit::GetRequiredFcTensionWithRebar(const Li
     return GetRequiredFcTension(pArtifact);
 }
 
-void PCIUHPCLiftingTensionStressLimit::ReportTensionLimit(rptParagraph* pPara, const WBFL::Units::IndirectMeasure* pDisplayUnits) const
+void PCIUHPCLiftingTensionStressLimit::ReportTensionLimit(Paragraph* pPara, const WBFL::Units::IndirectMeasure* pDisplayUnits) const
 {
-   INIT_UV_PROTOTYPE(rptStressUnitValue, stress, pDisplayUnits->Stress, true);
+   INIT_UV_PROTOTYPE(StressUnitValue, stress, pDisplayUnits->Stress, true);
    *pPara << _T("Tension stress limit = (2/3)(") << RPT_STRESS(_T("fc")) << _T(")") << symbol(ROOT) << overline(ON) << _T("(") << RPT_FCI << _T("/") << RPT_FC << _T(")") << overline(OFF) << _T(" = ") << stress.SetValue(AllowableTension) << rptNewLine;
 }
 
-void PCIUHPCLiftingTensionStressLimit::ReportRequiredConcreteStrength(const LiftingCheckArtifact* pArtifact, rptParagraph* pPara, const WBFL::Units::IndirectMeasure* pDisplayUnits) const
+void PCIUHPCLiftingTensionStressLimit::ReportRequiredConcreteStrength(const LiftingCheckArtifact* pArtifact, Paragraph* pPara, const WBFL::Units::IndirectMeasure* pDisplayUnits) const
 {
-   INIT_UV_PROTOTYPE(rptStressUnitValue, stress, pDisplayUnits->Stress, true);
+   INIT_UV_PROTOTYPE(StressUnitValue, stress, pDisplayUnits->Stress, true);
 
    Float64 fcReqd = GetRequiredFcTension(pArtifact);
    *pPara << RPT_FCI << _T(" required for tensile stress = ");
@@ -257,15 +259,15 @@ Float64 UHPCLiftingTensionStressLimit::GetRequiredFcTensionWithRebar(const Lifti
    return GetRequiredFcTension(pArtifact);
 }
 
-void UHPCLiftingTensionStressLimit::ReportTensionLimit(rptParagraph* pPara, const WBFL::Units::IndirectMeasure* pDisplayUnits) const
+void UHPCLiftingTensionStressLimit::ReportTensionLimit(Paragraph* pPara, const WBFL::Units::IndirectMeasure* pDisplayUnits) const
 {
-   INIT_UV_PROTOTYPE(rptStressUnitValue, stress, pDisplayUnits->Stress, true);
+   INIT_UV_PROTOTYPE(StressUnitValue, stress, pDisplayUnits->Stress, true);
    *pPara << _T("Tension stress limit = ") << Sub2(symbol(gamma),_T("u")) << RPT_STRESS(_T("t,cri")) << _T(" = ") << stress.SetValue(AllowableTension) << rptNewLine;
 }
 
-void UHPCLiftingTensionStressLimit::ReportRequiredConcreteStrength(const LiftingCheckArtifact* pArtifact, rptParagraph* pPara, const WBFL::Units::IndirectMeasure* pDisplayUnits) const
+void UHPCLiftingTensionStressLimit::ReportRequiredConcreteStrength(const LiftingCheckArtifact* pArtifact, Paragraph* pPara, const WBFL::Units::IndirectMeasure* pDisplayUnits) const
 {
-   INIT_UV_PROTOTYPE(rptStressUnitValue, stress, pDisplayUnits->Stress, true);
+   INIT_UV_PROTOTYPE(StressUnitValue, stress, pDisplayUnits->Stress, true);
 
    Float64 ft_cri_Reqd = GetRequiredFcTension(pArtifact);
    *pPara << RPT_STRESS(_T("t,cri")) << _T(" required for tensile stress = ");

@@ -24,35 +24,37 @@
 #include <Reporter\CDRatio.h>
 #include <MathEx.h>
 
-rptRcSymbol rptCDRatio::m_RcSymbolInfinity(rptRcSymbol::infinity);
-WBFL::System::NumericFormatTool rptCDRatio::m_FormatTool(WBFL::System::NumericFormatTool::Format::Fixed,0,2);
+using namespace WBFL::Reporter;
 
-rptCDRatio::rptCDRatio():
-rptRcString(_T("Undef"))
+Symbol CDRatio::m_RcSymbolInfinity(Symbol::infinity);
+WBFL::System::NumericFormatTool CDRatio::m_FormatTool(WBFL::System::NumericFormatTool::Format::Fixed,0,2);
+
+CDRatio::CDRatio():
+Text(_T("Undef"))
 {
 }
 
-rptReportContent* rptCDRatio::CreateClone() const
+ReportContent* CDRatio::CreateClone() const
 {
-   return new rptCDRatio( *this );
+   return new CDRatio( *this );
 }
 
-rptReportContent& rptCDRatio::SetValue(Float64 cdr,bool passed)
+ReportContent& CDRatio::SetValue(Float64 cdr,bool passed)
 {
    if (cdr == CDR_INF) return m_RcSymbolInfinity;
-   if (cdr == CDR_NA) return rptRcString::SetValue(_T("N/A"));
-   if (cdr == CDR_SKIP) return rptRcString::SetValue(_T("-"));
-   if (CDR_LARGE <= cdr) return rptRcString::SetValue(_T("10+"));
-   return rptRcString::SetValue(RatioAsString(cdr, passed).c_str());
+   if (cdr == CDR_NA) return Text::SetValue(_T("N/A"));
+   if (cdr == CDR_SKIP) return Text::SetValue(_T("-"));
+   if (CDR_LARGE <= cdr) return Text::SetValue(_T("10+"));
+   return Text::SetValue(RatioAsString(cdr, passed).c_str());
 }
 
-rptReportContent& rptCDRatio::SetValue(Float64 capacity, Float64 demand, bool passed)
+ReportContent& CDRatio::SetValue(Float64 capacity, Float64 demand, bool passed)
 {
    if (!IsEqual(capacity,0.0) && IsEqual(demand,0.0)) return m_RcSymbolInfinity;
-   return rptRcString::SetValue(AsString(capacity,demand,passed).c_str());
+   return Text::SetValue(AsString(capacity,demand,passed).c_str());
 }
 
-std::_tstring rptCDRatio::AsString(Float64 capacity, Float64 demand, bool passed) const
+std::_tstring CDRatio::AsString(Float64 capacity, Float64 demand, bool passed) const
 {
    if (Sign(capacity) != Sign(demand)) return _T("-"); // Cannot have negative c/d
    if (IsEqual(capacity,0.0)) return _T("0.00"); // c/d for c==0.0 makes no sense, the caller should have caught it
@@ -63,7 +65,7 @@ std::_tstring rptCDRatio::AsString(Float64 capacity, Float64 demand, bool passed
    return RatioAsString(cd, passed);
 }
 
-std::_tstring rptCDRatio::RatioAsString(Float64 cdr, bool passed)
+std::_tstring CDRatio::RatioAsString(Float64 cdr, bool passed)
 {
    std::_tstring strCDR = m_FormatTool.AsString(cdr);
    if (strCDR == _T("1.00") && !passed) return _T("0.99"); // a ratio that fails can't look like one that passes

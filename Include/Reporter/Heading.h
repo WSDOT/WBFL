@@ -24,22 +24,25 @@
 #pragma once
 #include <Reporter\Paragraph.h>
 
-    class REPORTERCLASS rptHeading : public rptParagraph
+namespace WBFL::Reporter
+{
+
+    class REPORTERCLASS Heading : public Paragraph
     {
 
     public:
 
         /// Creates an unnamed heading with a heading level
-        rptHeading(Uint8 hLevel);
+        Heading(Uint8 hLevel);
 
         /// get heading level
         Uint8 GetHeadingLevel() const;
 
         /// Accepts a pargraph visitor and calls VisitParagraph(this)
-        void Accept(rptParagraphVisitor& MyVisitor) override;
+        void Accept(ParagraphVisitor& MyVisitor) override;
 
         /// Creates a clone
-        rptParagraph* CreateClone() const override;
+        Paragraph* CreateClone() const override;
 
 
     private:
@@ -47,8 +50,10 @@
         Uint8 m_headingLevel;
 
     public:
-        bool operator==(const rptHeading& other) const;
+        bool operator==(const Heading& other) const;
     };
+
+} // namespace WBFL::Reporter
 
 
 

@@ -27,7 +27,7 @@
 #include <Stability/HaulingResults.h>
 #include <Units/IndirectMeasure.h>
 
-class rptParagraph;
+namespace WBFL::Reporter { class Paragraph; }
 class IEAFDisplayUnits;
 
 namespace WBFL
@@ -52,10 +52,10 @@ namespace WBFL
          virtual Float64 GetRequiredFcTensionWithRebar(HaulingSlope slope, const HaulingCheckArtifact* pArtifact) const = 0;
 
          /// Reports the tension stress limit
-         virtual void ReportTensionLimit(HaulingSlope slope, rptParagraph* pPara, const WBFL::Units::IndirectMeasure* pDisplayUnits) const = 0;
+         virtual void ReportTensionLimit(HaulingSlope slope, WBFL::Reporter::Paragraph* pPara, const WBFL::Units::IndirectMeasure* pDisplayUnits) const = 0;
 
          /// Reports the required concrete strength to satisfy the tension stress limit
-         virtual void ReportRequiredConcreteStrength(HaulingSlope slope, const HaulingCheckArtifact* pArtifact, rptParagraph* pPara, const WBFL::Units::IndirectMeasure* pDisplayUnits) const = 0;
+         virtual void ReportRequiredConcreteStrength(HaulingSlope slope, const HaulingCheckArtifact* pArtifact, WBFL::Reporter::Paragraph* pPara, const WBFL::Units::IndirectMeasure* pDisplayUnits) const = 0;
       };
 
       /// Conventional concrete tension stress limit
@@ -72,8 +72,8 @@ namespace WBFL
          virtual Float64 GetRequiredFcTension(HaulingSlope slope, const HaulingCheckArtifact* pArtifact) const override;
          virtual Float64 GetRequiredFcTensionWithoutRebar(HaulingSlope slope, const HaulingCheckArtifact* pArtifact) const override;
          virtual Float64 GetRequiredFcTensionWithRebar(HaulingSlope slope, const HaulingCheckArtifact* pArtifact) const override;
-         virtual void ReportTensionLimit(HaulingSlope slope, rptParagraph* pPara, const WBFL::Units::IndirectMeasure* pDisplayUnits) const override;
-         virtual void ReportRequiredConcreteStrength(HaulingSlope slope, const HaulingCheckArtifact* pArtifact, rptParagraph* pPara, const WBFL::Units::IndirectMeasure* pDisplayUnits) const override;
+         virtual void ReportTensionLimit(HaulingSlope slope, WBFL::Reporter::Paragraph* pPara, const WBFL::Units::IndirectMeasure* pDisplayUnits) const override;
+         virtual void ReportRequiredConcreteStrength(HaulingSlope slope, const HaulingCheckArtifact* pArtifact, WBFL::Reporter::Paragraph* pPara, const WBFL::Units::IndirectMeasure* pDisplayUnits) const override;
 
          Float64 Lambda; ///< concrete density modification factor (see LRFD 5.4.2.8)
 
@@ -103,8 +103,8 @@ namespace WBFL
          virtual Float64 GetRequiredFcTension(HaulingSlope slope, const HaulingCheckArtifact* pArtifact) const override;
          virtual Float64 GetRequiredFcTensionWithoutRebar(HaulingSlope slope, const HaulingCheckArtifact* pArtifact) const override { return GetRequiredFcTension(slope, pArtifact); }
          virtual Float64 GetRequiredFcTensionWithRebar(HaulingSlope slope, const HaulingCheckArtifact* pArtifact) const override { return GetRequiredFcTension(slope, pArtifact); }
-         virtual void ReportTensionLimit(HaulingSlope slope, rptParagraph* pPara, const WBFL::Units::IndirectMeasure* pDisplayUnits) const override;
-         virtual void ReportRequiredConcreteStrength(HaulingSlope slope, const HaulingCheckArtifact* pArtifact, rptParagraph* pPara, const WBFL::Units::IndirectMeasure* pDisplayUnits) const override;
+         virtual void ReportTensionLimit(HaulingSlope slope, WBFL::Reporter::Paragraph* pPara, const WBFL::Units::IndirectMeasure* pDisplayUnits) const override;
+         virtual void ReportRequiredConcreteStrength(HaulingSlope slope, const HaulingCheckArtifact* pArtifact, WBFL::Reporter::Paragraph* pPara, const WBFL::Units::IndirectMeasure* pDisplayUnits) const override;
 
          Float64 ffc;
          Float64 fc28;
@@ -126,8 +126,8 @@ namespace WBFL
          virtual Float64 GetRequiredFcTension(HaulingSlope slope, const HaulingCheckArtifact* pArtifact) const override;
          virtual Float64 GetRequiredFcTensionWithoutRebar(HaulingSlope slope, const HaulingCheckArtifact* pArtifact) const override { return GetRequiredFcTension(slope, pArtifact); }
          virtual Float64 GetRequiredFcTensionWithRebar(HaulingSlope slope, const HaulingCheckArtifact* pArtifact) const override { return GetRequiredFcTension(slope, pArtifact); }
-         virtual void ReportTensionLimit(HaulingSlope slope, rptParagraph* pPara, const WBFL::Units::IndirectMeasure* pDisplayUnits) const override;
-         virtual void ReportRequiredConcreteStrength(HaulingSlope slope, const HaulingCheckArtifact* pArtifact, rptParagraph* pPara, const WBFL::Units::IndirectMeasure* pDisplayUnits) const override;
+         virtual void ReportTensionLimit(HaulingSlope slope, WBFL::Reporter::Paragraph* pPara, const WBFL::Units::IndirectMeasure* pDisplayUnits) const override;
+         virtual void ReportRequiredConcreteStrength(HaulingSlope slope, const HaulingCheckArtifact* pArtifact, WBFL::Reporter::Paragraph* pPara, const WBFL::Units::IndirectMeasure* pDisplayUnits) const override;
 
          Float64 gamma_u;
          Float64 ft_cr;

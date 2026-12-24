@@ -27,13 +27,13 @@
 #include <ReportManager\ReportSpecification.h>
 #include <ReportManager\ReportHint.h>
 
-class rptChapter;
+namespace WBFL::Reporter { class Chapter; }
 
 namespace WBFL
 {
    namespace ReportMgr
    {
-      /// Abstract factory to create rptChapter objects
+      /// Abstract factory to create WBFL::Reporter::Chapter objects
       class REPORTMANAGERCLASS ChapterBuilder  
       {
       public:
@@ -53,7 +53,7 @@ namespace WBFL
          virtual bool Select() const = 0;
 
          /// Builds the chapter based on the reporting specification and output level
-         virtual rptChapter* Build(const std::shared_ptr<const ReportSpecification>& pRptSpec,Uint16 level) const = 0;
+         virtual WBFL::Reporter::Chapter* Build(const std::shared_ptr<const ReportSpecification>& pRptSpec,Uint16 level) const = 0;
 
          /// Returns true if the chapter needs to be re-built based on a reporting hint, reporting specification, and output level.
          /// Default implementation returns false

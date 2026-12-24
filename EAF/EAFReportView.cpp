@@ -44,6 +44,8 @@
 #include <MfcTools\Text.h>
 #include "ReportButton.h"
 
+using namespace WBFL::Reporter;
+
 
 
 /////////////////////////////////////////////////////////////////////////////
@@ -308,7 +310,7 @@ HRESULT CEAFReportView::UpdateReportBrowser(const std::shared_ptr<const WBFL::Re
 
          if ( pBuilder->NeedsUpdate(pHint,m_pReportSpec) )
          {
-            std::shared_ptr<rptReport> pReport = pBuilder->CreateReport( m_pReportSpec );
+            std::shared_ptr<Report> pReport = pBuilder->CreateReport( m_pReportSpec );
 
             if (m_pwndEdit->GetSafeHwnd())
             {
@@ -391,7 +393,7 @@ void CEAFReportView::RefreshReport()
 
    auto pRptBuilder = FindReportBuilder(m_pReportSpec->GetReportName());
 
-   std::shared_ptr<rptReport> pReport = pRptBuilder->CreateReport( m_pReportSpec );
+   std::shared_ptr<Report> pReport = pRptBuilder->CreateReport( m_pReportSpec );
 
    {
       CWaitCursor wait;

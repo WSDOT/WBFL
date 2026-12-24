@@ -26,29 +26,32 @@
 #include <Reporter\ReporterExp.h>
 #include <Reporter\OutputParagraphVisitor.h>
 
-class REPORTERCLASS rptPageLayout;
-class REPORTERCLASS rptHtmlHelper;
+namespace WBFL::Reporter
+{
+
+class REPORTERCLASS PageLayout;
+class REPORTERCLASS HtmlHelper;
 
 /// Visitor to generate HTML from a paragraph.
 ///
 /// This class visits a paragraph, generates HTML and sends it to the ostream defined in the constructor.
-class REPORTERCLASS rptHtmlParagraphVisitor : public rptOutputParagraphVisitor
+class REPORTERCLASS HtmlParagraphVisitor : public OutputParagraphVisitor
 {
 public:
    /// Constructor
-   rptHtmlParagraphVisitor(std::_tostream* pMyOstream, ///< output stream to receive the html code
-                           const rptPageLayout*   pPageLayout, ///< page layout information
-                           const rptHtmlHelper&   myHelper, ///< helper object for generating HTML code
+   HtmlParagraphVisitor(std::_tostream* pMyOstream, ///< output stream to receive the html code
+                           const PageLayout*   pPageLayout, ///< page layout information
+                           const HtmlHelper&   myHelper, ///< helper object for generating HTML code
                            Uint32 logPixelsX,///< horizontal screen resolution in pixels per inch
                            Uint32 logPixelsY///< vertical screen resolution in pixels per inch
    );
 
 
    /// visit a paragraph and generate Html
-   virtual void VisitParagraph(rptParagraph* pParagraph) override;
+   virtual void VisitParagraph(Paragraph* pParagraph) override;
 
    /// visit a heading and generate Html
-   virtual void VisitHeading(rptHeading* pHeading) override;
+   virtual void VisitHeading(Heading* pHeading) override;
 
    /// Returns the last anchor number
    Uint32 GetLastAnchor()            {return m_CurrAnchor;}
@@ -60,24 +63,26 @@ public:
 private:
    // Page layout for this paragraph. This is typically passed in from the 
    // chapter that owns the paragraph
-   const rptPageLayout* m_pPageLayout;
-   const rptHtmlHelper& m_Helper;
+   const PageLayout* m_pPageLayout;
+   const HtmlHelper& m_Helper;
    Uint32 m_CurrAnchor;
 
    Uint32 m_LogPixelsX;
    Uint32 m_LogPixelsY;
 
 
-   rptHtmlParagraphVisitor() = delete;
-   rptHtmlParagraphVisitor(const rptHtmlParagraphVisitor&) = delete;
-   rptHtmlParagraphVisitor& operator=(const rptHtmlParagraphVisitor&) = delete;
+   HtmlParagraphVisitor() = delete;
+   HtmlParagraphVisitor(const HtmlParagraphVisitor&) = delete;
+   HtmlParagraphVisitor& operator=(const HtmlParagraphVisitor&) = delete;
 
    // generate html for heading or paragraph
-   virtual void GenerateHtmlHelper(rptParagraph* pPara, const std::_tstring& tag);
+   virtual void GenerateHtmlHelper(Paragraph* pPara, const std::_tstring& tag);
 
    Uint32 GetNextAnchor() 
    {
       return m_CurrAnchor++;
    }
 };
+
+} // namespace WBFL::Reporter
 

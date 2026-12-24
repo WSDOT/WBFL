@@ -25,9 +25,11 @@
 #include <Reporter\Chapter.h>
 #include <System\Checks.h>
 
+using namespace WBFL::Reporter;
+
 /****************************************************************************
 CLASS
-   rptChapter
+   Chapter
 ****************************************************************************/
 
 
@@ -36,87 +38,87 @@ CLASS
 //======================== LIFECYCLE  =======================================
 
 
-rptChapter::rptChapter() :
+Chapter::Chapter() :
 m_Name( _T("") ),
 m_bEjectPageBefore(false)
 {}
 
-rptChapter::rptChapter(const std::_tstring& name) :
+Chapter::Chapter(const std::_tstring& name) :
 m_Name( name ),
 m_bEjectPageBefore(false)
 {}
 
 
-rptChapter::rptChapter(const std::_tstring& name,const rptStyleName& rStyleName, 
-                       const rptPageLayout& rLayout):
-rptReportLayoutItem(rStyleName, rLayout),
+Chapter::Chapter(const std::_tstring& name,const StyleName& rStyleName, 
+                       const PageLayout& rLayout):
+LayoutItem(rStyleName, rLayout),
 m_Name( name ),
 m_bEjectPageBefore(false)
 {
 }
 
-rptChapter& rptChapter::operator << (const rptParagraph& rParagraph )
+Chapter& Chapter::operator << (const Paragraph& rParagraph )
 {
    Insert( rParagraph );
    return *this;
 }
 
 
-rptChapter& rptChapter::operator << (rptParagraph* pParagraph )
+Chapter& Chapter::operator << (Paragraph* pParagraph )
 {
    Insert( pParagraph );
    return *this;
 }
 
-void rptChapter::Insert(const rptParagraph& rPara)
+void Chapter::Insert(const Paragraph& rPara)
 {
    Insert( rPara.CreateClone() );
 }
 
-void rptChapter::Insert(rptParagraph* pPara)
+void Chapter::Insert(Paragraph* pPara)
 {
    PRECONDITION_NOT_NULL(pPara);
-   std::shared_ptr<rptParagraph> pp(pPara);
+   std::shared_ptr<Paragraph> pp(pPara);
    pp->SetParent( this );
    m_ParagraphVec.push_back( pp );
 }
 
-void rptChapter::Accept( rptChapterVisitor& MyVisitor )
+void Chapter::Accept( ChapterVisitor& MyVisitor )
 {
    MyVisitor.VisitChapter(this);
 }
 
-bool rptChapter::GetEjectPageBreakBefore() const
+bool Chapter::GetEjectPageBreakBefore() const
 {
    return m_bEjectPageBefore;
 }
 
-void rptChapter::SetEjectPageBreakBefore(bool doBreak)
+void Chapter::SetEjectPageBreakBefore(bool doBreak)
 {
    m_bEjectPageBefore = doBreak;
 }
 
-rptChapter::ConstChapterParagraphIterator rptChapter::ConstBegin() const
+Chapter::ConstChapterParagraphIterator Chapter::ConstBegin() const
 {
    return m_ParagraphVec.begin();
 }
 
-rptChapter::ConstChapterParagraphIterator rptChapter::ConstEnd() const
+Chapter::ConstChapterParagraphIterator Chapter::ConstEnd() const
 {
    return m_ParagraphVec.end();
 }
 
-rptChapter::ChapterParagraphIterator rptChapter::Begin()
+Chapter::ChapterParagraphIterator Chapter::Begin()
 {
    return m_ParagraphVec.begin();
 }
 
-rptChapter::ChapterParagraphIterator rptChapter::End()
+Chapter::ChapterParagraphIterator Chapter::End()
 {
    return m_ParagraphVec.end();
 }
 
-LPCTSTR rptChapter::GetName() const
+LPCTSTR Chapter::GetName() const
 {
    if (!m_Name.empty())
       return m_Name.c_str();
@@ -124,13 +126,13 @@ LPCTSTR rptChapter::GetName() const
       return nullptr;
 }
 
-void rptChapter::SetName(LPCTSTR name)
+void Chapter::SetName(LPCTSTR name)
 {
    m_Name.assign( name ? name : _T("") );
 }
 
-rptChapter::rptChapter(const rptChapter& rOther):
-rptReportLayoutItem(rOther)
+Chapter::Chapter(const Chapter& rOther):
+LayoutItem(rOther)
 {
    m_ParagraphVec.clear();
 
@@ -145,7 +147,7 @@ rptReportLayoutItem(rOther)
    m_bEjectPageBefore = rOther.m_bEjectPageBefore;
 }
 
-rptChapter& rptChapter::operator<<(std::unique_ptr<rptParagraph> pItem)
+Chapter& Chapter::operator<<(std::unique_ptr<Paragraph> pItem)
 {
    return *this << pItem.release();
 }

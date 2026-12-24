@@ -25,69 +25,71 @@
 #include <Reporter\Report.h>        // class implementation
 #include <Reporter\PageLayout.h>
 
-rptReport::rptReport(const std::_tstring& rReportName):
-rptReportLayoutItem(_T("Default"), rptPageLayout())
+using namespace WBFL::Reporter;
+
+Report::Report(const std::_tstring& rReportName):
+LayoutItem(_T("Default"), PageLayout())
 {
    m_ReportName = rReportName;
 }
 
-rptReport::rptReport(const std::_tstring& rReportName,
-                     const rptStyleName& rStyleName,
-                     const rptPageLayout& rLayout):
-rptReportLayoutItem(rStyleName, rLayout)
+Report::Report(const std::_tstring& rReportName,
+                     const StyleName& rStyleName,
+                     const PageLayout& rLayout):
+LayoutItem(rStyleName, rLayout)
 {
    m_ReportName = rReportName;
 }
 
-rptReport& rptReport::operator<<(rptChapter* pChapter)
+Report& Report::operator<<(Chapter* pChapter)
 {
    PRECONDITION_NOT_NULL(pChapter);
-   std::shared_ptr<rptChapter> pc ( pChapter );
+   std::shared_ptr<Chapter> pc ( pChapter );
    pc->SetParent( this );
    m_ChapterVec.push_back( pc );
    return *this;
 }
 
-void rptReport::InsertChapterAt(IndexType location, rptChapter* pChapter)
+void Report::InsertChapterAt(IndexType location, Chapter* pChapter)
 {
    PRECONDITION_NOT_NULL(pChapter);
-   std::shared_ptr<rptChapter> pc( pChapter ); // owns the chapter even if the location is wrong
+   std::shared_ptr<Chapter> pc( pChapter ); // owns the chapter even if the location is wrong
    PRECONDITION(location <= m_ChapterVec.size());
    pc->SetParent( this );
    m_ChapterVec.insert(m_ChapterVec.begin() + location, pc);
 }
 
-IndexType rptReport::GetChapterCount() const
+IndexType Report::GetChapterCount() const
 {
    return m_ChapterVec.size();
 }
 
-void rptReport::Accept( rptReportVisitor& MyVisitor )
+void Report::Accept( ReportVisitor& MyVisitor )
 {
    MyVisitor.VisitReport(this);
 }
 
-rptReport::ConstChapterListIterator rptReport::ConstBegin()
+Report::ConstChapterListIterator Report::ConstBegin()
 {
    return m_ChapterVec.begin();
 }
 
-rptReport::ConstChapterListIterator rptReport::ConstEnd()
+Report::ConstChapterListIterator Report::ConstEnd()
 {
    return m_ChapterVec.end();
 }
 
-rptReport::ChapterListIterator rptReport::Begin()
+Report::ChapterListIterator Report::Begin()
 {
    return m_ChapterVec.begin();
 }
 
-rptReport::ChapterListIterator rptReport::End()
+Report::ChapterListIterator Report::End()
 {
    return m_ChapterVec.end();
 }
 
-rptReport& rptReport::operator<<(std::unique_ptr<rptChapter> pItem)
+Report& Report::operator<<(std::unique_ptr<Chapter> pItem)
 {
    return *this << pItem.release();
 }

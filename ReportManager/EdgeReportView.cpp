@@ -27,6 +27,8 @@
 #include <filesystem>
 #include <ShlObj.h>
 
+using namespace WBFL::Reporter;
+
 #pragma comment(lib, "shell32.lib")
 
 
@@ -539,7 +541,7 @@ void EdgeReportView::Navigate(LPCTSTR uri)
 	if(m_webview) m_webview->Navigate(uri);
 }
 
-void EdgeReportView::SetTableOfContents(const std::vector<rptHtmlReportVisitor::ChapterTocItem>& tableOfContents)
+void EdgeReportView::SetTableOfContents(const std::vector<HtmlReportVisitor::ChapterTocItem>& tableOfContents)
 {
    m_TableOfContents = tableOfContents;
 }

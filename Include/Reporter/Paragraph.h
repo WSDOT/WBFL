@@ -29,74 +29,77 @@
 #include <Reporter\ParagraphVisitor.h>
 #include <Reporter\ReportContent.h>
 
+namespace WBFL::Reporter
+{
+
 /// A paragraph in a report
 ///
 /// This class defines a paragraph in a report. For the purposes of the Reporter, 
 /// a paragraph is merely a collection of report content. A paragraph may also store some
 /// style information for its report content. Paragraphs also always define a line break.
-class REPORTERCLASS rptParagraph : public rptReportItem
+class REPORTERCLASS Paragraph : public ReportItem
 {
 public:
 
-   using ContentVec = std::vector<std::shared_ptr<rptReportContent>>;
+   using ContentVec = std::vector<std::shared_ptr<ReportContent>>;
    using ParagraphContentIterator = ContentVec::iterator;
    using ConstParagraphContentIterator = ContentVec::const_iterator;
 
    /// Creates an unnamed paragraph that inherits the style of the parent chapter
-   rptParagraph() = default;
+   Paragraph() = default;
 
    /// Creates an unnamed paragraph with a named style
-   rptParagraph( const rptStyleName& rMyStyle);
+   Paragraph( const StyleName& rMyStyle);
 
-   rptParagraph(const rptParagraph& rParagraph);
+   Paragraph(const Paragraph& rParagraph);
 
 
-   rptParagraph& operator=(const rptParagraph& rParagraph);
+   Paragraph& operator=(const Paragraph& rParagraph);
 
    /// less than operator to keep the stl vector happy.
-   bool operator< (const rptParagraph&) const {return true;}
+   bool operator< (const Paragraph&) const {return true;}
 
    /// == operator to keep the stl vector happy.
-   bool operator==(const rptParagraph&) const {return true;}
+   bool operator==(const Paragraph&) const {return true;}
 
    /// Insertion operator for report content. The report content is cloned on insertion
-   virtual rptParagraph& operator << (const rptReportContent& rContent );
+   virtual Paragraph& operator << (const ReportContent& rContent );
 
    /// Insertion operator for report content. The paragraph takes ownership of the content and will delete it when it is no longer used.
-   virtual rptParagraph& operator << (rptReportContent* pContent );
+   virtual Paragraph& operator << (ReportContent* pContent );
 
    /// Takes ownership from the unique_ptr
-   rptParagraph& operator<<(std::unique_ptr<rptReportContent> pItem);
+   Paragraph& operator<<(std::unique_ptr<ReportContent> pItem);
    
-   virtual rptParagraph& operator << (std::shared_ptr<rptReportContent>& pContent);
+   virtual Paragraph& operator << (std::shared_ptr<ReportContent>& pContent);
 
-   rptParagraph& operator << (const std::_tstring& str);
-   rptParagraph& operator << (LPCTSTR str);
-   rptParagraph& operator << (Int8 value);
-   rptParagraph& operator<< (Int16 value);
-   rptParagraph& operator<< (Int32 value);
-   rptParagraph& operator<< (Int64 value);
-   rptParagraph& operator<< (Uint8 value);
-   rptParagraph& operator<< (Uint16 value);
-   rptParagraph& operator<< (Uint32 value);
-   rptParagraph& operator<< (Uint64 value);
-   rptParagraph& operator<< (Float32 value);
-   rptParagraph& operator<< (Float64 value);
+   Paragraph& operator << (const std::_tstring& str);
+   Paragraph& operator << (LPCTSTR str);
+   Paragraph& operator << (Int8 value);
+   Paragraph& operator<< (Int16 value);
+   Paragraph& operator<< (Int32 value);
+   Paragraph& operator<< (Int64 value);
+   Paragraph& operator<< (Uint8 value);
+   Paragraph& operator<< (Uint16 value);
+   Paragraph& operator<< (Uint32 value);
+   Paragraph& operator<< (Uint64 value);
+   Paragraph& operator<< (Float32 value);
+   Paragraph& operator<< (Float64 value);
 
    /// Inserts content before the content at the specified location in the paragraph, or at the end if location is the number of contents. The paragraph takes ownership of the content and will delete it when it is no longer used.
-   rptParagraph& InsertContent(
+   Paragraph& InsertContent(
       IndexType location, ///< Index of report content in the paragraph before which the new content will be inserted
-      rptReportContent* pContent ///< Report content to be inserted into the paragraph
+      ReportContent* pContent ///< Report content to be inserted into the paragraph
    );
 
    /// Returns true if the paragraph does not have any content
    bool IsEmpty() const {return m_ContentVec.empty();}
 
    /// Accepts a pargraph visitor and calls VisitParagraph(this)
-   virtual void Accept( rptParagraphVisitor& MyVisitor );
+   virtual void Accept( ParagraphVisitor& MyVisitor );
 
    /// Creates a clone
-   virtual rptParagraph* CreateClone() const;
+   virtual Paragraph* CreateClone() const;
 
    /// Returns the paragraph name
    LPCTSTR GetName() const;
@@ -120,15 +123,17 @@ public:
 
 protected:
    /// Copies the content from rParagraph to this paragraph
-   void MakeCopy(const rptParagraph& rParagraph);
+   void MakeCopy(const Paragraph& rParagraph);
    
 
 private:
    // Vector of report content.
    // This vector is responsible for deleting what the
-   // rptReportContent pointers point to. 
+   // ReportContent pointers point to. 
    ContentVec     m_ContentVec;
 
    std::_tstring m_Name;
 };
+
+} // namespace WBFL::Reporter
 

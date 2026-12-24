@@ -1,16 +1,18 @@
 #include "pch.h"
 #include "CppUnitTest.h"
 
-#include <Reporter/RcTable.h>
-#include <Reporter/RcString.h>
-#include <Reporter/RcUnitTagT.h>
-#include <Reporter/RcUnitValueT.h>
-#include <Reporter/RcSectionValueT.h>
+#include <Reporter/Table.h>
+#include <Reporter/Text.h>
+#include <Reporter/UnitTagT.h>
+#include <Reporter/UnitValueT.h>
+#include <Reporter/SectionUnitValueT.h>
 #include <Reporter/PageLayout.h>
 #include <Reporter/HtmlHelper.h>
 #include <System/ExpectThrow.h>
 
 #include <sstream>
+
+using namespace WBFL::Reporter;
 
 using namespace Microsoft::VisualStudio::CppUnitTestFramework;
 using WBFL::System::ExpectThrow;
@@ -24,23 +26,23 @@ namespace ReporterUnitTests
       template <class F> static void ExpectPrecondition(F&& f) { ExpectThrow<XProgrammingError>(std::forward<F>(f)); }
 
       // a chapter can only be copied by a derived class
-      class CopyableChapter : public rptChapter
+      class CopyableChapter : public Chapter
       {
       public:
-         using rptChapter::rptChapter;
-         CopyableChapter(const CopyableChapter& other) : rptChapter(other) {}
+         using Chapter::Chapter;
+         CopyableChapter(const CopyableChapter& other) : Chapter(other) {}
       };
 
-      static std::wstring Html(rptParagraph* para)
+      static std::wstring Html(Paragraph* para)
       {
-         rptReport report(_T("Test"));
-         auto* chapter = new rptChapter;
+         Report report(_T("Test"));
+         auto* chapter = new Chapter;
          report << chapter;
          *chapter << para;
-         rptHtmlHelper helper(rptHtmlHelper::BrowserType::Edge);
+         HtmlHelper helper(HtmlHelper::BrowserType::Edge);
          std::wostringstream styles, os;
          helper.VisitFontLibrary(styles);
-         rptHtmlChapterVisitor visitor(&os, helper, 96, 96);
+         HtmlChapterVisitor visitor(&os, helper, 96, 96);
          chapter->Accept(visitor);
          return os.str();
       }
@@ -48,17 +50,17 @@ namespace ReporterUnitTests
    public:
       TEST_METHOD(TableColumnIndex)
       {
-         ExpectPrecondition([] { rptRcTable table(0, 1.0); });
+         ExpectPrecondition([] { Table table(0, 1.0); });
 
-         rptRcTable table(2, 1.0);
+         Table table(2, 1.0);
          const auto& ctable = table;
          const std::vector<Float64> reals{ 1.0 };
          const std::vector<Int64> ints{ 1 };
          const std::vector<std::_tstring> strings{ _T("a") };
          const std::vector<WBFL::System::SectionValue> sections{ WBFL::System::SectionValue(1.0, 1.0) };
-         rptLengthUnitValue length(&WBFL::Units::Measure::Feet);
-         rptLengthSectionValue sectionValue(&WBFL::Units::Measure::Feet);
-         rptRcInt integer;
+         LengthUnitValue length(&WBFL::Units::Measure::Feet);
+         LengthSectionValue sectionValue(&WBFL::Units::Measure::Feet);
+         Integer integer;
          RowIndexType rowSpan;
          ColumnIndexType colSpan;
          ExpectPrecondition([&] { table(0, 2); });
@@ -85,7 +87,7 @@ namespace ReporterUnitTests
 
       TEST_METHOD(ConstTableRow)
       {
-         rptRcTable table(1, 1.0);
+         Table table(1, 1.0);
          table(1, 0) << _T("a");
          const auto& ctable = table;
          Assert::IsFalse(ctable(1, 0).IsEmpty());
@@ -94,13 +96,13 @@ namespace ReporterUnitTests
 
       TEST_METHOD(StripedRows)
       {
-         rptRcTable table(1, 1.0);
+         Table table(1, 1.0);
          ExpectPrecondition([&] { table.SetNumberOfStripedRows(0); });
       }
 
       TEST_METHOD(RowColumnSpanMakesItsRows)
       {
-         rptRcTable table(3, 1.0);
+         Table table(3, 1.0);
          table(3, 2) << _T("longer column");
          table.SetRowColumnSpan(1, 0, 3, 3); // the rows of the first two columns don't exist
          Assert::AreEqual((RowIndexType)4, table.GetNumberOfRows());
@@ -136,44 +138,44 @@ namespace ReporterUnitTests
 
       TEST_METHOD(CopiedParagraphWithTable)
       {
-         auto* para = new rptParagraph;
-         auto* table = new rptRcTable(1, 0.0); // the cells inherit the style of the paragraph that contains the table
+         auto* para = new Paragraph;
+         auto* table = new Table(1, 0.0); // the cells inherit the style of the paragraph that contains the table
          (*table)(0, 0) << _T("Cell");
          table->TableLabel() << _T("Label");
          *para << table;
 
-         rptParagraph* copy = para->CreateClone();
+         Paragraph* copy = para->CreateClone();
          auto html = Html(para); // para is deleted with its report
          Assert::AreEqual(html, Html(copy));
       }
 
       TEST_METHOD(InsertContent)
       {
-         auto text = [](rptParagraph& para)
+         auto text = [](Paragraph& para)
          {
             std::_tstring str;
-            for (auto i = para.Begin(); i != para.End(); i++) str += dynamic_cast<rptRcString&>(**i).GetString();
+            for (auto i = para.Begin(); i != para.End(); i++) str += dynamic_cast<Text&>(**i).GetString();
             return str;
          };
-         rptParagraph para;
-         para.InsertContent(0, new rptRcString(_T("b")));
-         para.InsertContent(0, new rptRcString(_T("a")));
-         para.InsertContent(2, new rptRcString(_T("d")));
-         para.InsertContent(2, new rptRcString(_T("c")));
+         Paragraph para;
+         para.InsertContent(0, new Text(_T("b")));
+         para.InsertContent(0, new Text(_T("a")));
+         para.InsertContent(2, new Text(_T("d")));
+         para.InsertContent(2, new Text(_T("c")));
          Assert::AreEqual(std::_tstring(_T("abcd")), text(para));
-         ExpectPrecondition([&] { para.InsertContent(5, new rptRcString(_T("e"))); });
+         ExpectPrecondition([&] { para.InsertContent(5, new Text(_T("e"))); });
          ExpectPrecondition([&] { para.InsertContent(0, nullptr); });
          Assert::AreEqual(std::_tstring(_T("abcd")), text(para));
       }
 
       TEST_METHOD(InsertChapterAt)
       {
-         rptReport report;
-         ExpectPrecondition([&] { report.InsertChapterAt(1, new rptChapter); });
-         report.InsertChapterAt(0, new rptChapter(_T("b")));
-         report.InsertChapterAt(0, new rptChapter(_T("a")));
-         report.InsertChapterAt(2, new rptChapter(_T("c")));
-         ExpectPrecondition([&] { report.InsertChapterAt(4, new rptChapter); });
+         Report report;
+         ExpectPrecondition([&] { report.InsertChapterAt(1, new Chapter); });
+         report.InsertChapterAt(0, new Chapter(_T("b")));
+         report.InsertChapterAt(0, new Chapter(_T("a")));
+         report.InsertChapterAt(2, new Chapter(_T("c")));
+         ExpectPrecondition([&] { report.InsertChapterAt(4, new Chapter); });
          std::_tstring names;
          for (auto i = report.Begin(); i != report.End(); i++) names += (*i)->GetName();
          Assert::AreEqual(std::_tstring(_T("abc")), names);
@@ -181,20 +183,20 @@ namespace ReporterUnitTests
 
       TEST_METHOD(NullPointers)
       {
-         rptReport report;
-         rptChapter chapter;
-         rptParagraph para;
-         ExpectPrecondition([&] { report << (rptChapter*)nullptr; });
+         Report report;
+         Chapter chapter;
+         Paragraph para;
+         ExpectPrecondition([&] { report << (Chapter*)nullptr; });
          ExpectPrecondition([&] { report.InsertChapterAt(0, nullptr); });
-         ExpectPrecondition([&] { chapter << (rptParagraph*)nullptr; });
-         ExpectPrecondition([&] { para << (rptReportContent*)nullptr; });
+         ExpectPrecondition([&] { chapter << (Paragraph*)nullptr; });
+         ExpectPrecondition([&] { para << (ReportContent*)nullptr; });
       }
 
       TEST_METHOD(MissingUnit)
       {
-         rptLengthUnitValue value;
-         rptLengthSectionValue section((const WBFL::Units::Length*)nullptr);
-         rptLengthUnitTag tag((const WBFL::Units::Length*)nullptr);
+         LengthUnitValue value;
+         LengthSectionValue section((const WBFL::Units::Length*)nullptr);
+         LengthUnitTag tag((const WBFL::Units::Length*)nullptr);
          ExpectPrecondition([&] { value.GetValue(true); });
          ExpectPrecondition([&] { value.GetUnitTag(); });
          ExpectPrecondition([&] { section.GetUnitTag(); });
@@ -203,11 +205,11 @@ namespace ReporterUnitTests
 
       TEST_METHOD(MissingParent)
       {
-         rptParagraph para;
+         Paragraph para;
          ExpectPrecondition([&] { para.GetStyleName(); });
-         rptChapter chapter;
+         Chapter chapter;
          ExpectPrecondition([&] { chapter.GetPageLayout(); });
-         rptRcString str(_T("a"));
+         Text str(_T("a"));
          ExpectPrecondition([&] { str.GetHyperTarget(); });
       }
    };

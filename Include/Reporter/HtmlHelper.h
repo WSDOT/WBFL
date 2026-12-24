@@ -28,13 +28,16 @@
 #include <Reporter\ReporterExp.h>
 #include <Reporter\FontStyleLibrary.h>
 
-class rptRiStyle;
-class rptPageLayout;
-class rptReport;
-class rptHtmlBrowser;
+namespace WBFL::Reporter
+{
+
+class Style;
+class PageLayout;
+class Report;
+class HtmlBrowser;
 
 /// This class contains helper functions to aid the htmlVisitor classses in getting their job done.
-class REPORTERCLASS rptHtmlHelper
+class REPORTERCLASS HtmlHelper
 {
 public:
    /// enum for chapters and paragraph anchor starting values. for toc generation
@@ -48,16 +51,16 @@ public:
    };
 
 
-   explicit rptHtmlHelper(
+   explicit HtmlHelper(
       BrowserType type, ///< the browser that will show the HTML
-      const rptFontStyleLibrary& styles = *rptFontStyleLibrary::Instance() ///< the styles of the report. The library must exist longer than this object
+      const FontStyleLibrary& styles = *FontStyleLibrary::Instance() ///< the styles of the report. The library must exist longer than this object
    );
 
    /// Get stylistic information to put into HTML style block.
-   static std::_tstring GetStyleString(const rptRiStyle& MyStyle);
+   static std::_tstring GetStyleString(const Style& MyStyle);
 
    /// Get page layout information to put into HTML style block.
-   static std::_tstring GetPageLayoutString(const rptPageLayout& MyLayout);
+   static std::_tstring GetPageLayoutString(const PageLayout& MyLayout);
 
    /// Visit font library. Write library style information to the ostream, and set
    /// up style name - html element name mapping.
@@ -65,7 +68,7 @@ public:
 
    /// Get html element name for a given style name (e.g., H1,H2...)
    /// string is returned empty if no name exists
-   std::_tstring GetElementName(const rptStyleName& rstyleName) const;
+   std::_tstring GetElementName(const StyleName& rstyleName) const;
 
    /// Writes the anchor that the table of contents uses to go to a chapter or a paragraph
    static void WriteAnchor(std::_tostream& os, Uint32 id, const std::_tstring& name);
@@ -78,17 +81,19 @@ public:
    BrowserType GetBrowserType() const { return m_BrowserType; }
 
    /// Returns the writer of the HTML that is different for each browser
-   const rptHtmlBrowser& GetBrowser() const;
+   const HtmlBrowser& GetBrowser() const;
 
    /// Returns the styles of the report
-   const rptFontStyleLibrary& GetStyleLibrary() const { return m_Styles; }
+   const FontStyleLibrary& GetStyleLibrary() const { return m_Styles; }
 
 private:
    void WriteBodyStyle(std::_tostream& os) const;
 
    BrowserType m_BrowserType;
-   const rptFontStyleLibrary& m_Styles;
+   const FontStyleLibrary& m_Styles;
 
    // element name of each style
-   std::map<rptStyleName, std::_tstring> m_StyleElementMap;
+   std::map<StyleName, std::_tstring> m_StyleElementMap;
 };
+
+} // namespace WBFL::Reporter

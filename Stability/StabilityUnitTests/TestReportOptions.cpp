@@ -9,6 +9,8 @@
 #include "BondedReinforcement.h"
 #include <sstream>
 
+using namespace WBFL::Reporter;
+
 using namespace Microsoft::VisualStudio::CppUnitTestFramework;
 using namespace WBFL::Stability;
 
@@ -129,12 +131,12 @@ namespace StabilityUnitTests
          return criteria;
       }
 
-      std::_tstring Html(rptChapter* pChapter)
+      std::_tstring Html(Chapter* pChapter)
       {
-         rptReport report(_T("Stability"));
+         Report report(_T("Stability"));
          report << pChapter; // the report owns the chapter
          std::_tostringstream os;
-         rptHtmlReportVisitor visitor(&os, 96, 96, rptHtmlHelper::BrowserType::IE);
+         HtmlReportVisitor visitor(&os, 96, 96, HtmlHelper::BrowserType::IE);
          visitor.VisitReport(&report);
          return os.str();
       }
@@ -162,10 +164,10 @@ namespace StabilityUnitTests
          LPCTSTR label = o.bLabel ? _T("My Location") : nullptr;
 
          Reports reports;
-         rptChapter* pChapter = new rptChapter;
+         Chapter* pChapter = new Chapter;
          Reporter().BuildSpecCheckChapter(&girder, &problem, &artifact, pChapter, &units, label);
          reports.check = Text(Html(pChapter));
-         pChapter = new rptChapter;
+         pChapter = new Chapter;
          Reporter().BuildDetailsChapter(&girder, &problem, &results, pChapter, &units, label, 0.0, o.rebar != Rebar::WithoutDetails);
          reports.details = Text(Html(pChapter));
 
@@ -231,7 +233,7 @@ namespace StabilityUnitTests
    public:
       TEST_CLASS_INITIALIZE(InitStyles)
       {
-         rptStyleManager::InitStyles();
+         StyleManager::InitStyles();
       }
 
       TEST_METHOD(SweepTolerance_InDisplayUnits)

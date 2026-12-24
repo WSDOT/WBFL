@@ -24,9 +24,11 @@
 #include <Reporter\ReporterLib.h>
 #include <Reporter\FontStyleLibrary.h>        // class implementation
 
+using namespace WBFL::Reporter;
+
 /****************************************************************************
 CLASS
-   rptFontStyleLibrary
+   FontStyleLibrary
 ****************************************************************************/
 
 
@@ -39,9 +41,9 @@ CLASS
 
 //======================== LIFECYCLE  =======================================
 
-rptFontStyleLibrary* rptFontStyleLibrary::Instance()
+FontStyleLibrary* FontStyleLibrary::Instance()
 {
-   static rptFontStyleLibrary library;
+   static FontStyleLibrary library;
    return &library;
 }
 
@@ -49,7 +51,7 @@ rptFontStyleLibrary* rptFontStyleLibrary::Instance()
 //======================== OPERATORS  =======================================
 //======================== OPERATIONS =======================================
 
-bool rptFontStyleLibrary::AddNamedStyle(const rptStyleName& styleName, const rptRiStyle& rmyStyle)
+bool FontStyleLibrary::AddNamedStyle(const StyleName& styleName, const Style& rmyStyle)
 {
    CHECKX(styleName != _T("Default"),_T("Default is always in library"));
 
@@ -58,13 +60,13 @@ bool rptFontStyleLibrary::AddNamedStyle(const rptStyleName& styleName, const rpt
    return my_pair.second;
 }
 
-void rptFontStyleLibrary::SetHeadingStyle(IndexType hLevel, const rptRiStyle& rmyStyle)
+void FontStyleLibrary::SetHeadingStyle(IndexType hLevel, const Style& rmyStyle)
 {
     PRECONDITION_RANGE(hLevel, 1, 6);
     m_headingStyleArray[hLevel-1] = rmyStyle;
 }
 
-void rptFontStyleLibrary::GetStyleNames(std::vector<rptStyleName, std::allocator<rptStyleName> >& myNames) const
+void FontStyleLibrary::GetStyleNames(std::vector<StyleName, std::allocator<StyleName> >& myNames) const
 {
    // clear out any existing stuff
    myNames.clear();
@@ -80,7 +82,7 @@ void rptFontStyleLibrary::GetStyleNames(std::vector<rptStyleName, std::allocator
 }
 
 
-const rptRiStyle& rptFontStyleLibrary::GetNamedStyle(const rptStyleName& rmyStyleName) const
+const Style& FontStyleLibrary::GetNamedStyle(const StyleName& rmyStyleName) const
 {
    // check for default style first
    if (rmyStyleName == _T("Default") )
@@ -92,7 +94,7 @@ const rptRiStyle& rptFontStyleLibrary::GetNamedStyle(const rptStyleName& rmyStyl
    return (*my_i).second;
 }
 
-rptRiStyle& rptFontStyleLibrary::GetNamedStyle(const rptStyleName& rmyStyleName)
+Style& FontStyleLibrary::GetNamedStyle(const StyleName& rmyStyleName)
 {
    // check for default style first
    if (rmyStyleName == _T("Default") )
@@ -104,17 +106,17 @@ rptRiStyle& rptFontStyleLibrary::GetNamedStyle(const rptStyleName& rmyStyleName)
    return (*my_i).second;
 }
 
-const rptRiStyle& rptFontStyleLibrary::GetHeadingStyle(IndexType hLevel) const
+const Style& FontStyleLibrary::GetHeadingStyle(IndexType hLevel) const
 {
     return m_headingStyleArray[hLevel-1];
 }
 
-const rptRiStyle& rptFontStyleLibrary::GetDefaultStyle() const
+const Style& FontStyleLibrary::GetDefaultStyle() const
 {
    return m_DefaultStyle;
 }
 
-rptRiStyle& rptFontStyleLibrary::GetDefaultStyle()
+Style& FontStyleLibrary::GetDefaultStyle()
 {
    return m_DefaultStyle;
 }

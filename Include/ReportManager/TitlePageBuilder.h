@@ -47,7 +47,7 @@ namespace WBFL
          const std::_tstring& GetReportTitle() const;
 
          /// Builds the Title Page chapter based on the ReportSpecification
-         virtual rptChapter* Build(const std::shared_ptr<const ReportSpecification>& pRptSpec) const = 0;
+         virtual WBFL::Reporter::Chapter* Build(const std::shared_ptr<const ReportSpecification>& pRptSpec) const = 0;
 
          /// Returns true if the title page needs to be re-built based on a reporting hint and reporting specification.
          /// Default implementation returns false

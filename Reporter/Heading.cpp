@@ -23,37 +23,39 @@
 
 #include <Reporter\ReporterLib.h>
 #include <Reporter\Heading.h>
-#include <Reporter\RcString.h>
-#include <Reporter\RcInt.h>
-#include <Reporter\RcUnsigned.h>
-#include <Reporter\RcDateTime.h>
-#include <Reporter\RcHyperTarget.h>
-#include <Reporter\RcSymbol.h>
-#include <Reporter\RcScalar.h>
+#include <Reporter\Text.h>
+#include <Reporter\Integer.h>
+#include <Reporter\UnsignedInteger.h>
+#include <Reporter\DateTime.h>
+#include <Reporter\LinkTarget.h>
+#include <Reporter\Symbol.h>
+#include <Reporter\Scalar.h>
+
+using namespace WBFL::Reporter;
 
 
-rptHeading::rptHeading(Uint8 hLevel)
+Heading::Heading(Uint8 hLevel)
 	:m_headingLevel{ hLevel }
 {
 	PRECONDITION_RANGE(m_headingLevel, 1, 6);
 }
 
-Uint8 rptHeading::GetHeadingLevel() const
+Uint8 Heading::GetHeadingLevel() const
 {
 	return m_headingLevel;
 }
 
-void rptHeading::Accept(rptParagraphVisitor& MyVisitor)
+void Heading::Accept(ParagraphVisitor& MyVisitor)
 {
 	MyVisitor.VisitHeading(this);
 }
 
-bool rptHeading::operator==(const rptHeading& other) const
+bool Heading::operator==(const Heading& other) const
 {
 	return m_headingLevel == other.m_headingLevel;
 }
 
-rptParagraph* rptHeading::CreateClone() const
+Paragraph* Heading::CreateClone() const
 {
-   return new rptHeading(*this);
+   return new Heading(*this);
 }

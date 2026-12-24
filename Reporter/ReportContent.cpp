@@ -25,26 +25,28 @@
 #include <Reporter\ReportContent.h>
 #include <System\Checks.h>
 
-rptReportContent::rptReportContent(const rptReportContent& rOther) :
-   rptReportItem(),
+using namespace WBFL::Reporter;
+
+ReportContent::ReportContent(const ReportContent& rOther) :
+   ReportItem(),
    m_HyperTarget(rOther.m_HyperTarget)
 {
    // the copy keeps the style, but not the parent
    if (rOther.IsStyleLocal()) SetStyleName(rOther.GetStyleName());
 }
 
-bool rptReportContent::IsHyperLink() const
+bool ReportContent::IsHyperLink() const
 {
    return m_HyperTarget.has_value();
 }
 
-const std::_tstring& rptReportContent::GetHyperTarget() const
+const std::_tstring& ReportContent::GetHyperTarget() const
 {
    PRECONDITIONX(m_HyperTarget, _T("The content isn't a hyperlink"));
    return *m_HyperTarget;
 }
 
-void rptReportContent::SetHyperLink(const std::_tstring& HyperTarget)
+void ReportContent::SetHyperLink(const std::_tstring& HyperTarget)
 {
    m_HyperTarget = HyperTarget;
 }

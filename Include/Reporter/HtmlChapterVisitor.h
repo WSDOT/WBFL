@@ -28,42 +28,47 @@
 #include <Reporter\HtmlParagraphVisitor.h>
 #include <Reporter\HtmlHelper.h>
 
+namespace WBFL::Reporter
+{
 
-class REPORTERCLASS rptHtmlHelper;
+
+class REPORTERCLASS HtmlHelper;
 
 /// Visitor to output Html chapter information
 ///
 /// This class is a ChapterVisitor that generates HTML for a given chapter and sends it to the ostream defined in the constructor
-class REPORTERCLASS rptHtmlChapterVisitor : public rptOutputChapterVisitor
+class REPORTERCLASS HtmlChapterVisitor : public OutputChapterVisitor
 {
 public:
    /// Constructor
-   rptHtmlChapterVisitor(std::_tostream* pMyOstream, ///< output stream to receive the HTML code
-                        const rptHtmlHelper& rmyHelper, ///< helper object for generating HTML code
+   HtmlChapterVisitor(std::_tostream* pMyOstream, ///< output stream to receive the HTML code
+                        const HtmlHelper& rmyHelper, ///< helper object for generating HTML code
                         Uint32 logPixelsX, ///< horizontal screen resolution in pixels per inch
                         Uint32 logPixelsY ///< vertical screen resolution in pixels per inch
    );
 
 
    /// Visit a chapter
-   virtual void VisitChapter(rptChapter* pChapter) override;
+   virtual void VisitChapter(Chapter* pChapter) override;
 
 private:
-   const rptHtmlHelper& m_Helper;
+   const HtmlHelper& m_Helper;
    Uint32 m_CurrAnchor;
    Uint32 m_CurrParagraphAnchor; // override default paragraph anchor numbers
 
    Uint32 m_LogPixelsX;
    Uint32 m_LogPixelsY;
 
-   rptHtmlChapterVisitor() = delete;
-   rptHtmlChapterVisitor(const rptHtmlChapterVisitor&) = delete;
-   rptHtmlChapterVisitor& operator=(const rptHtmlChapterVisitor&) = delete;
+   HtmlChapterVisitor() = delete;
+   HtmlChapterVisitor(const HtmlChapterVisitor&) = delete;
+   HtmlChapterVisitor& operator=(const HtmlChapterVisitor&) = delete;
 
    Uint32 GetNextAnchor() 
    {
-      CHECK(m_CurrAnchor<rptHtmlHelper::ParaStart);
+      CHECK(m_CurrAnchor<HtmlHelper::ParaStart);
       return m_CurrAnchor++;
    }
 };
+
+} // namespace WBFL::Reporter
 

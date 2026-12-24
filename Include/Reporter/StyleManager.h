@@ -24,11 +24,14 @@
 #pragma once
 
 #include <Reporter\ReporterExp.h>
-#include <Reporter\RcTable.h>
+#include <Reporter\Table.h>
 #include <Reporter\Heading.h>
 
-#define RPT_BEARING(_value_) rptRcString(_value_,true)
-#define RPT_ANGLE(_value_) rptRcString(_value_,true)
+namespace WBFL::Reporter
+{
+
+#define RPT_BEARING(_value_) WBFL::Reporter::Text(_value_,true)
+#define RPT_ANGLE(_value_) WBFL::Reporter::Text(_value_,true)
 
 #undef CB_NONE
 #undef CB_THIN
@@ -60,7 +63,7 @@
 #define VALIGN_MASK 0x0F00
 
 /// Manages reporting style information
-class REPORTERCLASS rptStyleManager
+class REPORTERCLASS StyleManager
 {
 public:
    /// Initialize the styles in the style library. Call this once before using the styles
@@ -102,38 +105,38 @@ public:
    static Float64 GetMaxTableWidth();
 
    /// Returns heading at specified level
-   static rptHeading* CreateHeading(Uint8 hLevel);
+   static Heading* CreateHeading(Uint8 hLevel);
 
    /// @brief Returns a heading used for chapter titles
    /// @return 
-   static rptHeading* CreateChapterHeading();
+   static Heading* CreateChapterHeading();
 
    /// Returns a level 1 heading
-   static rptHeading* CreateHeading();
+   static Heading* CreateHeading();
 
    /// Returns a level 2 heading
-   static rptHeading* CreateSubHeading();
+   static Heading* CreateSubHeading();
 
    /// Returns a pointer to a dynamically allocated defaultly configured table with 0.75" wide columns
-   static rptRcTable* CreateDefaultTable(ColumnIndexType numColumns, LPCTSTR lpszLabel=nullptr);
+   static Table* CreateDefaultTable(ColumnIndexType numColumns, LPCTSTR lpszLabel=nullptr);
 
    /// Returns a pointer to a dynamically allocated defaultly configured table with 0.75" wide columns
-   static rptRcTable* CreateDefaultTable(ColumnIndexType numColumns, const std::_tstring& strLabel);
+   static Table* CreateDefaultTable(ColumnIndexType numColumns, const std::_tstring& strLabel);
 
    /// Returns a pointer to a dynamically allocated defaultly configured table with 0.75" wide columns. This table does not have a heading row.
-   static rptRcTable* CreateTableNoHeading(ColumnIndexType numColumns, LPCTSTR lpszLabel=nullptr);
+   static Table* CreateTableNoHeading(ColumnIndexType numColumns, LPCTSTR lpszLabel=nullptr);
 
    /// Returns a pointer to a dynamically allocated defaultly configured table with 0.75" wide columns. This table does not have a heading row.
-   static rptRcTable* CreateTableNoHeading(ColumnIndexType numColumns, const std::_tstring& strLabel);
+   static Table* CreateTableNoHeading(ColumnIndexType numColumns, const std::_tstring& strLabel);
 
    /// Returns a pointer to a dynamically allocated table configured to act as a layout table. This table does not have visable borders and is intended to be used to layout multi-column output (such as side by side tables)
-   static rptRcTable* CreateLayoutTable(ColumnIndexType nColumns,const std::_tstring& strLabel);
+   static Table* CreateLayoutTable(ColumnIndexType nColumns,const std::_tstring& strLabel);
 
    /// Returns a pointer to a dynamically allocated table configured to act as a layout table. This table does not have visable borders and is intended to be used to layout multi-column output (such as side by side tables)
-   static rptRcTable* CreateLayoutTable(ColumnIndexType nColumns,LPCTSTR lpszLabel = nullptr);
+   static Table* CreateLayoutTable(ColumnIndexType nColumns,LPCTSTR lpszLabel = nullptr);
 
    /// Configures a previously created table
-   static void ConfigureTable(rptRcTable* pTable);
+   static void ConfigureTable(Table* pTable);
 
    /// Returns the path to where the images are stored. Images are assumed to be stored in a folder titled "Images" that is a subfolder to where the executable application is installed.
    static LPCTSTR GetImagePath();
@@ -157,8 +160,10 @@ private:
    static std::array<std::_tstring, 6> ms_TableStripeRowCellStyle;
    static Float64 ms_MaxTableWidth;
 
-   rptStyleManager() = delete;
-   rptStyleManager(const rptStyleManager&) = delete;
-   rptStyleManager& operator=(const rptStyleManager&) = delete;
+   StyleManager() = delete;
+   StyleManager(const StyleManager&) = delete;
+   StyleManager& operator=(const StyleManager&) = delete;
 };
+
+} // namespace WBFL::Reporter
 

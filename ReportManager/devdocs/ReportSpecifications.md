@@ -6,7 +6,7 @@ its selected `ChapterBuilder`s. This page is about the specification itself - wh
 builds it, and how a third-party report plugs into that machinery. Chapter authoring and report
 build orchestration are not covered here - see `ChapterBuilder`
 (`Include\ReportManager\ChapterBuilder.h`) and `ReportBuilder::CreateReport` for that. The report
-*content* model (`rptReport`/`rptChapter`) is a separate library, Reporter - see \ref WBFL_Reporter
+*content* model (`Report`/`Chapter`) is a separate library, Reporter - see \ref WBFL_Reporter
 "Introduction" - not part of ReportManager and out of scope here.
 
 ## ReportSpecification

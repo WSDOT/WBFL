@@ -24,8 +24,10 @@
 #include <Reporter\ReporterLib.h>
 #include <Reporter\StyleHolder.h>        // class implementation
 
-rptStyleHolder::rptStyleHolder(const rptStyleName& MyStyleName) :
-rptReportItem(MyStyleName)
+using namespace WBFL::Reporter;
+
+StyleHolder::StyleHolder(const StyleName& MyStyleName) :
+ReportItem(MyStyleName)
 {
 }
 

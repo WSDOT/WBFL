@@ -29,19 +29,22 @@
 #include <Reporter\ReporterExp.h>
 #include <Reporter\ReportItem.h>
 
-class REPORTERCLASS rptRcVisitor;
+namespace WBFL::Reporter
+{
+
+class REPORTERCLASS ContentVisitor;
 
 /// This abstract class represents the content of a report. 
 ///
 /// This class is an abstract base class representing the low-level content that makes up a report (e.g., strings, paragraphs, font control, numbers...)
-class REPORTERCLASS rptReportContent : public rptReportItem
+class REPORTERCLASS ReportContent : public ReportItem
 {
 public:
-   rptReportContent() = default;
+   ReportContent() = default;
    /// The copy has the hyperlink of rOther, but not its parent and style
-   rptReportContent(const rptReportContent& rOther);
+   ReportContent(const ReportContent& rOther);
 
-   rptReportContent& operator=(const rptReportContent& rOther) = default;
+   ReportContent& operator=(const ReportContent& rOther) = default;
 
    /// Returns true if this report content a hyperlink
    bool IsHyperLink() const;
@@ -52,15 +55,17 @@ public:
    /// Makes this report content a hyperlink and point it to HyperTarget
    void SetHyperLink(const std::_tstring& HyperTarget);
 
-   /// Accepts a visitor and calls VisitReportContent(this)
-   virtual void Accept( rptRcVisitor& MyVisitor ) = 0;
+   /// Accepts a visitor and calls the visitor's function for this type of content
+   virtual void Accept( ContentVisitor& MyVisitor ) = 0;
 
    /// Creates a clone
-   virtual rptReportContent* CreateClone() const = 0;
+   virtual ReportContent* CreateClone() const = 0;
  
 private:
    std::optional<std::_tstring> m_HyperTarget; // the target name if the content is a hyperlink
 
 };
 
+
+} // namespace WBFL::Reporter
 #endif // INCLUDED_REPORTER_REPORTCONTENT_H_

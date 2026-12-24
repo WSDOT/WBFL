@@ -24,30 +24,33 @@
 #pragma once
 
 #include <Reporter\HtmlHelper.h>
-#include <Reporter\RiStyle.h>
+#include <Reporter\Style.h>
 #include <ostream>
 
-class rptRcEquation;
-class rptRcVisitor;
+namespace WBFL::Reporter
+{
+
+class Equation;
+class ContentVisitor;
 
 /// The HTML that is different for each browser. This class writes HTML that works in any browser; a derived class
 /// overrides what its browser does better.
-class rptHtmlBrowser
+class HtmlBrowser
 {
 public:
-   static const rptHtmlBrowser& Get(rptHtmlHelper::BrowserType type);
+   static const HtmlBrowser& Get(HtmlHelper::BrowserType type);
 
-   virtual ~rptHtmlBrowser() = default;
+   virtual ~HtmlBrowser() = default;
 
    /// Returns the attribute of a table that makes its outside border
-   virtual std::_tstring GetTableBorder(rptRiStyle::BorderStyle style, Uint16 pixels) const;
+   virtual std::_tstring GetTableBorder(Style::BorderStyle style, Uint16 pixels) const;
 
    /// Starts the caption of a table with the element name of its style
    virtual void WriteCaptionStart(std::_tostream& os, const std::_tstring& elementName) const;
    virtual void WriteCaptionEnd(std::_tostream& os) const;
 
    /// Writes an equation. The visitor writes the image if the browser can't show LaTeX.
-   virtual void WriteEquation(std::_tostream& os, const rptRcEquation& equation, rptRcVisitor& visitor) const;
+   virtual void WriteEquation(std::_tostream& os, const Equation& equation, ContentVisitor& visitor) const;
 
    /// Writes the scripts and styles that go at the end of the head of the report
    virtual void WriteHeadScripts(std::_tostream& /*os*/) const {}
@@ -55,3 +58,5 @@ public:
    /// Writes the scripts that go after the body of the report
    virtual void WriteBodyScripts(std::_tostream& /*os*/) const {}
 };
+
+} // namespace WBFL::Reporter

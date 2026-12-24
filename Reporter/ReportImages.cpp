@@ -25,12 +25,14 @@
 #include <Reporter\ReportImages.h>
 #include <WBFLSTL.h>
 
+using namespace WBFL::Reporter;
+
 namespace
 {
    std::_tstring cover_image;
 }
 
-LPCTSTR rptReportImages::GetImagePath()
+LPCTSTR ReportImages::GetImagePath()
 {
    static std::_tstring path;
    if (path.empty())
@@ -78,13 +80,13 @@ LPCTSTR rptReportImages::GetImagePath()
    return path.c_str();
 }
 
-void rptReportImages::SetCoverImage(LPCTSTR strImagePath)
+void ReportImages::SetCoverImage(LPCTSTR strImagePath)
 {
    cover_image = strImagePath;
    make_upper(cover_image.begin(), cover_image.end());
 }
 
-LPCTSTR rptReportImages::GetCoverImage()
+LPCTSTR ReportImages::GetCoverImage()
 {
    if (cover_image.empty())
    {

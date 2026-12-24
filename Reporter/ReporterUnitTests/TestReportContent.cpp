@@ -2,6 +2,8 @@
 #include "CppUnitTest.h"
 #include "Reporter\ReportContent.h"
 
+using namespace WBFL::Reporter;
+
 using namespace Microsoft::VisualStudio::CppUnitTestFramework;
 
 namespace ReporterUnitTests
@@ -12,14 +14,14 @@ namespace ReporterUnitTests
 
 		TEST_METHOD(ConstructorTest)
 		{
-			auto rc = rptRcImage(std::_tstring(rptStyleManager::GetImagePath()) + _T("Test.png"));
+			auto rc = Image(std::_tstring(StyleManager::GetImagePath()) + _T("Test.png"));
 
 			Assert::IsFalse(rc.IsHyperLink());
 		}
 
 		TEST_METHOD(CopyConstructorTest)
 		{
-			auto rc = rptRcImage(std::_tstring(rptStyleManager::GetImagePath()) + _T("Test.png"));
+			auto rc = Image(std::_tstring(StyleManager::GetImagePath()) + _T("Test.png"));
 			rc.SetHyperLink(_T("test_target"));
 			auto rc_copy(rc);
 
@@ -29,7 +31,7 @@ namespace ReporterUnitTests
 
 		TEST_METHOD(AssignmentOperatortest)
 		{
-			auto rc = rptRcPercentage(99);
+			auto rc = Percentage(99);
 			auto rc_new = rc;
 
 			Assert::AreEqual(rc.AsString(), rc_new.AsString());
@@ -37,7 +39,7 @@ namespace ReporterUnitTests
 
 		TEST_METHOD(HyperLinkTest)
 		{
-			auto rc = rptRcScalar();
+			auto rc = Scalar();
 			auto test_str = _T("test");
 			rc.SetHyperLink(test_str);
 

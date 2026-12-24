@@ -29,12 +29,15 @@
 #include <Reporter\Heading.h>
 #include <Reporter\Paragraph.h>
 
+namespace WBFL::Reporter
+{
+
 /// A abstract paragraph visitor specialized to render content to an output stream
-class REPORTERCLASS rptOutputParagraphVisitor : public rptParagraphVisitor
+class REPORTERCLASS OutputParagraphVisitor : public ParagraphVisitor
 {
 public:
    /// Constructor
-   rptOutputParagraphVisitor(
+   OutputParagraphVisitor(
       std::_tostream* pMyOstream ///< output stream to receive the paragraph data
    )
    {
@@ -43,18 +46,20 @@ public:
 
 
    /// Visits a paragraph
-   virtual void VisitParagraph(rptParagraph* pParagraph) = 0;
+   virtual void VisitParagraph(Paragraph* pParagraph) = 0;
 
    /// visit a heading
-   virtual void VisitHeading(rptHeading* pHeading) = 0;
+   virtual void VisitHeading(Heading* pHeading) = 0;
 
 protected:
    std::_tostream* m_pOstream;
 
 private:
-   rptOutputParagraphVisitor() = delete;
-   rptOutputParagraphVisitor(const rptOutputParagraphVisitor&) = delete;
-   rptOutputParagraphVisitor& operator=(const rptOutputParagraphVisitor&) = delete;
+   OutputParagraphVisitor() = delete;
+   OutputParagraphVisitor(const OutputParagraphVisitor&) = delete;
+   OutputParagraphVisitor& operator=(const OutputParagraphVisitor&) = delete;
 
 };
+
+} // namespace WBFL::Reporter
 

@@ -13,16 +13,16 @@ Reporting Basics
 The following example code creates a report with some basic content
 
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~
-rptReport report;
+Report report;
 
-rptChapter* pChapter = new rptChapter("Chapter 1"); // create a chapter
+Chapter* pChapter = new Chapter("Chapter 1"); // create a chapter
 report << pChapter; // add the chapter to the report
 
-rptParagraph* pPara = new rptParagraph; // create a paragraph
+Paragraph* pPara = new Paragraph; // create a paragraph
 *pChapter << pPara; // add the paragraph to the chapter
 *pPara << "Put some text in the report" << rptNewLine;
 
-rptRcTable* pTable = rptStyleManager::CreateDefaultTable(2, "Table"); // create a table
+Table* pTable = StyleManager::CreateDefaultTable(2, "Table"); // create a table
 *pPara << pTable; // add the table to the paragraph
 
 // Fill up the table
@@ -35,7 +35,7 @@ rptRcTable* pTable = rptStyleManager::CreateDefaultTable(2, "Table"); // create 
 This sample code renders the report into HTML.
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~
 std::ofstream of("Report.html");
-rptHtmlReportVisitor visitor(&of,logPixelsX,logPixelsY);
+HtmlReportVisitor visitor(&of,logPixelsX,logPixelsY);
 visitor.VisitReport(&report);
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~
 

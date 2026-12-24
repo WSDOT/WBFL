@@ -25,29 +25,31 @@
 #include <Reporter\ReportItem.h>
 #include <System\Checks.h>
 
-void rptReportItem::SetParent( rptReportItem* pParent)
+using namespace WBFL::Reporter;
+
+void ReportItem::SetParent( ReportItem* pParent)
 {
    CHECKX(m_pParent==nullptr,_T("Bad style to set parent while another exists"));
    CHECKX(pParent,_T("Don't set parent to null pointer - use Clear instead"));
    m_pParent = pParent;
 }
 
-rptReportItem::rptReportItem(const rptStyleName& rStyleName) :
+ReportItem::ReportItem(const StyleName& rStyleName) :
    m_StyleName(rStyleName)
 {
 }
 
-void rptReportItem::SetStyleName(const rptStyleName& rStyleName)
+void ReportItem::SetStyleName(const StyleName& rStyleName)
 {
    m_StyleName = rStyleName;
 }
 
-void rptReportItem::ClearStyle()
+void ReportItem::ClearStyle()
 {
    m_StyleName.reset();
 }
 
-rptStyleName rptReportItem::GetStyleName() const
+StyleName ReportItem::GetStyleName() const
 {
    if (m_StyleName)
       return *m_StyleName;

@@ -28,7 +28,9 @@
 #include <Reporter\PageLayout.h>
 #include "HtmlBrowser.h"
 
-void rptHtmlReportVisitor::VisitReport(rptReport* pReport)
+using namespace WBFL::Reporter;
+
+void HtmlReportVisitor::VisitReport(Report* pReport)
 {
 
    auto my_time = WBFL::System::FormatDateTime(std::chrono::system_clock::now());
@@ -76,7 +78,7 @@ void rptHtmlReportVisitor::VisitReport(rptReport* pReport)
    // Use MEDIA attribute of STYLE tag to handle differences between
    // printing and viewing.
    //
-   const rptPageLayout* pl = pReport->GetPageLayout();
+   const PageLayout* pl = pReport->GetPageLayout();
    *m_pOstream << "<STYLE MEDIA=\"SCREEN\">" << std::endl;
    *m_pOstream << "   BODY {margin:0,0,0,0}" << std::endl;
    *m_pOstream << "</STYLE>" << std::endl;
@@ -92,7 +94,7 @@ void rptHtmlReportVisitor::VisitReport(rptReport* pReport)
 
 //   // force landscape page layout during printing
 // // browsers don't support this very will... skip it for now!
-//   if ( pl->GetPageOrientation() == rptPageLayout::poLandscape )
+//   if ( pl->GetPageOrientation() == PageLayout::poLandscape )
 //   {
 //      *m_pOstream << "<STYLE type=\"text/css\" MEDIA=\"PRINT\">" << std::endl;
 //      *m_pOstream << "@page {size: landscape; }" << std::endl;
@@ -110,9 +112,9 @@ void rptHtmlReportVisitor::VisitReport(rptReport* pReport)
 
    // now we're ready to start iterating over chapters.    
    // create a chapter visitor
-   rptHtmlChapterVisitor my_visitor(m_pOstream, m_Helper, m_LogPixelsX, m_LogPixelsY);
+   HtmlChapterVisitor my_visitor(m_pOstream, m_Helper, m_LogPixelsX, m_LogPixelsY);
 
-   rptReport::ConstChapterListIterator pci;
+   Report::ConstChapterListIterator pci;
    for (pci=pReport->ConstBegin(); pci!=pReport->ConstEnd(); pci++)
    {
       (*pci)->Accept( my_visitor );
@@ -139,32 +141,32 @@ void rptHtmlReportVisitor::VisitReport(rptReport* pReport)
 
 }
 
-std::vector<rptHtmlReportVisitor::ChapterTocItem> rptHtmlReportVisitor::GenerateTOC(rptReport* pReport)
+std::vector<HtmlReportVisitor::ChapterTocItem> HtmlReportVisitor::GenerateTOC(Report* pReport)
 {
-   std::vector<rptHtmlReportVisitor::ChapterTocItem> tableOfContents;
+   std::vector<HtmlReportVisitor::ChapterTocItem> tableOfContents;
 
-   Uint32 chapterID = rptHtmlHelper::ChapterStart;
-   Uint32 paraID = rptHtmlHelper::ParaStart;
+   Uint32 chapterID = HtmlHelper::ChapterStart;
+   Uint32 paraID = HtmlHelper::ParaStart;
 
-   rptReport::ConstChapterListIterator pci;
+   Report::ConstChapterListIterator pci;
    for (pci = pReport->ConstBegin(); pci != pReport->ConstEnd(); pci++)
    {
-      // Note that order and adding of ID's must match those in rptHtmlChapterVisitor and rptHtmlParagraphVisitor
-      const rptChapter& chapter(**pci);
+      // Note that order and adding of ID's must match those in HtmlChapterVisitor and HtmlParagraphVisitor
+      const Chapter& chapter(**pci);
       LPCTSTR chname = chapter.GetName();
       if (chname != 0)
       {
-         rptHtmlReportVisitor::ChapterTocItem chaptertocitem;
+         HtmlReportVisitor::ChapterTocItem chaptertocitem;
          chaptertocitem.m_TocItem = TocItem(chname, chapterID++);
 
-         rptChapter::ConstChapterParagraphIterator pch;
+         Chapter::ConstChapterParagraphIterator pch;
          for (pch = chapter.ConstBegin(); pch != chapter.ConstEnd(); pch++)
          {
-            const rptParagraph& para(**pch);
+            const Paragraph& para(**pch);
             LPCTSTR paraname = para.GetName();
             if (paraname != 0)
             {
-               chaptertocitem.m_ParagraphTOCItems.push_back(rptHtmlReportVisitor::TocItem(paraname, paraID++));
+               chaptertocitem.m_ParagraphTOCItems.push_back(HtmlReportVisitor::TocItem(paraname, paraID++));
             }
          }
 

@@ -26,11 +26,13 @@
 #include <Reporter\PageLayout.h>
 #include <Reporter\Report.h>
 #include <Reporter\Paragraph.h>
-#include <Reporter\RiStyle.h>
+#include <Reporter\Style.h>
 #include <Reporter\FontStyleLibrary.h>
 #include "HtmlBrowser.h"
 #include <ostream>
 #include <vector>
+
+using namespace WBFL::Reporter;
 
 
 // a mapping list for fonts for html
@@ -44,18 +46,18 @@ static LPCTSTR  HtmlFontList[] = { _T("Times"),      // - default (pot luck)
 
 
 
-rptHtmlHelper::rptHtmlHelper(BrowserType type, const rptFontStyleLibrary& styles):
+HtmlHelper::HtmlHelper(BrowserType type, const FontStyleLibrary& styles):
    m_BrowserType(type),
    m_Styles(styles)
 {
 }
 
-const rptHtmlBrowser& rptHtmlHelper::GetBrowser() const
+const HtmlBrowser& HtmlHelper::GetBrowser() const
 {
-   return rptHtmlBrowser::Get(m_BrowserType);
+   return HtmlBrowser::Get(m_BrowserType);
 }
 
-std::_tstring rptHtmlHelper::GetStyleString(const rptRiStyle& MyStyle)
+std::_tstring HtmlHelper::GetStyleString(const Style& MyStyle)
 {
    std::_tostringstream ms;
 
@@ -64,19 +66,19 @@ std::_tstring rptHtmlHelper::GetStyleString(const rptRiStyle& MyStyle)
    ms << "font-size: "<<fs<<"pt; ";
 
    // alignment
-   rptRiStyle::AlignmentType my_align = MyStyle.GetAlignment();
+   Style::AlignmentType my_align = MyStyle.GetAlignment();
    switch (my_align)
    {
-   case rptRiStyle::LEFT:
+   case Style::LEFT:
         ms << "text-align: left; ";
         break;
-   case rptRiStyle::RIGHT:
+   case Style::RIGHT:
         ms << "text-align: right; ";
       break;
-   case rptRiStyle::CENTER:
+   case Style::CENTER:
         ms << "text-align: center; ";
       break;
-   case rptRiStyle::FULL:
+   case Style::FULL:
         ms << "text-align: left; ";  // full not supported
       break;
    } // coverage: the compiler puts nothing that runs here
@@ -106,16 +108,16 @@ std::_tstring rptHtmlHelper::GetStyleString(const rptRiStyle& MyStyle)
       ms << "text-decoration: line-through; ";
 
    // color
-   rptRiStyle::FontColor mc = MyStyle.GetColor();
-   if (rptRiStyle::Default != mc)
+   Style::FontColor mc = MyStyle.GetColor();
+   if (Style::Default != mc)
    {
-      ms << "color: " << rptRiStyle::GetColorCode(mc) << "; ";
+      ms << "color: " << Style::GetColorCode(mc) << "; ";
    }
 
    // background color
    // NOTE: This code causes grief when changing background color on the fly. Take out of class, and use an inline <span>
 //   mc = MyStyle.GetBGColor();
-//   ms << "background-color: " << rptRiStyle::GetColorCode(mc) << "; ";
+//   ms << "background-color: " << Style::GetColorCode(mc) << "; ";
 
    // Make margin space above if style is a heading
    if (MyStyle.IsHeading())
@@ -130,7 +132,7 @@ std::_tstring rptHtmlHelper::GetStyleString(const rptRiStyle& MyStyle)
    return std::_tstring(ms.str());
 }
 
-std::_tstring rptHtmlHelper::GetPageLayoutString(const rptPageLayout& MyLayout)
+std::_tstring HtmlHelper::GetPageLayoutString(const PageLayout& MyLayout)
 {
    std::_tostringstream ms;
    ms<< "margin-left: "<< MyLayout.GetLeftMargin() <<"in; "
@@ -142,24 +144,24 @@ std::_tstring rptHtmlHelper::GetPageLayoutString(const rptPageLayout& MyLayout)
    return std::_tstring(ms.str());
 }
 
-void rptHtmlHelper::VisitFontLibrary(std::_tostream& os)
+void HtmlHelper::VisitFontLibrary(std::_tostream& os)
 {
    // different stream for each media type
    std::_tostringstream osPrint, osScreen, osBoth;
 
-   auto write_rule = [&](const rptStyleName& name, const std::_tstring& selector, const rptRiStyle& style)
+   auto write_rule = [&](const StyleName& name, const std::_tstring& selector, const Style& style)
    {
       const std::_tstring comment = _T("/* ") + name + _T(" */\n   ");
       const std::_tstring rule = comment + selector + _T(" {") + GetStyleString(style) + _T(" }\n");
       const std::_tstring hide = comment + selector + _T(" {display: none;} \n");
       switch (style.GetMediaType())
       {
-      case rptRiStyle::Print:
+      case Style::Print:
          osPrint << rule;
          osScreen << hide;
          break;
 
-      case rptRiStyle::Screen:
+      case Style::Screen:
          osScreen << rule;
          osPrint << hide;
          break;
@@ -170,7 +172,7 @@ void rptHtmlHelper::VisitFontLibrary(std::_tostream& os)
    };
 
    m_StyleElementMap.clear();
-   std::vector<rptStyleName> names;
+   std::vector<StyleName> names;
    m_Styles.GetStyleNames(names);
    for (IndexType i = 0; i < names.size(); i++)
    {
@@ -218,7 +220,7 @@ void rptHtmlHelper::VisitFontLibrary(std::_tostream& os)
    os << std::endl;
 }
 
-void rptHtmlHelper::WriteBodyStyle(std::_tostream& os) const
+void HtmlHelper::WriteBodyStyle(std::_tostream& os) const
 {
    os << std::endl;
    os << _T("<style>") << std::endl;
@@ -234,7 +236,7 @@ void rptHtmlHelper::WriteBodyStyle(std::_tostream& os) const
    os << _T("</style>") << std::endl;
 }
 
-void rptHtmlHelper::WriteAnchor(std::_tostream& os, Uint32 id, const std::_tstring& name)
+void HtmlHelper::WriteAnchor(std::_tostream& os, Uint32 id, const std::_tstring& name)
 {
    std::_tstring title;
    for (const auto c : name)
@@ -247,7 +249,7 @@ void rptHtmlHelper::WriteAnchor(std::_tostream& os, Uint32 id, const std::_tstri
    os << _T("<A ID=\"_") << id << _T("\" TITLE=\"") << title << _T("\" NAME=\"_") << id << _T("\"></A>");
 }
 
-void rptHtmlHelper::WriteFile(std::ostream& file, const std::_tstring& html)
+void HtmlHelper::WriteFile(std::ostream& file, const std::_tstring& html)
 {
    const int length = static_cast<int>(html.length());
    std::string utf8(::WideCharToMultiByte(CP_UTF8, 0, html.c_str(), length, nullptr, 0, nullptr, nullptr), '\0');
@@ -255,7 +257,7 @@ void rptHtmlHelper::WriteFile(std::ostream& file, const std::_tstring& html)
    file << "\xEF\xBB\xBF" << utf8; // the byte order mark is first
 }
 
-std::_tstring rptHtmlHelper::GetElementName(const rptStyleName& rstyleName) const
+std::_tstring HtmlHelper::GetElementName(const StyleName& rstyleName) const
 {
    auto found = m_StyleElementMap.find(rstyleName);
    if (found == m_StyleElementMap.end())

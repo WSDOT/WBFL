@@ -43,26 +43,26 @@ namespace WBFL
 
          /// Builds the specification check chapter
          void BuildSpecCheckChapter(const WBFL::Units::IndirectMeasure* pDispUnits,
-             rptChapter* pChapter, rptParagraph* pPara,
+             WBFL::Reporter::Chapter* pChapter, WBFL::Reporter::Paragraph* pPara,
              const WBFL::EngTools::BearingCheckArtifact& artifact,
              const WBFL::EngTools::BearingCheckArtifact* tArtifact = nullptr);
 
-         void ReportIntroduction(rptParagraph* pPara, const BearingCheckArtifact& artifact, const BearingCheckArtifact* tArtifact);
+         void ReportIntroduction(WBFL::Reporter::Paragraph* pPara, const BearingCheckArtifact& artifact, const BearingCheckArtifact* tArtifact);
 
          void ReportBearingProperties(const WBFL::Units::IndirectMeasure* pDispUnits,
-             rptChapter* pChapter, rptParagraph* pPara, const BearingCheckArtifact& artifact, const WBFL::EngTools::BearingCheckArtifact* tArtifact);
+             WBFL::Reporter::Chapter* pChapter, WBFL::Reporter::Paragraph* pPara, const BearingCheckArtifact& artifact, const WBFL::EngTools::BearingCheckArtifact* tArtifact);
 
          void ReportBearingSpecCheckSummaryA(const WBFL::Units::IndirectMeasure* pDispUnits, 
-             rptChapter* pChapter, rptParagraph* pPara, const WBFL::EngTools::BearingCheckArtifact& artifact);
+             WBFL::Reporter::Chapter* pChapter, WBFL::Reporter::Paragraph* pPara, const WBFL::EngTools::BearingCheckArtifact& artifact);
 
          void ReportBearingSpecificationCheckA(const WBFL::Units::IndirectMeasure* pDispUnits,
-             rptChapter* pChapter, rptParagraph* pPara, const WBFL::EngTools::BearingCheckArtifact& artifact);
+             WBFL::Reporter::Chapter* pChapter, WBFL::Reporter::Paragraph* pPara, const WBFL::EngTools::BearingCheckArtifact& artifact);
 
-         void ReportBearingSpecCheckSummaryB(const WBFL::Units::IndirectMeasure* pDispUnits, rptChapter* pChapter, rptParagraph* pPara,
+         void ReportBearingSpecCheckSummaryB(const WBFL::Units::IndirectMeasure* pDispUnits, WBFL::Reporter::Chapter* pChapter, WBFL::Reporter::Paragraph* pPara,
              const WBFL::EngTools::BearingCheckArtifact& artifact, const WBFL::EngTools::BearingCheckArtifact* tArtifact);
 
          void ReportBearingSpecificationCheckB(const WBFL::Units::IndirectMeasure* pDispUnits,
-             rptChapter* pChapter, rptParagraph* pPara, const WBFL::EngTools::BearingCheckArtifact& artifact, 
+             WBFL::Reporter::Chapter* pChapter, WBFL::Reporter::Paragraph* pPara, const WBFL::EngTools::BearingCheckArtifact& artifact, 
              const WBFL::EngTools::BearingCheckArtifact* tArtifact);
       };
    }

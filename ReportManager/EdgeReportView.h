@@ -65,7 +65,7 @@ public:
    // messy asyncronous jscript calls, that will result in nasty bugs, I beleive.
    // So we will build the TOC directly in C++ and pass it to this class
 
-   void SetTableOfContents(const std::vector<rptHtmlReportVisitor::ChapterTocItem>& tableOfContents);
+   void SetTableOfContents(const std::vector<WBFL::Reporter::HtmlReportVisitor::ChapterTocItem>& tableOfContents);
 
    void OnEdit() { m_pParentReportBrowser->Edit(true); }
 
@@ -86,7 +86,7 @@ private:
 
    EventRegistrationToken m_contextMenuRequestedToken;
 
-   std::vector<rptHtmlReportVisitor::ChapterTocItem> m_TableOfContents;
+   std::vector<WBFL::Reporter::HtmlReportVisitor::ChapterTocItem> m_TableOfContents;
 
    EventRegistrationToken m_acceleratorKeyPressedToken;
 

@@ -25,11 +25,14 @@
 
 #include <Reporter\ReporterExp.h>
 
+namespace WBFL::Reporter
+{
+
 /// The location of the images in reports
-class REPORTERCLASS rptReportImages
+class REPORTERCLASS ReportImages
 {
 public:
-   rptReportImages() = delete;
+   ReportImages() = delete;
 
    /// Returns the path to the folder with the images of the application, with a trailing backslash
    static LPCTSTR GetImagePath();
@@ -40,3 +43,5 @@ public:
    /// Returns the image on the cover of reports, title_page_art.gif in the image folder by default
    static LPCTSTR GetCoverImage();
 };
+
+} // namespace WBFL::Reporter

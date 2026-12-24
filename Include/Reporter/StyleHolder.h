@@ -26,14 +26,19 @@
 #include <Reporter\ReporterExp.h>
 #include <Reporter\ReportItem.h>
 
+namespace WBFL::Reporter
+{
+
 /// A style holder can be used as a link in the style chain of responsibility
 /// so that styles can be created for abstract collections of report items. An
 /// example of this is a holder for the style for all of the cells in a table column.
-class REPORTERCLASS rptStyleHolder : public rptReportItem
+class REPORTERCLASS StyleHolder : public ReportItem
 {
 public:
-   rptStyleHolder() = default;
-   rptStyleHolder(const rptStyleName& MyStyleName);
+   StyleHolder() = default;
+   StyleHolder(const StyleName& MyStyleName);
 
 };
+
+} // namespace WBFL::Reporter
 

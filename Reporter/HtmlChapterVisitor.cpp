@@ -24,19 +24,21 @@
 #include <Reporter\ReporterLib.h>
 #include <Reporter\HtmlChapterVisitor.h>
 
-rptHtmlChapterVisitor::rptHtmlChapterVisitor(std::_tostream* pMyOstream, 
-   const rptHtmlHelper& rmyHelper,
+using namespace WBFL::Reporter;
+
+HtmlChapterVisitor::HtmlChapterVisitor(std::_tostream* pMyOstream, 
+   const HtmlHelper& rmyHelper,
                      Uint32 logPixelsX,Uint32 logPixelsY):
-   rptOutputChapterVisitor(pMyOstream),
+   OutputChapterVisitor(pMyOstream),
    m_Helper(rmyHelper),
-   m_CurrAnchor(rptHtmlHelper::ChapterStart),
-   m_CurrParagraphAnchor(rptHtmlHelper::ParaStart),
+   m_CurrAnchor(HtmlHelper::ChapterStart),
+   m_CurrParagraphAnchor(HtmlHelper::ParaStart),
    m_LogPixelsX(logPixelsX),
    m_LogPixelsY(logPixelsY)
 {
 }
 
-void rptHtmlChapterVisitor::VisitChapter(rptChapter* pChapter)
+void HtmlChapterVisitor::VisitChapter(Chapter* pChapter)
 {
    // Eject page if requested
    if (pChapter->GetEjectPageBreakBefore())
@@ -47,7 +49,7 @@ void rptHtmlChapterVisitor::VisitChapter(rptChapter* pChapter)
    // treat chapters like an Html DIV
    // do page sizing and layout
 
-   const rptPageLayout* pr_layout = pChapter->GetPageLayout();
+   const PageLayout* pr_layout = pChapter->GetPageLayout();
 
 /*  KLUDGE: Due to a feature in Internet Explorer. Page margins are additive.
             Don't deal with page layouts in chapters for now.
@@ -56,7 +58,7 @@ void rptHtmlChapterVisitor::VisitChapter(rptChapter* pChapter)
    // get the current page layout and send out page layout html
 
    *m_pOstream << "<DIV STYLE=\""
-      << rptHtmlHelper::GetPageLayoutString(*pr_layout)
+      << HtmlHelper::GetPageLayoutString(*pr_layout)
       << "\">"<<std::endl;
 */
 
@@ -64,10 +66,10 @@ void rptHtmlChapterVisitor::VisitChapter(rptChapter* pChapter)
    LPCTSTR name = pChapter->GetName();
    if (name!=0)
    {
-      rptHtmlHelper::WriteAnchor(*m_pOstream, GetNextAnchor(), name);
+      HtmlHelper::WriteAnchor(*m_pOstream, GetNextAnchor(), name);
    }
    // create a paragraph visitor
-   rptHtmlParagraphVisitor my_visitor(m_pOstream, /*m_pUnitSnapShot,*/ pr_layout, m_Helper, m_LogPixelsX, m_LogPixelsY);
+   HtmlParagraphVisitor my_visitor(m_pOstream, /*m_pUnitSnapShot,*/ pr_layout, m_Helper, m_LogPixelsX, m_LogPixelsY);
    my_visitor.SetLastAnchor(m_CurrParagraphAnchor);
 
    // deal with page headers and footers
@@ -77,7 +79,7 @@ void rptHtmlChapterVisitor::VisitChapter(rptChapter* pChapter)
 
    // iterate over all paragraphs in the chapter
  
-   rptChapter::ConstChapterParagraphIterator pci;
+   Chapter::ConstChapterParagraphIterator pci;
    for (pci=pChapter->ConstBegin(); pci!=pChapter->ConstEnd(); pci++)
    {
 

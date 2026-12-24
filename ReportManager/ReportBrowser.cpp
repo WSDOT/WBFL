@@ -35,6 +35,8 @@
 #include "IEReportView.h"
 #include "EdgeReportView.h"
 
+using namespace WBFL::Reporter;
+
 using namespace WBFL::ReportMgr;
 
 void to_upper( std::_tstring::iterator begin,std::_tstring::iterator end)
@@ -89,7 +91,7 @@ ReportBrowser::~ReportBrowser()
    }
 }
 
-void ReportBrowser::UpdateReport(std::shared_ptr<rptReport>& pReport,bool bRefresh)
+void ReportBrowser::UpdateReport(std::shared_ptr<Report>& pReport,bool bRefresh)
 {
    std::_tostringstream html;
    Uint32 logPixX;
@@ -99,12 +101,12 @@ void ReportBrowser::UpdateReport(std::shared_ptr<rptReport>& pReport,bool bRefre
    logPixX = dc.GetDeviceCaps(LOGPIXELSX);
    logPixY = dc.GetDeviceCaps(LOGPIXELSY);
 
-   rptHtmlReportVisitor visitor( &html, logPixX, logPixY, m_BrowserType==Type::IE ? rptHtmlHelper::BrowserType::IE : rptHtmlHelper::BrowserType::Edge);
+   HtmlReportVisitor visitor( &html, logPixX, logPixY, m_BrowserType==Type::IE ? HtmlHelper::BrowserType::IE : HtmlHelper::BrowserType::Edge);
    visitor.VisitReport( pReport.get() );
 
    std::ofstream ofile( m_Filename.c_str() );
    CHECK( ofile.is_open() == true );
-   rptHtmlHelper::WriteFile(ofile, html.str());
+   HtmlHelper::WriteFile(ofile, html.str());
    ofile.close(); // the browser reads the file next
 
    // For the Edge browser we need to manually create the TOC
@@ -112,7 +114,7 @@ void ReportBrowser::UpdateReport(std::shared_ptr<rptReport>& pReport,bool bRefre
    if (pedge != nullptr)
    {
       // Use html helper to generate TOC from C++
-      pedge->SetTableOfContents(rptHtmlReportVisitor::GenerateTOC(pReport.get()) );
+      pedge->SetTableOfContents(HtmlReportVisitor::GenerateTOC(pReport.get()) );
    }
 
    if (bRefresh)
@@ -121,11 +123,11 @@ void ReportBrowser::UpdateReport(std::shared_ptr<rptReport>& pReport,bool bRefre
    }
 }
 
-bool ReportBrowser::Initialize(HWND hwnd, DWORD dwStyle, const std::shared_ptr<const ReportBuilderManager>& pRptMgr, const std::shared_ptr<ReportSpecification>& pRptSpec, const std::shared_ptr<const ReportSpecificationBuilder>& pRptSpecBuilder, std::shared_ptr<rptReport>& pReport)
+bool ReportBrowser::Initialize(HWND hwnd, DWORD dwStyle, const std::shared_ptr<const ReportBuilderManager>& pRptMgr, const std::shared_ptr<ReportSpecification>& pRptSpec, const std::shared_ptr<const ReportSpecificationBuilder>& pRptSpecBuilder, std::shared_ptr<Report>& pReport)
 {
    AFX_MANAGE_STATE(AfxGetAppModuleState());
 
-   // Did you forget something?  This method needs a pointer to a rptReport
+   // Did you forget something?  This method needs a pointer to a Report
    CHECK( pReport != nullptr );
 
    m_pRptMgr = pRptMgr;
@@ -170,7 +172,7 @@ std::shared_ptr<ReportSpecification> ReportBrowser::GetReportSpecification()
    return m_pRptSpec;
 }
 
-std::shared_ptr<rptReport> ReportBrowser::GetReport()
+std::shared_ptr<Report> ReportBrowser::GetReport()
 {
    return m_pReport;
 }
@@ -223,7 +225,7 @@ bool ReportBrowser::Edit(bool bUpdate)
 
    if ( bUpdate )
    {
-      std::shared_ptr<rptReport> pReport = pRptBuilder->CreateReport( m_pRptSpec );
+      std::shared_ptr<Report> pReport = pRptBuilder->CreateReport( m_pRptSpec );
       UpdateReport(pReport,true);
    }
 

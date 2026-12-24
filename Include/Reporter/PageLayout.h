@@ -26,10 +26,13 @@
 #include <Reporter\ReporterExp.h>
 #include <Reporter\Paragraph.h>
 
+namespace WBFL::Reporter
+{
+
 /// Class that defines a page layout
 ///
 /// A page layout consists of page margins and the headers & footers for a report or for a chapter
-class REPORTERCLASS rptPageLayout
+class REPORTERCLASS PageLayout
 {
 public:
    /// Defines page orientation
@@ -40,11 +43,11 @@ public:
       poLandscape ///< Page is landscape
    };
 
-   rptPageLayout();
-   rptPageLayout(const rptPageLayout& rOther) = default;
-   virtual ~rptPageLayout() = default;
+   PageLayout();
+   PageLayout(const PageLayout& rOther) = default;
+   virtual ~PageLayout() = default;
 
-   rptPageLayout& operator=(const rptPageLayout& rOther) = default;
+   PageLayout& operator=(const PageLayout& rOther) = default;
 
    /// Sets the page orientation
    void SetPageOrientation(PageOrientation po)
@@ -98,17 +101,17 @@ public:
    Float64 GetRightMargin() const  { return m_RightMargin; }
 
    /// set the header style
-   void SetHeaderStyleName(const rptStyleName& MyStyleName) { m_HeaderParagraph.SetStyleName(MyStyleName);}
+   void SetHeaderStyleName(const StyleName& MyStyleName) { m_HeaderParagraph.SetStyleName(MyStyleName);}
    
    /// set the footer style
-   void SetFooterStyleName(const rptStyleName& MyStyleName) { m_FooterParagraph.SetStyleName(MyStyleName);}
+   void SetFooterStyleName(const StyleName& MyStyleName) { m_FooterParagraph.SetStyleName(MyStyleName);}
    
    // Header and Footer Paragraphs
    // Note that these paragraphs are not in the chain of responsibility for
    // style information. They get a default style at construction and their
    // styles must be explicitly changed if you want to modify them.
-   rptParagraph m_HeaderParagraph; ///< Paragraph for page header
-   rptParagraph m_FooterParagraph; ///< Paragraph for page footer
+   Paragraph m_HeaderParagraph; ///< Paragraph for page header
+   Paragraph m_FooterParagraph; ///< Paragraph for page footer
 
 private:
    PageOrientation m_PageOrientation;
@@ -121,4 +124,6 @@ private:
    Float64 m_RightMargin; ///< Right margin in inches
 
 };
+
+} // namespace WBFL::Reporter
 

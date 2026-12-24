@@ -65,7 +65,7 @@
 #define CD_FAIL_SINGLE_LINE(_cdr_,_cd_) RPT_FAIL << _T(" (") << _cdr_.SetValue(_cd_ < 0 ? CDR_SKIP : _cd_,false) << _T(")")
 
 /// Returns the content that shows a factor of safety. An unlimited value (Float64_Max) is shown as infinity.
-inline rptReportContent* FactorOfSafety(rptRcScalar& scalar, Float64 fs)
+inline WBFL::Reporter::ReportContent* FactorOfSafety(WBFL::Reporter::Scalar& scalar, Float64 fs)
 {
    if (fs == Float64_Max) return symbol(infinity);
    return scalar.SetValue(fs).CreateClone();

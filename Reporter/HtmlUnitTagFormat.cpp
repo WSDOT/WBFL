@@ -24,9 +24,11 @@
 #include <Reporter\ReporterLib.h>
 #include "HtmlUnitTagFormat.h"
 
+using namespace WBFL::Reporter;
+
 /****************************************************************************
 CLASS
-   rptHtmlUnitTagFormat
+   HtmlUnitTagFormat
 ****************************************************************************/
 
 
@@ -36,7 +38,7 @@ CLASS
 //======================== LIFECYCLE  =======================================
 //======================== OPERATORS  =======================================
 //======================== OPERATIONS =======================================
-std::_tstring rptHtmlUnitTagFormat::Format(const std::_tstring& tag)
+std::_tstring HtmlUnitTagFormat::Format(const std::_tstring& tag)
 {
    std::_tostringstream stm;
    std::_tstring fmt;

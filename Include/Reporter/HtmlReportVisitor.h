@@ -28,19 +28,22 @@
 #include <Reporter\HtmlChapterVisitor.h>
 #include <Reporter\HtmlHelper.h>
 
+namespace WBFL::Reporter
+{
+
 
 /// This Visitor builds an Html report
-class REPORTERCLASS rptHtmlReportVisitor : public rptOutputReportVisitor
+class REPORTERCLASS HtmlReportVisitor : public OutputReportVisitor
 {
 public:
-   rptHtmlReportVisitor(
+   HtmlReportVisitor(
       std::_tostream* pMyOstream,///< output stream to receive the html code
       Uint32 logPixelsX,///< horizontal screen resolution in pixels per inch
       Uint32 logPixelsY,///< vertical screen resolution in pixels per inch
-      rptHtmlHelper::BrowserType browserType, ///< the browser that will show the report
-      const rptFontStyleLibrary& styles = *rptFontStyleLibrary::Instance() ///< the styles of the report. The library must exist longer than this object
+      HtmlHelper::BrowserType browserType, ///< the browser that will show the report
+      const FontStyleLibrary& styles = *FontStyleLibrary::Instance() ///< the styles of the report. The library must exist longer than this object
    ) :
-   rptOutputReportVisitor(pMyOstream), m_Helper(browserType, styles)
+   OutputReportVisitor(pMyOstream), m_Helper(browserType, styles)
    {
       m_LogPixelsX = logPixelsX;
       m_LogPixelsY = logPixelsY;
@@ -48,7 +51,7 @@ public:
 
 
    /// Visit a report and generate HTML code
-   virtual void VisitReport(rptReport* pReport) override;
+   virtual void VisitReport(Report* pReport) override;
 
    // Table of Contents for context menu for Edge browser
    // The IE browser builds its table of contents from the HTML DOM in custsite.cpp
@@ -72,10 +75,10 @@ public:
       std::vector <TocItem> m_ParagraphTOCItems;// hapters can contain nested paragraphs
    };
 
-   static std::vector< ChapterTocItem> GenerateTOC(rptReport* pReport);
+   static std::vector< ChapterTocItem> GenerateTOC(Report* pReport);
 
 private:
-   rptHtmlHelper m_Helper;
+   HtmlHelper m_Helper;
 
    // # of logical pixels in the x and y directions (# of pixels per inch)
    // Used for converting report content layed out in inches into Pixels.
@@ -83,8 +86,10 @@ private:
    Uint32 m_LogPixelsX;
    Uint32 m_LogPixelsY;
 
-   rptHtmlReportVisitor() = delete;
-   rptHtmlReportVisitor(const rptHtmlReportVisitor&) = delete;
-   rptHtmlReportVisitor& operator=(const rptHtmlReportVisitor&) = delete;
+   HtmlReportVisitor() = delete;
+   HtmlReportVisitor(const HtmlReportVisitor&) = delete;
+   HtmlReportVisitor& operator=(const HtmlReportVisitor&) = delete;
 };
+
+} // namespace WBFL::Reporter
 

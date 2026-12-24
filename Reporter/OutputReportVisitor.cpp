@@ -24,7 +24,9 @@
 #include <Reporter\ReporterLib.h>
 #include <Reporter\OutputReportVisitor.h>
 
-rptOutputReportVisitor::rptOutputReportVisitor(std::_tostream* pMyOstream)
+using namespace WBFL::Reporter;
+
+OutputReportVisitor::OutputReportVisitor(std::_tostream* pMyOstream)
 {
    m_pOstream = pMyOstream;
 }

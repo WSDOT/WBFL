@@ -1,0 +1,73 @@
+///////////////////////////////////////////////////////////////////////
+// Reporter - Report Creation and Representation Library
+// Copyright © 1999-2026  Washington State Department of Transportation
+//                        Bridge and Structures Office
+//
+// This library is a part of the Washington Bridge Foundation Libraries
+// and was developed as part of the Alternate Route Project
+//
+// This library is free software; you can redistribute it and/or modify it under
+// the terms of the Alternate Route Library Open Source License as published by 
+// the Washington State Department of Transportation, Bridge and Structures Office.
+//
+// This program is distributed in the hope that it will be useful, but is distributed 
+// AS IS, WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY 
+// or FITNESS FOR A PARTICULAR PURPOSE. See the Alternate Route Library Open Source 
+// License for more details.
+//
+// You should have received a copy of the Alternate Route Library Open Source License 
+// along with this program; if not, write to the Washington State Department of 
+// Transportation, Bridge and Structures Office, P.O. Box  47340, 
+// Olympia, WA 98503, USA or e-mail Bridge_Support@wsdot.wa.gov
+///////////////////////////////////////////////////////////////////////
+
+#pragma once
+
+#include <Reporter\ReporterExp.h>
+#include <Reporter\ReportContent.h>
+#include <Reporter\ContentVisitor.h>
+#include <chrono>
+
+namespace WBFL::Reporter
+{
+
+/// Date and time report content
+///
+/// This class may be used to put a date and/or time into a report stream. The default constructor freezes the time at report build.
+class REPORTERCLASS DateTime : public ReportContent
+{
+public:
+   /// set time and date to time of construction. by default, the print routines
+   /// print both the date and the time.
+   DateTime();
+
+   /// Creates a clone
+   ReportContent* CreateClone() const;
+
+   /// Accept a visitor and calls VisitDateTime(this)
+   void Accept( ContentVisitor& MyVisitor );
+
+   /// Enables printing of the date.
+   void EnablePrintDate(bool bPrint) {m_bPrintDate= bPrint;}
+
+   /// Returns the status of date printing
+   bool IsPrintDateEnabled() {return m_bPrintDate;}
+
+   /// Enables printing of the time.
+   void EnablePrintTime(bool bPrint) {m_bPrintTime= bPrint;}
+
+   /// Returns the status of time printing
+   bool IsPrintTimeEnabled() {return m_bPrintTime;}
+
+   /// Returns the date and time
+   std::chrono::system_clock::time_point GetTime() const {return m_Time;}
+
+private:
+   std::chrono::system_clock::time_point m_Time;
+
+   bool   m_bPrintDate;
+   bool   m_bPrintTime;
+};
+
+} // namespace WBFL::Reporter
+

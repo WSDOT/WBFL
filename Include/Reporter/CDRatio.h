@@ -23,9 +23,12 @@
 
 #pragma once
 #include <Reporter\ReporterExp.h>
-#include <Reporter\RcString.h>
-#include <Reporter\RcSymbol.h>
+#include <Reporter\Text.h>
+#include <Reporter\Symbol.h>
 #include <System\NumericFormatTool.h>
+
+namespace WBFL::Reporter
+{
 
 #define CDR_NA   -1  ///< reports "N/A"
 #define CDR_SKIP -2  ///< reports "-"
@@ -33,22 +36,22 @@
 #define CDR_LARGE 10 ///< anything larger than this value is reported as 10+
 
 /// Report content for Capacity/Demand ratios
-class REPORTERCLASS rptCDRatio : public rptRcString
+class REPORTERCLASS CDRatio : public Text
 {
 public:
-   rptCDRatio();
+   CDRatio();
 
    /// Creates a clone
-   virtual rptReportContent* CreateClone() const override;
+   virtual ReportContent* CreateClone() const override;
 
    /// Returns the report content objects
-   virtual rptReportContent& SetValue(
+   virtual ReportContent& SetValue(
       Float64 cdr, ///< the C/D ratio
       bool passed ///< pass/fail state
    );
 
    /// Returns the report content
-   virtual rptReportContent& SetValue(
+   virtual ReportContent& SetValue(
       Float64 capacity,  ///< capacity
       Float64 demand,  ///< demand
       bool passed ///< pass/fail state
@@ -63,7 +66,7 @@ private:
    static std::_tstring RatioAsString(Float64 cdr, bool passed);
 
    static WBFL::System::NumericFormatTool m_FormatTool;
-   static rptRcSymbol m_RcSymbolInfinity;
+   static Symbol m_RcSymbolInfinity;
 };
 
 /// Macro for reporting passing state of a rating factor
@@ -77,3 +80,5 @@ private:
 
 /// Macro for reporting failed state of a capacity/demand ratio
 #define CD_FAIL(_cdr_,_cd_) RPT_FAIL << rptNewLine << _T("(") << _cdr_.SetValue(_cd_ < 0 ? CDR_SKIP : _cd_,false) << _T(")")
+
+} // namespace WBFL::Reporter

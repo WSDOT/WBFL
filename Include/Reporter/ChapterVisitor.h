@@ -25,20 +25,25 @@
 
 #include <Reporter\ReporterExp.h>
 
-class REPORTERCLASS rptChapter;
+namespace WBFL::Reporter
+{
+
+class REPORTERCLASS Chapter;
 
 /// Abstract class for visiting a chapter in a report.
-class REPORTERCLASS rptChapterVisitor
+class REPORTERCLASS ChapterVisitor
 {
 public:
-   rptChapterVisitor() = default;
-   virtual ~rptChapterVisitor() = default;
+   ChapterVisitor() = default;
+   virtual ~ChapterVisitor() = default;
 
    /// Visit a chapter
-   virtual void VisitChapter(rptChapter* pChapter) = 0;
+   virtual void VisitChapter(Chapter* pChapter) = 0;
 
 private:
-   rptChapterVisitor(const rptChapterVisitor&) = delete;
-   rptChapterVisitor& operator=(const rptChapterVisitor&) = delete;
+   ChapterVisitor(const ChapterVisitor&) = delete;
+   ChapterVisitor& operator=(const ChapterVisitor&) = delete;
 };
+
+} // namespace WBFL::Reporter
 

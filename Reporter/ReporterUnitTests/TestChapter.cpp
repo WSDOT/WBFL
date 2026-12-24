@@ -1,6 +1,8 @@
 #include "pch.h"
 #include "CppUnitTest.h"
 
+using namespace WBFL::Reporter;
+
 using namespace Microsoft::VisualStudio::CppUnitTestFramework;
 
 namespace ReporterUnitTests
@@ -13,8 +15,8 @@ namespace ReporterUnitTests
 		{
 			//Use a parameterized constructor
 
-			rptChapter chapter(_T("Test Report"), rptStyleManager::GetHeadingStyle(), rptPageLayout());
-			auto paragraph = std::make_shared<rptParagraph>();
+			Chapter chapter(_T("Test Report"), StyleManager::GetHeadingStyle(), PageLayout());
+			auto paragraph = std::make_shared<Paragraph>();
 
 
 			chapter << *paragraph;
@@ -24,63 +26,63 @@ namespace ReporterUnitTests
 
 		TEST_METHOD(GetEjectPageBreakBeforeTest)
 		{
-			rptChapter chapter(_T("TestChapter"));
+			Chapter chapter(_T("TestChapter"));
 			Assert::IsFalse(chapter.GetEjectPageBreakBefore());
 		}
 
 		TEST_METHOD(SetEjectPageBreakBeforeTest)
 		{
-			rptChapter chapter(_T("TestChapter"));
+			Chapter chapter(_T("TestChapter"));
 			chapter.SetEjectPageBreakBefore(true);
 			Assert::IsTrue(chapter.GetEjectPageBreakBefore());
 		}
 
 		TEST_METHOD(GetNameTest)
 		{
-			rptChapter chapter(_T("TestChapter"));
+			Chapter chapter(_T("TestChapter"));
 			Assert::AreEqual(_T("TestChapter"), chapter.GetName());
 		}
 
 		TEST_METHOD(SetNameTest)
 		{
-			rptChapter chapter(_T("TestChapter"));
+			Chapter chapter(_T("TestChapter"));
 			chapter.SetName(_T("NewTestChapter"));
 			Assert::AreEqual(_T("NewTestChapter"), chapter.GetName());
 		}
 
 		TEST_METHOD(AcceptTest)
 		{
-			class MockChapterVisitor : public rptChapterVisitor
+			class MockChapterVisitor : public ChapterVisitor
 			{
 			public:
 				bool visited = false;
 
-				void VisitChapter(rptChapter* chapter) override
+				void VisitChapter(Chapter* chapter) override
 				{
 					visited = true;
 				}
 			};
 
 			MockChapterVisitor mockVisitor;
-			rptChapter chapter(_T("TestChapter"));
+			Chapter chapter(_T("TestChapter"));
 			chapter.Accept(mockVisitor);
 			Assert::IsTrue(mockVisitor.visited);
 		}
 
 		TEST_METHOD(VisitTest)
 		{
-			class MockChapterVisitor : public rptChapterVisitor
+			class MockChapterVisitor : public ChapterVisitor
 			{
 			public:
 				bool visited = false;
 
-				void VisitChapter(rptChapter* chapter) override
+				void VisitChapter(Chapter* chapter) override
 				{
 					visited = true;
 				}
 			};
 
-			rptChapter chapter(_T("TestChapter"));
+			Chapter chapter(_T("TestChapter"));
 			MockChapterVisitor mockVisitor;
 			chapter.Accept(mockVisitor);
 			Assert::IsTrue(mockVisitor.visited);

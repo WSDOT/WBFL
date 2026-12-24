@@ -26,6 +26,8 @@
 #include <Stability/OneEndSeatedCheckArtifact.h>
 #include <Units\Units.h>
 
+using namespace WBFL::Reporter;
+
 using namespace WBFL::Stability;
 
 CCOneEndSeatedTensionStressLimit::CCOneEndSeatedTensionStressLimit()
@@ -103,10 +105,10 @@ Float64 CCOneEndSeatedTensionStressLimit::GetRequiredFcTensionWithRebar(const On
    return fcReqd;
 }
 
-void CCOneEndSeatedTensionStressLimit::ReportTensionLimit(rptParagraph* pPara, const WBFL::Units::IndirectMeasure* pDisplayUnits) const
+void CCOneEndSeatedTensionStressLimit::ReportTensionLimit(Paragraph* pPara, const WBFL::Units::IndirectMeasure* pDisplayUnits) const
 {
-   INIT_UV_PROTOTYPE(rptSqrtPressureValue, tension_coeff, pDisplayUnits->SqrtPressure, false);
-   INIT_UV_PROTOTYPE(rptStressUnitValue, stress, pDisplayUnits->Stress, true);
+   INIT_UV_PROTOTYPE(SqrtPressureSectionValue, tension_coeff, pDisplayUnits->SqrtPressure, false);
+   INIT_UV_PROTOTYPE(StressUnitValue, stress, pDisplayUnits->Stress, true);
 
    bool bLambda = (WBFL::LRFD::BDSManager::Edition::SeventhEditionWith2016Interims <= WBFL::LRFD::BDSManager::GetEdition() ? true : false);
 
@@ -138,9 +140,9 @@ void CCOneEndSeatedTensionStressLimit::ReportTensionLimit(rptParagraph* pPara, c
    }
 }
 
-void CCOneEndSeatedTensionStressLimit::ReportRequiredConcreteStrength(const OneEndSeatedCheckArtifact* pArtifact, rptParagraph* pPara, const WBFL::Units::IndirectMeasure* pDisplayUnits) const
+void CCOneEndSeatedTensionStressLimit::ReportRequiredConcreteStrength(const OneEndSeatedCheckArtifact* pArtifact, Paragraph* pPara, const WBFL::Units::IndirectMeasure* pDisplayUnits) const
 {
-   INIT_UV_PROTOTYPE(rptStressUnitValue, stress, pDisplayUnits->Stress, true);
+   INIT_UV_PROTOTYPE(StressUnitValue, stress, pDisplayUnits->Stress, true);
 
    Float64 fcReqd = GetRequiredFcTensionWithoutRebar(pArtifact);;
    *pPara << RPT_FCI << _T(" required for tensile stress = ");
@@ -200,15 +202,15 @@ Float64 UHPCOneEndSeatedTensionStressLimit::GetRequiredFcTensionWithRebar(const 
     return GetRequiredFcTension(pArtifact);
 }
 
-void UHPCOneEndSeatedTensionStressLimit::ReportTensionLimit(rptParagraph* pPara, const WBFL::Units::IndirectMeasure* pDisplayUnits) const
+void UHPCOneEndSeatedTensionStressLimit::ReportTensionLimit(Paragraph* pPara, const WBFL::Units::IndirectMeasure* pDisplayUnits) const
 {
-   INIT_UV_PROTOTYPE(rptStressUnitValue, stress, pDisplayUnits->Stress, true);
+   INIT_UV_PROTOTYPE(StressUnitValue, stress, pDisplayUnits->Stress, true);
    *pPara << _T("Tension stress limit = (2/3)(") << RPT_STRESS(_T("fc")) << _T(")") << symbol(ROOT) << overline(ON) << _T("(") << RPT_FCI << _T("/") << RPT_FC << _T(")") << overline(OFF) << _T(" = ") << stress.SetValue(AllowableTension) << rptNewLine;
 }
 
-void UHPCOneEndSeatedTensionStressLimit::ReportRequiredConcreteStrength(const OneEndSeatedCheckArtifact* pArtifact, rptParagraph* pPara, const WBFL::Units::IndirectMeasure* pDisplayUnits) const
+void UHPCOneEndSeatedTensionStressLimit::ReportRequiredConcreteStrength(const OneEndSeatedCheckArtifact* pArtifact, Paragraph* pPara, const WBFL::Units::IndirectMeasure* pDisplayUnits) const
 {
-   INIT_UV_PROTOTYPE(rptStressUnitValue, stress, pDisplayUnits->Stress, true);
+   INIT_UV_PROTOTYPE(StressUnitValue, stress, pDisplayUnits->Stress, true);
 
    Float64 fcReqd = GetRequiredFcTension(pArtifact);
    *pPara << RPT_FCI << _T(" required for tensile stress = ");

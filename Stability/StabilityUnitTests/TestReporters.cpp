@@ -8,6 +8,8 @@
 #include <Stability/OneEndSeatedStabilityReporter.h>
 #include <sstream>
 
+using namespace WBFL::Reporter;
+
 using namespace Microsoft::VisualStudio::CppUnitTestFramework;
 using namespace WBFL::Stability;
 
@@ -91,12 +93,12 @@ namespace StabilityUnitTests
       criteria.CompressionCoefficient_PeakStress = 0.70;
    }
 
-   static std::_tstring Html(rptChapter* pChapter)
+   static std::_tstring Html(Chapter* pChapter)
    {
-      rptReport report(_T("Stability"));
+      Report report(_T("Stability"));
       report << pChapter; // the report owns the chapter
       std::_tostringstream os;
-      rptHtmlReportVisitor visitor(&os, 96, 96, rptHtmlHelper::BrowserType::IE);
+      HtmlReportVisitor visitor(&os, 96, 96, HtmlHelper::BrowserType::IE);
       visitor.VisitReport(&report);
       return os.str();
    }
@@ -172,7 +174,7 @@ namespace StabilityUnitTests
    public:
       TEST_CLASS_INITIALIZE(InitStyles)
       {
-         rptStyleManager::InitStyles();
+         StyleManager::InitStyles();
       }
 
       TEST_METHOD(Lifting)
@@ -197,13 +199,13 @@ namespace StabilityUnitTests
             LiftingCheckArtifact artifact = StabilityEngineer().CheckLifting(&girder, &problem, criteria);
             Assert::AreEqual(bPass, artifact.Passed());
 
-            rptChapter* pChapter = new rptChapter;
+            Chapter* pChapter = new Chapter;
             LiftingStabilityReporter().BuildSpecCheckChapter(&girder, &problem, &artifact, pChapter, &units, _T("Location"));
             auto html = Html(pChapter);
             Assert::AreEqual(IndexType(0), Count(html, bPass ? _T("Fail") : _T("Pass")));
             Assert::IsTrue(0 < Count(html, bPass ? _T("Pass") : _T("Fail")));
 
-            pChapter = new rptChapter;
+            pChapter = new Chapter;
             LiftingStabilityReporter().BuildDetailsChapter(&girder, &problem, &artifact.GetLiftingResults(), pChapter, &units, _T("Location"));
             CheckDetails(Html(pChapter), rc);
          }
@@ -239,7 +241,7 @@ namespace StabilityUnitTests
             Assert::AreEqual(bPass, artifact.Passed(HaulingSlope::CrownSlope));
             Assert::AreEqual(bPass, artifact.Passed(HaulingSlope::Superelevation));
 
-            rptChapter* pChapter = new rptChapter;
+            Chapter* pChapter = new Chapter;
             HaulingStabilityReporter().BuildSpecCheckChapter(&girder, &problem, &artifact, pChapter, &units, _T("Location"));
             auto html = Html(pChapter);
             Assert::AreEqual(IndexType(0), Count(html, bPass ? _T("Fail") : _T("Pass")));
@@ -248,7 +250,7 @@ namespace StabilityUnitTests
             Assert::AreEqual(IndexType(bPass ? 0 : 3), Count(html, _T("Yes")));
             Assert::AreEqual(rc.cf == CFType::Favorable, 0 < Count(html, _T("Favorable centrifugal force will appear")));
 
-            pChapter = new rptChapter;
+            pChapter = new Chapter;
             HaulingStabilityReporter().BuildDetailsChapter(&girder, &problem, &artifact.GetHaulingResults(), pChapter, &units, _T("Location"));
             CheckDetails(Html(pChapter), rc);
          }
@@ -276,13 +278,13 @@ namespace StabilityUnitTests
             OneEndSeatedCheckArtifact artifact = StabilityEngineer().CheckOneEndSeated(&girder, &problem, criteria);
             Assert::AreEqual(bPass, artifact.Passed());
 
-            rptChapter* pChapter = new rptChapter;
+            Chapter* pChapter = new Chapter;
             OneEndSeatedStabilityReporter().BuildSpecCheckChapter(&girder, &problem, &artifact, pChapter, &units, _T("Location"));
             auto html = Html(pChapter);
             Assert::AreEqual(IndexType(0), Count(html, bPass ? _T("Fail") : _T("Pass")));
             Assert::IsTrue(0 < Count(html, bPass ? _T("Pass") : _T("Fail")));
 
-            pChapter = new rptChapter;
+            pChapter = new Chapter;
             OneEndSeatedStabilityReporter().BuildDetailsChapter(&girder, &problem, &artifact.GetOneEndSeatedResults(), pChapter, &units, _T("Location"));
             CheckDetails(Html(pChapter), rc);
          }
@@ -310,7 +312,7 @@ namespace StabilityUnitTests
                }
             }
 
-            rptChapter* pChapter = new rptChapter;
+            Chapter* pChapter = new Chapter;
             LiftingStabilityReporter().BuildDetailsChapter(&girder, &problem, &results, pChapter, &units, _T("Location"));
             auto html = Html(pChapter);
             CheckCrackingMomentText(html, _T("+fw"), _T("-Mh"));
@@ -347,7 +349,7 @@ namespace StabilityUnitTests
                }
             }
 
-            rptChapter* pChapter = new rptChapter;
+            Chapter* pChapter = new Chapter;
             HaulingStabilityReporter().BuildDetailsChapter(&girder, &problem, &results, pChapter, &units, _T("Location"));
             auto html = Html(pChapter);
             CheckCrackingMomentText(html, _T("+fw"), _T(""));
@@ -377,7 +379,7 @@ namespace StabilityUnitTests
                }
             }
 
-            rptChapter* pChapter = new rptChapter;
+            Chapter* pChapter = new Chapter;
             OneEndSeatedStabilityReporter().BuildDetailsChapter(&girder, &problem, &results, pChapter, &units, _T("Location"));
             CheckCrackingMomentText(Html(pChapter), _T("+fw"), _T(""));
          }

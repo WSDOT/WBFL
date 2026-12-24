@@ -52,6 +52,8 @@
 #include <system\tokenizer.h>
 #include <Reporter\HtmlHelper.h>
 
+using namespace WBFL::Reporter;
+
 
 // ------- free functions
 enum anchorType {atChapter, atParagraph, atNone};
@@ -443,7 +445,7 @@ anchorType GetAnchorInfo(long i, MSHTML::IHTMLElementCollectionPtr& pcoll, long*
    // parse id
    CString nid = cid.Right(cid.GetLength()-1);
    WBFL::System::Tokenizer::ParseLong(nid, pid);
-   if (*pid < rptHtmlHelper::ParaStart)
+   if (*pid < HtmlHelper::ParaStart)
       return atChapter;
    else
       return atParagraph;

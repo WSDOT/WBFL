@@ -23,43 +23,45 @@
 
 #include <Reporter\ReporterLib.h>
 #include "HtmlBrowser.h"
-#include <Reporter\RcEquation.h>
-#include <Reporter\RcImage.h>
-#include <Reporter\RcVisitor.h>
+#include <Reporter\Equation.h>
+#include <Reporter\Image.h>
+#include <Reporter\ContentVisitor.h>
 
-std::_tstring rptHtmlBrowser::GetTableBorder(rptRiStyle::BorderStyle /*style*/, Uint16 pixels) const
+using namespace WBFL::Reporter;
+
+std::_tstring HtmlBrowser::GetTableBorder(Style::BorderStyle /*style*/, Uint16 pixels) const
 {
    return _T("BORDER=") + std::to_wstring(pixels);
 }
 
-void rptHtmlBrowser::WriteCaptionStart(std::_tostream& os, const std::_tstring& elementName) const
+void HtmlBrowser::WriteCaptionStart(std::_tostream& os, const std::_tstring& elementName) const
 {
    os << _T("<CAPTION>") << std::endl;
    os << _T("<P class = \"") << elementName << _T("\">") << std::endl;
 }
 
-void rptHtmlBrowser::WriteCaptionEnd(std::_tostream& os) const
+void HtmlBrowser::WriteCaptionEnd(std::_tostream& os) const
 {
    os << _T("</P>") << std::endl;
    os << _T("</CAPTION>") << std::endl;
 }
 
-void rptHtmlBrowser::WriteEquation(std::_tostream& /*os*/, const rptRcEquation& equation, rptRcVisitor& visitor) const
+void HtmlBrowser::WriteEquation(std::_tostream& /*os*/, const Equation& equation, ContentVisitor& visitor) const
 {
-   const bool bInLine = (equation.GetMathDisplay() == rptRcEquation::DisplayType::InLine);
-   rptRcImage image(equation.GetFileName(), bInLine ? rptRcImage::Middle : rptRcImage::Baseline);
-   visitor.VisitRcImage(&image);
+   const bool bInLine = (equation.GetMathDisplay() == Equation::DisplayType::InLine);
+   Image image(equation.GetFileName(), bInLine ? Image::Middle : Image::Baseline);
+   visitor.VisitImage(&image);
 }
 
 namespace
 {
    /// Edge can select a table with a click on its caption, and MathJax shows LaTeX
-   class EdgeBrowser : public rptHtmlBrowser
+   class EdgeBrowser : public HtmlBrowser
    {
    public:
-      std::_tstring GetTableBorder(rptRiStyle::BorderStyle style, Uint16 pixels) const override
+      std::_tstring GetTableBorder(Style::BorderStyle style, Uint16 pixels) const override
       {
-         return style == rptRiStyle::NOBORDER ? std::_tstring(_T("CLASS = \"no-border\"")) : rptHtmlBrowser::GetTableBorder(style, pixels);
+         return style == Style::NOBORDER ? std::_tstring(_T("CLASS = \"no-border\"")) : HtmlBrowser::GetTableBorder(style, pixels);
       }
 
       void WriteCaptionStart(std::_tostream& os, const std::_tstring& elementName) const override
@@ -71,10 +73,10 @@ namespace
       void WriteCaptionEnd(std::_tostream& os) const override
       {
          os << _T("<SPAN class = \"tablecaptiontooltiptext\">Click to Select Table</SPAN>");
-         rptHtmlBrowser::WriteCaptionEnd(os);
+         HtmlBrowser::WriteCaptionEnd(os);
       }
 
-      void WriteEquation(std::_tostream& os, const rptRcEquation& equation, rptRcVisitor& /*visitor*/) const override
+      void WriteEquation(std::_tostream& os, const Equation& equation, ContentVisitor& /*visitor*/) const override
       {
          // a less than sign would start an HTML element. MathJax reads the text, where it is a less than sign again
          std::_tstring latex;
@@ -86,7 +88,7 @@ namespace
                latex += c;
          }
 
-         if (equation.GetMathDisplay() == rptRcEquation::DisplayType::InLine)
+         if (equation.GetMathDisplay() == Equation::DisplayType::InLine)
          {
             os << _T("\\({\\displaystyle ") << latex << _T("}\\)") << std::endl;
          }
@@ -102,8 +104,8 @@ namespace
 
    void EdgeBrowser::WriteHeadScripts(std::_tostream& os) const
    {
-      // MathJax 4 (the version the Doxygen documentation uses), from jsDelivr. It renders the LaTeX of rptRcEquation.
-      // Display equations (rptRcEquation::DisplayType::Block) are left justified, like the equation images of the IE
+      // MathJax 4 (the version the Doxygen documentation uses), from jsDelivr. It renders the LaTeX of Equation.
+      // Display equations (Equation::DisplayType::Block) are left justified, like the equation images of the IE
       // browser; MathJax centers them by default. The configuration must come before the script that loads MathJax.
       os << _T("<script type=\"text/javascript\">") << std::endl;
       os << _T("window.MathJax = { chtml: { displayAlign: \"left\", displayIndent: \"0\" } };") << std::endl;
@@ -141,11 +143,11 @@ namespace
    }
 }
 
-const rptHtmlBrowser& rptHtmlBrowser::Get(rptHtmlHelper::BrowserType type)
+const HtmlBrowser& HtmlBrowser::Get(HtmlHelper::BrowserType type)
 {
-   static const rptHtmlBrowser ie;
+   static const HtmlBrowser ie;
    static const EdgeBrowser edge;
-   if (type == rptHtmlHelper::BrowserType::Edge)
+   if (type == HtmlHelper::BrowserType::Edge)
       return edge;
    return ie;
 }

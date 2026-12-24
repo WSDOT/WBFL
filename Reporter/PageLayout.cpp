@@ -24,7 +24,9 @@
 #include <Reporter\ReporterLib.h>
 #include <Reporter\PageLayout.h>
 
-rptPageLayout::rptPageLayout()
+using namespace WBFL::Reporter;
+
+PageLayout::PageLayout()
 {
    // set up page to some reasonable defaults for margins and leave header
    // and footer blank.
