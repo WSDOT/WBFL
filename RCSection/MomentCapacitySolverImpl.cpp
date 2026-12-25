@@ -167,9 +167,10 @@ void MomentCapacitySolverImpl::UpdateLimits() const
 
    // The compression strain can't be more than the least of the materials' compression limits, but the tension strain
    // goes to the greatest of the tension limits because concrete cracks and the reinforcement carries on
-   Float64 compression_strain = 0;
-   Float64 tension_strain = 0;
-   bool bFirst = true;
+   // Some materials don't have a limit (confined concrete in tension). They don't have a say in the range of strains.
+   constexpr Float64 unlimited_strain = 1.0; // used if none of the materials has a limit
+   std::optional<Float64> compression_strain;
+   std::optional<Float64> tension_strain;
    const IndexType nShapes = section->GetShapeCount();
    for (IndexType shapeIdx = 0; shapeIdx < nShapes; shapeIdx++)
    {
@@ -180,9 +181,8 @@ void MomentCapacitySolverImpl::UpdateLimits() const
       }
 
       const auto [min_strain, max_strain] = material->GetStrainLimits();
-      compression_strain = bFirst ? min_strain : Max(min_strain, compression_strain);
-      tension_strain = bFirst ? max_strain : Max(max_strain, tension_strain);
-      bFirst = false;
+      if (-Float64_Max < min_strain) compression_strain = Max(min_strain, compression_strain.value_or(min_strain));
+      if (max_strain < Float64_Max) tension_strain = Max(max_strain, tension_strain.value_or(max_strain));
    }
 
    // the strain is uniform so one slice is all that's needed
@@ -196,8 +196,8 @@ void MomentCapacitySolverImpl::UpdateLimits() const
       return CapacityLimit{ solution->GetFz(), solution->GetMx(), solution->GetMy(), strain };
    };
 
-   m_CompressionCapacityLimit = get_limit(compression_strain, m_CompressionSolution);
-   m_TensionCapacityLimit = get_limit(tension_strain, m_TensionSolution);
+   m_CompressionCapacityLimit = get_limit(compression_strain.value_or(-unlimited_strain), m_CompressionSolution);
+   m_TensionCapacityLimit = get_limit(tension_strain.value_or(unlimited_strain), m_TensionSolution);
 
    m_bUpdateLimits = false;
 }

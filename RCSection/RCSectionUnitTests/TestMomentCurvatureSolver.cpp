@@ -11,6 +11,71 @@ namespace RCSectionUnitTests
 	{
 	public:
 		
+      TEST_METHOD(ConfinedConcrete)
+      {
+         // Confined concrete doesn't have a strain limit in tension. The analysis must use the limit of the reinforcement.
+         using namespace WBFL::Units;
+         const Float64 D = ConvertToSysUnits(72, Measure::Inch);
+
+         auto mander = std::make_shared<WBFL::Materials::CircularManderSection>();
+         mander->SetDiameter(D);
+         mander->SetCover(ConvertToSysUnits(1.5, Measure::Inch));
+         mander->SetS(ConvertToSysUnits(3, Measure::Inch));
+         mander->Set_db(ConvertToSysUnits(0.75, Measure::Inch));
+         mander->SetAsp(ConvertToSysUnits(0.44, Measure::Inch2));
+         mander->SetAs(ConvertToSysUnits(28 * 1.56, Measure::Inch2));
+         mander->SetTransvYieldStrength(ConvertToSysUnits(60, Measure::KSI));
+         mander->SetTransvReinforcementRuptureStrian(0.06);
+
+         auto concrete = std::make_shared<WBFL::Materials::ConfinedConcreteModel>(_T("Concrete"));
+         concrete->Set_fco(ConvertToSysUnits(5, Measure::KSI));
+         concrete->Set_eco(0.003);
+         concrete->SetSection(mander);
+         Assert::AreEqual(Float64_Max, concrete->GetStrainLimits().second);
+
+         const Float64 rupture_strain = 0.06;
+         auto rebar = std::make_shared<WBFL::Materials::RebarModel>(_T("Rebar"), ConvertToSysUnits(60, Measure::KSI), ConvertToSysUnits(90, Measure::KSI), ConvertToSysUnits(29000, Measure::KSI), 0.0115, rupture_strain);
+
+         auto section = std::make_shared<GeneralSection>();
+         section->AddShape(_T("Column"), WBFL::Geometry::Circle(WBFL::Geometry::Point2d(0, 0), D / 2), concrete, nullptr, nullptr, 1.0, true);
+
+         MomentCurvatureSolver solver;
+         solver.SetSection(section);
+         solver.SetSlices(20);
+         solver.SetInitialCurvatureStep(ConvertToSysUnits(1.0e-5, Measure::PerInch));
+
+         // no limit in tension at all, and concrete doesn't have tension capacity: the curve is the point (0,0)
+         auto solution = solver.Solve(0.0, 0.0);
+         Assert::AreEqual((IndexType)1, solution->GetPointCount());
+         Assert::AreEqual(0.0, solution->GetMoment(0));
+
+         const Float64 radius = ConvertToSysUnits(33.4, Measure::Inch);
+         std::vector<WBFL::Geometry::Point2d> points;
+         WBFL::Geometry::GeometricOperations::GenerateCircle(28, WBFL::Geometry::Point2d(0, 0), radius, 0.0, &points);
+         for (const auto& point : points)
+         {
+            section->AddShape(_T("Bar"), WBFL::Geometry::GenericShape(ConvertToSysUnits(1.56, Measure::Inch2), point), rebar, nullptr, nullptr, 1.0);
+         }
+         solver.SetSection(section);
+
+         for (auto P : { 0.0, 1000.0, -500.0 }) // compression is negative
+         {
+            const Float64 Fz = ConvertToSysUnits(-P, Measure::Kip);
+            solution = solver.Solve(Fz, 0.0);
+            const IndexType nPoints = solution->GetPointCount();
+            Assert::IsTrue(50 < nPoints);
+            Assert::AreEqual(0.0, solution->GetCurvature(0));
+            Assert::AreEqual(0.0, solution->GetMoment(0), ConvertToSysUnits(0.1, Measure::KipFeet));
+
+            const auto& ultimate = solution->GetCapacitySolution(nPoints - 1);
+            Assert::AreEqual(Fz, ultimate.GetFz(), ConvertToSysUnits(0.01, Measure::Kip));
+
+            // the last point is just before the bottom bar ruptures
+            const Float64 bar_strain = ultimate.GetIncrementalStrainPlane().GetZ(0, -radius);
+            Assert::AreEqual(rupture_strain, bar_strain, 0.01 * rupture_strain);
+         }
+      }
+
 		TEST_METHOD(Test)
 		{
          // base units of kip and ksi
