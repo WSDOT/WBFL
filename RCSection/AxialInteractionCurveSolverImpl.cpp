@@ -23,9 +23,6 @@
 
 #include <RCSection/RCSectionLib.h>
 #include "AxialInteractionCurveSolverImpl.h"
-#include <RCSection/XRCSection.h>
-
-#define MAX_FAIL 4
 
 using namespace WBFL::RCSection;
 

@@ -21,12 +21,5 @@
 // Olympia, WA 98503, USA or e-mail Bridge_Support@wsdot.wa.gov
 ///////////////////////////////////////////////////////////////////////
 
+// Creates the precompiled header
 #include <RCSection\RCSectionLib.h>
-
-// Every DLL has an entry point DllEntryPoint
-BOOL WINAPI DllEntryPoint( HINSTANCE /*hinstDll*/,
-                           DWORD     /*fdwRreason*/,
-                           LPVOID    /*plvReserved*/)
-{
-    return 1;   // Indicate that the DLL was initialized successfully.
-}

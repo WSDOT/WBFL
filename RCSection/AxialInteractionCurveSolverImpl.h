@@ -31,15 +31,9 @@ namespace WBFL
 {
    namespace RCSection
    {
-      class RCSCLASS AxialInteractionCurveSolverImpl
+      class AxialInteractionCurveSolverImpl
       {
       public:
-         AxialInteractionCurveSolverImpl() = default;
-         AxialInteractionCurveSolverImpl(const AxialInteractionCurveSolverImpl& other) = default;
-         ~AxialInteractionCurveSolverImpl() = default;
-         
-         AxialInteractionCurveSolverImpl& operator=(const AxialInteractionCurveSolverImpl& other) = default;
-
          void SetSection(const std::shared_ptr<const IGeneralSection>& section);
          const std::shared_ptr<const IGeneralSection>& GetSection() const;
          

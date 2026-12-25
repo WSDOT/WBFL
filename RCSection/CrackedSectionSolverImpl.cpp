@@ -23,25 +23,16 @@
 
 #include <RCSection/RCSectionLib.h>
 #include "CrackedSectionSolverImpl.h"
+#include "SolverLog.h"
 #include <RCSection/XRCSection.h>
-
-#if defined _DEBUG_LOGGING
-#include <sstream>
-#include <iomanip>
-#include <Units\Units.h>
-
-#define VALUE(_x_) (IsZero(_x_)  ? 0 : _x_)
-#define LENGTH(_x_) (WBFL::Units::ConvertFromSysUnits(_x_, WBFL::Units::Measure::Inch))
-#define AREA(_x_)   (WBFL::Units::ConvertFromSysUnits(_x_, WBFL::Units::Measure::Inch2))
-#define STRESS(_x_) (WBFL::Units::ConvertFromSysUnits(_x_, WBFL::Units::Measure::KSI))
-#endif // _DEBUG_LOGGING
+#include <algorithm>
 
 using namespace WBFL::RCSection;
+using namespace WBFL::RCSection::SolverLog;
 
 void CrackedSectionSolverImpl::SetSection(const std::shared_ptr<const IGeneralSection>& section)
 {
    m_Section = section;
-   m_bDecomposed = false;
 }
 
 const std::shared_ptr<const IGeneralSection>& CrackedSectionSolverImpl::GetSection() const
@@ -51,11 +42,8 @@ const std::shared_ptr<const IGeneralSection>& CrackedSectionSolverImpl::GetSecti
 
 void CrackedSectionSolverImpl::SetSlices(IndexType nSlices)
 {
-   if (m_nSlices != nSlices)
-   {
-      m_nSlices = nSlices;
-      m_bDecomposed = false;
-   }
+   PRECONDITION(0 < nSlices);
+   m_nSlices = nSlices;
 }
 
 IndexType CrackedSectionSolverImpl::GetSlices() const
@@ -65,6 +53,7 @@ IndexType CrackedSectionSolverImpl::GetSlices() const
 
 void CrackedSectionSolverImpl::SetSliceGrowthFactor(Float64 sliceGrowthFactor)
 {
+   PRECONDITION(0 <= sliceGrowthFactor);
    m_SliceGrowthFactor = sliceGrowthFactor;
 }
 
@@ -75,6 +64,7 @@ Float64 CrackedSectionSolverImpl::GetSliceGrowthFactor() const
 
 void CrackedSectionSolverImpl::SetTolerance(Float64 tolerance)
 {
+   PRECONDITION(0 <= tolerance);
    m_Tolerance = tolerance;
 }
 
@@ -85,6 +75,7 @@ Float64 CrackedSectionSolverImpl::GetTolerance() const
 
 void CrackedSectionSolverImpl::SetMaxIterations(IndexType maxIter)
 {
+   PRECONDITION(0 < maxIter);
    m_MaxIter = maxIter;
 }
 
@@ -93,33 +84,43 @@ IndexType CrackedSectionSolverImpl::GetMaxIterations() const
    return m_MaxIter;
 }
 
+CrackedSectionSolverImpl::Stiffness::Stiffness(const std::shared_ptr<const WBFL::Materials::StressStrainModel>& material)
+{
+   if (material)
+   {
+      E = material->GetModulusOfElasticity();
+
+      // a material that has stress at its tension strain limit isn't cracked
+      const Float64 max_strain = material->GetStrainLimits().second;
+      Etension = IsZero(material->ComputeStress(max_strain).first) ? 0.0 : E;
+   }
+}
+
 std::unique_ptr<CrackedSectionSolution> CrackedSectionSolverImpl::Solve(Float64 naAngle) const
 {
-   m_Angle = naAngle;
-   DecomposeSection();
+   PRECONDITION_NOT_NULL(m_Section);
 
-   Float64 Ylower = m_Ybottom;
-   Float64 Yupper = m_Ytop;
+   SectionSlicer slicer;
+   auto slices = slicer.CutSection(*m_Section, naAngle, m_nSlices, m_SliceGrowthFactor);
+   std::sort(slices.begin(), slices.end(), [](const auto& a, const auto& b) {return b.Centroid.Y() < a.Centroid.Y(); });
 
-   WBFL::Geometry::Point2d pntCG;
-   std::vector<std::unique_ptr<CrackedSectionSlice>> slices;
+   std::vector<std::pair<Stiffness, Stiffness>> stiffness; // foreground and background of each shape
+   const IndexType nShapes = m_Section->GetShapeCount();
+   for (IndexType shapeIdx = 0; shapeIdx < nShapes; shapeIdx++)
+   {
+      stiffness.emplace_back(Stiffness(m_Section->GetForegroundMaterial(shapeIdx)), Stiffness(m_Section->GetBackgroundMaterial(shapeIdx)));
+   }
 
+   // The neutral axis is at the centroid of the cracked section. Find it with the method of false position.
+   Float64 Ylower = slicer.GetBottom();
+   Float64 Yupper = slicer.GetTop();
 
-   Float64 result_lower;
-   AnalyzeSection(Ylower, slices, pntCG);
-
-   Float64 resultY = pntCG.Y();
-   result_lower = Ylower - resultY;
-
-   Float64 result_upper;
-   slices.clear();
-   AnalyzeSection(Yupper, slices, pntCG);
-
-   resultY = pntCG.Y();
-   result_upper = Yupper - resultY;
-
-   Float64 Y = Ylower;
+   auto trial = AnalyzeSection(slicer, slices, stiffness, Ylower);
+   Float64 result_lower = Ylower - trial.Centroid.Y();
    Float64 result = result_lower;
+
+   trial = AnalyzeSection(slicer, slices, stiffness, Yupper);
+   Float64 result_upper = Yupper - trial.Centroid.Y();
 
    int side = 0;
    IndexType iter = 0;
@@ -128,31 +129,23 @@ std::unique_ptr<CrackedSectionSolution> CrackedSectionSolverImpl::Solve(Float64 
       if (IsZero(result, m_Tolerance) && IsZero(result_lower, m_Tolerance) && IsZero(result_upper, m_Tolerance))
          break; // converged
 
-      // guess next value
-      Y = (result_upper * Ylower - result_lower * Yupper) / (result_upper - result_lower);
+      const Float64 Y = (result_upper * Ylower - result_lower * Yupper) / (result_upper - result_lower);
+      trial = AnalyzeSection(slicer, slices, stiffness, Y);
+      result = Y - trial.Centroid.Y();
+      WBFL_LOG(Category, Trace, _T("cracked section, iteration {}: neutral axis at {:.6f} in, centroid at {:.6f} in"), iter + 1, Inch(Y), Inch(trial.Centroid.Y()));
 
-      slices.clear();
-      AnalyzeSection(Y, slices, pntCG);
-
-      resultY = pntCG.Y();
-      result = Y - resultY;
-
-      if (result * result_upper > 0)
+      if (0 < result * result_upper)
       {
          Yupper = Y;
          result_upper = result;
-         if (side == -1)
-            result_lower /= 2;
-
+         if (side == -1) result_lower /= 2;
          side = -1;
       }
-      else if (result_lower * result > 0)
+      else if (0 < result_lower * result)
       {
          Ylower = Y;
          result_lower = result;
-         if (side == 1)
-            result_upper /= 2;
-
+         if (side == 1) result_upper /= 2;
          side = 1;
       }
       else
@@ -163,304 +156,62 @@ std::unique_ptr<CrackedSectionSolution> CrackedSectionSolverImpl::Solve(Float64 
 
    if (m_MaxIter <= iter)
    {
-      THROW_RCSECTION(_T("Solution not found - did not converge before maximum number of iterations"));
+      THROW_RCSECTION(NotConverged, { {_T("analysis"), _T("cracked section")}, {_T("angle"), naAngle}, {_T("iterations"), iter}, {_T("tolerance"), m_Tolerance}, {_T("error"), result} });
    }
 
-   return std::make_unique<CrackedSectionSolution>(pntCG,std::move(slices));
+   WBFL_LOG(Category, Trace, _T("cracked section: direction {:.3f} deg, centroid ({:.6f}, {:.6f}) in, {} iterations"), Degrees(naAngle), Inch(trial.Centroid.X()), Inch(trial.Centroid.Y()), iter);
+
+   return std::make_unique<CrackedSectionSolution>(trial.Centroid, std::move(trial.Slices));
 }
 
-void CrackedSectionSolverImpl::DecomposeSection() const
+CrackedSectionSolverImpl::Trial CrackedSectionSolverImpl::AnalyzeSection(const SectionSlicer& slicer, const std::vector<SectionSlicer::Slice>& slices, const std::vector<std::pair<Stiffness, Stiffness>>& stiffness, Float64 Yguess) const
 {
-   if (m_bDecomposed)
-      return; // section is decomposed and NA direction hasn't changed... analysis is good to go
+   Trial trial;
+   trial.Slices.reserve(slices.size() + stiffness.size());
 
-   // We are going to need a bounding box
-   WBFL::Geometry::Rect2d bounding_box;
-
-   // ... and something to hold the rotated shapes in
-   std::vector<SHAPEINFO> shapes;
-
-   // Rotate the shapes and determine the overall size of the section (bounding box)
-   IndexType nShapes = m_Section->GetShapeCount();
-   for (IndexType shapeIdx = 0; shapeIdx < nShapes; shapeIdx++)
-   {
-      const auto& original_shape = m_Section->GetShape(shapeIdx);
-
-      const auto& fgMaterial = m_Section->GetForegroundMaterial(shapeIdx);
-      const auto& bgMaterial = m_Section->GetBackgroundMaterial(shapeIdx);
-
-      auto shape = original_shape.CreateClone();
-      shape->Rotate(0, 0, -m_Angle);
-
-      auto bndbox = shape->GetBoundingBox();
-
-      if (shapeIdx == 0)
-      {
-         bounding_box = bndbox;
-      }
-      else
-      {
-         bounding_box.Union(bndbox);
-      }
-
-      shapes.emplace_back(shapeIdx, std::move(shape), fgMaterial, bgMaterial);
-   }
-
-   //
-   // Determine slice parameters
-   //
-   Float64 top = bounding_box.Top();
-   Float64 height = bounding_box.Height();
-
-   // z = 0 + 1 + 2 + 3 + ... + (m_nSlices-1) = ( (m_nSlices-1)^2 + (m_nSlices-1) )/2
-   // See http://www.math.com/tables/expansion/power.htm
-   IndexType z = ((m_nSlices - 1) * (m_nSlices - 1) + (m_nSlices - 1)) / 2;
-
-   // get the slice growth factor... if 0, then it wasn't set by the user
-   // so set it to the number of slices so that all slices are of a uniform
-   // height
-   Float64 k;
-   Float64 basic_slice_height;
-   CHECK(0 < m_nSlices);
-   if (m_nSlices == 1)
-   {
-      k = 0;
-      basic_slice_height = height;
-   }
-   else
-   {
-      k = (m_SliceGrowthFactor - 1) / (m_nSlices - 1);
-      basic_slice_height = height / (m_nSlices + k * z);
-   }
-
-
-   // Setup clipping box
-
-   Float64 left = bounding_box.Left();
-   Float64 right = bounding_box.Right();
-
-   Float64 width = right - left;
-   m_ClippingRect.Left() = left - width / 2;
-   m_ClippingRect.Right() = right + width / 2;
-
-   // Slice each shape
-   m_Slices.clear();
-   nShapes = shapes.size();
-   for (IndexType shapeIdx = 0; shapeIdx < nShapes; shapeIdx++)
-   {
-      // get shape and related information
-      SHAPEINFO& shape_info = shapes[shapeIdx];
-
-      // get the top and bottom of the shape... there is no reason to try to slice
-      // if the slicer isn't passing through the shape
-      auto shape_box = shape_info.Shape->GetBoundingBox();
-      Float64 shape_top = shape_box.Top();
-      Float64 shape_bottom = shape_box.Bottom();
-
-      Float64 slice_top = top;
-
-      for (IndexType sliceIdx = 0; sliceIdx < m_nSlices; sliceIdx++)
-      {
-         Float64 slice_height = (k * sliceIdx + 1) * basic_slice_height;
-         Float64 slice_bottom = slice_top - slice_height;
-
-         // expand the depth of the first and last slice just so nothing is missed
-         if (sliceIdx == 0)
-         {
-            slice_top += slice_height / 2;
-         }
-
-         if (sliceIdx == m_nSlices - 1)
-         {
-            slice_bottom -= slice_height / 2;
-         }
-
-         SLICEINFO slice_info;
-         bool bResult = SliceShape(shape_info, slice_top, slice_bottom, slice_info);
-
-         slice_top = slice_bottom; // top of next slice
-
-         if (bResult == false)
-         {
-            continue; // go to next slice 
-         }
-
-         m_Slices.emplace_back(slice_info);
-
-         // once the top of the slicer is below the shape... stop slicing
-         if (slice_top < slice_bottom)
-         {
-            sliceIdx = m_nSlices;
-         }
-      }
-   }
-
-   m_Ytop = bounding_box.Top();
-   m_Ybottom = bounding_box.Bottom();
-
-   std::sort(m_Slices.begin(), m_Slices.end());
-   m_bDecomposed = true;
-}
-
-void CrackedSectionSolverImpl::AnalyzeSection(Float64 Yguess, std::vector<std::unique_ptr<CrackedSectionSlice>>& slices, WBFL::Geometry::Point2d& cg) const
-{
-   // Summations for first moment of area
+   // first moment of area
    Float64 EA = 0;
    Float64 EAx = 0;
    Float64 EAy = 0;
 
-#if defined _DEBUG_LOGGING
-   std::_tostringstream os;
-   os << "Yguess: " << LENGTH(Yguess) << std::endl;
-   os << std::setw(10) << "Area, " << std::setw(10) << "Side, " << std::setw(10) << "Top, " << std::setw(10) << "Bottom, " << std::setw(20) << "Xcg, " << std::setw(20) << "Ycg, " << std::setw(20) << "FG, " << std::setw(20) << "BG" << std::endl;
-#endif // _DEBUG_LOGGING
-
-   for(auto& slice : m_Slices)
+   auto add = [&](const SectionSlicer::Slice& slice)
    {
-      if ((slice.Bottom < Yguess) && (Yguess < slice.Top))
+      // Cracked material isn't there, so it isn't deducted where it's displaced by reinforcement:
+      // steel counts as n*As in tension and as (n-1)*As in compression
+      const bool bTension = slice.Centroid.Y() < Yguess;
+      const auto& [fg, bg] = stiffness[slice.ShapeIdx];
+      const Float64 Efg = bTension ? fg.Etension : fg.E;
+      const Float64 Ebg = bTension ? bg.Etension : bg.E;
+
+      const Float64 ea = (Efg - Ebg) * slice.Area;
+      EA += ea;
+      EAx += ea * slice.Centroid.X();
+      EAy += ea * slice.Centroid.Y();
+
+      WBFL_LOG(SliceCategory, Trace, _T("shape {}: area {:.4f} in2, centroid ({:.4f}, {:.4f}) in, {}, E = {:.2f} ksi less {:.2f} ksi"),
+         slice.ShapeIdx, Inch2(slice.Area), Inch(slice.Centroid.X()), Inch(slice.Centroid.Y()), bTension ? _T("tension") : _T("compression"), KSI(Efg), KSI(Ebg));
+
+      trial.Slices.emplace_back(std::make_unique<CrackedSectionSlice>(slice.ShapeIdx, slice.Shape, slice.Area, slice.Centroid, Efg, Ebg));
+   };
+
+   for (const auto& slice : slices)
+   {
+      if (slice.Spans(Yguess))
       {
-         // this slice spans the guess location... 
-         // need to clip again 
-         SHAPEINFO shape_info;
-         shape_info.BgMaterial = slice.BgMaterial;
-         shape_info.FgMaterial = slice.FgMaterial;
-         shape_info.Shape = slice.SliceShape;
-         shape_info.ShapeIdx = slice.ShapeIdx;
-
-         SLICEINFO top_slice;
-         bool bResult = SliceShape(shape_info, slice.Top, Yguess, top_slice);
-         if (bResult)
-         {
-            Float64 ea, eax, eay, Efg, Ebg;
-            AnalyzeSlice(Yguess, top_slice, ea, eax, eay, Efg, Ebg);
-
-            EA += ea;
-            EAx += eax;
-            EAy += eay;
-
-            slices.emplace_back(std::make_unique<CrackedSectionSlice>(slice.ShapeIdx, top_slice.SliceShape, top_slice.Area, top_slice.pntCG, Efg, Ebg));
-
-#if defined _DEBUG_LOGGING
-            os << std::setw(10) << AREA(top_slice.Area) << ", " << std::setw(10) << "C, " << std::setw(10) << LENGTH(top_slice.Top) << ", " << std::setw(10) << LENGTH(top_slice.Bottom) << ", " << std::setw(20) << LENGTH(top_slice.pntCG.X()) << ", " << std::setw(20) << LENGTH(top_slice.pntCG.Y()) << ", " << std::setw(20) << STRESS(Efg) << ", " << std::setw(20) << STRESS(Ebg) << std::endl;
-#endif // _DEBUG_LOGGING
-         }
-
-         SLICEINFO bottom_slice;
-         bResult = SliceShape(shape_info, Yguess, slice.Bottom, bottom_slice);
-         if (bResult)
-         {
-            Float64 ea, eax, eay, Efg, Ebg;
-            AnalyzeSlice(Yguess, bottom_slice, ea, eax, eay, Efg, Ebg);
-
-            EA += ea;
-            EAx += eax;
-            EAy += eay;
-
-            slices.emplace_back(std::make_unique<CrackedSectionSlice>(slice.ShapeIdx, bottom_slice.SliceShape, bottom_slice.Area, bottom_slice.pntCG, Efg, Ebg));
-
-#if defined _DEBUG_LOGGING
-            os << std::setw(10) << AREA(bottom_slice.Area) << ", " << std::setw(10) << "C, " << std::setw(10) << LENGTH(bottom_slice.Top) << ", " << std::setw(10) << LENGTH(bottom_slice.Bottom) << ", " << std::setw(20) << LENGTH(bottom_slice.pntCG.X()) << ", " << std::setw(20) << LENGTH(bottom_slice.pntCG.Y()) << ", " << std::setw(20) << STRESS(Efg) << ", " << std::setw(20) << STRESS(Ebg) << std::endl;
-#endif // _DEBUG_LOGGING
-         }
+         // the neutral axis passes through this slice: add the parts on each side of it
+         if (auto top = slicer.Cut(slice.ShapeIdx, *slice.Shape, slice.Top, Yguess)) add(*top);
+         if (auto bottom = slicer.Cut(slice.ShapeIdx, *slice.Shape, Yguess, slice.Bottom)) add(*bottom);
       }
       else
       {
-         Float64 ea, eax, eay, Efg, Ebg;
-         AnalyzeSlice(Yguess, slice, ea, eax, eay, Efg, Ebg);
-
-         EA += ea;
-         EAx += eax;
-         EAy += eay;
-
-         slices.emplace_back(std::make_unique<CrackedSectionSlice>(slice.ShapeIdx, slice.SliceShape, slice.Area, slice.pntCG, Efg, Ebg));
-
-#if defined _DEBUG_LOGGING
-         char cSide = (Yguess < slice.pntCG.Y() ? 'C' : 'T');
-         os << std::setw(10) << AREA(slice.Area) << ", " << std::setw(10) << cSide << ", " << std::setw(10) << LENGTH(slice.Top) << ", " << std::setw(10) << LENGTH(slice.Bottom) << ", " << std::setw(20) << LENGTH(slice.pntCG.X()) << ", " << std::setw(20) << LENGTH(slice.pntCG.Y()) << ", " << std::setw(20) << STRESS(Efg) << ", " << std::setw(20) << STRESS(Ebg) << std::endl;
-#endif // _DEBUG_LOGGING
-      }
-   } // next slice
-
-   // locate centroid of the cracked section
-   Float64 x = IsZero(EA) ? 0 : EAx / EA;
-   Float64 y = IsZero(EA) ? 0 : EAy / EA;
-
-   cg.Move(x, y);
-
-#if defined _DEBUG_LOGGING
-   os << std::setw(10) << "Area, " << std::setw(10) << "Side, " << std::setw(10) << "Top, " << std::setw(10) << "Bottom, " << std::setw(20) << "Xcg, " << std::setw(20) << "Ycg, " << std::setw(20) << "FG, " << std::setw(20) << "BG" << std::endl;
-   os << std::endl;
-   os << "Y = " << LENGTH(y) << std::endl;
-   os << "Yguess - Y = " << LENGTH(Yguess - y) << std::endl;
-#endif // _DEBUG_LOGGING
-}
-
-void CrackedSectionSolverImpl::AnalyzeSlice(Float64 Yguess, SLICEINFO& slice, Float64& EA, Float64& EAx, Float64& EAy, Float64& Efg, Float64& Ebg) const
-{
-   auto fgMaterial = slice.FgMaterial.lock();
-
-   if (slice.pntCG.Y() < Yguess)
-   {
-      // Slice is on the tension side of the assumed neutral axis
-      // Get a realistic tension strain to determine if material has tension capacity
-
-      // assume material doesn't have any tension capacity
-      EA = 0;
-      EAx = 0;
-      EAy = 0;
-      Efg = 0;
-      Ebg = 0;
-
-      if (!fgMaterial)
-         return;
-
-      auto [minStrain, maxStrain] = fgMaterial->GetStrainLimits();
-      auto [stress, bStrainWithinLimits] = fgMaterial->ComputeStress(maxStrain);
-      if (IsZero(stress))
-      {
-         return;
+         add(slice);
       }
    }
 
-   Efg = fgMaterial->GetModulusOfElasticity();
+   if (!IsZero(EA))
+   {
+      trial.Centroid.Move(EAx / EA, EAy / EA);
+   }
 
-   auto bgMaterial = slice.BgMaterial.lock();
-
-   if (bgMaterial)
-      Ebg = bgMaterial->GetModulusOfElasticity();
-   else
-      Ebg = 0.0;
-
-   Float64 E = (Efg - Ebg);
-
-   EA = E * slice.Area;
-   EAx = EA * slice.pntCG.X();
-   EAy = EA * slice.pntCG.Y();
-}
-
-bool CrackedSectionSolverImpl::SliceShape(const SHAPEINFO& shapeInfo, Float64 sliceTop, Float64 sliceBottom, SLICEINFO& sliceInfo) const
-{
-   m_ClippingRect.Top() = sliceTop;
-   m_ClippingRect.Bottom() = sliceBottom;
-
-   std::unique_ptr<WBFL::Geometry::Shape> clipped_shape = shapeInfo.Shape->CreateClippedShape(m_ClippingRect);
-
-   // sometimes the shape isn't even in the clipping box so
-   // the result is nullptr... go to next slice
-   if (clipped_shape == nullptr)
-      return false;
-
-   auto props = clipped_shape->GetProperties();
-
-   sliceInfo.Top = IsZero(sliceTop) ? 0 : sliceTop;
-   sliceInfo.Bottom = IsZero(sliceBottom) ? 0 : sliceBottom;
-   sliceInfo.SliceShape = std::move(clipped_shape);
-   sliceInfo.ShapeIdx = shapeInfo.ShapeIdx;
-   sliceInfo.Area = props.GetArea();
-   sliceInfo.pntCG = props.GetCentroid();
-
-   sliceInfo.FgMaterial = shapeInfo.FgMaterial;
-   sliceInfo.BgMaterial = shapeInfo.BgMaterial;
-
-   return true;
+   return trial;
 }

@@ -62,6 +62,7 @@ Related Topics
 ---------------
 * \subpage WBFL_RCSection_SolutionMethod - what the `SolutionMethod` parameter controls, and the moment/force sign convention used throughout this library
 * \subpage WBFL_RCSection_SliceGrowthFactor
+* \subpage WBFL_RCSection_Logging - how to see what the solvers did
 
 Internals
 ----------

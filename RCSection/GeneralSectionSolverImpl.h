@@ -22,12 +22,12 @@
 ///////////////////////////////////////////////////////////////////////
 #pragma once
 
-#include <RCSection/RCSectionExp.h>
-#include <RCSection/GeneralSectionSlice.h>
 #include <RCSection/GeneralSection.h>
+#include <RCSection/GeneralSectionSlice.h>
 #include <RCSection/GeneralSectionSolution.h>
 #include <GeomModel/Line2d.h>
 #include <GeomModel/Primitives.h>
+#include "SectionSlicer.h"
 
 namespace WBFL
 {
@@ -36,12 +36,6 @@ namespace WBFL
       class GeneralSectionSolverImpl
       {
       public:
-         GeneralSectionSolverImpl() = default;
-         GeneralSectionSolverImpl(const GeneralSectionSolverImpl& other) = default;
-         ~GeneralSectionSolverImpl() = default;
-
-         GeneralSectionSolverImpl& operator=(const GeneralSectionSolverImpl& other) = default;
-
          void SetSection(const std::shared_ptr<const IGeneralSection>& section);
          const std::shared_ptr<const IGeneralSection>& GetSection() const;
 
@@ -58,59 +52,29 @@ namespace WBFL
          IndexType m_nSlices{ 100 };
          Float64 m_SliceGrowthFactor{ 1.0 }; // all slices are equal height
 
+         // A slice with what's needed to find its stress
+         struct Fiber
+         {
+            SectionSlicer::Slice Slice;
+            WBFL::Geometry::Point2d Centroid; // in the coordinates of the section
+            Float64 InitialStrain; // at the centroid
+            Float64 Le; // elongation length (typically 1 unit, but can be different for unbonded reinforcement elements)
+            std::shared_ptr<const WBFL::Materials::StressStrainModel> FgMaterial;
+            std::shared_ptr<const WBFL::Materials::StressStrainModel> BgMaterial;
+         };
+
+         // The fibers are kept from one solution to the next, because most analyses only move the neutral axis.
+         // They are cut again when the direction of the neutral axis changes.
          mutable bool m_bDecomposed{ false };
-
+         mutable SectionSlicer m_Slicer;
+         mutable Float64 m_Angle{ 0.0 }; // direction of the neutral axis when the fibers were cut
          mutable WBFL::Geometry::Line2d m_NeutralAxis;
-         mutable WBFL::Geometry::Line2d m_TestLine;
-         mutable WBFL::Geometry::Rect2d m_ClippingRect;
+         mutable std::vector<Fiber> m_Fibers;
 
-         // Basic information about the slice shape before processing
-         struct SHAPEINFO
-         {
-            IndexType ShapeIdx; // index of the shape in the general section model
-            std::shared_ptr<const WBFL::Geometry::Shape> Shape; // shape of the slice
-            std::shared_ptr<const WBFL::Materials::StressStrainModel> FgMaterial;
-            std::shared_ptr<const WBFL::Materials::StressStrainModel> BgMaterial;
-            std::shared_ptr<const WBFL::Geometry::Plane3d> InitialStrain;
-            Float64 Le; // elongation length (typically 1 unit, but can be different for unbonded reinforcement elements)
-            SHAPEINFO(IndexType shapeIdx,
-               const std::shared_ptr<const WBFL::Geometry::Shape>& shape,
-               const std::shared_ptr<const WBFL::Materials::StressStrainModel>& fg,
-               const std::shared_ptr<const WBFL::Materials::StressStrainModel>& bg,
-               const std::shared_ptr<const WBFL::Geometry::Plane3d>& initialStrain,
-               Float64 Le) : ShapeIdx(shapeIdx), Shape(shape), FgMaterial(fg), BgMaterial(bg), InitialStrain(initialStrain), Le(Le)
-            {}
-         };
-         
-         // Slice properties
-         struct SLICEINFO
-         {
-            IndexType ShapeIdx; // index of the general section shape from which this slice is taken
-            Float64 Area; // slice area
-            Float64 Top; // top of slice elevation (may be off the section)
-            Float64 Bottom; // bottom of slice elevation (may be off the section)
-            WBFL::Geometry::Point2d pntCG;
-            Float64 ei; // initial strain at the centroid of this slice
-            Float64 Le; // elongation length (typically 1 unit, but can be different for unbonded reinforcement elements)
-            std::shared_ptr<const WBFL::Materials::StressStrainModel> FgMaterial;
-            std::shared_ptr<const WBFL::Materials::StressStrainModel> BgMaterial;
-            std::shared_ptr<const WBFL::Geometry::Shape> SliceShape;
-
-            SLICEINFO() = default;
-            SLICEINFO(const SLICEINFO& other) = default;
-            SLICEINFO& operator=(const SLICEINFO& other) = default;
-         };
-
-         mutable std::vector<SLICEINFO> m_Slices;
-
-
-         void DecomposeSection(const WBFL::Geometry::Plane3d& strainPlane) const;
-         bool IsNeutralAxisParallel(const WBFL::Geometry::Plane3d& strainPlane) const;
-         void UpdateNeutralAxis(const WBFL::Geometry::Plane3d& strainPlane, WBFL::Geometry::Line2d& line) const;
-
-         void AnalyzeSlice(const SLICEINFO& slice, const WBFL::Geometry::Plane3d& incrementalStrainPlane, Float64& P, Float64& Mx, Float64& My, Float64& fg_stress, Float64& bg_stress, Float64& stress, Float64& incrementalStrain, Float64& totalStrain, bool& bExceededStrainLimits) const;
-         bool SliceShape(const SHAPEINFO& shapeInfo, Float64 angle, Float64 sliceTop, Float64 sliceBottom, SLICEINFO& sliceInfo) const;
-         Float64 GetNeutralAxisAngle() const;
+         void DecomposeSection(const WBFL::Geometry::Plane3d& incrementalStrainPlane) const;
+         WBFL::Geometry::Line2d GetNeutralAxis(const WBFL::Geometry::Plane3d& incrementalStrainPlane) const;
+         Fiber CreateFiber(SectionSlicer::Slice&& slice) const;
+         std::unique_ptr<GeneralSectionSlice> AnalyzeFiber(const Fiber& fiber, const WBFL::Geometry::Plane3d& incrementalStrainPlane) const;
       };
    };
 };

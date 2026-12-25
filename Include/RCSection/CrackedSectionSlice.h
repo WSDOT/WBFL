@@ -70,13 +70,16 @@ namespace WBFL
          /// Shape of the slice
          const WBFL::Geometry::Shape& GetShape() const;
 
+         /// Area of the slice
+         Float64 GetArea() const;
+
          /// Centroid of the slice
          const WBFL::Geometry::Point2d& GetCentroid() const;
 
-         /// Modulus of elasticity of the foreground material
+         /// Modulus of elasticity of the foreground material. Zero if the slice is cracked.
          Float64 GetForegroundE() const;
 
-         /// Modulus of elasticity of the background material
+         /// Modulus of elasticity of the background material. Zero if the background material is cracked where the slice is.
          Float64 GetBackgroundE() const;
 
       private:

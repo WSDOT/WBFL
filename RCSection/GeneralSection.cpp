@@ -33,12 +33,6 @@ namespace WBFL
       class GeneralSectionImpl
       {
       public:
-         GeneralSectionImpl() = default;
-         GeneralSectionImpl(const GeneralSectionImpl&) = default;
-         ~GeneralSectionImpl() = default;
-
-         GeneralSectionImpl& operator=(const GeneralSectionImpl&) = default;
-
          void AddShape(
             LPCTSTR name,
             std::shared_ptr<const WBFL::Geometry::Shape> shape,
@@ -117,6 +111,9 @@ namespace WBFL
          bool bIsPrimaryShape
       )
       {
+         PRECONDITION_NOT_NULL(name);
+         PRECONDITION_NOT_NULL(shape);
+         PRECONDITION(0 < Le);
          m_vItems.emplace_back(name, std::move(shape), fgMaterial, bgMaterial, initialStrain, Le);
          if (bIsPrimaryShape)
          {
@@ -145,7 +142,7 @@ namespace WBFL
 
       void GeneralSectionImpl::SetPrimaryShapeIndex(IndexType idx)
       {
-         PRECONDITION(idx < m_vItems.size());
+         PRECONDITION_INDEX(idx, m_vItems.size());
          m_PrimaryShapeIdx = idx;
       }
 
@@ -156,79 +153,82 @@ namespace WBFL
 
       void GeneralSectionImpl::SetName(IndexType shapeIdx, LPCTSTR name)
       {
-         PRECONDITION(shapeIdx < m_vItems.size());
+         PRECONDITION_INDEX(shapeIdx, m_vItems.size());
+         PRECONDITION_NOT_NULL(name);
          m_vItems[shapeIdx].m_Name = name;
       }
 
       void GeneralSectionImpl::SetName(IndexType shapeIdx, const std::_tstring& name)
       {
-         PRECONDITION(shapeIdx < m_vItems.size());
+         PRECONDITION_INDEX(shapeIdx, m_vItems.size());
          m_vItems[shapeIdx].m_Name = name;
       }
 
       const std::_tstring& GeneralSectionImpl::GetName(IndexType shapeIdx) const
       {
-         PRECONDITION(shapeIdx < m_vItems.size());
+         PRECONDITION_INDEX(shapeIdx, m_vItems.size());
          return m_vItems[shapeIdx].m_Name;
       }
 
       void GeneralSectionImpl::SetShape(IndexType shapeIdx, std::shared_ptr<const WBFL::Geometry::Shape> shape)
       {
-         PRECONDITION(shapeIdx < m_vItems.size());
+         PRECONDITION_INDEX(shapeIdx, m_vItems.size());
+         PRECONDITION_NOT_NULL(shape);
          m_vItems[shapeIdx].m_Shape = std::move(shape);
       }
 
       const WBFL::Geometry::Shape& GeneralSectionImpl::GetShape(IndexType shapeIdx) const
       {
-         PRECONDITION(shapeIdx < m_vItems.size());
+         PRECONDITION_INDEX(shapeIdx, m_vItems.size());
          return *m_vItems[shapeIdx].m_Shape;
       }
 
       void GeneralSectionImpl::SetForegroundMaterial(IndexType shapeIdx, std::shared_ptr<const WBFL::Materials::StressStrainModel> fgMaterial)
       {
-         PRECONDITION(shapeIdx < m_vItems.size());
+         PRECONDITION_INDEX(shapeIdx, m_vItems.size());
          m_vItems[shapeIdx].m_FgMaterial = fgMaterial;
       }
 
       std::shared_ptr<const WBFL::Materials::StressStrainModel> GeneralSectionImpl::GetForegroundMaterial(IndexType shapeIdx) const
       {
-         PRECONDITION(shapeIdx < m_vItems.size());
+         PRECONDITION_INDEX(shapeIdx, m_vItems.size());
          return m_vItems[shapeIdx].m_FgMaterial;
       }
 
       void GeneralSectionImpl::SetBackgroundMaterial(IndexType shapeIdx, std::shared_ptr<const WBFL::Materials::StressStrainModel> bgMaterial)
       {
-         PRECONDITION(shapeIdx < m_vItems.size());
+         PRECONDITION_INDEX(shapeIdx, m_vItems.size());
          m_vItems[shapeIdx].m_BgMaterial = bgMaterial;
       }
 
       std::shared_ptr<const WBFL::Materials::StressStrainModel> GeneralSectionImpl::GetBackgroundMaterial(IndexType shapeIdx) const
       {
-         PRECONDITION(shapeIdx < m_vItems.size());
+         PRECONDITION_INDEX(shapeIdx, m_vItems.size());
          return m_vItems[shapeIdx].m_BgMaterial;
       }
 
       void GeneralSectionImpl::SetInitialStrain(IndexType shapeIdx, std::shared_ptr<const WBFL::Geometry::Plane3d> initialStrain)
       {
-         PRECONDITION(shapeIdx < m_vItems.size());
+         PRECONDITION_INDEX(shapeIdx, m_vItems.size());
          m_vItems[shapeIdx].m_InitialStrain = initialStrain;
       }
 
       std::shared_ptr<const WBFL::Geometry::Plane3d> GeneralSectionImpl::GetInitialStrain(IndexType shapeIdx) const
       {
-         PRECONDITION(shapeIdx < m_vItems.size());
+         PRECONDITION_INDEX(shapeIdx, m_vItems.size());
          return m_vItems[shapeIdx].m_InitialStrain;
       }
 
       void GeneralSectionImpl::SetElongationLength(IndexType shapeIdx, Float64 Le)
       {
-         PRECONDITION(shapeIdx < m_vItems.size());
+         PRECONDITION_INDEX(shapeIdx, m_vItems.size());
+         PRECONDITION(0 < Le);
          m_vItems[shapeIdx].m_Le = Le;
       }
 
       Float64 GeneralSectionImpl::GetElongationLength(IndexType shapeIdx) const
       {
-         PRECONDITION(shapeIdx < m_vItems.size());
+         PRECONDITION_INDEX(shapeIdx, m_vItems.size());
          return m_vItems[shapeIdx].m_Le;
       }
    };

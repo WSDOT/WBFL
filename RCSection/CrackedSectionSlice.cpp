@@ -33,20 +33,6 @@ namespace WBFL
       class CrackedSectionSliceImpl
       {
       public:
-         CrackedSectionSliceImpl() = default;
-         CrackedSectionSliceImpl(
-            IndexType shapeIdx,
-            const std::shared_ptr<const WBFL::Geometry::Shape>& shape,
-            Float64 A,
-            const WBFL::Geometry::Point2d& cg,
-            Float64 Efg,
-            Float64 Ebg
-         );
-         CrackedSectionSliceImpl(const CrackedSectionSliceImpl& other) = default;
-         ~CrackedSectionSliceImpl() = default;
-
-         CrackedSectionSliceImpl& operator=(const CrackedSectionSliceImpl& other) = default;
-
          void InitSlice(
             IndexType shapeIdx,
             const std::shared_ptr<const WBFL::Geometry::Shape>& shape,
@@ -57,6 +43,7 @@ namespace WBFL
          );
          IndexType GetShapeIndex() const;
          const WBFL::Geometry::Shape& GetShape() const;
+         Float64 GetArea() const;
          const WBFL::Geometry::Point2d& GetCentroid() const;
          Float64 GetForegroundE() const;
          Float64 GetBackgroundE() const;
@@ -69,19 +56,6 @@ namespace WBFL
          Float64 m_Ebg{ 0.0 };
          Float64 m_Area{ 0.0 };
       };
-
-      CrackedSectionSliceImpl::CrackedSectionSliceImpl(
-         IndexType shapeIdx,
-         const std::shared_ptr<const WBFL::Geometry::Shape>& shape,
-         Float64 A,
-         const WBFL::Geometry::Point2d& cg,
-         Float64 Efg,
-         Float64 Ebg
-      )
-      {
-         InitSlice(shapeIdx, shape, A, cg, Efg, Ebg);
-      }
-
 
       void CrackedSectionSliceImpl::InitSlice(
          IndexType shapeIdx,
@@ -107,7 +81,13 @@ namespace WBFL
 
       const WBFL::Geometry::Shape& CrackedSectionSliceImpl::GetShape() const
       {
+         PRECONDITION_NOT_NULL(m_Shape);
          return *m_Shape;
+      }
+
+      Float64 CrackedSectionSliceImpl::GetArea() const
+      {
+         return m_Area;
       }
 
       const WBFL::Geometry::Point2d& CrackedSectionSliceImpl::GetCentroid() const
@@ -161,6 +141,11 @@ IndexType CrackedSectionSlice::GetShapeIndex() const
 const WBFL::Geometry::Shape& CrackedSectionSlice::GetShape() const
 {
    return m_pImpl->GetShape();
+}
+
+Float64 CrackedSectionSlice::GetArea() const
+{
+   return m_pImpl->GetArea();
 }
 
 const WBFL::Geometry::Point2d& CrackedSectionSlice::GetCentroid() const

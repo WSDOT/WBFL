@@ -66,11 +66,13 @@ namespace WBFL
          /// Initial state of strain of a shape
          virtual std::shared_ptr<const WBFL::Geometry::Plane3d> GetInitialStrain(IndexType shapeIdx) const = 0;
 
-         /// Strain elongation length (typically 0.0 for strain compatibility with other materials in the section, but a finite length for unbonded elements such as post-tensioning tendons)
+         /// Strain elongation length (typically 1.0 for strain compatibility with other materials in the section, but a finite length for unbonded elements such as post-tensioning tendons)
          virtual Float64 GetElongationLength(IndexType shapeIdx) const = 0;
       };
 
       /// An implementation of the IGeneralSection interface
+      ///
+      /// The solvers keep results from one analysis to the next. After changing a section, give it to the solver again with SetSection().
       class RCSCLASS GeneralSection : public IGeneralSection
       {
       public:
@@ -140,7 +142,7 @@ namespace WBFL
          void SetInitialStrain(IndexType shapeIdx, std::shared_ptr<const WBFL::Geometry::Plane3d> initialStrain);
          virtual std::shared_ptr<const WBFL::Geometry::Plane3d> GetInitialStrain(IndexType shapeIdx) const override;
 
-         /// Strain elongation length (typically 0.0 for strain compatibility with other materials in the section, but a finite length for unbonded elements such as post-tensioning tendons)
+         /// Strain elongation length (typically 1.0 for strain compatibility with other materials in the section, but a finite length for unbonded elements such as post-tensioning tendons)
          void SetElongationLength(IndexType shapeIdx, Float64 Le);
          virtual Float64 GetElongationLength(IndexType shapeIdx) const override;
 

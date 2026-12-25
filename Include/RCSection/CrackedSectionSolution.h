@@ -35,6 +35,9 @@ namespace WBFL
 
       /// Solution to a biaxial fiber based Cracked section analysis.
       /// CrackedSectionSolution objects are created by CrackedSectionSolver objects.
+      ///
+      /// The centroid, the slices and the elastic properties are for the section rotated about (0,0) until the neutral axis
+      /// is horizontal, with the compression side up. For a neutral axis direction of 0 this is the section itself.
       class RCSCLASS CrackedSectionSolution
       {
       public:

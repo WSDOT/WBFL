@@ -25,36 +25,35 @@
 #include <RCSection/RCSectionExp.h>
 #include <System/Exception.h>
 
-#define THROW_RCSECTION(reason) throw XRCSection(reason,_T(__FILE__),__LINE__)
-
 namespace WBFL
 {
    namespace RCSection
    {
-      /// A RC Section Modeling or Solution error has occurred
-      class RCSCLASS XRCSection : public WBFL::System::XBase
+      /// Reasons for XRCSection: a section can't be analyzed, or an analysis has no solution.
+      /// Mistakes in calling the library (no section, no slices, an index that doesn't exist) are failed
+      /// preconditions (WBFL::System::XProgrammingError), not XRCSection.
+      enum class XRCSectionReason
+      {
+         NoPrimaryShape,            ///< The section has no shapes, or none of them is the primary shape; context: shapes
+         NoDepth,                   ///< The section has no depth perpendicular to the neutral axis; context: angle
+         NoCompressionCapacity,     ///< The section has no compression capacity, so it has no plastic centroid
+         AxialForceExceedsCapacity, ///< The axial force is more than the section can carry; context: Fz, compression capacity, tension capacity
+         NeutralAxisNotBounded,     ///< There's no position of the neutral axis that balances the axial force; context: method, fixed value, Fz, angle
+         NotConverged,              ///< The solution didn't converge in the maximum number of iterations; context: analysis, angle, iterations, tolerance, error
+         StrainLimitNotReached      ///< A moment curvature analysis never reached a strain limit; context: Fz, angle, steps, curvature
+      };
+
+      /// A section can't be analyzed, or an analysis has no solution
+      class RCSCLASS XRCSection : public WBFL::System::XBaseT<XRCSection, XRCSectionReason>
       {
       public:
-         XRCSection() = default;
-         XRCSection(const XRCSection&) = default;
+         using Reason = XRCSectionReason;
+         using XBaseT::XBaseT;
 
-         /// Constructs the exception. Prefer the THROW_RCSECTION(reason) macro over calling this
-         /// directly - it supplies the file and line automatically.
-         XRCSection(const std::_tstring& lpszReason, const std::_tstring& file, Uint32 line);
-         virtual ~XRCSection() = default;
-
-         XRCSection& operator=(const XRCSection&) = default;
-
-         /// Always returns 0. XRCSection does not use distinct numeric reason codes - the
-         /// human-readable reason string is available from GetErrorMessage() instead.
-         virtual Int32 GetReason() const noexcept override;
-
-         /// Returns the base class error message with the reason string supplied at construction
-         /// (typically via THROW_RCSECTION) appended
-         virtual std::_tstring GetErrorMessage() const override;
-
-      private:
-         std::_tstring m_Reason;
+         std::_tstring GetReasonText() const override;
       };
    };
 };
+
+/// Throws XRCSection, e.g. THROW_RCSECTION(NoPrimaryShape, {{_T("shapes"), nShapes}});
+#define THROW_RCSECTION(reason, ...) WBFL_THROW(WBFL::RCSection::XRCSection, reason, __VA_ARGS__)

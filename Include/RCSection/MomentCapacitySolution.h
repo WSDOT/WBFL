@@ -36,6 +36,7 @@ namespace WBFL
 
       /// Solution to a biaxial moment capacity analysis.
       ///
+      /// All results are zero until InitSolution() is called.
       /// Check the general section solution to see if the strain limit of any of the materials were exceeded during the analysis.
       class RCSCLASS MomentCapacitySolution
       {
@@ -51,7 +52,7 @@ namespace WBFL
             const WBFL::Geometry::Plane3d& incrementalStrainPlane, ///< Plane3d object representing the incremental strain plane
             const WBFL::Geometry::Point2d& pntC, ///< Location on the section that is furthest from the neutral axis on the compression side
             const WBFL::Geometry::Point2d& pntT, ///< Location on the section that is furthest from the neutral axis on the tension side
-            Float64 k, /// Curvature of primary shape
+            Float64 k, ///< Curvature of primary shape
             std::unique_ptr<GeneralSectionSolution>&& solution ///< GeneralSectionSolution object corresponding to the resulting strain plane
          );
 
@@ -106,10 +107,10 @@ namespace WBFL
          /// Moment arm, distance between compression and tension resultants
          Float64 GetMomentArm() const;
 
-         /// Curvature of primary shape
+         /// Curvature of primary shape. Positive when compression is at the top of the section, or at the left for a vertical neutral axis.
          Float64 GetCurvature() const;
 
-         /// GeneralSectionSolution object corresponding to the resulting strain plane
+         /// GeneralSectionSolution object corresponding to the resulting strain plane. Never nullptr; it has no slices if the section has no capacity.
          const GeneralSectionSolution* GetGeneralSectionSolution() const;
 
       private:

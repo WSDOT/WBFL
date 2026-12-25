@@ -26,21 +26,16 @@
 
 using namespace WBFL::RCSection;
 
-
-XRCSection::XRCSection(const std::_tstring& lpszReason, const std::_tstring& file, Uint32 line) :
-   WBFL::System::XBase(file, line), m_Reason(lpszReason)
+std::_tstring XRCSection::GetReasonText() const
 {
-}
+   const auto reason = GetReasonCode();
+   if (reason == Reason::NoPrimaryShape)            return _T("The section has no primary shape");
+   if (reason == Reason::NoDepth)                   return _T("The section has no depth");
+   if (reason == Reason::NoCompressionCapacity)     return _T("The section has no compression capacity");
+   if (reason == Reason::AxialForceExceedsCapacity) return _T("The axial force is more than the section can carry");
+   if (reason == Reason::NeutralAxisNotBounded)     return _T("There's no position of the neutral axis that balances the axial force");
+   if (reason == Reason::NotConverged)              return _T("The solution didn't converge in the maximum number of iterations");
+   if (reason == Reason::StrainLimitNotReached)     return _T("The moment curvature analysis never reached a strain limit");
 
-Int32 XRCSection::GetReason() const noexcept
-{
-   return 0;
+   return XBaseT::GetReasonText();
 }
-
-std::_tstring XRCSection::GetErrorMessage() const
-{
-   auto msg = __super::GetErrorMessage();
-   msg += m_Reason;
-   return msg;
-}
-

@@ -37,10 +37,6 @@ namespace WBFL
       public:
          CircularColumn() = default;
          CircularColumn(Float64 diameter, Float64 cover, Float64 As, Float64 fc, Float64 fy, Float64 Es);
-         CircularColumn(const CircularColumn&) = default;
-         ~CircularColumn() = default;
-
-         CircularColumn& operator=(const CircularColumn&) = default;
 
          /// Diameter of the column
          void SetDiameter(Float64 diameter);
@@ -77,7 +73,8 @@ namespace WBFL
 
          /// Computes an axial force - moment interaction curve and applies the LRFD Resistance Factor
          ///
-         /// The resistance factor is computed as \f$ 0.75 \le \phi = 0.75 + \frac{0.15(\epsilon_t - \epsilon_{cl})}{(\epsilon_{tl} - \epsilon_{cl})} \le 0.90 \f$
+         /// The resistance factor is computed as \f$ 0.75 \le \phi = 0.75 + \frac{0.15(\epsilon_t - \epsilon_{cl})}{(\epsilon_{tl} - \epsilon_{cl})} \le 0.90 \f$.
+         /// If etl isn't greater than ecl there is no transition: the factor is 0.75 below etl and 0.90 from there on.
          /// \param nSteps number of axial load steps for the analysis
          /// \param ecl Strain limit for compression controlled sections
          /// \param etl Strain limit for tension controlled sections

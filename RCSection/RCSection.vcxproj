@@ -73,7 +73,7 @@
     <ClCompile>
       <Optimization>Disabled</Optimization>
       <AdditionalIncludeDirectories>..\Include;..\Include\$(Platform);..\Include\$(Configuration);%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
-      <PreprocessorDefinitions>BUILDRCSECTIONLIB;_WINDOWS;_DEBUG;WIN32;x_DEBUG_LOGGING;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions>BUILDRCSECTIONLIB;_WINDOWS;_DEBUG;WIN32;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <RuntimeLibrary>MultiThreadedDebugDLL</RuntimeLibrary>
       <RuntimeTypeInfo>true</RuntimeTypeInfo>
       <PrecompiledHeader>Use</PrecompiledHeader>
@@ -212,6 +212,8 @@
     <ClCompile Include="MomentInteractionCurveSolverImpl.cpp" />
     <ClCompile Include="RCSolver.cpp" />
     <ClCompile Include="SectionBuilder.cpp" />
+    <ClCompile Include="SectionSlicer.cpp" />
+    <ClCompile Include="TrialStrains.cpp" />
     <ClCompile Include="VariableStressBlockFactor.cpp" />
     <ClCompile Include="XRCSection.cpp" />
   </ItemGroup>
@@ -246,6 +248,9 @@
     <ClInclude Include="AxialInteractionCurveSolverImpl.h" />
     <ClInclude Include="CrackedSectionSolverImpl.h" />
     <ClInclude Include="GeneralSectionSolverImpl.h" />
+    <ClInclude Include="TrialStrains.h" />
+    <ClInclude Include="SolverLog.h" />
+    <ClInclude Include="SectionSlicer.h" />
     <ClInclude Include="MomentCapacitySolverImpl.h" />
     <ClInclude Include="MomentCurvatureSolverImpl.h" />
     <ClInclude Include="MomentInteractionCurveSolverImpl.h" />

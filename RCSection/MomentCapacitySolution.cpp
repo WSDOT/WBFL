@@ -34,12 +34,6 @@ namespace WBFL
       class MomentCapacitySolutionImpl
       {
       public:
-         MomentCapacitySolutionImpl() = default;
-         MomentCapacitySolutionImpl(const MomentCapacitySolutionImpl& other) = default;
-         ~MomentCapacitySolutionImpl() = default;
-
-         MomentCapacitySolutionImpl& operator=(const MomentCapacitySolutionImpl& other) = default;
-
          void InitSolution(
             const WBFL::Geometry::Plane3d& incrementalStrainPlane,
             const WBFL::Geometry::Point2d& pntC,
@@ -73,7 +67,7 @@ namespace WBFL
          WBFL::Geometry::Plane3d m_IncrementalStrainPlane;
          WBFL::Geometry::Point2d m_ExtremeCompressionPoint;
          WBFL::Geometry::Point2d m_ExtremeTensionPoint;
-         std::unique_ptr<GeneralSectionSolution> m_GeneralSolution;
+         std::unique_ptr<GeneralSectionSolution> m_GeneralSolution{ std::make_unique<GeneralSectionSolution>() }; // zero capacity until InitSolution is called
       };
 
 
@@ -85,6 +79,7 @@ namespace WBFL
          std::unique_ptr<GeneralSectionSolution>&& solution
       )
       {
+         PRECONDITION_NOT_NULL(solution);
          m_IncrementalStrainPlane = incrementalStrainPlane;
          m_ExtremeCompressionPoint = pntC;
          m_ExtremeTensionPoint = pntT;

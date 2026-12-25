@@ -34,12 +34,6 @@ namespace WBFL
       class CrackedSectionSolutionImpl
       {
       public:
-         CrackedSectionSolutionImpl() = default;
-         CrackedSectionSolutionImpl(const CrackedSectionSolutionImpl& other) = default;
-         ~CrackedSectionSolutionImpl() = default;
-
-         CrackedSectionSolutionImpl& operator=(const CrackedSectionSolutionImpl& other) = default;
-
          void InitSolution(
             const WBFL::Geometry::Point2d& cg,
             std::vector<std::unique_ptr<CrackedSectionSlice>>&& vSlices
@@ -77,7 +71,7 @@ namespace WBFL
 
       const CrackedSectionSlice& CrackedSectionSolutionImpl::GetSlice(IndexType sliceIdx) const
       {
-         PRECONDITION(sliceIdx < m_vSlices.size());
+         PRECONDITION_INDEX(sliceIdx, m_vSlices.size());
          return *m_vSlices[sliceIdx];
       }
 
@@ -88,21 +82,11 @@ namespace WBFL
          // add each slice into a composite section object
          for(const auto& slice : m_vSlices)
          {
-            Float64 Efg = slice->GetForegroundE();
-            Float64 Ebg = slice->GetBackgroundE();
-
-            const auto& shape = slice->GetShape();
-            
-            if (!IsZero(Efg))
+            const Float64 Efg = slice->GetForegroundE();
+            const Float64 Ebg = slice->GetBackgroundE();
+            if (!IsZero(Efg) || !IsZero(Ebg)) // a cracked slice has no stiffness
             {
-               // only add slices that aren't cracked
-               section.AddComponent(shape, Efg, 0.0, 0.0, 0.0, WBFL::Geometry::SectionComponent::ComponentType::Structural);
-
-               if (!IsZero(Ebg))
-               {
-                  // add the void
-                  section.AddComponent(shape, 0.0, Ebg, 0.0, 0.0, WBFL::Geometry::SectionComponent::ComponentType::Nonstructural);
-               }
+               section.AddComponent(slice->GetShape(), Efg, 0.0, Ebg, 0.0, WBFL::Geometry::SectionComponent::ComponentType::Structural);
             }
          }
 

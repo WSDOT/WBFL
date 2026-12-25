@@ -27,7 +27,58 @@
 
 using namespace WBFL::RCSection;
 
-static void ComputeInteractionCurve(const CircularColumn& column,IndexType nSteps, Float64 ecl, Float64 etl, std::vector<std::pair<Float64, Float64>>* pUnfactored, std::vector<std::pair<Float64, Float64>>* pFactored);
+namespace
+{
+   // Computes one point (moment, axial force) for a depth to the neutral axis. Tension is positive.
+   std::pair<Float64, Float64> ComputeInteractionPoint(const CircularColumn& column, Float64 c)
+   {
+      // This is from an old FORTRAN routine. The concrete is divided into strips and the ring of reinforcement
+      // into arcs, one for each degree of half of the column.
+      const Float64 r1 = column.GetDiameter() / 2;
+      const Float64 r2 = r1 - column.GetCover(); // radius of the ring of reinforcement
+      const Float64 fy = column.GetFy();
+      const Float64 Es = column.GetEs();
+      const Float64 fc = column.GetStressBlockFactor()->GetIntensityFactor() * column.GetFc();
+      const Float64 a = column.GetStressBlockFactor()->GetDepthFactor() * c; // depth of the stress block
+      const Float64 As = column.GetAs() / 360; // area of one arc
+
+      Float64 P = 0; // compression is positive here
+      Float64 M = 0;
+      for (int i = 1; i <= 180; i++)
+      {
+         const Float64 angle1 = (i - 1) * M_PI / 180; // top of the strip
+         const Float64 angle2 = i * M_PI / 180; // bottom of the strip
+         const Float64 y1 = r1 * cos(angle1) + r1; // depths, from the compression face
+         const Float64 y2 = r1 * cos(angle2) + r1;
+
+         // steel, at the middle of the arc
+         const Float64 ys = r2 * cos((i - 0.5) * M_PI / 180) + r1;
+         const Float64 es = (1 - ys / c) * 0.003;
+         Float64 fs = fabs(es) < fy / Es ? es * Es : std::copysign(fy, es);
+         if (ys <= a) fs -= fc; // displaced concrete
+         const Float64 Fs = As * fs;
+
+         // concrete
+         Float64 Fc = 0;
+         if (y2 < a)
+         {
+            const Float64 half_width = (r1 * sin(angle2) + r1 * sin(angle1)) / 2;
+            Fc = half_width * fabs(y2 - y1) * fc;
+         }
+
+         P += Fs + Fc;
+         M += Fs * (r1 - ys) + Fc * (r1 - (y2 + y1) / 2);
+      }
+
+      return { 2 * M, -2 * P }; // both halves of the column
+   }
+
+   Float64 ComputeResistanceFactor(Float64 et, Float64 ecl, Float64 etl)
+   {
+      if (etl <= ecl) return et < etl ? 0.75 : 0.90; // no transition
+      return std::clamp(0.75 + 0.15 * (et - ecl) / (etl - ecl), 0.75, 0.9);
+   }
+}
 
 CircularColumn::CircularColumn(Float64 diameter, Float64 cover, Float64 As, Float64 fc, Float64 fy, Float64 Es) :
    m_Diameter(diameter), m_Cover(cover), m_As(As), m_Fc(fc), m_Fy(fy), m_Es(Es)
@@ -96,6 +147,7 @@ Float64 CircularColumn::GetEs() const
 
 void CircularColumn::SetStressBlockFactor(const std::shared_ptr<const StressBlockFactor>& stressBlockFactor)
 {
+   PRECONDITION_NOT_NULL(stressBlockFactor);
    m_StressBlockFactor = stressBlockFactor;
 }
 
@@ -106,145 +158,26 @@ const std::shared_ptr<const StressBlockFactor>& CircularColumn::GetStressBlockFa
 
 std::vector<std::pair<Float64, Float64>> CircularColumn::ComputeInteraction(IndexType nSteps) const
 {
+   nSteps = Max((IndexType)1, nSteps);
    std::vector<std::pair<Float64, Float64>> results;
-   ::ComputeInteractionCurve(*this, nSteps, 0, 0, &results, nullptr);
+   for (IndexType i = 1; i <= nSteps; i++)
+   {
+      results.emplace_back(ComputeInteractionPoint(*this, i * (2 * m_Diameter / nSteps)));
+   }
    return results;
 }
 
 void CircularColumn::ComputeInteraction(IndexType nSteps, Float64 ecl, Float64 etl, std::vector<std::pair<Float64, Float64>>& unfactored, std::vector<std::pair<Float64, Float64>>& factored) const
 {
-   ::ComputeInteractionCurve(*this, nSteps, ecl, etl, &unfactored, &factored);
-}
-
-void ComputeInteractionCurve(const CircularColumn& column, IndexType nSteps, Float64 ecl, Float64 etl, std::vector<std::pair<Float64, Float64>>* pUnfactored, std::vector<std::pair<Float64, Float64>>* pFactored)
-{
-   // This is a C translation from an old FORTRAN routine
-   // The numbers refer to the line numbers in the original FORTRAN source
-
-   Float64 p1, xm;
-   Uint32 nb;
-   Float64 b;
-   Float64 r1, r2, x1, y1, x2, y2, o, o1, o2, z1, z2, w, a;
-   Float64 f, f1, dol, sgn;
-   Uint32 count;
-
-   p1 = 0;
-   xm = 0;
-
-   Float64 diameter = column.GetDiameter();
-   Float64 cover = column.GetCover();
-   Float64 As = column.GetAs();
-   Float64 fc = column.GetFc();
-   Float64 fy = column.GetFy();
-   Float64 Es = column.GetEs();
-
-   if (nSteps < 1)
-   {
-      nSteps = 1;
-   }
-
-   Float64 step_size = 2 * diameter / nSteps;
-
-   Float64 alpha1 = column.GetStressBlockFactor()->GetIntensityFactor();
-   Float64 beta1 = column.GetStressBlockFactor()->GetDepthFactor();
-
-   r1 = diameter / 2;
-   r2 = r1 - cover;
-   a = As / 360;
-
-   count = 0;
+   nSteps = Max((IndexType)1, nSteps);
    for (IndexType i = 1; i <= nSteps; i++)
    {
-      w = i * step_size; // depth to neutral axis
-      for (nb = 1; nb <= 180; nb++)
-      {
-         b = nb * 1;
-         o = b * M_PI / 180.0;
-         o1 = (b - 0.5) * M_PI / 180;
-         x1 = r1 * sin(o);
-         y1 = r1 * cos(o) + r1;
-         x2 = r2 * sin(o1);
-         y2 = r2 * cos(o1) + r1;
-         z1 = (1 - y1 / w) * 0.003;
-         z2 = (1 - y2 / w) * 0.003;
-         // Comp = plus, Tension = minus
-         // Compute forces in steel ring
-         if (!((y2 - beta1 * w) > 0))
-         {
-            if (!(fabs(z2) >= fy / Es))
-            {
-               f = a * (z2 * Es - alpha1 * fc);
-            }
-            else // 120
-            {
-               if (z2 < 0)
-                  sgn = -1; // 121
-               else
-                  sgn = 1;  // 122
+      const Float64 c = i * (2 * m_Diameter / nSteps); // depth to the neutral axis
+      const auto [M, P] = ComputeInteractionPoint(*this, c);
+      unfactored.emplace_back(M, P);
 
-               f = sgn * (fy - alpha1 * fc) * a; // 123
-            }
-         }
-         else // 125
-         {
-            if (!(fabs(z2) >= fy / Es)) // 150
-            {
-               f = z2 * Es * a;
-            }
-            else // 160
-            {
-               if (z2 < 0)
-                  sgn = -1; // 161
-               else
-                  sgn = 1; // 162
-
-               f = sgn * fy * a; // 163
-            }
-         } // 165
-
-      // Compute forces due to concrete
-
-         o2 = (b - 1) * M_PI / 180.;
-         dol = fabs(y1 - r1 * cos(o2) - r1);
-         if (!((y1 - beta1 * w) >= 0))
-         {
-            f1 = (x1 + r1 * sin(o2)) / 2 * dol * alpha1 * fc;
-         }
-         else // 190
-         {
-            f1 = 0;
-         }
-
-         // 195
-
-         // Compute total axial force
-         p1 += f + f1;
-
-         // Compute total moment
-         xm += f * (r1 - y2) + f1 * (r1 - (y1 + r1 * cos(o2) + r1) / 2);
-
-      } // 220 CONTINUE
-
-      p1 *= 2;
-      xm *= 2;
-
-      pUnfactored->emplace_back(xm, -p1); // make tension + and compression -
-
-      if (pFactored)
-      {
-         Float64 et = 0.003 * ((diameter - cover) / w - 1);
-         Float64 phi = 0.75 + 0.15 * (et - ecl) / (etl - ecl);
-         phi = std::clamp(phi, 0.75, 0.9);
-
-         xm *= phi;
-         p1 *= phi;
-
-         pFactored->emplace_back(xm, -p1);
-      }
-
-      count++;
-
-      p1 = 0;
-      xm = 0;
-   } // 235 CONTINUE
+      const Float64 et = 0.003 * ((m_Diameter - m_Cover) / c - 1);
+      const Float64 phi = ComputeResistanceFactor(et, ecl, etl);
+      factored.emplace_back(phi * M, phi * P);
+   }
 }

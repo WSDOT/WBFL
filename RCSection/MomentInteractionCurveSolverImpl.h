@@ -30,15 +30,9 @@ namespace WBFL
 {
    namespace RCSection
    {
-      class RCSCLASS MomentInteractionCurveSolverImpl
+      class MomentInteractionCurveSolverImpl
       {
       public:
-         MomentInteractionCurveSolverImpl() = default;
-         MomentInteractionCurveSolverImpl(const MomentInteractionCurveSolverImpl& other) = default;
-         ~MomentInteractionCurveSolverImpl() = default;
-         
-         MomentInteractionCurveSolverImpl& operator=(const MomentInteractionCurveSolverImpl& other) = default;
-
          void SetSection(const std::shared_ptr<const IGeneralSection>& section);
          const std::shared_ptr<const IGeneralSection>& GetSection() const;
          

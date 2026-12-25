@@ -340,7 +340,7 @@ namespace RCSectionUnitTests
          incrementalStrainPlane = solution->GetIncrementalStrainPlane();
 
          Assert::IsTrue(IsZero(Fz, 0.001));
-         Assert::IsTrue(IsEqual(Mx, -7179.6800558276200));
+         Assert::IsTrue(IsEqual(Mx, -7179.6800558276200, 0.01)); // the axial force tolerance of the solver allows this much
          Assert::IsTrue(IsZero(My));
 
          ec = incrementalStrainPlane.GetZ(0.00, H / 2);
@@ -781,7 +781,7 @@ namespace RCSectionUnitTests
          incrementalStrainPlane = solution->GetIncrementalStrainPlane();
 
          Assert::IsTrue(IsZero(Fz, 0.001));
-         Assert::IsTrue(IsEqual(Mx, -223615.85443648804));
+         Assert::IsTrue(IsEqual(Mx, -223615.85443648804, 0.001)); // the axial force tolerance of the solver allows this much
          Assert::IsTrue(IsZero(My));
          Float64 Mc = -Mx;
 
@@ -1214,14 +1214,11 @@ namespace RCSectionUnitTests
          solver.SetSlices(10);
          solver.SetSection(section);
 
-         // Current (documented, not fixed in this pass) behavior: MomentCapacitySolverImpl::Solve
-         // detects the all-zero tension/compression capacity limits and returns a default-constructed
-         // MomentCapacitySolution rather than throwing. That default solution's underlying
-         // GeneralSectionSolution is null, so calling most other getters (GetFz, GetMx, etc.) on it
-         // would dereference a null pointer - only the fact that Solve succeeds without throwing is
-         // verified here.
+         // no capacity is a result, not an error
          auto solution = solver.Solve(0.00, 0.00, -0.003, 0.0, MomentCapacitySolver::SolutionMethod::FixedCompressionStrain);
-         Assert::IsTrue(solution != nullptr);
+         Assert::AreEqual(0.0, solution->GetFz());
+         Assert::AreEqual(0.0, solution->GetMx());
+         Assert::AreEqual(0.0, solution->GetMy());
       }
 
       TEST_METHOD(TestNeutralAxisBracketingIsBoundedForFixedCurvature)

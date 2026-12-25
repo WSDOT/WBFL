@@ -35,8 +35,6 @@ RCSolution RCSolver::Solve(const RCBeam& beam)
    auto fpu = beam.GetFpu();
    auto fs = beam.GetFy();
 
-   auto k = 2.0 * (1.04 - fpy / fpu);
-
    auto As = beam.GetAs();
    auto Aps = beam.GetAps();
 
@@ -55,9 +53,19 @@ RCSolution RCSolver::Solve(const RCBeam& beam)
       return RCSolution();
    }
 
-   // dps is likely to be 0.0 if Aps is 0.0
+   // without strand, its depth and strength are likely to be 0.0
    // to prevent divide by zero, set dps to 1.0
-   if (IsZero(Aps)) dps = 1.0;
+   auto k = 0.0;
+   if (IsZero(Aps))
+   {
+      dps = 1.0;
+   }
+   else
+   {
+      PRECONDITION(0 < fpu);
+      PRECONDITION(0 < dps);
+      k = 2.0 * (1.04 - fpy / fpu);
+   }
 
    auto alpha1 = WBFL::LRFD::ConcreteUtil::Alpha1(fc);
    auto beta1 = WBFL::LRFD::ConcreteUtil::Beta1(fc);

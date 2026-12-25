@@ -22,11 +22,10 @@
 ///////////////////////////////////////////////////////////////////////
 #pragma once
 
-#include <RCSection/RCSectionExp.h>
-#include <RCSection/CrackedSectionSlice.h>
-#include <RCSection/GeneralSection.h>
 #include <RCSection/CrackedSectionSolution.h>
+#include <RCSection/GeneralSection.h>
 #include <GeomModel/Primitives.h>
+#include "SectionSlicer.h"
 
 namespace WBFL
 {
@@ -35,12 +34,6 @@ namespace WBFL
       class CrackedSectionSolverImpl
       {
       public:
-         CrackedSectionSolverImpl() = default;
-         CrackedSectionSolverImpl(const CrackedSectionSolverImpl& other) = default;
-         ~CrackedSectionSolverImpl() = default;
-
-         CrackedSectionSolverImpl& operator=(const CrackedSectionSolverImpl& other) = default;
-
          void SetSection(const std::shared_ptr<const IGeneralSection>& section);
          const std::shared_ptr<const IGeneralSection>& GetSection() const;
 
@@ -65,55 +58,22 @@ namespace WBFL
          IndexType m_MaxIter{ 50 };
          Float64 m_Tolerance{ 0.001 };
 
-         mutable WBFL::Geometry::Rect2d m_ClippingRect;
-         mutable bool m_bDecomposed{false};
-
-         // Basic information about the slice shape before processing
-         struct SHAPEINFO
+         // Centroid and slices of the section when it's cracked below a trial neutral axis
+         struct Trial
          {
-            IndexType ShapeIdx; // index of the shape in the general section model
-            std::shared_ptr<WBFL::Geometry::Shape> Shape; // shape of the slice
-            std::weak_ptr<const WBFL::Materials::StressStrainModel> FgMaterial;
-            std::weak_ptr<const WBFL::Materials::StressStrainModel> BgMaterial;
-            SHAPEINFO() = default;
-            SHAPEINFO(
-               IndexType shapeIdx,
-               const std::shared_ptr<WBFL::Geometry::Shape>& shape,
-               const std::weak_ptr<const WBFL::Materials::StressStrainModel>& fg,
-               const std::weak_ptr<const WBFL::Materials::StressStrainModel>& bg
-            ) : ShapeIdx(shapeIdx), Shape(shape), FgMaterial(fg), BgMaterial(bg)
-            {}
+            WBFL::Geometry::Point2d Centroid;
+            std::vector<std::unique_ptr<CrackedSectionSlice>> Slices;
          };
 
-         // Slice properties
-         struct SLICEINFO
+         // stiffness of a shape's materials on each side of the neutral axis
+         struct Stiffness
          {
-            IndexType ShapeIdx{ INVALID_INDEX }; // index of the general section shape from which this slice is taken
-            Float64 Area{ 0.0 }; // slice area
-            Float64 Top{ 0.0 }; // top of slice elevation (may be off the section)
-            Float64 Bottom{ 0.0 }; // bottom of slice elevation (may be off the section)
-            WBFL::Geometry::Point2d pntCG;
-            std::weak_ptr<const WBFL::Materials::StressStrainModel> FgMaterial;
-            std::weak_ptr<const WBFL::Materials::StressStrainModel> BgMaterial;
-            std::shared_ptr<WBFL::Geometry::Shape> SliceShape;
-
-            SLICEINFO() = default;
-            SLICEINFO(const SLICEINFO&) = default;
-            SLICEINFO& operator=(const SLICEINFO&) = default;
-
-            bool operator<(const SLICEINFO& other) { return other.pntCG.Y() < pntCG.Y(); }
+            Float64 E{ 0.0 }; // in compression
+            Float64 Etension{ 0.0 }; // in tension: zero if the material doesn't carry tension
+            explicit Stiffness(const std::shared_ptr<const WBFL::Materials::StressStrainModel>& material);
          };
 
-         mutable std::vector<SLICEINFO> m_Slices;
-         mutable Float64 m_Angle;
-         mutable Float64 m_Ybottom, m_Ytop; // top and bottom of section
-
-
-         void DecomposeSection() const;
-         void AnalyzeSection(Float64 Yguess, std::vector<std::unique_ptr<CrackedSectionSlice>>& slices, WBFL::Geometry::Point2d& cg) const;
-
-         void AnalyzeSlice(Float64 Yguess, SLICEINFO& slice, Float64& EA, Float64& EAx, Float64& EAy, Float64& Efg, Float64& Ebg) const;
-         bool SliceShape(const SHAPEINFO& shapeInfo, Float64 sliceTop, Float64 sliceBottom, SLICEINFO& sliceInfo) const;
+         Trial AnalyzeSection(const SectionSlicer& slicer, const std::vector<SectionSlicer::Slice>& slices, const std::vector<std::pair<Stiffness, Stiffness>>& stiffness, Float64 Yguess) const;
       };
    };
 };

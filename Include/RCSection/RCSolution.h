@@ -46,10 +46,6 @@ namespace WBFL
             m_et = et;
          }
 
-         RCSolution(const RCSolution& other) = default;
-         ~RCSolution() = default;
-
-         RCSolution& operator=(const RCSolution& other) = default;
 
          /// Nominal moment capacity
          void SetMn(Float64 Mn) { m_Mn = Mn; }

@@ -33,26 +33,6 @@ namespace WBFL
       class GeneralSectionSliceImpl
       {
       public:
-         GeneralSectionSliceImpl() = default;
-         GeneralSectionSliceImpl(
-            IndexType shapeIdx, ///< Index of the general section shape from which this slice is cut
-            const std::shared_ptr<const WBFL::Geometry::Shape>& shape, ///< Shape of the slice
-            Float64 A, ///< Slice area
-            const WBFL::Geometry::Point2d& cg, ///< Location of the slice centroid
-            Float64 initial_strain, ///< Initial strain at CG of slice
-            Float64 delta_strain, ///< Strain increment
-            Float64 total_strain, ///< Total strain at CG of slice
-            Float64 fgStress, ///< Foreground stress at the slice centroid
-            Float64 bgStress, ///< Background stress at the slice centroid
-            const std::shared_ptr<const WBFL::Materials::StressStrainModel> fgMaterial, ///< Foreground material stress-strain model
-            const std::shared_ptr<const WBFL::Materials::StressStrainModel> bgMaterial, ///< Background material stress-strain model
-            bool bExceededStrainLimit ///< Indicates if total_strain exceeds the strain limits of this slice
-         );
-         GeneralSectionSliceImpl(const GeneralSectionSliceImpl& other) = default;
-         ~GeneralSectionSliceImpl() = default;
-
-         GeneralSectionSliceImpl& operator=(const GeneralSectionSliceImpl& other) = default;
-
          void InitSlice(
             IndexType shapeIdx,
             const std::shared_ptr<const WBFL::Geometry::Shape>& shape,

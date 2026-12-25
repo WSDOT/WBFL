@@ -23,9 +23,6 @@
 
 #include <RCSection/RCSectionLib.h>
 #include "MomentInteractionCurveSolverImpl.h"
-#include <RCSection/XRCSection.h>
-
-#define MAX_FAIL 4
 
 using namespace WBFL::RCSection;
 
@@ -102,6 +99,7 @@ std::unique_ptr<InteractionCurveSolution> MomentInteractionCurveSolverImpl::Solv
 
    if (!InRange(FzMin, Fz, FzMax))
    {
+      // the section can't carry this axial force with any moment, so the curve is empty
       return solution;
    }
 

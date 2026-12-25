@@ -44,7 +44,7 @@ namespace WBFL
          /// Adds a curvature solution point. Solution points are sorted from least to greatest curvature.
          void AddPoint(std::unique_ptr<MomentCapacitySolution>&& capacitySolution);
 
-         /// Maximum moment
+         /// Maximum moment. The solution must have at least one point.
          Float64 GetMaxMoment() const;
 
          /// Curvature associated with the maximum moment

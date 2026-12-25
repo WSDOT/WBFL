@@ -32,15 +32,9 @@ namespace WBFL
 {
    namespace RCSection
    {
-      class RCSCLASS MomentCurvatureSolverImpl
+      class MomentCurvatureSolverImpl
       {
       public:
-         MomentCurvatureSolverImpl() = default;
-         MomentCurvatureSolverImpl(const MomentCurvatureSolverImpl& other) = default;
-         ~MomentCurvatureSolverImpl() = default;
-         
-         MomentCurvatureSolverImpl& operator=(const MomentCurvatureSolverImpl& other) = default;
-
          void SetSection(const std::shared_ptr<const IGeneralSection>& section);
          const std::shared_ptr<const IGeneralSection>& GetSection() const;
          
@@ -66,7 +60,6 @@ namespace WBFL
          MomentCapacitySolver m_CapacitySolver;
 
          Float64 GetCurvatureIncrement(Uint32 nFail) const;
-         bool AnalyzeSection(Float64 Fz, Float64 angle, Float64 k, std::unique_ptr<MomentCurvatureSolution>& solution) const;
       };
    };
 };

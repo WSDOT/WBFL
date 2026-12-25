@@ -42,6 +42,9 @@ std::shared_ptr<GeneralSection> SectionBuilder::RectangularColumn(
    bool bModelBarsAsGenericShape ///< If true, bars are modeled as a generic shape, otherwise they are modeled as a circle
 )
 {
+   PRECONDITION(2 <= Nh); // the bars in the corners
+   PRECONDITION(2 <= Nw);
+
    auto section(std::make_shared<GeneralSection>());
 
    // overall column shape
@@ -80,7 +83,7 @@ std::shared_ptr<GeneralSection> SectionBuilder::RectangularColumn(
    }
 
    // left and right bars
-   for (IndexType i = 1; i < Nh - 1; i++) // skip first and last bar because they would Float64 up with top/bottom bars
+   for (IndexType i = 1; i < Nh - 1; i++) // skip first and last bar because they would double up with top/bottom bars
    {
       Float64 x = -W / 2 + cover;
       Float64 y = H / 2 - cover - i * (H - 2 * cover) / (Nh - 1);
@@ -117,12 +120,13 @@ std::shared_ptr<GeneralSection> SectionBuilder::CircularColumn(
    bool bModelBarsAsGenericShape ///< If true, bars are modeled as a generic shape, otherwise they are modeled as a circle
 )
 {
+   PRECONDITION(0 < Nb);
+
    auto section(std::make_shared<GeneralSection>());
 
    // overall column shape
-   auto circle(std::make_unique<WBFL::Geometry::Circle>(WBFL::Geometry::Point2d(0, 0), D / 2));
-
-   const auto& center = circle->GetHookPoint();
+   const WBFL::Geometry::Point2d center(0, 0);
+   auto circle(std::make_unique<WBFL::Geometry::Circle>(center, D / 2));
 
    section->AddShape(_T("Column"), std::move(circle), concrete, nullptr, nullptr, 1.0, true);
 
@@ -131,7 +135,7 @@ std::shared_ptr<GeneralSection> SectionBuilder::CircularColumn(
 
    // create a utility class that can layout the rebar points
    std::vector<WBFL::Geometry::Point2d> points;
-   WBFL::Geometry::GeometricOperations::GenerateCircle(Nb, *center, D / 2 - cover, startAngle, &points);
+   WBFL::Geometry::GeometricOperations::GenerateCircle(Nb, center, D / 2 - cover, startAngle, &points);
 
    CHECK(points.size()  == Nb);
 

@@ -34,7 +34,7 @@ namespace WBFL
       class MomentCapacitySolverImpl;
 
       /// A moment capacity solver discretized a GeneralSection object into GeneralSectionSlices and performs a moment capacity analysis by summing the force and moment contribution of each
-      // slice, varying the location of the neutral axis, while keep it's direction constant, until equilibrium if satisfied. This is a common fiber based strain compatibility analysis.
+      /// slice, varying the location of the neutral axis, while keep it's direction constant, until equilibrium if satisfied. This is a common fiber based strain compatibility analysis.
       class RCSCLASS MomentCapacitySolver
       {
       public:
@@ -89,17 +89,22 @@ namespace WBFL
          ///
          /// This analysis adds the initial strains to an incremental strain plane to determine the total state of strains. The total strain at the centroid of each slice is
          /// used to compute the stress and force contribution of the slice. The incremental strain plane is varied until the equilibrium state is found.
+         ///
+         /// A section without tension capacity or without compression capacity has no moment capacity: all results of the solution are zero.
+         /// A solution is also returned when a material exceeds its strain limit; see GeneralSectionSolution::ExceededStrainLimits().
+         /// Throws XRCSection if there is no solution.
          std::unique_ptr<MomentCapacitySolution> Solve(
             Float64 Fz, ///< Externally applied axial force.
             Float64 angle, ///< Direction of the neutral axis (radians), measured counter-clockwise from the X axis
-            Float64 k_or_ec, ///< Curvature of the section if solutionMethod is smFixedCurvature, otherwise the strain increment at the extreme compression or tension fiber or at a specified elevation in the section dependon solutionMethod.
-            Float64 strainLocation, ///< Distance from a line parallel to the neutral axis passing through (0,0) to the location where strain is specified by k_or_ec. Distance is greater than zero when the strain specified by k_or_ec is on the left side of this line. This parameter is only used if solutionMethod is smFixedStrain.
+            Float64 k_or_ec, ///< Curvature of the section if solutionMethod is FixedCurvature (positive when compression is on the left side of the neutral axis), otherwise the strain increment at the extreme compression or tension fiber or at a specified elevation in the section, depending on solutionMethod.
+            Float64 strainLocation, ///< Elevation (Y) of the point (0,Y) where the strain is k_or_ec, whatever the direction of the neutral axis is. This parameter is only used if solutionMethod is FixedStrain.
             SolutionMethod solutionMethod ///< Indicates the method of solution.
          ) const;
 
          /// Location of the plastic centroid.
          ///
          /// The plastic centroid is computed by determining the location of the resultant force when the entire section is strained uniformly in compression.
+         /// Throws XRCSection (NoCompressionCapacity) if the section has no compression capacity.
          WBFL::Geometry::Point2d GetPlasticCentroid() const;
 
          /// Compression limit

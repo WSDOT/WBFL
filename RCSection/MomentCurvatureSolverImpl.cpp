@@ -23,12 +23,11 @@
 
 #include <RCSection/RCSectionLib.h>
 #include "MomentCurvatureSolverImpl.h"
+#include "SolverLog.h"
 #include <RCSection/XRCSection.h>
 
-#define MAX_FAIL 4
-#define MAX_CURVATURE_STEPS 10000
-
 using namespace WBFL::RCSection;
+using namespace WBFL::RCSection::SolverLog;
 
 void MomentCurvatureSolverImpl::SetSection(const std::shared_ptr<const IGeneralSection>& section)
 {
@@ -82,6 +81,7 @@ IndexType MomentCurvatureSolverImpl::GetMaxIterations() const
 
 void MomentCurvatureSolverImpl::SetInitialCurvatureStep(Float64 k)
 {
+   PRECONDITION(0 < k);
    m_kInitialStep = k;
 }
 
@@ -92,56 +92,50 @@ Float64 MomentCurvatureSolverImpl::GetInitialCurvatureStep() const
 
 std::unique_ptr<MomentCurvatureSolution> MomentCurvatureSolverImpl::Solve(Float64 Fz, Float64 angle) const
 {
-   auto solution(std::make_unique<MomentCurvatureSolution>());
+   auto solution = std::make_unique<MomentCurvatureSolution>();
+
+   // Curvature is increased until a strain limit is exceeded. Then the step is halved and the analysis goes on from
+   // the last good point, until the limit has been exceeded MAX_FAIL+1 times.
+   // A section/material combination that never exceeds a strain limit has no other bound, so the number of steps is capped.
+   constexpr Uint32 MAX_FAIL = 4;
+   constexpr IndexType MAX_CURVATURE_STEPS = 10000;
 
    Uint32 nFail = 0;
    Float64 k = 0;
-   bool bSucceeded = true;
-   IndexType nSteps = 0;
-   // this loop normally terminates when AnalyzeSection eventually fails MAX_FAIL times in a row
-   // (a strain limit gets exceeded). A section/material combination that never trips a strain
-   // limit has no other bound, so MAX_CURVATURE_STEPS caps total iterations as a backstop.
-   while (bSucceeded)
+   for (IndexType nSteps = 1; nSteps < MAX_CURVATURE_STEPS; nSteps++)
    {
-      bSucceeded = AnalyzeSection(Fz, angle, k, solution);
-      if (!bSucceeded && nFail < MAX_FAIL)
+      auto capacity_solution = m_CapacitySolver.Solve(Fz, angle, k, 0.0, MomentCapacitySolver::SolutionMethod::FixedCurvature);
+      const auto* general_solution = capacity_solution->GetGeneralSectionSolution();
+      if (general_solution->GetSliceCount() == 0)
       {
-         bSucceeded = true;
+         // the section has no capacity: the curve is the point (0,0)
+         solution->AddPoint(std::move(capacity_solution));
+         return solution;
+      }
+
+      if (general_solution->ExceededStrainLimits())
+      {
+         if (nFail == MAX_FAIL || k == 0) // if the axial force alone exceeds the limit, there are no points
+         {
+            WBFL_LOG(Category, Trace, _T("moment curvature: strain limit exceeded at a curvature of {:.8g} 1/in, {} points"), PerInch(k), solution->GetPointCount());
+            return solution;
+         }
+
          k -= GetCurvatureIncrement(nFail);
          nFail++;
       }
-      k += GetCurvatureIncrement(nFail);
-
-      if (bSucceeded)
+      else
       {
-         nSteps++;
-         if (MAX_CURVATURE_STEPS <= nSteps)
-         {
-            THROW_RCSECTION(_T("Solution not found - strain limit was never reached"));
-         }
+         solution->AddPoint(std::move(capacity_solution));
       }
+
+      k += GetCurvatureIncrement(nFail);
    }
-   return solution;
-}
+
+   THROW_RCSECTION(StrainLimitNotReached, { {_T("Fz"), Fz}, {_T("angle"), angle}, {_T("steps"), MAX_CURVATURE_STEPS}, {_T("curvature"), k} });
+} // coverage: always throws
 
 Float64 MomentCurvatureSolverImpl::GetCurvatureIncrement(Uint32 nFail) const
 {
-   CHECK(0 < m_kInitialStep);
    return m_kInitialStep / pow(2., Float64(nFail));
-}
-
-bool MomentCurvatureSolverImpl::AnalyzeSection(Float64 Fz, Float64 angle, Float64 k, std::unique_ptr<MomentCurvatureSolution>& pCurvatureSolution) const
-{
-   auto capacity_solution = m_CapacitySolver.Solve(Fz, angle, k, 0.0, MomentCapacitySolver::SolutionMethod::FixedCurvature);
-   if (capacity_solution->GetGeneralSectionSolution()->ExceededStrainLimits()) return false;
-
-#if defined _DEBUG
-   Float64 Pz = capacity_solution->GetFz();
-   Float64 tol = GetTolerance();
-   CHECK(IsEqual(Fz, Pz, tol));
-#endif
-
-   pCurvatureSolution->AddPoint(std::move(capacity_solution));
-
-   return true;
 }

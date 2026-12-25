@@ -71,7 +71,12 @@ namespace WBFL
 
          /// Performs the cracked section analysis
          ///
-         /// \param naAngle ///< Orientation of the neutral axis (radians), measured counter-clockwise from the X-axis
+         /// Material that doesn't carry tension is cracked on the tension side of the neutral axis and has no stiffness.
+         /// The background material is deducted where reinforcement displaces it, but only where it isn't cracked.
+         /// Reinforcement in concrete therefore counts as n*As in tension and as (n-1)*As in compression.
+         ///
+         /// Throws XRCSection if the solution doesn't converge.
+         /// \param naAngle Orientation of the neutral axis (radians), measured counter-clockwise from the X-axis
          std::unique_ptr<CrackedSectionSolution> Solve(Float64 naAngle) const;
 
       private:

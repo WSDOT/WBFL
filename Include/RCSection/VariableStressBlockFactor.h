@@ -39,10 +39,6 @@ namespace WBFL
          /// Constructs with the given stress block parameters. See SetStressBlockParameters() for
          /// parameter descriptions.
          VariableStressBlockFactor(Float64 alpha1 = 0.85, Float64 fc1 = 10, Float64 alpha2 = 0.75, Float64 fc2 = 15,Float64 beta1=0.85);
-         VariableStressBlockFactor(const VariableStressBlockFactor& other) = default;
-         virtual ~VariableStressBlockFactor() = default;
-
-         VariableStressBlockFactor& operator=(const VariableStressBlockFactor& other) = default;
 
          /// Sets the parameters that define the intensity factor's linear variation with f'c, and
          /// the (constant) depth factor

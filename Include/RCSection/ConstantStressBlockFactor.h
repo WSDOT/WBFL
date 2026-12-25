@@ -34,10 +34,6 @@ namespace WBFL
       {
       public:
          ConstantStressBlockFactor(Float64 alpha1 = 0.85,Float64 beta1=0.85) : StressBlockFactor(), m_Alpha1(alpha1), m_Beta1(beta1) {}
-         ConstantStressBlockFactor(const ConstantStressBlockFactor& other) = default;
-         virtual ~ConstantStressBlockFactor() = default;
-         
-         ConstantStressBlockFactor& operator=(const ConstantStressBlockFactor& other) = default;
 
          /// Sets the stress block intensity factor (alpha1)
          void SetIntensityFactor(Float64 alpha1) { m_Alpha1 = alpha1; }

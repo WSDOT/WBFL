@@ -33,14 +33,8 @@ namespace WBFL
       class MomentCurvatureSolutionImpl
       {
       public:
-         MomentCurvatureSolutionImpl() = default;
-         MomentCurvatureSolutionImpl(const MomentCurvatureSolutionImpl& other) = default;
-         ~MomentCurvatureSolutionImpl() = default;
-
-         MomentCurvatureSolutionImpl& operator=(const MomentCurvatureSolutionImpl& other) = default;
-
          void AddPoint(std::unique_ptr<MomentCapacitySolution>&& capacitySolution);
-            
+
          Float64 GetMaxMoment() const;
 
          Float64 GetMaxMomentCurvature() const;
@@ -60,7 +54,6 @@ namespace WBFL
       private:
          struct CurvaturePoint
          {
-            CurvaturePoint() = default;
             CurvaturePoint(Float64 M, Float64 k, std::unique_ptr<MomentCapacitySolution>&& Solution) :
                M(M), k(k), Solution(std::move(Solution))
             {
@@ -79,12 +72,14 @@ namespace WBFL
 
       void MomentCurvatureSolutionImpl::AddPoint(std::unique_ptr<MomentCapacitySolution>&& capacitySolution)
       {
+         PRECONDITION_NOT_NULL(capacitySolution);
          m_CurvaturePoints.emplace_back(capacitySolution->GetM(),capacitySolution->GetCurvature(),std::move(capacitySolution));
          std::sort(m_CurvaturePoints.begin(), m_CurvaturePoints.end());
       }
 
       std::vector<MomentCurvatureSolutionImpl::CurvaturePoint>::const_iterator MomentCurvatureSolutionImpl::GetElementWithMaxMoment() const
       {
+         PRECONDITION(!m_CurvaturePoints.empty());
          return std::max_element(m_CurvaturePoints.cbegin(), m_CurvaturePoints.cend(), [](const auto& v1, const auto& v2) {return v1.M < v2.M; });
       }
 
@@ -108,25 +103,25 @@ namespace WBFL
 
       Float64 MomentCurvatureSolutionImpl::GetMoment(IndexType idx) const
       {
-         PRECONDITION(idx < m_CurvaturePoints.size());
+         PRECONDITION_INDEX(idx, m_CurvaturePoints.size());
          return m_CurvaturePoints[idx].M;
       }
 
       Float64 MomentCurvatureSolutionImpl::GetCurvature(IndexType idx) const
       {
-         PRECONDITION(idx < m_CurvaturePoints.size());
+         PRECONDITION_INDEX(idx, m_CurvaturePoints.size());
          return m_CurvaturePoints[idx].k;
       }
 
       const WBFL::Geometry::Plane3d& MomentCurvatureSolutionImpl::GetIncrementalStrainPlane(IndexType idx) const
       {
-         PRECONDITION(idx < m_CurvaturePoints.size());
+         PRECONDITION_INDEX(idx, m_CurvaturePoints.size());
          return m_CurvaturePoints[idx].Solution->GetIncrementalStrainPlane();
       }
 
       const MomentCapacitySolution& MomentCurvatureSolutionImpl::GetCapacitySolution(IndexType idx) const
       {
-         PRECONDITION(idx < m_CurvaturePoints.size());
+         PRECONDITION_INDEX(idx, m_CurvaturePoints.size());
          return *m_CurvaturePoints[idx].Solution;
       }
 

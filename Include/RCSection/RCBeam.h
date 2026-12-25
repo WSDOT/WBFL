@@ -43,10 +43,6 @@ namespace WBFL
             Init(fcBeam, fcSlab, fpy, fpu, fy, Aps, As, hf, b, bw, ds, dsMax, dps, dpsMax);
          }
 
-         RCBeam(const RCBeam& other) = default;
-         ~RCBeam() = default;
-
-         RCBeam& operator=(const RCBeam& other) = default;
 
          /// Initializes all properties of the T-Beam
          void Init(

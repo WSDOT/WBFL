@@ -80,6 +80,7 @@ namespace WBFL
 
          /// Performs the moment interaction analysis.
          ///
+         /// The solution has no points if the section can't carry the axial force.
          /// Note that the solution does not contain a MomentCurvatureSolution for TWO_PI. This is the same solution for an angle of 0.
          std::unique_ptr<InteractionCurveSolution> Solve(
             Float64 Fz, ///< Axial force

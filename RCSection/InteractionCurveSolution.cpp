@@ -33,12 +33,6 @@ namespace WBFL
       class InteractionCurveSolutionImpl
       {
       public:
-         InteractionCurveSolutionImpl() = default;
-         InteractionCurveSolutionImpl(const InteractionCurveSolutionImpl& other) = default;
-         ~InteractionCurveSolutionImpl() = default;
-
-         InteractionCurveSolutionImpl& operator=(const InteractionCurveSolutionImpl& other) = default;
-
          void AddSolutionPoint(std::unique_ptr<MomentCapacitySolution>&& capacity);
          Float64 GetNeutralAxisDirection(IndexType index) const;
          Float64 GetFz(IndexType index) const;
@@ -53,24 +47,25 @@ namespace WBFL
 
       void InteractionCurveSolutionImpl::AddSolutionPoint(std::unique_ptr<MomentCapacitySolution>&& capacity)
       {
+         PRECONDITION_NOT_NULL(capacity);
          m_vCapacity.emplace_back(std::move(capacity));
       }
 
       Float64 InteractionCurveSolutionImpl::GetFz(IndexType index) const
       {
-         PRECONDITION(index < m_vCapacity.size());
+         PRECONDITION_INDEX(index, m_vCapacity.size());
          return m_vCapacity[index]->GetFz();
       }
 
       Float64 InteractionCurveSolutionImpl::GetNeutralAxisDirection(IndexType index) const
       {
-         PRECONDITION(index < m_vCapacity.size());
+         PRECONDITION_INDEX(index, m_vCapacity.size());
          return m_vCapacity[index]->GetNeutralAxisDirection();
       }
 
       const MomentCapacitySolution& InteractionCurveSolutionImpl::GetSolutionPoint(IndexType index) const
       {
-         PRECONDITION(index < m_vCapacity.size());
+         PRECONDITION_INDEX(index, m_vCapacity.size());
          return *m_vCapacity[index];
       }
 

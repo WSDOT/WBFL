@@ -124,6 +124,8 @@
     <ClCompile Include="TestRCSolver.cpp" />
     <ClCompile Include="TestSectionBuilder.cpp" />
     <ClCompile Include="TestVariableStressBlockFactor.cpp" />
+    <ClCompile Include="TestDiagnostics.cpp" />
+    <ClCompile Include="TestSolverFixes.cpp" />
     <ClCompile Include="TestXRCSection.cpp" />
   </ItemGroup>
   <ItemGroup>

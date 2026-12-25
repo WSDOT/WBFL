@@ -33,12 +33,6 @@ namespace WBFL
       class GeneralSectionSolutionImpl
       {
       public:
-         GeneralSectionSolutionImpl() = default;
-         GeneralSectionSolutionImpl(const GeneralSectionSolutionImpl& other) = default;
-         ~GeneralSectionSolutionImpl() = default;
-
-         GeneralSectionSolutionImpl& operator=(const GeneralSectionSolutionImpl& other) = default;
-
          void InitSolution(
             Float64 fz,
             Float64 mx,
@@ -170,7 +164,7 @@ namespace WBFL
 
       const GeneralSectionSlice* GeneralSectionSolutionImpl::GetSlice(IndexType sliceIdx) const
       {
-         PRECONDITION(sliceIdx < m_vSlices.size());
+         PRECONDITION_INDEX(sliceIdx, m_vSlices.size());
          return m_vSlices[sliceIdx].get();
       }
 
@@ -211,7 +205,7 @@ GeneralSectionSolution& GeneralSectionSolution::operator=(const GeneralSectionSo
 {
    std::vector<std::unique_ptr<GeneralSectionSlice>> vSlices;
    auto nSlices = other.GetSliceCount();
-   for (auto idx = 0; idx < nSlices; idx++)
+   for (IndexType idx = 0; idx < nSlices; idx++)
    {
       const auto* other_slice = other.GetSlice(idx);
       auto slice(std::make_unique<GeneralSectionSlice>(*other_slice));

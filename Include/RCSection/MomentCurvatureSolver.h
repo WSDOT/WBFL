@@ -71,6 +71,10 @@ namespace WBFL
          void SetInitialCurvatureStep(Float64 k);
          Float64 GetInitialCurvatureStep() const;
 
+         /// Performs the moment curvature analysis.
+         ///
+         /// The solution has no points if the axial force alone exceeds a strain limit, and only the point (0,0) if the section has no capacity.
+         /// Throws XRCSection if there's no solution at a step, or if a strain limit is never reached.
          std::unique_ptr<MomentCurvatureSolution> Solve(
             Float64 Fz, ///< Externally applied axial force.
             Float64 angle ///< Direction of the neutral axis (radians), measured counter-clockwise from the X axis

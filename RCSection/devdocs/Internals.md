@@ -24,5 +24,21 @@ For cases when the neutral axis is rotated, the shape must be rotated in the opp
 
 Once rotated, the shape can be clipped. The individual slices are then rotated back to the original coordinate system and the strain compatibility solution is carried out.
 
+WBFL::RCSection::SectionSlicer does this for both the general section solver and the cracked section solver. When the neutral axis passes through a slice, the slice is cut in two so the tension and compression parts are analyzed separately.
 
+The slices are kept from one analysis to the next as long as the direction of the neutral axis, the number of slices and the growth factor are the same. This is why a section must be given to the solver again after it's changed.
 
+Finding the neutral axis
+-------------------------
+All solution methods are the same problem: the strain at one point of the section is known and one value is varied until the axial force is in equilibrium. WBFL::RCSection::TrialStrains has the difference between the methods, so MomentCapacitySolver has none of it. For a trial value it gives the plane
+
+strain = known strain - curvature x (distance from the known point towards the compression side)
+
+| Solution method | Known point | Known strain | Trial value |
+|---|---|---|---|
+| FixedCurvature | (0,0) | the trial value | strain at (0,0) |
+| FixedCompressionStrain | extreme compression point | fixed value | strain at the extreme tension point |
+| FixedTensionStrain | extreme tension point | fixed value | strain at the extreme compression point |
+| FixedStrain | (0, strainLocation) | fixed value | curvature |
+
+First two trial values with the solution between them are found, then the Illinois variant of the method of false position closes in on it.
