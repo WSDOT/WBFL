@@ -29,6 +29,16 @@ Geometric properties can be computed for shapes as well. A shape properties
  object, you can transform the geometric properties into a coordinate system 
  of your choice.
 
+Native Shapes
+-------------
+A COM shape is a wrapper around a shape from the GeomModel library, or a collection of other COM shapes. 
+ geomUtil::GetNativeShape gives a copy of the native shape, with its actual type and the same section 
+ properties. Use it when a native library, such as RCSection, analyzes a COM shape. geomUtil::ConvertShape gives a 
+ polygon instead. It is good enough for drawing, but it loses the voids of shapes that aren't an ICompositeShape 
+ and the area of shapes that have no points, such as a GenericShape.
+
+A COM shape in another library can be converted if it implements INativeShape or ICompositeShape.
+
 Geometric Utilities
 --------------------
 Several geometric utility objects are implemented in this library. These 

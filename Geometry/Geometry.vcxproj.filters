@@ -306,6 +306,9 @@
     <ClInclude Include="..\Include\WBFLGeometry\GeomHelpers.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="..\Include\WBFLGeometry\NativeShape.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="NUDeckedIBeam.h">
       <Filter>Header Files</Filter>
     </ClInclude>

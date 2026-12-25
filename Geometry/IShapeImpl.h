@@ -27,9 +27,10 @@
 #include "resource.h"       // main symbols
 #include "WBFLGeometry.h"
 #include "Helper.h"
+#include <WBFLGeometry/NativeShape.h>
 
 template <class C,class T>
-class ATL_NO_VTABLE IShapeXYPositionImpl : public IShape, public IXYPosition
+class ATL_NO_VTABLE IShapeXYPositionImpl : public IShape, public IXYPosition, public INativeShape
 {
 	virtual T& GetShape() = 0;
 
@@ -53,4 +54,7 @@ class ATL_NO_VTABLE IShapeXYPositionImpl : public IShape, public IXYPosition
 	STDMETHOD(MoveEx)(IPoint2d* pFrom, IPoint2d* pTo) override { CHECK_IN(pFrom); CHECK_IN(pTo); GetShape().Move(GetPoint(pFrom), GetPoint(pTo)); return S_OK; }
 	STDMETHOD(RotateEx)(IPoint2d* pPoint, Float64 angle) override { CHECK_IN(pPoint); GetShape().Rotate(GetPoint(pPoint), angle); return S_OK; }
 	STDMETHOD(Rotate)(Float64 cx, Float64 cy, Float64 angle) override { GetShape().Rotate(WBFL::Geometry::Point2d(cx, cy), angle); return S_OK; }
+
+	// INativeShape
+	std::shared_ptr<WBFL::Geometry::Shape> CreateNativeShape() override { return std::make_shared<T>(GetShape()); }
 };

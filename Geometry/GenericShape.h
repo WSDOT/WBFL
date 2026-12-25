@@ -39,7 +39,8 @@ class ATL_NO_VTABLE CGenericShape :
    public IObjectSafetyImpl<CGenericShape,INTERFACESAFE_FOR_UNTRUSTED_CALLER>,
 	public IGenericShape,
    public IShape,
-   public IXYPosition
+   public IXYPosition,
+   public INativeShape
 {
 public:
 	CGenericShape()
@@ -60,6 +61,7 @@ BEGIN_COM_MAP(CGenericShape)
 	COM_INTERFACE_ENTRY(IGenericShape)
    COM_INTERFACE_ENTRY(IShape)
    COM_INTERFACE_ENTRY(IXYPosition)
+   COM_INTERFACE_ENTRY(INativeShape)
    COM_INTERFACE_ENTRY(ISupportErrorInfo)
    COM_INTERFACE_ENTRY(IObjectSafety)
 END_COM_MAP()
@@ -118,4 +120,8 @@ public:
 	STDMETHOD(MoveEx)(/*[in]*/ IPoint2d* pFrom,/*[in]*/ IPoint2d* pTo) override;
 	STDMETHOD(RotateEx)(/*[in]*/ IPoint2d* pPoint,/*[in]*/ Float64 angle) override;
 	STDMETHOD(Rotate)(/*[in]*/ Float64 cx,/*[in]*/ Float64 cy,/*[in]*/ Float64 angle) override;
+
+// INativeShape
+public:
+   std::shared_ptr<WBFL::Geometry::Shape> CreateNativeShape() override { return std::make_shared<WBFL::Geometry::GenericShape>(m_Shape); }
 };

@@ -154,6 +154,7 @@
     <ClCompile Include="TestElasticProperties.cpp" />
     <ClCompile Include="TestCompositeBeam.cpp" />
     <ClCompile Include="TestCompositeSectionEx.cpp" />
+    <ClCompile Include="TestNativeShape.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="pch.h" />

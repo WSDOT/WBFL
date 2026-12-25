@@ -94,7 +94,21 @@ public:
    static std::vector<WBFL::Geometry::Point2d> CreatePointCollection(IPoint2dCollection* pPoints);
 
    static HRESULT ConvertShape(const WBFL::Geometry::Shape* pShape, IShape** ppShape);
+
+   /// @brief Creates a polygon (or a composite of polygons) from the points of a COM shape. This is intended for drawing.
+   ///
+   /// The voids in a shape that isn't an ICompositeShape, and the area of a shape that has no points, such as a GenericShape, are lost.
+   /// Use GetNativeShape when the section properties matter.
    static std::shared_ptr<WBFL::Geometry::Shape> ConvertShape(IShape* pShape);
+
+   /// @brief Creates a copy of the native shape that a COM shape represents, with its actual type
+   ///
+   /// The native shape has the same area, centroid, and moments of inertia as the COM shape. An ICompositeShape becomes a
+   /// WBFL::Geometry::CompositeShape with the native shape of each of its parts.
+   /// @param pShape The COM shape
+   /// @return The native shape. Changing it doesn't change the COM shape.
+   /// @throw WBFL::Geometry::XGeometry (InvalidShape) if the shape, or a part of it, doesn't have a native shape
+   static std::shared_ptr<WBFL::Geometry::Shape> GetNativeShape(IShape* pShape);
 
 private:
    geomUtil() = delete;

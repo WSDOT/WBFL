@@ -336,6 +336,7 @@
     <ClInclude Include="..\Include\WBFLGeometry\AutoLib.h" />
     <ClInclude Include="..\Include\WBFLGeometry\GeometryExp.h" />
     <ClInclude Include="..\Include\WBFLGeometry\GeomHelpers.h" />
+    <ClInclude Include="..\Include\WBFLGeometry\NativeShape.h" />
     <ClInclude Include="BeamShapeFactory.h" />
     <ClInclude Include="BoxBeam.h" />
     <ClInclude Include="BulbTee.h" />

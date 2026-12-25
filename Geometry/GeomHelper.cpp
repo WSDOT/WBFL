@@ -27,6 +27,10 @@
 // GeomHelper.cpp : Implementation of geomUtil
 #include "stdafx.h"
 #include <WBFLGeometry\GeomHelpers.h>
+#include <WBFLGeometry\NativeShape.h>
+#include <GeomModel/CompositeShape.h>
+#include <GeomModel/XGeometry.h>
+#include <System/Checks.h>
 
 #include "Helper.h"
 #include "Vector2d.h"
@@ -1305,4 +1309,40 @@ HRESULT geomUtil::ConvertShape(const WBFL::Geometry::Shape* pShape, IShape** ppS
 std::shared_ptr<WBFL::Geometry::Shape> geomUtil::ConvertShape(IShape* pShape)
 {
    return ::ConvertShape(pShape);
+}
+
+std::shared_ptr<WBFL::Geometry::Shape> geomUtil::GetNativeShape(IShape* pShape)
+{
+   PRECONDITION_NOT_NULL(pShape);
+
+   if (CComQIPtr<INativeShape> native(pShape); native)
+   {
+      return native->CreateNativeShape();
+   }
+
+   CComQIPtr<ICompositeShape> composite(pShape);
+   if (!composite)
+   {
+      THROW_GEOMETRY(InvalidShape, { {_T("Problem"), _T("The COM shape doesn't have a native shape")} });
+   }
+
+   auto native_composite = std::make_shared<WBFL::Geometry::CompositeShape>();
+   IndexType nShapes = 0;
+   composite->get_Count(&nShapes);
+   for (IndexType i = 0; i < nShapes; i++)
+   {
+      CComPtr<ICompositeShapeItem> item;
+      composite->get_Item(i, &item);
+
+      CComPtr<IShape> part;
+      item->get_Shape(&part);
+
+      VARIANT_BOOL bVoid = VARIANT_FALSE;
+      item->get_Void(&bVoid);
+
+      using ShapeType = WBFL::Geometry::CompositeShape::ShapeType;
+      native_composite->AddShape(GetNativeShape(part), bVoid == VARIANT_TRUE ? ShapeType::Void : ShapeType::Solid);
+   }
+
+   return native_composite;
 }
