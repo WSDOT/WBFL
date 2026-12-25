@@ -31,7 +31,8 @@
 #include <GeomModel/Primitives3d.h>
 #include <WBFLGenericBridge.h>
 #include <GeomModel/Shape.h>
-#include <WBFLRCCapacity.h> // for IGeneralSectionSolution
+#include <RCSection/GeneralSectionSolution.h>
+#include <memory>
 
 /*****************************************************************************
 CLASS 
@@ -70,11 +71,11 @@ struct WBFLGENERICBRIDGETOOLSCLASS gbtAlternativeTensileStressRequirements
    WBFL::Geometry::Point3d pntBottomLeft;
    WBFL::Geometry::Point3d pntBottomRight;
 
-   // Output
-   CComPtr<IShape> tensionArea; // area in tension
+   // Output (all of it is updated by gbtComputeAlternativeStressRequirements)
+   CComPtr<IShape> tensionArea; // area in tension (nullptr if there is none)
    Float64 AreaTension; // area in tension computed from tensionArea
 
-   CComPtr<IGeneralSectionSolution> tensionForceSolution;
+   std::shared_ptr<const WBFL::RCSection::GeneralSectionSolution> tensionForceSolution; // slices of the tension area (nullptr if there is none)
    Float64 T; // tension force
 
    Float64 Yna; // vertical location of neutral axis line, measure in Section Coordinates (0,0 at top CL of girder)

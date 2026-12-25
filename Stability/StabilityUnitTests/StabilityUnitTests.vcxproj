@@ -109,6 +109,7 @@
     <ClCompile Include="PCIHaulingExamples.cpp" />
     <ClCompile Include="PCILiftingExamples.cpp" />
     <ClCompile Include="OneEndSeatedExamples.cpp" />
+    <ClCompile Include="TestAlternativeTensileStress.cpp" />
     <ClCompile Include="TestCheckArtifacts.cpp" />
     <ClCompile Include="TestEngineCases.cpp" />
     <ClCompile Include="TestEngineResults.cpp" />

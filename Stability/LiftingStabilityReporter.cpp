@@ -1823,7 +1823,7 @@ void LiftingStabilityReporter::BuildDetailsChapter(const IGirder* pGirder, const
                {
                   if (sectionResult.altTensionRequirements[+impactDir[impactCase]][+wind].tensionForceSolution)
                   {
-                     Table* pDetailsTable = CreateGeneralSectionDetailsTable(sectionResult.altTensionRequirements[+impactDir[impactCase]][+wind].tensionForceSolution, sectionResult.altTensionRequirements[+impactDir[impactCase]][+wind].Ytg, bSimpleFormat, pDisplayUnits);
+                     Table* pDetailsTable = CreateGeneralSectionDetailsTable(sectionResult.altTensionRequirements[+impactDir[impactCase]][+wind].tensionForceSolution.get(), sectionResult.altTensionRequirements[+impactDir[impactCase]][+wind].Ytg, bSimpleFormat, pDisplayUnits);
                      (*pRebarTable)(rrow, col) << pDetailsTable;
 
                      force.ShowUnitTag(true);
@@ -2039,7 +2039,7 @@ void LiftingStabilityReporter::BuildDetailsChapter(const IGirder* pGirder, const
             {
                if (sectionResult.altTensionRequirements[+impactDir[impactCase]].tensionForceSolution)
                {
-                  Table* pDetailsTable = CreateGeneralSectionDetailsTable(sectionResult.altTensionRequirements[+impactDir[impactCase]].tensionForceSolution, sectionResult.altTensionRequirements[+impactDir[impactCase]].Ytg, bSimpleFormat, pDisplayUnits);
+                  Table* pDetailsTable = CreateGeneralSectionDetailsTable(sectionResult.altTensionRequirements[+impactDir[impactCase]].tensionForceSolution.get(), sectionResult.altTensionRequirements[+impactDir[impactCase]].Ytg, bSimpleFormat, pDisplayUnits);
                   (*pRebarTable)(rrow, col++) << pDetailsTable;
                }
                else

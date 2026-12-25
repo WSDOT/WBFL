@@ -33,6 +33,9 @@
     <ClCompile Include="ComSetup.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="TestAlternativeTensileStress.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="TestCheckArtifacts.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>

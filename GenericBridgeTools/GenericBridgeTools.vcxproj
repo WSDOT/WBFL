@@ -212,8 +212,8 @@
       <CopyLocalSatelliteAssemblies>true</CopyLocalSatelliteAssemblies>
       <ReferenceOutputAssembly>true</ReferenceOutputAssembly>
     </ProjectReference>
-    <ProjectReference Include="..\RCCapacity\RCCapacity.vcxproj">
-      <Project>{49cf0439-37d0-434b-a40c-629932b9a74b}</Project>
+    <ProjectReference Include="..\RCSection\RCSection.vcxproj">
+      <Project>{9fa6f6bb-4833-4e42-a8fb-2d7af8e937da}</Project>
     </ProjectReference>
     <ProjectReference Include="..\Reporter\Reporter.vcxproj">
       <Project>{f8a98e8e-6f54-43e6-8142-c09402c0ead4}</Project>
@@ -240,7 +240,6 @@
     <ClCompile Include="StrandGridModel.cpp" />
     <ClCompile Include="StrandModelBase.cpp" />
     <ClCompile Include="StrandPointModel.cpp" />
-    <ClCompile Include="TensionStressPlaneModel.cpp" />
   </ItemGroup>
   <ItemGroup>
     <None Include="BridgeDeckRebarLayout.rgs" />
@@ -286,7 +285,7 @@
     <ClInclude Include="StrandGridModel.h" />
     <ClInclude Include="StrandModelBase.h" />
     <ClInclude Include="StrandPointModel.h" />
-    <ClInclude Include="TensionStressPlaneModel.h" />
+    <ClInclude Include="TensionStressModel.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">

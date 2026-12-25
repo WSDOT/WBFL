@@ -734,9 +734,6 @@ void StabilityEngineer::AnalyzeLifting(const IGirder* pGirder,const ILiftingStab
             {
                WindDirection wind = (WindDirection)w;
 
-               // these aren't cleared if the section is all in compression
-               altTensionRequirements.tensionArea.Release();
-               altTensionRequirements.tensionForceSolution.Release();
                altTensionRequirements.pntTopLeft.Move    (pntStress[+Corner::TopLeft].X(),     pntStress[+Corner::TopLeft].Y(),     sectionResult.f[+impact][+wind][+Corner::TopLeft]);
                altTensionRequirements.pntTopRight.Move   (pntStress[+Corner::TopRight].X(),    pntStress[+Corner::TopRight].Y(),    sectionResult.f[+impact][+wind][+Corner::TopRight]);
                altTensionRequirements.pntBottomLeft.Move (pntStress[+Corner::BottomLeft].X(),  pntStress[+Corner::BottomLeft].Y(),  sectionResult.f[+impact][+wind][+Corner::BottomLeft]);
@@ -1246,9 +1243,6 @@ void StabilityEngineer::AnalyzeOneEndSeated(const IGirder * pGirder, const IOneE
             for (int w = 0; w < 2; w++)
             {
                WindDirection wind = (WindDirection)w;
-               // these aren't cleared if the section is all in compression
-               altTensionRequirements.tensionArea.Release();
-               altTensionRequirements.tensionForceSolution.Release();
                altTensionRequirements.pntTopLeft.Move(    pntStress[+Corner::TopLeft].X(),     pntStress[+Corner::TopLeft].Y(),     sectionResult.f[+impact][+wind][+Corner::TopLeft]);
                altTensionRequirements.pntTopRight.Move(   pntStress[+Corner::TopRight].X(),    pntStress[+Corner::TopRight].Y(),    sectionResult.f[+impact][+wind][+Corner::TopRight]);
                altTensionRequirements.pntBottomLeft.Move( pntStress[+Corner::BottomLeft].X(),  pntStress[+Corner::BottomLeft].Y(),  sectionResult.f[+impact][+wind][+Corner::BottomLeft]);
@@ -1824,9 +1818,6 @@ void StabilityEngineer::AnalyzeHauling(const IGirder* pGirder,const IHaulingStab
                for (int w = 0; w < 2; w++)
                {
                   WindDirection wind = (WindDirection)w;
-                  // these aren't cleared if the section is all in compression
-                  altTensionRequirements.tensionArea.Release();
-                  altTensionRequirements.tensionForceSolution.Release();
                   altTensionRequirements.pntTopLeft.Move(    pntStress[+Corner::TopLeft].X(),     pntStress[+Corner::TopLeft].Y(),     sectionResult.f[+slope][+impact][+wind][+Corner::TopLeft]);
                   altTensionRequirements.pntTopRight.Move(   pntStress[+Corner::TopRight].X(),    pntStress[+Corner::TopRight].Y(),    sectionResult.f[+slope][+impact][+wind][+Corner::TopRight]);
                   altTensionRequirements.pntBottomLeft.Move( pntStress[+Corner::BottomLeft].X(),  pntStress[+Corner::BottomLeft].Y(),  sectionResult.f[+slope][+impact][+wind][+Corner::BottomLeft]);

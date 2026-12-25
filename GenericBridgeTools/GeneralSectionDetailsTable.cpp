@@ -31,19 +31,19 @@
 using namespace WBFL::Reporter;
 
 
-Table* CreateGeneralSectionDetailsTable(IGeneralSectionSolution* pSolution, Float64 Ytg, bool bSimpleFormat, const WBFL::Units::ForceData& GeneralForce, const WBFL::Units::LengthData& ComponentDim, const WBFL::Units::PressureData& Stress, const WBFL::Units::Length2Data& Area);
+Table* CreateGeneralSectionDetailsTable(const WBFL::RCSection::GeneralSectionSolution* pSolution, Float64 Ytg, bool bSimpleFormat, const WBFL::Units::ForceData& GeneralForce, const WBFL::Units::LengthData& ComponentDim, const WBFL::Units::PressureData& Stress, const WBFL::Units::Length2Data& Area);
 
-Table* CreateGeneralSectionDetailsTable(IGeneralSectionSolution* pSolution, Float64 Ytg, bool bSimpleFormat, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits)
+Table* CreateGeneralSectionDetailsTable(const WBFL::RCSection::GeneralSectionSolution* pSolution, Float64 Ytg, bool bSimpleFormat, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits)
 {
    return CreateGeneralSectionDetailsTable(pSolution, Ytg, bSimpleFormat, pDisplayUnits->GetGeneralForceUnit(), pDisplayUnits->GetComponentDimUnit(), pDisplayUnits->GetStressUnit(), pDisplayUnits->GetAreaUnit());
 }
 
-Table* CreateGeneralSectionDetailsTable(IGeneralSectionSolution* pSolution, Float64 Ytg, bool bSimpleFormat, const WBFL::Units::IndirectMeasure* pDisplayUnits)
+Table* CreateGeneralSectionDetailsTable(const WBFL::RCSection::GeneralSectionSolution* pSolution, Float64 Ytg, bool bSimpleFormat, const WBFL::Units::IndirectMeasure* pDisplayUnits)
 {
    return CreateGeneralSectionDetailsTable(pSolution, Ytg, bSimpleFormat, pDisplayUnits->GeneralForce, pDisplayUnits->ComponentDim, pDisplayUnits->Stress, pDisplayUnits->Area);
 }
 
-Table* CreateGeneralSectionDetailsTable(IGeneralSectionSolution* pSolution, Float64 Ytg, bool bSimpleFormat, const WBFL::Units::ForceData& GeneralForce,const WBFL::Units::LengthData& ComponentDim, const WBFL::Units::PressureData& Stress, const WBFL::Units::Length2Data& Area)
+Table* CreateGeneralSectionDetailsTable(const WBFL::RCSection::GeneralSectionSolution* pSolution, Float64 Ytg, bool bSimpleFormat, const WBFL::Units::ForceData& GeneralForce,const WBFL::Units::LengthData& ComponentDim, const WBFL::Units::PressureData& Stress, const WBFL::Units::Length2Data& Area)
 {
    INIT_UV_PROTOTYPE(ForceUnitValue, force, GeneralForce, false);
    INIT_UV_PROTOTYPE(LengthUnitValue, shortLength, ComponentDim, false);
@@ -94,100 +94,59 @@ Table* CreateGeneralSectionDetailsTable(IGeneralSectionSolution* pSolution, Floa
    }
 
 
-   Float64 neutral_axis_angle;
-   pSolution->get_NeutralAxisDirection(&neutral_axis_angle);
-
-   IndexType nSlices;
-   pSolution->get_SliceCount(&nSlices);
+   // the shapes of the slices are aligned with the neutral axis
+   const Float64 neutral_axis_angle = pSolution->GetNeutralAxisDirection();
 
    RowIndexType row = pTable->GetNumberOfHeaderRows();
+   const IndexType nSlices = pSolution->GetSliceCount();
    for (IndexType sliceIdx = 0; sliceIdx < nSlices; sliceIdx++)
    {
       col = 0;
 
       RowIndexType rowIncrement = 1;
 
-      CComPtr<IGeneralSectionSlice> slice;
-      pSolution->get_Slice(sliceIdx, &slice);
+      const auto* slice = pSolution->GetSlice(sliceIdx);
 
-      CComPtr<IShape> slice_shape;
-      slice->get_Shape(&slice_shape);
+      // rotate the shape to the coordinate system of the section, then move the origin to the top of the section
+      auto slice_shape = slice->GetShape()->CreateClone();
+      slice_shape->Rotate(0.0, 0.0, neutral_axis_angle);
+      slice_shape->Offset(0.0, -Ytg);
+
+      auto cg = slice->GetCentroid();
+      cg.Offset(0.0, -Ytg);
 
       if (bSimpleFormat)
       {
          (*pTable)(row, col++) << sliceIdx + 1;
 
-         CComPtr<IRect2d> bbox;
-         slice_shape->get_BoundingBox(&bbox);
-         Float64 ytop, ybot;
-         bbox->get_Top(&ytop);
-         bbox->get_Bottom(&ybot);
-      
-#if defined _DEBUG
-         CComQIPtr<IXYPosition> position(slice_shape);
-         CComPtr<IPoint2d> pntTC, pntBC;
-         position->get_LocatorPoint(lpTopCenter, &pntTC);
-         position->get_LocatorPoint(lpBottomCenter, &pntBC);
-      
-         Float64 _yt, _yb;
-         pntTC->get_Y(&_yt);
-         pntBC->get_Y(&_yb);
-
-         ATLASSERT(IsEqual(ytop, _yt));
-         ATLASSERT(IsEqual(ybot, _yb));
-#endif // _DEBUG
-
-         ytop -= Ytg;
-         ybot -= Ytg;
-
-         CComPtr<IPoint2d> pntCG;
-         slice->get_CG(&pntCG);
-         Float64 ycg;
-         pntCG->get_Y(&ycg);
-         ycg -= Ytg; // convert to girder section coordinates
-
-         (*pTable)(row, col++) << shortLength.SetValue(ytop);
-         (*pTable)(row, col++) << shortLength.SetValue(ybot);
-         (*pTable)(row, col++) << shortLength.SetValue(ycg);
-
-         rowIncrement = 1;
+         const auto bbox = slice_shape->GetBoundingBox();
+         (*pTable)(row, col++) << shortLength.SetValue(bbox.Top());
+         (*pTable)(row, col++) << shortLength.SetValue(bbox.Bottom());
+         (*pTable)(row, col++) << shortLength.SetValue(cg.Y());
       }
       else
       {
          // in the more complex format, we list the polygon points
          // that make up each slice
-         CComPtr<IPoint2dCollection> points;
-         slice_shape->get_PolyPoints(&points);
-         points->Offset(0, -Ytg);
-
-         IndexType nPoints;
-         points->get_Count(&nPoints);
+         const auto points = slice_shape->GetPolyPoints();
+         const auto nPoints = (RowIndexType)points.size();
 
          pTable->SetRowSpan(row, col, nPoints);
          (*pTable)(row, col++) << sliceIdx + 1;
 
          RowIndexType pointRow = row;
-         for (IndexType pntIdx = 0; pntIdx < nPoints; pntIdx++, pointRow++)
+         for (const auto& point : points)
          {
-            CComPtr<IPoint2d> pnt;
-            points->get_Item(pntIdx, &pnt);
-            Float64 x, y;
-            pnt->Location(&x, &y);
-            (*pTable)(pointRow, col) << shortLength.SetValue(x);
-            (*pTable)(pointRow, col + 1) << shortLength.SetValue(y);
+            (*pTable)(pointRow, col) << shortLength.SetValue(point.X());
+            (*pTable)(pointRow, col + 1) << shortLength.SetValue(point.Y());
+            pointRow++;
          }
          col += 2;
 
-         CComPtr<IPoint2d> pntCG;
-         slice->get_CG(&pntCG);
-         pntCG->Offset(0, -Ytg);
-         Float64 xcg, ycg;
-         pntCG->Location(&xcg, &ycg);
-
          pTable->SetRowSpan(row, col, nPoints);
-         (*pTable)(row, col++) << shortLength.SetValue(xcg);
+         (*pTable)(row, col++) << shortLength.SetValue(cg.X());
          pTable->SetRowSpan(row, col, nPoints);
-         (*pTable)(row, col++) << shortLength.SetValue(ycg);
+         (*pTable)(row, col++) << shortLength.SetValue(cg.Y());
 
          pTable->SetRowSpan(row, col, nPoints); // Ai
          pTable->SetRowSpan(row, col+1, nPoints); // fi
@@ -196,17 +155,12 @@ Table* CreateGeneralSectionDetailsTable(IGeneralSectionSolution* pSolution, Floa
          rowIncrement = nPoints;
       }
 
-      Float64 slice_area;
-      slice->get_Area(&slice_area);
-
-      Float64 avg_stress;
-      slice->get_ForegroundStress(&avg_stress);
-
-      Float64 t = slice_area*avg_stress;
+      const Float64 slice_area = slice->GetArea();
+      const Float64 avg_stress = slice->GetForegroundStress();
 
       (*pTable)(row, col++) << area.SetValue(slice_area);
       (*pTable)(row, col++) << stress.SetValue(avg_stress);
-      (*pTable)(row, col++) << force.SetValue(t);
+      (*pTable)(row, col++) << force.SetValue(slice_area * avg_stress);
 
       row += rowIncrement;
    }

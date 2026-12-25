@@ -49,9 +49,6 @@
     <ClCompile Include="StrandPointModel.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="TensionStressPlaneModel.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
     <ClCompile Include="GeneralSectionDetailsTable.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -111,7 +108,7 @@
     <ClInclude Include="StrandPointModel.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="TensionStressPlaneModel.h">
+    <ClInclude Include="TensionStressModel.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\Include\WBFLGenericBridgeTools\GeneralSectionDetailsTable.h">

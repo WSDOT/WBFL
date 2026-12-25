@@ -31,10 +31,16 @@
 #include <Lrfd\Rebar.h>
 
 #include <WBFLGenericBridge.h>
+#include <WBFLGeometry/GeomHelpers.h>
+
+#include <GeomModel/Line2d.h>
+#include <GeomModel/Plane3d.h>
+#include <RCSection/GeneralSection.h>
+#include <RCSection/GeneralSectionSolver.h>
 
 #include <MathEx.h>
 
-#include "TensionStressPlaneModel.h"
+#include "TensionStressModel.h"
 
 gbtAlternativeTensileStressRequirements::gbtAlternativeTensileStressRequirements()
 {
@@ -82,6 +88,8 @@ void gbtComputeAlternativeStressRequirements(gbtAlternativeTensileStressRequirem
    StressLocation stressLoc;
    pRequirements->Yna = -1;
    pRequirements->NAslope = 0;
+   pRequirements->tensionArea.Release();
+   pRequirements->tensionForceSolution.reset();
 
    // Get stress in the stress at the four control points
    Float64 fTopLeft = pRequirements->pntTopLeft.Z();
@@ -118,19 +126,10 @@ void gbtComputeAlternativeStressRequirements(gbtAlternativeTensileStressRequirem
    }
 
    // use a 3d plane to determine the neutral axis
-   CComPtr<IPlane3d> stressPlane;
-   stressPlane.CoCreateInstance(CLSID_Plane3d);
+   const WBFL::Geometry::Plane3d stressPlane(pRequirements->pntTopLeft, pRequirements->pntTopRight, pRequirements->pntBottomLeft);
 
-   CComPtr<IPoint3d> p1, p2, p3;
-   p1.CoCreateInstance(CLSID_Point3d);
-   p2.CoCreateInstance(CLSID_Point3d);
-   p3.CoCreateInstance(CLSID_Point3d);
-   p1->Move(pRequirements->pntTopLeft.X(), pRequirements->pntTopLeft.Y(), pRequirements->pntTopLeft.Z());
-   p2->Move(pRequirements->pntTopRight.X(), pRequirements->pntTopRight.Y(), pRequirements->pntTopRight.Z());
-   p3->Move(pRequirements->pntBottomLeft.X(), pRequirements->pntBottomLeft.Y(), pRequirements->pntBottomLeft.Z());
-   stressPlane->ThroughPoints(p1, p2, p3);
-
-   Float64 x1(0), y1(0), x2(0), y2(0);
+   // two points on the neutral axis line
+   WBFL::Geometry::Point2d p1, p2;
    if (IsZero(fTopLeft) && IsZero(fTopRight) && IsZero(fBotLeft) && IsZero(fBotRight))
    {
       // no stress anywhere
@@ -138,34 +137,40 @@ void gbtComputeAlternativeStressRequirements(gbtAlternativeTensileStressRequirem
    }
    else
    {
-      // get two points on the neutral axis line by evaluating at x1 and x2 with a stress (z) of 0.0
-      x1 = pRequirements->pntTopLeft.X();
-      stressPlane->GetY(x1, 0.0, &y1);
-      x2 = pRequirements->pntTopRight.X();
-      stressPlane->GetY(x2, 0.0, &y2);
+      const auto [A, B, C, D] = stressPlane.GetConstants(); // Ax + By + Cz + D = 0
+      const bool bVertical = IsZero(B) && !IsZero(A); // stress varies across the width only
+      if (bVertical)
+      {
+         const Float64 x = stressPlane.GetX(0.0, 0.0);
+         p1.Move(x, pRequirements->pntTopLeft.Y());
+         p2.Move(x, pRequirements->pntBottomLeft.Y());
+      }
+      else
+      {
+         // evaluate at the left and right side with a stress (z) of 0.0. there isn't a neutral axis if the stress is uniform
+         const Float64 x1 = pRequirements->pntTopLeft.X();
+         const Float64 x2 = pRequirements->pntTopRight.X();
+         p1.Move(x1, IsZero(B) ? 0.0 : stressPlane.GetY(x1, 0.0));
+         p2.Move(x2, IsZero(B) ? 0.0 : stressPlane.GetY(x2, 0.0));
+      }
 
       // compute slope of neutral axis
-      Float64 slope = IsZero(x2 - x1) ? Float64_Max : (y2 - y1) / (x2 - x1);
+      const Float64 slope = bVertical ? Float64_Max : (p2.Y() - p1.Y()) / (p2.X() - p1.X());
       pRequirements->NAslope = IsZero(slope) ? 0 : slope;
 
       // depth of neutral axis from top of girder
       // neutral axis line in y=m*x+b form
       // y1 = m*x1 + b, rearranging b = y1 - m*x1
-      Float64 b = y1 - (pRequirements->NAslope)*x1;
+      // (a vertical neutral axis doesn't cross the center line, so the centroid is used)
+      Float64 b = bVertical ? 0.0 : p1.Y() - (pRequirements->NAslope)*p1.X();
       pRequirements->Yna = b; // this is Y at vertical line passing through center of bounding box in CG coordinates
       pRequirements->Yna -= pRequirements->Ytg; // convert to girder section coordinates (now measured from 0,0 at top center of bounding box)
    }
                               
    // Compute area of concrete in tension and total tension
-   Float64 AreaTens; // area of concrete in tension
-   Float64 T;        // tension force in concrete
-   if (stressLoc == slAllComp)
-   {
-      // Compression over entire cross section
-      AreaTens = 0.0;
-      T = 0.0;
-   }
-   else
+   Float64 AreaTens = 0.0; // area of concrete in tension
+   Float64 T = 0.0;        // tension force in concrete
+   if (stressLoc != slAllComp)
    {
       if (stressLoc == slAllTens)
       {
@@ -179,43 +184,18 @@ void gbtComputeAlternativeStressRequirements(gbtAlternativeTensileStressRequirem
       {
          // Portion of section in tension
          // Clip shape with neutral axis line to determine concrete tension area
-         CComPtr<IPoint2d> pnt1, pnt2;
-         pnt1.CoCreateInstance(CLSID_Point2d);
-         pnt2.CoCreateInstance(CLSID_Point2d);
-         pnt1->Move(x1, y1);
-         pnt2->Move(x2, y2);
+         WBFL::Geometry::Line2d neutral_axis(p1, p2);
 
-         CComPtr<ILine2d> line;
-         line.CoCreateInstance(CLSID_Line2d);
-         line->ThroughPoints(pnt1, pnt2);
-         Float64 C;
-         CComPtr<IVector2d> vN; // normal vector points to the left hand side of the line
-         line->GetImplicit(&C, &vN);
-         Float64 dx, dy;
-         vN->get_X(&dx);
-         vN->get_Y(&dy);
-
-         // create a point to the left of the clipping line
-         Float64 Offset = 10;
-         Float64 X = x1 + Offset*dx;
-         Float64 Y = y1 + Offset*dy;
-         Float64 Z; // stress at X,Y
-         stressPlane->GetZ(X, Y, &Z);
-         if (0 < Z)
+         // the side of the line on the right is retained, so tension must be on the right. evaluate the stress at a point on the left
+         constexpr Float64 offset = 10;
+         const auto normal = neutral_axis.GetImplicit().second; // points to the left hand side of the line
+         if (0 < stressPlane.GetZ(p1.X() + offset * normal.X(), p1.Y() + offset * normal.Y()))
          {
-            // tension is on the left, we need tension on the right because we want to retain the tension area
-            // reverse the clipping line
-            line->Reverse();
+            neutral_axis.Reverse();
          }
 
-         // get angle of neutral axis
-         CComPtr<IPoint2d> pnt;
-         CComPtr<IVector2d> v;
-         line->GetExplicit(&pnt, &v);
-         Float64 vx, vy;
-         v->get_X(&vx);
-         v->get_Y(&vy);
-         ATLASSERT(IsEqual(pRequirements->NAslope, IsZero(vx) ? Float64_Max : vy / vx));
+         CComPtr<ILine2d> line;
+         geomUtil::CreateLine(neutral_axis, &line);
 
          CComPtr<IShape> clipped_shape;
          pRequirements->shape->ClipWithLine(line, &clipped_shape); // retains the shape on the right side of the clipping line
@@ -232,69 +212,42 @@ void gbtComputeAlternativeStressRequirements(gbtAlternativeTensileStressRequirem
             // clipping should leave a shape since there is tension on at least one corner of the section.
             // however, the corner stresses are computed assuming no chamfers in the flanges.
             // there are extremely rare cases when the clipping line could pass through a chamfer and leave no shape, 
-            // even though there is tension in the section. 
-            AreaTens = 0.0;
+            // even though there is tension in the section.
          }
       }
 
       if (pRequirements->tensionArea)
       {
          // because the cross section is not a simple rectangle, as suggested in LRFD C5.9.2.3.1b, we have to numerically
-      // integrate the stress over the cross section. The WBFL::RCCapacity library, General Section service, has this capability
-      // however it uses a strain plane and a stress-strain model. We can fake it out be using the stress plane as the strain
-         // plane and creating a stress-strain model that simply coverts the "strain" to a stress by returning the provided "strain"
-      // See CTensionStressPlaneModel for more details.
-         CComObject<CTensionStressPlaneModel>* pMaterialModel;
-         CComObject<CTensionStressPlaneModel>::CreateInstance(&pMaterialModel);
+         // integrate the stress over the cross section. The general section solver of WBFL::RCSection has this capability,
+         // however it uses a strain plane and a stress-strain model. Use the stress plane as the strain plane with a
+         // material that has a stress equal to its strain. See TensionStressModel for more details.
+         auto section = std::make_shared<WBFL::RCSection::GeneralSection>();
+         section->AddShape(_T("Tension Area"), geomUtil::GetNativeShape(pRequirements->tensionArea), std::make_shared<TensionStressModel>(), nullptr, nullptr, 1.0, true);
 
-         CComPtr<IStressStrain> ssModel;
-         pMaterialModel->QueryInterface(&ssModel);
+         WBFL::RCSection::GeneralSectionSolver solver;
+         solver.SetSlices(5); // we are using the tension side shape, so we don't need too many slices
+         solver.SetSliceGrowthFactor(0.25); // start with small slices on the tension side and then grow as they move to the compression side (tension is going to zero so it has a smaller contribution per slice)
+         solver.SetSection(section);
 
-         CComPtr<IGeneralSection> generalSection;
-         generalSection.CoCreateInstance(CLSID_GeneralSection);
-
-         //generalSection->AddShape(pRequirements->shape, ssModel, nullptr, 0, 1.0); // no need to use full shape when we have the tension side shape
-         generalSection->AddShape(CComBSTR(""),pRequirements->tensionArea, ssModel, nullptr, nullptr, 1.0, VARIANT_TRUE); // use the tension side shape
-
-         CComPtr<IGeneralSectionSolver> solver;
-         solver.CoCreateInstance(CLSID_GeneralSectionSolver);
-
-         solver->put_Slices(5); // we are using the tension side shape, so we don't need too many slices
-         solver->put_SliceGrowthFactor(0.25); // start with small slices on the tension side and then grow as they move to the compression side (tension is going to zero so it has a smaller contribution per slice)
-         solver->putref_Section(generalSection);
-         CComPtr<IGeneralSectionSolution> solution;
-         solver->Solve(stressPlane, &solution);
-
-         solution->get_TensionResultant(&T);
-
-         pRequirements->tensionForceSolution = solution;
+         pRequirements->tensionForceSolution = solver.Solve(stressPlane);
+         T = pRequirements->tensionForceSolution->GetTensionResultant();
 
 #if defined _DEBUG
          // validate the sum of the slice areas in tension are equal to the
          // total area on the tension side of the neutral axis
          Float64 At = 0;
-         IndexType nSlices;
-         solution->get_SliceCount(&nSlices);
+         const IndexType nSlices = pRequirements->tensionForceSolution->GetSliceCount();
          for (IndexType sliceIdx = 0; sliceIdx < nSlices; sliceIdx++)
          {
-            CComPtr<IGeneralSectionSlice> slice;
-            solution->get_Slice(sliceIdx, &slice);
-            Float64 slice_area;
-            slice->get_Area(&slice_area);
-
-            Float64 f;
-            slice->get_ForegroundStress(&f);
-            if (0 < f)
+            const auto* slice = pRequirements->tensionForceSolution->GetSlice(sliceIdx);
+            if (0 < slice->GetForegroundStress())
             {
-               At += slice_area;
+               At += slice->GetArea();
             }
          }
          ATLASSERT(IsEqual(At, AreaTens));
 #endif // _DEBUG
-      }
-      else
-      {
-         T = 0;
       }
    }
 
@@ -385,8 +338,7 @@ void gbtComputeAlternativeStressRequirements(gbtAlternativeTensileStressRequirem
             {
                y += pRequirements->Ytg;// put the bar into centroid coordinates
 
-               Float64 z;
-               stressPlane->GetZ(x, y, &z);
+               const Float64 z = stressPlane.GetZ(x, y);
 
                if (::IsLE(0.0, z))
                {
@@ -413,26 +365,6 @@ void gbtComputeAlternativeStressRequirements(gbtAlternativeTensileStressRequirem
    pRequirements->T = T;
    pRequirements->AsProvided = AsProvd;
    pRequirements->AsRequired = AsReqd;
-
-   if (pRequirements->tensionForceSolution)
-   {
-      // In the solution space, the slices are rotated so they are aligned with the
-      // neutral axis. Rotate them back to the centroidal coordinate system
-      Float64 neutral_axis_angle;
-      pRequirements->tensionForceSolution->get_NeutralAxisDirection(&neutral_axis_angle);
-      IndexType nSlices;
-      pRequirements->tensionForceSolution->get_SliceCount(&nSlices);
-      for (IndexType sliceIdx = 0; sliceIdx < nSlices; sliceIdx++)
-      {
-         CComPtr<IGeneralSectionSlice> slice;
-         pRequirements->tensionForceSolution->get_Slice(sliceIdx, &slice);
-         CComPtr<IShape> shape;
-         slice->get_Shape(&shape);
-         CComQIPtr<IXYPosition> position(shape);
-         position->Rotate(0.0, 0.0, neutral_axis_angle);
-      }
-   }
-
 
 #if defined _DEBUG
    if (stressLoc != slAllTens && stressLoc != slAllComp && IsEqual(fTopLeft, fTopRight) && IsEqual(fBotLeft, fBotRight))

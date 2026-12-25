@@ -26,10 +26,15 @@
 #pragma once
 
 #include <WBFLGenericBridgeTools\WBFLGenericBridgeToolsExp.h>
-#include <WBFLRCCapacity.h>
+#include <RCSection/GeneralSectionSolution.h>
 #include <Reporter\Table.h>
 #include <Units\IndirectMeasure.h>
 #include <EAF\EAFDisplayUnits.h>
 
-WBFLGENERICBRIDGETOOLSFUNC WBFL::Reporter::Table* CreateGeneralSectionDetailsTable(IGeneralSectionSolution* pSolution, Float64 Ytg, bool bSimpleFormat,const WBFL::Units::IndirectMeasure* pDisplayUnits);
-WBFLGENERICBRIDGETOOLSFUNC WBFL::Reporter::Table* CreateGeneralSectionDetailsTable(IGeneralSectionSolution* pSolution, Float64 Ytg, bool bSimpleFormat, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits);
+/// @brief Creates a table with the slices of a general section solution
+/// @param pSolution The solution, in centroidal coordinates of the section
+/// @param Ytg Distance from the centroid to the top of the section. Elevations are reported from the top of the section.
+/// @param bSimpleFormat If true, the top and bottom of the slices are listed instead of the points of their shapes
+/// @param pDisplayUnits The units of the table
+WBFLGENERICBRIDGETOOLSFUNC WBFL::Reporter::Table* CreateGeneralSectionDetailsTable(const WBFL::RCSection::GeneralSectionSolution* pSolution, Float64 Ytg, bool bSimpleFormat,const WBFL::Units::IndirectMeasure* pDisplayUnits);
+WBFLGENERICBRIDGETOOLSFUNC WBFL::Reporter::Table* CreateGeneralSectionDetailsTable(const WBFL::RCSection::GeneralSectionSolution* pSolution, Float64 Ytg, bool bSimpleFormat, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits);

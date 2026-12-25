@@ -9,7 +9,6 @@
 #include <initguid.h>
 #include <WBFLGenericBridge_i.c>
 #include <WBFLGeometry_i.c>
-#include <WBFLRCCapacity_i.c>
 #include <WBFLTools_i.c>
 
 #include <string>
@@ -37,8 +36,8 @@ namespace
       { &CLSID_Size2d, L"WBFLGeometry.dll" },
       { &CLSID_GenericShape, L"WBFLGeometry.dll" },
       { &CLSID_GeomUtil, L"WBFLGeometry.dll" },
-      { &CLSID_GeneralSection, L"WBFLRCCapacity.dll" },
-      { &CLSID_GeneralSectionSolver, L"WBFLRCCapacity.dll" },
+      { &CLSID_PolyShape, L"WBFLGeometry.dll" },
+      { &CLSID_CompositeShape, L"WBFLGeometry.dll" },
       { &CLSID_UnkArray, L"WBFLTools.dll" },
       { &CLSID_DblArray, L"WBFLTools.dll" },
       { &CLSID_WBFLErrorLog, L"WBFLTools.dll" },
