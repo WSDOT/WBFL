@@ -138,8 +138,7 @@ std::pair<Float64, bool> ConfinedConcreteModel::ComputeStress(Float64 strain) co
 
    auto [minStrain, maxStrain] = GetStrainLimits();
 
-   std::pair<Float64, bool> result(stress, strain < minStrain ? false : true);
-   return result;
+   return std::make_pair(stress, minStrain <= -strain); // strain is positive here, the limit is negative
 }
 
 std::pair<Float64, Float64> ConfinedConcreteModel::GetStrainLimits() const

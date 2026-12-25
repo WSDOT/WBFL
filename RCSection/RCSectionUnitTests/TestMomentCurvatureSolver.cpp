@@ -70,9 +70,25 @@ namespace RCSectionUnitTests
             const auto& ultimate = solution->GetCapacitySolution(nPoints - 1);
             Assert::AreEqual(Fz, ultimate.GetFz(), ConvertToSysUnits(0.01, Measure::Kip));
 
-            // the last point is just before the bottom bar ruptures
+            // the last point is just before the bottom bar ruptures or the concrete crushes
             const Float64 bar_strain = ultimate.GetIncrementalStrainPlane().GetZ(0, -radius);
-            Assert::AreEqual(rupture_strain, bar_strain, 0.01 * rupture_strain);
+            Float64 concrete_strain = 0;
+            for (const auto* slice : ultimate.GetGeneralSectionSolution()->FindSlices(0))
+            {
+               concrete_strain = Min(concrete_strain, slice->GetTotalStrain());
+            }
+
+            const Float64 crushing_strain = concrete->GetStrainLimits().first;
+            if (P == 1000.0)
+            {
+               Assert::AreEqual(crushing_strain, concrete_strain, 0.01 * fabs(crushing_strain));
+               Assert::IsTrue(bar_strain < rupture_strain);
+            }
+            else
+            {
+               Assert::AreEqual(rupture_strain, bar_strain, 0.01 * rupture_strain);
+               Assert::IsTrue(crushing_strain < concrete_strain);
+            }
          }
       }
 

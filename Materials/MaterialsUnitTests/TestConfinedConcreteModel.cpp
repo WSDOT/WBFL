@@ -48,6 +48,11 @@ namespace MaterialsUnitTests
 			auto [minStrain, maxStrain] = model.GetStrainLimits();
 			Assert::AreEqual(-0.010576339136233816, minStrain);
 			Assert::AreEqual(Float64_Max, maxStrain);
+			Assert::IsTrue(model.ComputeStress(minStrain).second);
+			Assert::IsTrue(model.ComputeStress(0.999 * minStrain).second);
+			Assert::IsFalse(model.ComputeStress(1.001 * minStrain).second); // the concrete is crushed
+			Assert::AreEqual(-6.29372800863141, model.ComputeStress(-0.015).first, 1e-9);
+			Assert::IsFalse(model.ComputeStress(-0.015).second);
 			Assert::AreEqual(-0.0077631582065371459, model.GetStrainAtPeakStress());
 		}
 			TEST_METHOD(HoopsAndProperties)
