@@ -62,10 +62,15 @@ void CXShutDown::GetErrorMessage(std::_tstring* pMsg) const
    *pMsg = m_Message;
 }
 
-BOOL CXShutDown::GetErrorMessage( LPTSTR lpszError,INT nChar, UINT nMaxError, PUINT pnHelpContext)
+BOOL CXShutDown::GetErrorMessage(LPTSTR lpszError, UINT nMaxError, PUINT pnHelpContext) const
 {
-   IndexType max = min(nMaxError, m_Message.size());
-   _tcsncpy_s(lpszError,nChar,m_Message.c_str(),max);
+   if (pnHelpContext)
+      *pnHelpContext = 0;
+
+   if (lpszError == nullptr || nMaxError == 0)
+      return FALSE;
+
+   _tcsncpy_s(lpszError, nMaxError, m_Message.c_str(), _TRUNCATE);
    return TRUE;
 }
 

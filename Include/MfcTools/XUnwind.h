@@ -87,8 +87,8 @@ public:
    virtual void GetErrorMessage(std::_tstring* pMsg) const;
 
    //------------------------------------------------------------------------
-   // overload mfc error message
-   virtual BOOL GetErrorMessage( LPTSTR lpszError, INT nChar, UINT nMaxError, PUINT pnHelpContext = nullptr);
+   // The message for code that catches CException*. A message longer than nMaxError is truncated.
+   BOOL GetErrorMessage(LPTSTR lpszError, UINT nMaxError, PUINT pnHelpContext = nullptr) const override;
 
    //------------------------------------------------------------------------
    // Returns the filename where the exceptions thrown from.
