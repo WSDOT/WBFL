@@ -41,6 +41,9 @@
 #include <RCSection/GeneralSectionSolution.h>
 #include <RCSection/GeneralSectionSolver.h>
 #include <RCSection/InteractionCurveSolution.h>
+#include <RCSection/LayeredBeam.h>
+#include <RCSection/LayeredBeamCapacitySolver.h>
+#include <RCSection/LayeredBeamCrackedSectionSolver.h>
 #include <RCSection/MomentCapacitySolution.h>
 #include <RCSection/MomentCapacitySolver.h>
 #include <RCSection/MomentCurvatureSolution.h>

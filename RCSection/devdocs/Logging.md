@@ -7,7 +7,7 @@ Everything is logged at the Trace level, so nothing is logged unless it's asked 
 | Category | Contents |
 |---|---|
 | `WBFL.RCSection` | the problem, the iterations and the solution of each analysis |
-| `WBFL.RCSection.Slices` | for each iteration: the area, centroid, strain, stress and force of each slice |
+| `WBFL.RCSection.Slices` | for each iteration: the area, centroid, strain, stress and force of each slice, or of each reinforcement layer of a LayeredBeam |
 
 A category's level also applies to the categories below it, so this logs both:
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~{.cpp}

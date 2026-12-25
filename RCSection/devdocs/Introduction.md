@@ -12,6 +12,7 @@ The analysis services including:
 * Utility to build simple circular and rectangular column sections
 * Simplified circular column P-M interaction diagram calculator
 * Simplified rectangular T-beam moment capacity calculator (WBFL::RCSection::RCSolver), for cases where the full fiber-based analysis of a GeneralSection is more than what's needed
+* Moment capacity and cracked section properties of beams with layers of reinforcement and an optional slab (WBFL::RCSection::LayeredBeam)
 
 The general section model and biaxial analysis is based on "Ultimate Strength Analysis of Arbitrary Cross Sections Under Biaxial Bending and Axial Loads by Fiber Model and Curvilinear Polygons", Charalampakis, A., and Koumousis, V., 5th GRACM International Congress on Computational Mechanics, Limassol, June 29 - July 1, 2005. 
 
@@ -62,6 +63,7 @@ Related Topics
 ---------------
 * \subpage WBFL_RCSection_SolutionMethod - what the `SolutionMethod` parameter controls, and the moment/force sign convention used throughout this library
 * \subpage WBFL_RCSection_SliceGrowthFactor
+* \subpage WBFL_RCSection_LayeredBeam - beams with layers of reinforcement
 * \subpage WBFL_RCSection_Logging - how to see what the solvers did
 
 Internals

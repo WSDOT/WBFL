@@ -72,6 +72,9 @@
     <ClCompile Include="TestDiagnostics.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="TestLayeredBeam.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="TestSolverFixes.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
