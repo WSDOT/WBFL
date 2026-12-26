@@ -68,6 +68,12 @@ namespace
       static std::string Read(const std::filesystem::path& path)
       {
          std::ifstream is(path, std::ios::binary);
+         for (int i = 0; i < 100 && !is.is_open() && ::GetLastError() == ERROR_SHARING_VIOLATION; i++)
+         {
+            // another program, such as a virus scanner, has the new file open for a moment
+            ::Sleep(50);
+            is.open(path, std::ios::binary);
+         }
          std::stringstream ss;
          ss << is.rdbuf();
          return ss.str();
