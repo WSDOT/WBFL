@@ -99,6 +99,9 @@
     <ClInclude Include="..\Include\WBFLGenericBridgeTools\WBFLGenericBridgeToolsExp.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="ObjectFactory.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="StrandGridModel.h">
       <Filter>Header Files</Filter>
     </ClInclude>

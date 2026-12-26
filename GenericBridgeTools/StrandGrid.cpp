@@ -721,7 +721,7 @@ STDMETHODIMP CStrandGrid::GetStrandPositionsEx(/*[in]*/IIndexArray* fill, /*[out
    ValidateFill();
 
    CComPtr<IPoint2dCollection> local_points;
-   HRESULT hr = local_points.CoCreateInstance(CLSID_Point2dCollection);
+   HRESULT hr = m_PointCollectionFactory.CreateInstance(&local_points);
    if ( FAILED(hr) )
       return hr;
 
@@ -750,7 +750,7 @@ STDMETHODIMP CStrandGrid::GetStrandPositionsEx(/*[in]*/IIndexArray* fill, /*[out
          if (nStrandsAtGridPoint == 1)
          {
             CComPtr<IPoint2d> point;
-            point.CoCreateInstance(CLSID_Point2d);
+            m_PointFactory.CreateInstance(&point);
          
             // single strands must always be placed at center
             point->Move(xright, y);
@@ -760,13 +760,13 @@ STDMETHODIMP CStrandGrid::GetStrandPositionsEx(/*[in]*/IIndexArray* fill, /*[out
          {
             // place two strands at +/-X
             CComPtr<IPoint2d> point;
-            point.CoCreateInstance(CLSID_Point2d);
+            m_PointFactory.CreateInstance(&point);
          
             point->Move(xleft, y);
             local_points->Add(point);
 
             CComPtr<IPoint2d> point2;
-            point2.CoCreateInstance(CLSID_Point2d);
+            m_PointFactory.CreateInstance(&point2);
 
             point2->Move(xright, y);
             local_points->Add(point2);

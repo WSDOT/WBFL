@@ -29,6 +29,7 @@
 
 #include "resource.h"       // main symbols
 #include "StrandModelBase.h"
+#include "ObjectFactory.h"
 #include <map>
 
 /////////////////////////////////////////////////////////////////////////////
@@ -231,6 +232,10 @@ public:
    STDMETHOD(GetStraightStrandBondedLengthByGridIndex)(GridIndexType grdIndex, Float64 distFromStart, Float64* XCoord, Float64* YCoord, Float64* leftBond, Float64* rightBond) override;
    
 private:
+   std::map<Float64, Float64> m_SectionHeights; // height of the girder section, key is the location in the segment
+   CObjectFactory m_PointFactory{ CLSID_Point2d };
+   CObjectFactory m_PointCollectionFactory{ CLSID_Point2dCollection };
+
    void GetHarpedStrandGrid(Float64 Xs, IStrandGridFiller** ppGrid);
    void RemoveStraightStrandDebondedStrandPositions(Float64 distFromStart, IPoint2dCollection* pPoints);
 

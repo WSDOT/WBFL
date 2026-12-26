@@ -1958,12 +1958,20 @@ void CStrandGridModel::RemoveStraightStrandDebondedStrandPositions(Float64 Xs, I
 
 Float64 CStrandGridModel::GetSectionHeight(Float64 Xs)
 {
+   // this is needed for every strand position, and creating the shape is slow
+   const auto found = m_SectionHeights.find(Xs);
+   if (found != m_SectionHeights.end())
+   {
+      return found->second;
+   }
+
    Float64 Hg;
    CComPtr<IShape> shape;
    m_pSegment->get_GirderShape(Xs,sbLeft,cstGirder,&shape);
    CComPtr<IRect2d> bbox;
    shape->get_BoundingBox(&bbox);
    bbox->get_Height(&Hg);
+   m_SectionHeights.emplace(Xs, Hg);
    return Hg;
 }
 
@@ -2026,9 +2034,11 @@ Float64 CStrandGridModel::GetGirderDepthAdjustment(Float64 Xs, Float64 distToSta
 
 HRESULT CStrandGridModel::GetStraightStrandPositions(Float64 Xs, IIndexArray* fill, IPoint2dCollection** points)
 {
+   CComPtr<IIndexArray> current_fill; // get_StrandFill returns a copy, which must be released
    if (fill == nullptr)
    {
-      m_StraightGrid[etStart]->get_StrandFill(&fill);
+      m_StraightGrid[etStart]->get_StrandFill(&current_fill);
+      fill = current_fill;
    }
 
    Float64 gdrLength;
@@ -2055,9 +2065,11 @@ HRESULT CStrandGridModel::GetHarpedStrandPositions(Float64 Xs, IIndexArray* fill
 {
    CHECK_RETOBJ(points);
 
+   CComPtr<IIndexArray> current_fill; // get_StrandFill returns a copy, which must be released
    if (fill == nullptr)
    {
-      m_HarpGridEnd[etStart]->get_StrandFill(&fill);
+      m_HarpGridEnd[etStart]->get_StrandFill(&current_fill);
+      fill = current_fill;
    }
 
    // may need to interpolate
@@ -2142,9 +2154,11 @@ HRESULT CStrandGridModel::GetHarpedStrandPositions(Float64 Xs, IIndexArray* fill
 
 HRESULT CStrandGridModel::GetTemporaryStrandPositions(Float64 Xs, IIndexArray* fill, IPoint2dCollection** points)
 {
+   CComPtr<IIndexArray> current_fill; // get_StrandFill returns a copy, which must be released
    if (fill == nullptr)
    {
-      m_TempGrid[etStart]->get_StrandFill(&fill);
+      m_TempGrid[etStart]->get_StrandFill(&current_fill);
+      fill = current_fill;
    }
 
    Float64 gdrLength;
@@ -2191,7 +2205,7 @@ HRESULT CStrandGridModel::GetStrandPositions(Float64 Xs, Float64 distToStartGrid
 #endif
 
    CComPtr<IPoint2dCollection> pnts;
-   pnts.CoCreateInstance(CLSID_Point2dCollection);
+   m_PointCollectionFactory.CreateInstance(&pnts);
    for (IndexType idx = 0; idx < nPoints; idx++ )
    {
       CComPtr<IPoint2d> pntStart,  pntEnd;
@@ -2208,7 +2222,7 @@ HRESULT CStrandGridModel::GetStrandPositions(Float64 Xs, Float64 distToStartGrid
       Float64 y = ::LinInterp(Xs - distToStartGrid,sy,ey,distBetweenGrids);
 
       CComPtr<IPoint2d> pnt;
-      pnt.CoCreateInstance(CLSID_Point2d);
+      m_PointFactory.CreateInstance(&pnt);
       pnt->Move(x,y+Yadj);
       pnts->Add(pnt);
    }

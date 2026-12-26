@@ -178,16 +178,30 @@ namespace WBFL
                };
 
             // first check the most frequently used list
-            InterfaceItem key;
-            key.iid = iid;
-            auto found(std::find(m_MostFrequentlyUsed.begin(), m_MostFrequentlyUsed.end(), key));
+            auto found = std::find_if(m_MostFrequentlyUsed.begin(), m_MostFrequentlyUsed.end(), [&iid](const auto& item) {return item.iid == iid; });
             if (found != m_MostFrequentlyUsed.end())
             {
                auto& item = *found;
                ASSERT(iid == item.iid);
                ASSERT(item.agent != nullptr);
 
-               auto iface = std::dynamic_pointer_cast<T>(item.agent);
+               // The dynamic cast is slow, so its result is kept for the next request of the same type.
+               // The type is identified by the address of its type information, which is different in every module.
+               std::shared_ptr<T> iface;
+               if (item.last_type == &typeid(T))
+               {
+                  iface = std::shared_ptr<T>(item.agent, static_cast<T*>(item.last_interface));
+               }
+               else
+               {
+                  iface = std::dynamic_pointer_cast<T>(item.agent);
+                  if (iface)
+                  {
+                     item.last_type = &typeid(T);
+                     item.last_interface = iface.get();
+                  }
+               }
+
                if (iface == nullptr)
                {
                   std::_tstringstream os;
@@ -200,13 +214,18 @@ namespace WBFL
                // increment the usage count (updates in the main list of all interfaces as well)
                (*item.usage_count)++;
 
-               // sort the MFU list based on usage count
-               std::sort(m_MostFrequentlyUsed.begin(), m_MostFrequentlyUsed.end(), sort_by_usage_frequency);
+               // the MFU list is sorted by usage count. Only this item changed, so it can only move towards the front
+               for (; found != m_MostFrequentlyUsed.begin() && sort_by_usage_frequency(*found, *std::prev(found)); --found)
+               {
+                  std::iter_swap(found, std::prev(found));
+               }
 
                return iface;
             }
 
             // IID is not in the most frequently used list... search for it in the regular list of interfaces
+            InterfaceItem key;
+            key.iid = iid;
             auto interface_found(m_Interfaces.find(key));
             if (interface_found == m_Interfaces.end())
             {
@@ -349,6 +368,8 @@ namespace WBFL
             IID iid = CLSID_NULL; // ID of the interface
             std::shared_ptr<Agent> agent; // Agent that implements the interface
             std::shared_ptr<IndexType> usage_count = std::make_shared<IndexType>(0); // Number of times the interface has been requested
+            const void* last_type = nullptr; // Identifies the type of last_interface. Only compared, never dereferenced
+            void* last_interface = nullptr; // Interface found by the last request, owned by the agent
 
             InterfaceItem() = default;
             InterfaceItem(const IID& iid, std::shared_ptr<Agent> agent) : iid(iid), agent(agent) {}

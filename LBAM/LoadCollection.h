@@ -533,7 +533,17 @@ public:
       // pointer to hold collection - only assigned if needed
       CComPtr<T> pcoll;
 
-      CComBSTR wildcard("*");
+      // This is called for every load group whenever the loads change, and there can be thousands of loads.
+      // The names are compared as they are. CComBSTR::operator== makes a much slower comparison that depends on the user's language.
+      auto is_same = [](const CComBSTR& a, const CComBSTR& b)
+      {
+         UINT length = a.ByteLength();
+         return length == b.ByteLength() && memcmp(a.m_str, b.m_str, length) == 0;
+      };
+
+      const CComBSTR wildcard("*");
+      const bool any_stage = is_same(bstg, wildcard);
+      const bool any_load_group = is_same(blg, wildcard);
 
       // iterate through our collection and find matching items
       bool first = true;
@@ -542,16 +552,12 @@ public:
       for (; i!=iend; i++)
       {
          // we know that all IItemType's under our watch are CItemType's
-         CItemType* pitm = dynamic_cast<CItemType*>(i->second.p);
-         if (pitm == 0)
-         {
-            ATLASSERT(false); // this should never happen since we are eating our own dog food here
-            return E_FAIL;
-         }
+         CHECK(dynamic_cast<CItemType*>(i->second.p) != nullptr);
+         CItemType* pitm = static_cast<CItemType*>(i->second.p);
 
-         if (bstg == pitm->m_Stage || bstg == wildcard)
+         if (any_load_group || is_same(blg, pitm->m_LoadGroup))
          {
-            if (blg == pitm->m_LoadGroup || blg == wildcard)
+            if (any_stage || is_same(bstg, pitm->m_Stage))
             {
 
                if (first)

@@ -282,6 +282,7 @@
     <ClInclude Include="StdAfx.h" />
     <ClInclude Include="StrandFillTool.h" />
     <ClInclude Include="StrandGrid.h" />
+    <ClInclude Include="ObjectFactory.h" />
     <ClInclude Include="StrandGridModel.h" />
     <ClInclude Include="StrandModelBase.h" />
     <ClInclude Include="StrandPointModel.h" />

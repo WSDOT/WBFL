@@ -33,6 +33,7 @@
 #include <vector>
 #include <set>
 #include <MathEx.h>
+#include "ObjectFactory.h"
 
 /////////////////////////////////////////////////////////////////////////////
 // CStrandGrid
@@ -206,6 +207,9 @@ private:
       bool operator==(const GridPoint2d& rOther)
       { return dPointX == rOther.dPointX && dPointY == rOther.dPointY && nStrandsAtGridPoint == rOther.nStrandsAtGridPoint; }
    };
+
+   CObjectFactory m_PointFactory{ CLSID_Point2d };
+   CObjectFactory m_PointCollectionFactory{ CLSID_Point2dCollection };
 
    using GridCollection = std::vector<GridPoint2d>;
    using GridCollectionIterator = GridCollection::iterator;
