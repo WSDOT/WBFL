@@ -328,5 +328,49 @@ namespace EAFUnitTests
          Assert::IsTrue(CommandLine::HasFailed());
          Assert::IsTrue(Contains(CommandLineTest::Read(test.Path(_T("input.err"))), "Save the changes?"));
       }
+
+      TEST_METHOD(TheHook_AnswersAgain_WhenTheFirstAnswerIsLost)
+      {
+         CommandLineTest test;
+         test.Begin();
+
+         // This hook is installed first, so it is called after the command line's hook. It removes the first answer
+         static int nLost;
+         nLost = 0;
+         HHOOK hLoseAnswer = ::SetWindowsHookEx(WH_CBT, [](int nCode, WPARAM wParam, LPARAM lParam) -> LRESULT
+            {
+               MSG msg;
+               if (nCode == HCBT_ACTIVATE && ::PeekMessage(&msg, (HWND)wParam, WM_COMMAND, WM_COMMAND, PM_REMOVE)) nLost++;
+               return ::CallNextHookEx(nullptr, nCode, wParam, lParam);
+            }, nullptr, ::GetCurrentThreadId());
+         CommandLine::InstallMessageBoxHook();
+
+         // If the hook doesn't close the box, a watchdog does (answering Yes), so the test fails instead of hanging
+         std::atomic<bool> bDone{ false };
+         std::thread watchdog([&]
+            {
+               for (int i = 0; i < 100 && !bDone; i++)
+               {
+                  std::this_thread::sleep_for(std::chrono::milliseconds(50));
+               }
+               if (!bDone)
+               {
+                  if (HWND hWnd = ::FindWindow(_T("#32770"), _T("EAFUnitTests command line")))
+                  {
+                     ::PostMessage(hWnd, WM_COMMAND, MAKEWPARAM(IDYES, BN_CLICKED), 0);
+                  }
+               }
+            });
+
+         int answer = ::MessageBox(nullptr, _T("Save the changes?"), _T("EAFUnitTests command line"), MB_YESNO | MB_ICONQUESTION);
+         bDone = true;
+         watchdog.join();
+         ::UnhookWindowsHookEx(hLoseAnswer);
+
+         Assert::AreEqual(1, nLost);
+         Assert::AreEqual(IDNO, answer);
+         Assert::IsTrue(CommandLine::HasFailed());
+         Assert::IsTrue(Contains(CommandLineTest::Read(test.Path(_T("input.err"))), "Save the changes?"));
+      }
    };
 }

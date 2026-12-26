@@ -107,6 +107,29 @@ namespace
       return hModule == ::GetModuleHandle(_T("user32.dll"));
    }
 
+   // Answers a message box: the cautious answer among the buttons it has (as GetCautiousAnswer)
+   void AnswerMessageBox(HWND hWnd)
+   {
+      int answer = IDOK;
+      for (int id : { IDCANCEL, IDNO, IDABORT })
+      {
+         if (::GetDlgItem(hWnd, id))
+         {
+            answer = id;
+            break;
+         }
+      }
+      ::PostMessage(hWnd, WM_COMMAND, MAKEWPARAM(answer, BN_CLICKED), (LPARAM)::GetDlgItem(hWnd, answer));
+   }
+
+   constexpr UINT_PTR AnswerTimerID = 0x5742;
+   constexpr UINT AnswerInterval = 100; // milliseconds
+
+   void CALLBACK AnswerTimer(HWND hWnd, UINT, UINT_PTR, DWORD)
+   {
+      AnswerMessageBox(hWnd);
+   }
+
    LRESULT CALLBACK MessageBoxHook(int nCode, WPARAM wParam, LPARAM lParam)
    {
       if (nCode == HCBT_ACTIVATE && CommandLine::IsActive())
@@ -122,17 +145,10 @@ namespace
             }
             CommandLine::ReportError(szText);
 
-            // the cautious answer among the buttons it has (as GetCautiousAnswer)
-            int answer = IDOK;
-            for (int id : { IDCANCEL, IDNO, IDABORT })
-            {
-               if (::GetDlgItem(hWnd, id))
-               {
-                  answer = id;
-                  break;
-               }
-            }
-            ::PostMessage(hWnd, WM_COMMAND, MAKEWPARAM(answer, BN_CLICKED), (LPARAM)::GetDlgItem(hWnd, answer));
+            // The message box is still opening, and an answer it gets now can be lost. The timer repeats the answer
+            // until the message box closes, which ends the timer, too.
+            AnswerMessageBox(hWnd);
+            ::SetTimer(hWnd, AnswerTimerID, AnswerInterval, &AnswerTimer);
          }
       }
       return ::CallNextHookEx(t_hMessageBoxHook, nCode, wParam, lParam);
