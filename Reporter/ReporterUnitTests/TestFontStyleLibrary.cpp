@@ -32,6 +32,14 @@ namespace ReporterUnitTests
 		TEST_METHOD(SetHeadingStyleTest)
 		{
 			FontStyleLibrary* styleLibrary = FontStyleLibrary::Instance();
+
+			// All tests share this library. Put the style back, or other tests' reports depend on the order the tests run in.
+			struct RestoreHeadingStyle
+			{
+				const Style m_Style{ FontStyleLibrary::Instance()->GetHeadingStyle(1) };
+				~RestoreHeadingStyle() { FontStyleLibrary::Instance()->SetHeadingStyle(1, m_Style); }
+			} restore;
+
 			Style style;
 			styleLibrary->SetHeadingStyle(1, style);
 			const Style& retrievedStyle = styleLibrary->GetHeadingStyle(1);
