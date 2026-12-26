@@ -103,6 +103,8 @@ The host chooses which sinks are on (`Logger::AddSink`). A sink takes a record w
 | Host callback | `CallbackLogSink` | Python's `logging` module, an MCP server |
 | Per-category file | `TextFileLogSink` with a category filter | a category with its own reader, e.g. the designer trace |
 
+The file sinks buffer what they write, and save it to the disk with every Warning, Error and Critical record, so the log of a program that is stopped from outside still has its failures.
+
 A sink that throws doesn't stop the others, and a sink that logs while writing doesn't re-enter the logger (that record is dropped).
 
 Writes are locked, so any thread can log. Sinks write on the calling thread; an asynchronous sink can be added later if measurement shows a need.

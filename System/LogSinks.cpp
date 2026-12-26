@@ -217,6 +217,7 @@ void TextFileLogSink::Write(const LogRecord& record)
       m_File << c;
    }
    m_File << "\r\n";
+   if (LogSeverity::Warning <= record.Severity) m_File.flush(); // the program may not get to close the file
 }
 
 void TextFileLogSink::Flush()
@@ -235,6 +236,7 @@ JsonLinesFileLogSink::JsonLinesFileLogSink(const std::filesystem::path& path, bo
 void JsonLinesFileLogSink::Write(const LogRecord& record)
 {
    m_File << FormatLogRecordAsJson(record) << '\n';
+   if (LogSeverity::Warning <= record.Severity) m_File.flush();
 }
 
 void JsonLinesFileLogSink::Flush()

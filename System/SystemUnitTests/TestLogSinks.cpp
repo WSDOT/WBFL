@@ -65,6 +65,31 @@ namespace SystemUnitTests
          Assert::AreEqual((size_t)0, file.Read().size());
       }
 
+      TEST_METHOD(FileSinks_SaveWarningsAtOnce)
+      {
+         auto record = [](LogSeverity severity) {return LogRecord(severity, _T("WBFL.Test"), _T("message"), nullptr, 0); };
+
+         TempFile textFile(_T("WBFLSystemTestSave.log"));
+         TextFileLogSink text(textFile.Path);
+         TempFile jsonFile(_T("WBFLSystemTestSave.jsonl"));
+         JsonLinesFileLogSink json(jsonFile.Path);
+         for (LogSink* pSink : { (LogSink*)&text, (LogSink*)&json })
+         {
+            const auto& file = (pSink == &text ? textFile : jsonFile);
+            pSink->Write(record(LogSeverity::Info));
+            Assert::AreEqual((size_t)0, file.Read().size()); // buffered
+
+            size_t last = 0;
+            for (auto severity : { LogSeverity::Warning, LogSeverity::Error, LogSeverity::Critical })
+            {
+               pSink->Write(record(severity));
+               const auto size = file.Read().size();
+               Assert::IsTrue(last < size);
+               last = size;
+            }
+         }
+      }
+
       TEST_METHOD(JsonLinesFile)
       {
          TempFile file(_T("WBFLSystemTest.jsonl"));
