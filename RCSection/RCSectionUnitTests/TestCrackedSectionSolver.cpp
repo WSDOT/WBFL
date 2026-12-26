@@ -279,7 +279,7 @@ namespace RCSectionUnitTests
          // This scenario places the tension reinforcement near the TOP of the section (a
          // hogging/negative-moment configuration), so the section must be rotated 180 degrees
          // before slicing to match this solver's bottom-tension convention. Parity case: see
-         // WBFL\RCCapacity\RCCapacityTest\CrackedSectionSolverTest.cpp::TestTeeBeam3, which solves
+         // WBFL\Depreciated\RCCapacity\RCCapacityTest\CrackedSectionSolverTest.cpp::TestTeeBeam3, which solves
          // the same geometry at naAngle = M_PI and produces matching results.
          auto solution = solver.Solve(M_PI);
 

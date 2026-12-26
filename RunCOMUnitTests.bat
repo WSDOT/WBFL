@@ -12,6 +12,5 @@
 
 .\RegFreeCOM\x64\Release\LBAMTest.exe
 .\RegFreeCOM\x64\Release\LoadingTest.exe
-.\RegFreeCOM\x64\Release\RCCapacityTest.exe
 .\RegFreeCOM\x64\Release\ToolsTest.exe
 .\RegFreeCOM\x64\Release\UnitServerTest.exe

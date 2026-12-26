@@ -30,8 +30,8 @@ function Get-WBFLTestDlls([string]$RepoRoot, [string]$Folder)
 
 # Runs the test DLLs one after another, each with its own vstest.console run and so in its own process, and writes
 # the failed tests and a summary. Returns 0 if every test passed (the lines go to the host, not the output).
-# One process per DLL keeps each leak report to one library. Not in parallel: the COM test DLLs (COGO, Geometry,
-# RCCapacity) register the COM classes they use in HKEY_CURRENT_USER when they start and remove them when they
+# One process per DLL keeps each leak report to one library. Not in parallel: the COM test DLLs (COGO and
+# Geometry) register the COM classes they use in HKEY_CURRENT_USER when they start and remove them when they
 # finish, so one that finishes first would remove classes another still uses.
 function Invoke-UnitTests([string[]]$Dlls, [string]$ResultsDirectory, [string[]]$Filters, [string]$LogFile)
 {

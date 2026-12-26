@@ -12,7 +12,7 @@
 // the registry, and the DLLs of another build are never used.
 //
 // CogoTest's ported tests have no connection-point event sinks (unlike Fem2d's),
-// so this uses plain STA CoInitialize, following RCCapacityUnitTests\ModuleSetup.cpp
+// so this uses plain STA CoInitialize, following Depreciated\RCCapacity\RCCapacityUnitTests\ModuleSetup.cpp
 // rather than Depreciated\Fem2d\Fem2dUnitTests\ModuleInitialize.cpp's MTA variant.
 
 #include "pch.h"

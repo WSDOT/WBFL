@@ -39,10 +39,9 @@ The Application Services Layer (ASL) provides libraries for building application
 * \ref WBFL_Types "WBFLTypes" - System independent data type definitions
 
 ## COM Libraries
-These COM libraries remain because other code still depends on them. New code uses the native libraries above: CoordGeom instead of COGO, GeomModel instead of Geometry, RCSection instead of RCCapacity, Units instead of UnitServer, and the C++ standard library instead of WBFLTools' containers. Each COM library is removed once nothing depends on it.
+These COM libraries remain because other code still depends on them. New code uses the native libraries above: CoordGeom instead of COGO, GeomModel instead of Geometry, Units instead of UnitServer, and the C++ standard library instead of WBFLTools' containers. Each COM library is removed once nothing depends on it.
 * \ref WBFL_COGO "COGO" - Coordinate geometry modeling
 * \ref WBFL_Geometry "Geometry" - Geometric primitives such as points, lines, and shapes
-* \ref WBFL_RCCapacity "RCCapacity" - Nominal flexural capacity calculations for reinforced concrete elements (uniaxial and biaxial analysis)
 * \ref WBFL_UnitServer "UnitServer" - Management of a system of units (SI/US) and indirect display units
 * \ref WBFL_Tools "WBFLTools" - Miscellaneous tools such as object persistence, progress monitors, and generic containers
 

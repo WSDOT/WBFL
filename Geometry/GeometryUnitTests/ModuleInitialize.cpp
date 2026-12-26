@@ -12,7 +12,7 @@
 // the registry, and the DLLs of another build are never used.
 //
 // GeometryTest's ported tests have no connection-point event sinks, so this uses
-// plain STA CoInitialize, following RCCapacityUnitTests\ModuleSetup.cpp /
+// plain STA CoInitialize, following Depreciated\RCCapacity\RCCapacityUnitTests\ModuleSetup.cpp /
 // CogoUnitTests\ModuleInitialize.cpp rather than Fem2dUnitTests's MTA variant.
 
 #include "pch.h"

@@ -87,7 +87,7 @@ namespace RCSectionUnitTests
       TEST_METHOD(TestNoReinforcement)
       {
          // no mild steel and no prestressing - matches RCCapacity's "no reinforcement, no
-         // capacity" scenario (RCCapacity\RCCapacityUnitTests\TestSolver.cpp)
+         // capacity" scenario (Depreciated\RCCapacity\RCCapacityUnitTests\TestSolver.cpp)
          WBFL::Units::AutoSystem au;
          WBFL::Units::System::SetSystemUnits(WBFL::Units::Measure::_12KSlug, WBFL::Units::Measure::Inch, WBFL::Units::Measure::Second, WBFL::Units::Measure::Fahrenheit, WBFL::Units::Measure::Degree);
 

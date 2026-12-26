@@ -28,7 +28,6 @@ TAGFILES               = ../COGO/devdocs/WBFLCogo.tag=../../../COGO/devdocs/API/
                          ../LRFD/devdocs/LRFD.tag=../../../LRFD/devdocs/API/html \
                          ../Materials/devdocs/Materials.tag=../../../Materials/devdocs/API/html \
                          ../Math/devdocs/Math.tag=../../../Math/devdocs/API/html \
-                         ../RCCapacity/devdocs/WBFLRCCapacity.tag=../../../RCCapacity/devdocs/API/html \
                          ../RCSection/devdocs/RCSection.tag=../../../RCSection/devdocs/API/html \
                          ../ReportManager/devdocs/Reporting.tag=../../../ReportManager/devdocs/API/html \
                          ../Reporter/devdocs/WBFLReporter.tag=../../../Reporter/devdocs/API/html \
