@@ -54,16 +54,6 @@ IndexType MomentCapacitySolver::GetSlices() const
    return m_pImpl->GetSlices();
 }
 
-void MomentCapacitySolver::SetSliceGrowthFactor(Float64 sliceGrowthFactor)
-{
-   m_pImpl->SetSliceGrowthFactor(sliceGrowthFactor);
-}
-
-Float64 MomentCapacitySolver::GetSliceGrowthFactor() const
-{
-   return m_pImpl->GetSliceGrowthFactor();
-}
-
 void MomentCapacitySolver::SetTolerance(Float64 tolerance)
 {
    m_pImpl->SetTolerance(tolerance);

@@ -42,6 +42,9 @@
     <ClCompile Include="TestPCIUHPCModel.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="TestStrainRanges.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="TestRambergOsgoodModel.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>

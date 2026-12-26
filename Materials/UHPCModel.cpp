@@ -210,3 +210,18 @@ Float64 UHPCModel::GetEc() const
 {
    return 2500*m_K1*pow(m_fc,0.33); // in KSI
 }
+
+std::vector<StrainRange> UHPCModel::GetStrainRanges() const
+{
+   const Float64 Ec = GetEc();
+   const Float64 e_cp = GetStrainAtPeakStress();
+   const Float64 e_cr = m_gamma_u * m_ftcr / Ec;
+   const Float64 e_loc = m_gamma_u * m_etloc + TOLERANCE; // ComputeStress drops the stress when the localization strain is exceeded by the tolerance
+   return {
+      { -Float64_Max, e_cp, StressVariation::Constant },
+      { e_cp, 0.0, StressVariation::Linear },
+      { 0.0, e_cr, StressVariation::Linear },
+      { e_cr, e_loc, m_ftloc < 1.2 * m_ftcr ? StressVariation::Constant : StressVariation::Linear },
+      { e_loc, Float64_Max, StressVariation::None } // cracks are localized
+   };
+}

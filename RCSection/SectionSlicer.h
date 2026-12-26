@@ -43,30 +43,28 @@ namespace WBFL
             IndexType ShapeIdx{ INVALID_INDEX };                 ///< Index of the shape in the section this slice is cut from
             std::shared_ptr<const WBFL::Geometry::Shape> Shape;  ///< Shape of the slice, in slicing coordinates
             Float64 Area{ 0.0 };
-            Float64 Top{ 0.0 };                                  ///< Elevation of the top of the slice (may be off the shape)
-            Float64 Bottom{ 0.0 };                               ///< Elevation of the bottom of the slice (may be off the shape)
             WBFL::Geometry::Point2d Centroid;                    ///< in slicing coordinates
-
-            /// Returns true if a horizontal line cuts through the slice
-            bool Spans(Float64 Y) const { return Bottom < Y && Y < Top; }
          };
 
-         /// Cuts all shapes of the section
+         /// Rotates the section into slicing coordinates and returns every shape whole
          /// @param section the section
          /// @param angle direction of the neutral axis, counter-clockwise from the X axis
-         /// @param nSlices number of slices over the depth of the section
-         /// @param sliceGrowthFactor height of the last slice divided by the height of the first slice
-         std::vector<Slice> CutSection(const IGeneralSection& section, Float64 angle, IndexType nSlices, Float64 sliceGrowthFactor);
+         std::vector<Slice> RotateSection(const IGeneralSection& section, Float64 angle);
 
          /// Cuts the part between two elevations from a slice, or from a whole shape.
          /// Returns nothing if there's no part of it there.
          std::optional<Slice> Cut(IndexType shapeIdx, const WBFL::Geometry::Shape& shape, Float64 top, Float64 bottom) const;
+
+         /// Cuts the part above or below an elevation from a slice. Returns nothing if there's no part of it there.
+         std::optional<Slice> CutAbove(const Slice& slice, Float64 Y) const;
+         std::optional<Slice> CutBelow(const Slice& slice, Float64 Y) const;
 
          /// Top and bottom elevations of the section, in slicing coordinates
          Float64 GetTop() const { return m_BoundingBox.Top(); }
          Float64 GetBottom() const { return m_BoundingBox.Bottom(); }
 
       private:
+         Float64 GetMargin() const { return m_BoundingBox.Height() / 2; } // keeps the top and bottom of the clipping box off the section
          WBFL::Geometry::Rect2d m_BoundingBox; // of the rotated section
       };
    };

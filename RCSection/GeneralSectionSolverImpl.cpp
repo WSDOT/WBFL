@@ -27,9 +27,19 @@
 #include <RCSection/XRCSection.h>
 #include <GeomModel/GeomOp2d.h>
 #include <algorithm>
+#include <functional>
 
 using namespace WBFL::RCSection;
 using namespace WBFL::RCSection::SolverLog;
+
+namespace
+{
+   // Points closer than 0.01 mm are the same point when shapes are clipped, so a slice can't be shallower than that.
+   // Slices at the strain limits can be almost that shallow. The internal force would jump when a limit gets closer to
+   // the edge than this distance, and a very thin compression zone, which is all it takes for a little reinforcement, would be missed.
+   constexpr Float64 MinSliceHeight = 0.0005; // of the slices a range is divided into
+   constexpr Float64 MinLimitDistance = 0.00002; // from a strain limit to the edge of a shape or another limit
+}
 
 void GeneralSectionSolverImpl::SetSection(const std::shared_ptr<const IGeneralSection>& section)
 {
@@ -57,21 +67,6 @@ IndexType GeneralSectionSolverImpl::GetSlices() const
    return m_nSlices;
 }
 
-void GeneralSectionSolverImpl::SetSliceGrowthFactor(Float64 sliceGrowthFactor)
-{
-   PRECONDITION(0 <= sliceGrowthFactor);
-   if (m_SliceGrowthFactor != sliceGrowthFactor)
-   {
-      m_SliceGrowthFactor = sliceGrowthFactor;
-      m_bDecomposed = false;
-   }
-}
-
-Float64 GeneralSectionSolverImpl::GetSliceGrowthFactor() const
-{
-   return m_SliceGrowthFactor;
-}
-
 std::unique_ptr<GeneralSectionSolution> GeneralSectionSolverImpl::Solve(const WBFL::Geometry::Plane3d& incrementalStrainPlane) const
 {
    PRECONDITION_NOT_NULL(m_Section);
@@ -82,13 +77,14 @@ std::unique_ptr<GeneralSectionSolution> GeneralSectionSolverImpl::Solve(const WB
       THROW_RCSECTION(NoPrimaryShape, { {_T("shapes"), m_Section->GetShapeCount()} });
    }
 
-   DecomposeSection(incrementalStrainPlane);
+   RotateSection(incrementalStrainPlane);
+   const auto fibers = CutSection(incrementalStrainPlane);
 
    // distance from the origin to the neutral axis, which is its elevation in slicing coordinates
    const Float64 Yna = m_NeutralAxis.GetImplicit().first;
 
    std::vector<std::unique_ptr<GeneralSectionSlice>> slices;
-   slices.reserve(m_Fibers.size() + m_Section->GetShapeCount());
+   slices.reserve(fibers.size());
 
    Float64 C = 0;
    Float64 T = 0;
@@ -123,24 +119,9 @@ std::unique_ptr<GeneralSectionSolution> GeneralSectionSolverImpl::Solve(const WB
       return slice;
    };
 
-   for (const auto& fiber : m_Fibers)
+   for (const auto& fiber : fibers)
    {
-      if (fiber.Slice.Spans(Yna))
-      {
-         // the neutral axis passes through this slice: analyze the parts on each side of it
-         std::unique_ptr<GeneralSectionSlice> top_slice, bottom_slice;
-         if (auto top = m_Slicer.Cut(fiber.Slice.ShapeIdx, *fiber.Slice.Shape, fiber.Slice.Top, Yna)) top_slice = analyze(CreateFiber(std::move(*top)));
-         if (auto bottom = m_Slicer.Cut(fiber.Slice.ShapeIdx, *fiber.Slice.Shape, Yna, fiber.Slice.Bottom)) bottom_slice = analyze(CreateFiber(std::move(*bottom)));
-
-         // slices are listed from the top of the section to the bottom
-         if (PI_OVER_2 <= m_Angle && m_Angle < 3 * PI_OVER_2) std::swap(top_slice, bottom_slice);
-         if (top_slice) slices.emplace_back(std::move(top_slice));
-         if (bottom_slice) slices.emplace_back(std::move(bottom_slice));
-      }
-      else
-      {
-         slices.emplace_back(analyze(fiber));
-      }
+      slices.emplace_back(analyze(fiber));
    }
 
    if (IsZero(C)) cgC.Move(0, 0); else cgC /= C;
@@ -154,7 +135,7 @@ std::unique_ptr<GeneralSectionSolution> GeneralSectionSolverImpl::Solve(const WB
    return solution;
 }
 
-void GeneralSectionSolverImpl::DecomposeSection(const WBFL::Geometry::Plane3d& incrementalStrainPlane) const
+void GeneralSectionSolverImpl::RotateSection(const WBFL::Geometry::Plane3d& incrementalStrainPlane) const
 {
    // NOTE: See Method of clipping the GeneralSection into analysis slices.docx in the Supporting Documents
    // folder for information about how this solver "slices" the section into slices parallel to a rotated
@@ -165,23 +146,141 @@ void GeneralSectionSolverImpl::DecomposeSection(const WBFL::Geometry::Plane3d& i
    m_NeutralAxis = neutral_axis;
    if (bSameDirection)
    {
-      return; // the slices are parallel to the neutral axis
+      return; // the shapes are already rotated to this direction
    }
 
    m_bDecomposed = false; // in case an exception is thrown
    m_Angle = m_NeutralAxis.GetExplicit().second.GetDirection();
-   auto slices = m_Slicer.CutSection(*m_Section, m_Angle, m_nSlices, m_SliceGrowthFactor);
+   auto wholes = m_Slicer.RotateSection(*m_Section, m_Angle);
 
-   m_Fibers.clear();
-   m_Fibers.reserve(slices.size());
-   for (auto& slice : slices)
+   m_Shapes.clear();
+   m_Shapes.reserve(wholes.size());
+   for (auto& whole : wholes)
    {
-      m_Fibers.emplace_back(CreateFiber(std::move(slice)));
+      const auto box = whole.Shape->GetBoundingBox();
+      RotatedShape shape{ CreateFiber(std::move(whole)), box.Top(), box.Bottom() };
+      if (shape.Whole.FgMaterial) shape.FgRanges = shape.Whole.FgMaterial->GetStrainRanges();
+      if (shape.Whole.BgMaterial) shape.BgRanges = shape.Whole.BgMaterial->GetStrainRanges();
+      m_Shapes.emplace_back(std::move(shape));
+   }
+   m_bDecomposed = true;
+}
+
+std::vector<GeneralSectionSolverImpl::Fiber> GeneralSectionSolverImpl::CutSection(const WBFL::Geometry::Plane3d& incrementalStrainPlane) const
+{
+   std::vector<Fiber> fibers;
+   for (const auto& shape : m_Shapes)
+   {
+      const auto cuts = GetCuts(shape, incrementalStrainPlane);
+      if (cuts.empty())
+      {
+         fibers.push_back(shape.Whole);
+         continue;
+      }
+
+      const auto& whole = shape.Whole.Slice;
+      Float64 top = shape.Top + 1.0; // off the shape, so nothing is missed
+      for (size_t i = 0; i <= cuts.size(); i++)
+      {
+         const Float64 bottom = (i < cuts.size()) ? cuts[i] : shape.Bottom - 1.0;
+         if (auto slice = m_Slicer.Cut(whole.ShapeIdx, *whole.Shape, top, bottom))
+         {
+            fibers.push_back(CreateFiber(std::move(*slice)));
+         }
+         top = bottom;
+      }
    }
 
    // from the top of the section to the bottom
-   std::sort(m_Fibers.begin(), m_Fibers.end(), [](const auto& a, const auto& b) {return b.Centroid.Y() < a.Centroid.Y(); });
-   m_bDecomposed = true;
+   std::sort(fibers.begin(), fibers.end(), [](const auto& a, const auto& b) {return b.Centroid.Y() < a.Centroid.Y(); });
+   return fibers;
+}
+
+std::vector<Float64> GeneralSectionSolverImpl::GetCuts(const RotatedShape& shape, const WBFL::Geometry::Plane3d& incrementalStrainPlane) const
+{
+   // The strain varies linearly between the top and the bottom of the section
+   const Float64 section_top = m_Slicer.GetTop();
+   const Float64 section_bottom = m_Slicer.GetBottom();
+   const auto initial_strain = m_Section->GetInitialStrain(shape.Whole.Slice.ShapeIdx);
+   auto strain = [&](Float64 y)
+   {
+      WBFL::Geometry::Point2d point(shape.Whole.Slice.Centroid.X(), y);
+      point.Rotate(0.0, 0.0, m_Angle);
+      return incrementalStrainPlane.GetZ(point.X(), point.Y()) / shape.Whole.Le + (initial_strain ? initial_strain->GetZ(point.X(), point.Y()) : 0.0);
+   };
+   const Float64 top_strain = strain(section_top);
+   const Float64 bottom_strain = strain(section_bottom);
+   if (top_strain == bottom_strain)
+   {
+      return {}; // same stress everywhere
+   }
+   const Float64 least_strain = Min(top_strain, bottom_strain);
+   const Float64 greatest_strain = Max(top_strain, bottom_strain);
+   auto elevation = [&](Float64 e) {return section_top + (section_bottom - section_top) * (e - top_strain) / (bottom_strain - top_strain); };
+
+   std::vector<Float64> cuts;
+   auto add_cut = [&](Float64 y, Float64 distance)
+   {
+      if (shape.Bottom + distance < y && y < shape.Top - distance) cuts.push_back(y);
+   };
+
+   // where the strain goes from one range to the next
+   for (const auto* ranges : { &shape.FgRanges, &shape.BgRanges })
+   {
+      for (const auto& range : *ranges)
+      {
+         if (least_strain < range.Max && range.Max < greatest_strain) add_cut(elevation(range.Max), MinLimitDistance);
+      }
+   }
+   const size_t nLimits = cuts.size();
+
+   // Slices within the ranges. These cuts are for the whole depth of the section, so they move steadily with the
+   // strain and a small shape, such as a bar, isn't cut into tiny pieces. The background material matters as much as the
+   // foreground material. A void, for example, has no material of its own and takes away the force of the concrete it's in.
+   for (const auto* ranges : { &shape.FgRanges, &shape.BgRanges })
+   {
+      for (const auto& range : *ranges)
+      {
+         const Float64 start = Max(range.Min, least_strain);
+         const Float64 end = Min(range.Max, greatest_strain);
+         if (end <= start) continue; // the strain doesn't get to this range
+
+         const Float64 y1 = elevation(start);
+         const Float64 y2 = elevation(end);
+         const auto max_slices = Max((IndexType)1, (IndexType)(fabs(y2 - y1) / MinSliceHeight));
+         const auto nSlices = Min(max_slices, GetSliceCount(range.Variation));
+         for (IndexType i = 1; i < nSlices; i++)
+         {
+            add_cut(y1 + (y2 - y1) * (Float64)i / (Float64)nSlices, MinLimitDistance);
+         }
+      }
+   }
+
+   // a cut that's too close to a limit is left out, the limits stay
+   std::vector<Float64> limits(cuts.begin(), cuts.begin() + nLimits);
+   std::sort(limits.begin(), limits.end(), std::greater<>());
+   limits.erase(std::unique(limits.begin(), limits.end(), [](auto a, auto b) {return fabs(a - b) < MinLimitDistance; }), limits.end());
+   std::vector<Float64> result(limits);
+   for (size_t i = nLimits; i < cuts.size(); i++)
+   {
+      const Float64 y = cuts[i];
+      if (std::none_of(limits.begin(), limits.end(), [y](auto limit) {return fabs(limit - y) < MinLimitDistance; })) result.push_back(y);
+   }
+   std::sort(result.begin(), result.end(), std::greater<>());
+   return result;
+}
+
+IndexType GeneralSectionSolverImpl::GetSliceCount(WBFL::Materials::StressVariation variation) const
+{
+   switch (variation)
+   {
+   case WBFL::Materials::StressVariation::None:
+   case WBFL::Materials::StressVariation::Constant:
+      return 1; // the force and its location are exact
+
+   default: // the force is exact if the stress is linear, but it takes slices to locate it
+      return m_nSlices;
+   }
 }
 
 WBFL::Geometry::Line2d GeneralSectionSolverImpl::GetNeutralAxis(const WBFL::Geometry::Plane3d& incrementalStrainPlane) const

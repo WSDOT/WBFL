@@ -179,6 +179,9 @@ namespace WBFL
          /// Returns the range of strain values applicable to the model
          virtual std::pair<Float64, Float64> GetStrainLimits() const override;
 
+         /// Returns the ranges of strain where the stress varies in different ways
+         virtual std::vector<StrainRange> GetStrainRanges() const override;
+
          /// Returns the strain that corresponds to the peak stress
          virtual Float64 GetStrainAtPeakStress() const override;
 

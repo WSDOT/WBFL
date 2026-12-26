@@ -58,8 +58,6 @@ namespace RCSectionUnitTests
          section->AddShape(_T("Bar 4"), bar4, rebar, nullptr, nullptr, 1.0);
 
          CrackedSectionSolver solver;
-         solver.SetSlices(10);
-         solver.SetSliceGrowthFactor(3);
          solver.SetTolerance(0.001);
          solver.SetSection(section);
 
@@ -131,8 +129,6 @@ namespace RCSectionUnitTests
          section->AddShape(_T("Bar 1"), bar1, rebar, nullptr, nullptr, 1.0);
 
          CrackedSectionSolver solver;
-         solver.SetSlices(10);
-         //solver.SetSliceGrowthFactor(3);
          solver.SetTolerance(0.001);
          solver.SetSection(section);
 
@@ -204,8 +200,6 @@ namespace RCSectionUnitTests
          section->AddShape(_T("Bar 1"), bar1, rebar, nullptr, nullptr, 1.0);
 
          CrackedSectionSolver solver;
-         solver.SetSlices(10);
-         //solver.SetSliceGrowthFactor(3);
          solver.SetTolerance(0.001);
          solver.SetSection(section);
 
@@ -219,7 +213,7 @@ namespace RCSectionUnitTests
          Assert::IsTrue(IsEqual(pntCG.Y(), props.GetCentroid().Y()));
 
          Assert::IsTrue(IsEqual(props.GetEA(), 9822852.5720759388));
-         Assert::IsTrue(IsEqual(props.GetEIxx(), 16603253157.345387));
+         Assert::AreEqual(16603253032.5, props.GetEIxx(), 1000.0); // hand calculation, with the bar as an exact circle
       }
 
 		TEST_METHOD(TestTeeBeam3)
@@ -278,8 +272,6 @@ namespace RCSectionUnitTests
          section->AddShape(_T("Bar 1"), bar1, rebar, nullptr, nullptr, 1.0);
 
          CrackedSectionSolver solver;
-         solver.SetSlices(10);
-         //solver.SetSliceGrowthFactor(3);
          solver.SetTolerance(0.001);
          solver.SetSection(section);
 
@@ -326,7 +318,6 @@ namespace RCSectionUnitTests
          section->AddShape(_T("Bar 1"), bar1, rebar, nullptr, nullptr, 1.0);
 
          CrackedSectionSolver solver;
-         solver.SetSlices(10);
          solver.SetSection(section);
          // an unreachable tolerance forces the false-position search to exhaust its iteration budget
          solver.SetTolerance(0.0);
@@ -365,7 +356,6 @@ namespace RCSectionUnitTests
          section->AddShape(_T("Beam"), beam, concrete, nullptr, nullptr, 1.0, true);
 
          CrackedSectionSolver solver;
-         solver.SetSlices(1);
          solver.SetTolerance(0.001);
          solver.SetSection(section);
 

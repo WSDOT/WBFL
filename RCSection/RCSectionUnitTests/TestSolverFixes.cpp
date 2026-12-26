@@ -86,22 +86,6 @@ namespace RCSectionUnitTests
          AreClose(expected->GetElasticProperties().GetEIxx(), second->GetElasticProperties().GetEIxx());
       }
 
-      TEST_METHOD(CrackedSectionFollowsTheSliceGrowthFactor)
-      {
-         auto section = CreateBeam(4.0, 0.0);
-         CrackedSectionSolver solver, fresh;
-         solver.SetSlices(5);
-         fresh.SetSlices(5);
-         solver.SetSection(section);
-         fresh.SetSection(section);
-         solver.Solve(0.0);
-         solver.SetSliceGrowthFactor(3.0);
-         fresh.SetSliceGrowthFactor(3.0);
-         auto second = solver.Solve(0.0);
-         auto expected = fresh.Solve(0.0);
-         AreClose(expected->GetSlice(0).GetCentroid().Y(), second->GetSlice(0).GetCentroid().Y());
-      }
-
       TEST_METHOD(FixedStrainReproducesTheOtherMethods)
       {
          // the same strain state, described by the strain at different elevations, is the same solution

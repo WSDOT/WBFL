@@ -41,6 +41,10 @@ public:
    /// The "strain" is a stress, so there isn't a limit to exceed
    std::pair<Float64, bool> ComputeStress(Float64 stress) const override { return { (std::max)(stress, 0.0), true }; }
    std::pair<Float64, Float64> GetStrainLimits() const override { return { -Float64_Max, Float64_Max }; }
+   std::vector<WBFL::Materials::StrainRange> GetStrainRanges() const override
+   {
+      return { { -Float64_Max, 0.0, WBFL::Materials::StressVariation::None }, { 0.0, Float64_Max, WBFL::Materials::StressVariation::Linear } };
+   }
 
    // the stress is equal to the strain and there isn't a yield or peak stress
    Float64 GetModulusOfElasticity() const override { return 1.0; }

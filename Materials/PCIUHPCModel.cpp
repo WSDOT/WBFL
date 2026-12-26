@@ -118,3 +118,15 @@ Float64 PCIUHPCModel::GetEc() const
    return 2500 * pow(m_fc, 0.33);
 }
 
+
+std::vector<StrainRange> PCIUHPCModel::GetStrainRanges() const
+{
+   // see ComputeStress, which drops the tension stress when the last strain is exceeded by the tolerance
+   return {
+      { -Float64_Max, -0.001, StressVariation::Constant },
+      { -0.001, 0.0, StressVariation::Linear },
+      { 0.0, 0.00012, StressVariation::Linear },
+      { 0.00012, 0.005 + TOLERANCE, StressVariation::Constant },
+      { 0.005 + TOLERANCE, Float64_Max, StressVariation::None }
+   };
+}

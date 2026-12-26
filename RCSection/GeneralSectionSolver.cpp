@@ -54,16 +54,6 @@ IndexType GeneralSectionSolver::GetSlices() const
    return m_pImpl->GetSlices();
 }
 
-void GeneralSectionSolver::SetSliceGrowthFactor(Float64 sliceGrowthFactor)
-{
-   m_pImpl->SetSliceGrowthFactor(sliceGrowthFactor);
-}
-
-Float64 GeneralSectionSolver::GetSliceGrowthFactor() const
-{
-   return m_pImpl->GetSliceGrowthFactor();
-}
-
 std::unique_ptr<GeneralSectionSolution> GeneralSectionSolver::Solve(const WBFL::Geometry::Plane3d& incrementalStrainPlane) const
 {
    return m_pImpl->Solve(incrementalStrainPlane);

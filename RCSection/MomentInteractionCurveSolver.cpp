@@ -54,16 +54,6 @@ IndexType MomentInteractionCurveSolver::GetSlices() const
    return m_pImpl->GetSlices();
 }
 
-void MomentInteractionCurveSolver::SetSliceGrowthFactor(Float64 sliceGrowthFactor)
-{
-   m_pImpl->SetSliceGrowthFactor(sliceGrowthFactor);
-}
-
-Float64 MomentInteractionCurveSolver::GetSliceGrowthFactor() const
-{
-   return m_pImpl->GetSliceGrowthFactor();
-}
-
 void MomentInteractionCurveSolver::SetTolerance(Float64 tolerance)
 {
    m_pImpl->SetTolerance(tolerance);

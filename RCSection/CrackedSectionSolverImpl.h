@@ -37,12 +37,6 @@ namespace WBFL
          void SetSection(const std::shared_ptr<const IGeneralSection>& section);
          const std::shared_ptr<const IGeneralSection>& GetSection() const;
 
-         void SetSlices(IndexType nSlices);
-         IndexType GetSlices() const;
-
-         void SetSliceGrowthFactor(Float64 sliceGrowthFactor);
-         Float64 GetSliceGrowthFactor() const;
-
          void SetTolerance(Float64 tolerance);
          Float64 GetTolerance() const;
 
@@ -53,8 +47,6 @@ namespace WBFL
 
       private:
          std::shared_ptr<const IGeneralSection> m_Section;
-         IndexType m_nSlices{ 100 };
-         Float64 m_SliceGrowthFactor{ 1.0 }; // all slices are equal height
          IndexType m_MaxIter{ 50 };
          Float64 m_Tolerance{ 0.001 };
 
@@ -73,7 +65,7 @@ namespace WBFL
             explicit Stiffness(const std::shared_ptr<const WBFL::Materials::StressStrainModel>& material);
          };
 
-         Trial AnalyzeSection(const SectionSlicer& slicer, const std::vector<SectionSlicer::Slice>& slices, const std::vector<std::pair<Stiffness, Stiffness>>& stiffness, Float64 Yguess) const;
+         Trial AnalyzeSection(const SectionSlicer& slicer, const std::vector<SectionSlicer::Slice>& shapes, const std::vector<std::pair<Stiffness, Stiffness>>& stiffness, Float64 Yguess) const;
       };
    };
 };

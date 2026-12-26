@@ -44,26 +44,6 @@ const std::shared_ptr<const IGeneralSection>& CrackedSectionSolver::GetSection()
    return m_pImpl->GetSection();
 }
 
-void CrackedSectionSolver::SetSlices(IndexType nSlices)
-{
-   m_pImpl->SetSlices(nSlices);
-}
-
-IndexType CrackedSectionSolver::GetSlices() const
-{
-   return m_pImpl->GetSlices();
-}
-
-void CrackedSectionSolver::SetSliceGrowthFactor(Float64 sliceGrowthFactor)
-{
-   m_pImpl->SetSliceGrowthFactor(sliceGrowthFactor);
-}
-
-Float64 CrackedSectionSolver::GetSliceGrowthFactor() const
-{
-   return m_pImpl->GetSliceGrowthFactor();
-}
-
 void CrackedSectionSolver::SetTolerance(Float64 tolerance)
 {
    m_pImpl->SetTolerance(tolerance);

@@ -54,16 +54,6 @@ IndexType MomentCurvatureSolver::GetSlices() const
    return m_pImpl->GetSlices();
 }
 
-void MomentCurvatureSolver::SetSliceGrowthFactor(Float64 sliceGrowthFactor)
-{
-   m_pImpl->SetSliceGrowthFactor(sliceGrowthFactor);
-}
-
-Float64 MomentCurvatureSolver::GetSliceGrowthFactor() const
-{
-   return m_pImpl->GetSliceGrowthFactor();
-}
-
 void MomentCurvatureSolver::SetTolerance(Float64 tolerance)
 {
    m_pImpl->SetTolerance(tolerance);

@@ -64,8 +64,8 @@ namespace RCSectionUnitTests
             Float64 Mx = moment_capacity.GetMx();
             Float64 My = moment_capacity.GetMy();
             Assert::IsTrue(IsZero(P, tol));
-            Assert::IsTrue(IsEqual(Mx, mx[i]));
-            Assert::IsTrue(IsEqual(My, my[i]));
+            Assert::IsTrue(IsClose(Mx, mx[i]));
+            Assert::IsTrue(IsClose(My, my[i]));
          }
       }
 

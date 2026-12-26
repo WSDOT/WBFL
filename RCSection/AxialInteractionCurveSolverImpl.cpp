@@ -46,16 +46,6 @@ IndexType AxialInteractionCurveSolverImpl::GetSlices() const
    return m_Solver.GetSlices();
 }
 
-void AxialInteractionCurveSolverImpl::SetSliceGrowthFactor(Float64 sliceGrowthFactor)
-{
-   m_Solver.SetSliceGrowthFactor(sliceGrowthFactor);
-}
-
-Float64 AxialInteractionCurveSolverImpl::GetSliceGrowthFactor() const
-{
-   return m_Solver.GetSliceGrowthFactor();
-}
-
 void AxialInteractionCurveSolverImpl::SetTolerance(Float64 tolerance)
 {
    m_Solver.SetTolerance(tolerance);

@@ -57,12 +57,12 @@ auto solution = solver.Solve(0.0, 0.0, -0.003, 0.0, MomentCapacitySolver::Soluti
 Float64 Mn = solution->GetMx(); // resultant moment about the horizontal centroidal axis
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-Solutions can be optimized by using variable depth fibers defined by a slice growth factor.
+The number of slices is for the parts of the section where the stress varies. The rest of the section takes only a few slices, see \ref WBFL_RCSection_Slices.
 
 Related Topics
 ---------------
 * \subpage WBFL_RCSection_SolutionMethod - what the `SolutionMethod` parameter controls, and the moment/force sign convention used throughout this library
-* \subpage WBFL_RCSection_SliceGrowthFactor
+* \subpage WBFL_RCSection_Slices - how sections are cut into slices, and how many are needed
 * \subpage WBFL_RCSection_LayeredBeam - beams with layers of reinforcement
 * \subpage WBFL_RCSection_Logging - how to see what the solvers did
 

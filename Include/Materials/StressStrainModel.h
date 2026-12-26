@@ -24,11 +24,29 @@
 #pragma once
 
 #include <Materials/MaterialsExp.h>
+#include <vector>
 
 namespace WBFL
 {
    namespace Materials
    {
+      /// How the stress changes over a range of strains
+      enum class StressVariation
+      {
+         None,     ///< there isn't any stress
+         Constant, ///< the stress is the same at all strains
+         Linear,   ///< the stress varies linearly with the strain
+         Nonlinear ///< the stress follows a curve
+      };
+
+      /// A part of a stress-strain curve
+      struct StrainRange
+      {
+         Float64 Min; ///< strain at the start of the range
+         Float64 Max; ///< strain at the end of the range
+         StressVariation Variation;
+      };
+
       /// Abstract base class for the constituitive model of an engineering material
       class MATCLASS StressStrainModel
       {
@@ -66,6 +84,15 @@ namespace WBFL
 
          /// Returns the strain that corresponds to the peak stress
          virtual Float64 GetStrainAtPeakStress() const = 0;
+
+         /// Returns the ranges of strain where the stress varies in different ways, from the most compression to the most tension.
+         ///
+         /// Each range starts where the one before it ends, the first starts at -Float64_Max and the last ends at Float64_Max.
+         /// The section solvers cut shapes where the strain goes from one range to the next, and use few slices where the stress is simple.
+         /// Give a range an end wherever the stress jumps, at the strain where ComputeStress() makes the jump.
+         ///
+         /// The default works for all models: nonlinear in compression and in tension. It takes more slices than needed if the model is simpler.
+         virtual std::vector<StrainRange> GetStrainRanges() const;
 
       private:
          std::_tstring m_Name{_T("Unknown")};

@@ -44,9 +44,6 @@ namespace WBFL
          void SetSlices(IndexType nSlices);
          IndexType GetSlices() const;
 
-         void SetSliceGrowthFactor(Float64 sliceGrowthFactor);
-         Float64 GetSliceGrowthFactor() const;
-
          void SetTolerance(Float64 tolerance);
          Float64 GetTolerance() const;
 
@@ -63,7 +60,7 @@ namespace WBFL
       private:
          GeneralSectionSolver m_GeneralSolver;
          Float64 m_AxialTolerance{ 0.01 };
-         IndexType m_MaxIter{ 50 };
+         IndexType m_MaxIter{ 100 };
 
          // The section uniformly strained to its strain limits. These don't depend on the number of slices.
          mutable bool m_bUpdateLimits{ true };
@@ -92,6 +89,8 @@ namespace WBFL
          Trial AnalyzeTrial(const TrialStrains& strains, Float64 trial, Float64 Fz) const;
          Bracket FindBracket(const TrialStrains& strains, Float64 Fz) const;
          std::optional<Bracket> FindStrainBracket(const TrialStrains& strains, Float64 Fz) const;
+         Bracket FindBracketBeforeForcesVanish(const TrialStrains& strains, Float64 start, Bracket&& bracket) const;
+         bool HasInternalForce(const Trial& trial) const;
          std::optional<Bracket> FindCurvatureBracket(const TrialStrains& strains, Float64 Fz) const;
          std::unique_ptr<MomentCapacitySolution> AnalyzeSection(const TrialStrains& strains, Float64 Fz) const;
          std::unique_ptr<MomentCapacitySolution> CreateSolution(const TrialStrains& strains, const WBFL::Geometry::Plane3d& strainPlane, Float64 curvature, std::unique_ptr<GeneralSectionSolution>&& solution) const;

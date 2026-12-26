@@ -41,3 +41,8 @@ std::_tstring StressStrainModel::GetName() const
 {
    return m_Name;
 }
+
+std::vector<StrainRange> StressStrainModel::GetStrainRanges() const
+{
+   return { { -Float64_Max, 0.0, StressVariation::Nonlinear }, { 0.0, Float64_Max, StressVariation::Nonlinear } };
+}

@@ -67,16 +67,6 @@ IndexType MomentCapacitySolverImpl::GetSlices() const
    return m_GeneralSolver.GetSlices();
 }
 
-void MomentCapacitySolverImpl::SetSliceGrowthFactor(Float64 sliceGrowthFactor)
-{
-   m_GeneralSolver.SetSliceGrowthFactor(sliceGrowthFactor);
-}
-
-Float64 MomentCapacitySolverImpl::GetSliceGrowthFactor() const
-{
-   return m_GeneralSolver.GetSliceGrowthFactor();
-}
-
 void MomentCapacitySolverImpl::SetTolerance(Float64 tolerance)
 {
    PRECONDITION(0 <= tolerance);
@@ -237,15 +227,30 @@ MomentCapacitySolverImpl::Bracket MomentCapacitySolverImpl::FindBracket(const Tr
    return std::move(*bracket);
 }
 
+bool MomentCapacitySolverImpl::HasInternalForce(const Trial& trial) const
+{
+   constexpr Float64 negligible = 0.001; // fraction of the greatest force the section can have
+   return negligible * fabs(GetCompressionLimit().Fz) < fabs(trial.Solution->GetCompressionResultant()) || negligible * fabs(GetTensionLimit().Fz) < fabs(trial.Solution->GetTensionResultant());
+}
+
 std::optional<MomentCapacitySolverImpl::Bracket> MomentCapacitySolverImpl::FindStrainBracket(const TrialStrains& strains, Float64 Fz) const
 {
    // Start with the range of strains the materials can have, and widen it until the solution is in it
    const auto method = strains.GetSolutionMethod();
    Float64 lower = (method == MomentCapacitySolver::SolutionMethod::FixedCompressionStrain) ? strains.GetFixedValue() : GetCompressionLimit().eo;
    Float64 upper = (method == MomentCapacitySolver::SolutionMethod::FixedTensionStrain) ? strains.GetFixedValue() : GetTensionLimit().eo;
+   const Float64 first_lower = lower;
+   const Float64 first_upper = upper;
    for (IndexType iter = 0; iter < m_MaxIter; iter++)
    {
       Bracket bracket{ AnalyzeTrial(strains, lower, Fz), AnalyzeTrial(strains, upper, Fz) };
+      if (IsZero(Fz) && HasInternalForce(bracket.Lower) != HasInternalForce(bracket.Upper))
+      {
+         // The parts of the section with stress get thinner as the curvature increases. Without reinforcement, all forces can vanish
+         // if the materials only have tension stress in a range of strains (UHPC). That isn't equilibrium. Look for it before that point.
+         return FindBracketBeforeForcesVanish(strains, HasInternalForce(bracket.Lower) ? first_lower : first_upper, std::move(bracket));
+      }
+
       if (bracket.Lower.Error * bracket.Upper.Error <= 0)
       {
          return bracket;
@@ -256,6 +261,33 @@ std::optional<MomentCapacitySolverImpl::Bracket> MomentCapacitySolverImpl::FindS
    }
 
    return std::nullopt;
+}
+
+MomentCapacitySolverImpl::Bracket MomentCapacitySolverImpl::FindBracketBeforeForcesVanish(const TrialStrains& strains, Float64 start, Bracket&& bracket) const
+{
+   // Go from the start, where there are forces, to the end that doesn't have any. There can be equilibrium in a small range of
+   // curvatures only, so each step is a little greater than the one before it.
+   const bool bLowerHasForce = HasInternalForce(bracket.Lower);
+   const Float64 range = (bLowerHasForce ? bracket.Upper.Value : bracket.Lower.Value) - start;
+   auto previous = AnalyzeTrial(strains, start, 0.0);
+   constexpr Float64 first = 1.0e-5; // fraction of the range
+   constexpr Float64 growth = 1.1;
+   for (Float64 step = first; step < 1.0; step *= growth)
+   {
+      auto next = AnalyzeTrial(strains, start + step * range, 0.0);
+      if (!HasInternalForce(next))
+      {
+         break;
+      }
+
+      if (previous.Error * next.Error <= 0)
+      {
+         return bLowerHasForce ? Bracket{ std::move(previous), std::move(next) } : Bracket{ std::move(next), std::move(previous) };
+      }
+      previous = std::move(next);
+   }
+
+   return std::move(bracket); // there isn't equilibrium
 }
 
 std::optional<MomentCapacitySolverImpl::Bracket> MomentCapacitySolverImpl::FindCurvatureBracket(const TrialStrains& strains, Float64 Fz) const
@@ -275,6 +307,11 @@ std::optional<MomentCapacitySolverImpl::Bracket> MomentCapacitySolverImpl::FindC
       for (int step = first; step <= last; step++)
       {
          auto upper = AnalyzeTrial(strains, direction * std::ldexp(max_curvature, step), Fz);
+         if (IsZero(Fz) && !HasInternalForce(upper))
+         {
+            break; // the forces have vanished without being in equilibrium
+         }
+
          if (lower.Error * upper.Error <= 0)
          {
             return Bracket{ std::move(lower), std::move(upper) };
@@ -293,6 +330,11 @@ std::unique_ptr<MomentCapacitySolution> MomentCapacitySolverImpl::AnalyzeSection
    // http://mathworld.wolfram.com/MethodofFalsePosition.html
 
    auto [lower, upper] = FindBracket(strains, Fz);
+   if (IsZero(Fz) && (!HasInternalForce(lower) || !HasInternalForce(upper)))
+   {
+      WBFL_LOG(Category, Trace, _T("the internal forces vanish without being in equilibrium, so the section has no moment capacity"));
+      return std::make_unique<MomentCapacitySolution>();
+   }
 
    int side = 0;
    IndexType iter = 0;
@@ -327,6 +369,25 @@ std::unique_ptr<MomentCapacitySolution> MomentCapacitySolverImpl::AnalyzeSection
       else
       {
          break; // exact
+      }
+
+      // The stress of some materials jumps at a strain limit, and the area of the slices can change a little when a cut goes past
+      // a corner of a shape. If the equilibrium is at a jump, the ends meet there but the force is never within the tolerance.
+      // A small jump is accepted, on the side that's closer to equilibrium. That's as close as it gets.
+      constexpr Float64 same_value = 1.0e-9;
+      constexpr Float64 small_jump = 1.0e-4; // fraction of the greatest force the section can have
+      if (fabs(upper.Value - lower.Value) <= same_value * (fabs(upper.Value) + fabs(lower.Value)))
+      {
+         auto lower_side = AnalyzeTrial(strains, lower.Value, Fz);
+         auto upper_side = AnalyzeTrial(strains, upper.Value, Fz);
+         trial = std::move(fabs(lower_side.Error) < fabs(upper_side.Error) ? lower_side : upper_side);
+         if (small_jump * Max(fabs(GetCompressionLimit().Fz), fabs(GetTensionLimit().Fz)) < fabs(trial->Error))
+         {
+            iter = m_MaxIter; // the ends can't get closer
+            break;
+         }
+         WBFL_LOG(Category, Trace, _T("the solution is at a jump of the internal force, which is out of balance by {:.6f} kip"), Kip(trial->Error));
+         break;
       }
    }
 

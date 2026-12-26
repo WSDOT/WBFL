@@ -131,3 +131,12 @@ Float64 UnconfinedConcreteModel::GetEc() const
 {
    return (40.000 * sqrt(m_Fc * 1000) + 1000.000);
 }
+
+std::vector<StrainRange> UnconfinedConcreteModel::GetStrainRanges() const
+{
+   return {
+      { -Float64_Max, m_MinStrain, StressVariation::Constant }, // crushed, the stress stays at its last value
+      { m_MinStrain, 0.0, StressVariation::Nonlinear },
+      { 0.0, Float64_Max, StressVariation::None } // cracked
+   };
+}

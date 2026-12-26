@@ -125,7 +125,6 @@ namespace RCSectionUnitTests
          GeneralSectionSolver general;
          IsMisuse([&] {general.Solve(Plane3d(0.001)); }); // no section
          IsMisuse([&] {general.SetSlices(0); });
-         IsMisuse([&] {general.SetSliceGrowthFactor(-1.0); });
 
          MomentCapacitySolver capacity;
          IsMisuse([&] {capacity.Solve(0.0, 0.0, -0.003, 0.0, Method::FixedCompressionStrain); });
@@ -135,8 +134,6 @@ namespace RCSectionUnitTests
 
          CrackedSectionSolver cracked;
          IsMisuse([&] {cracked.Solve(0.0); });
-         IsMisuse([&] {cracked.SetSlices(0); });
-         IsMisuse([&] {cracked.SetSliceGrowthFactor(-1.0); });
          IsMisuse([&] {cracked.SetTolerance(-1.0); });
          IsMisuse([&] {cracked.SetMaxIterations(0); });
 
@@ -198,13 +195,11 @@ namespace RCSectionUnitTests
          auto check = [&](auto& solver)
          {
             solver.SetSection(section);
-            solver.SetSlices(12);
-            solver.SetSliceGrowthFactor(2.0);
+            if constexpr (requires { solver.SetSlices(12); }) solver.SetSlices(12); // the cracked section solver doesn't need slices
             solver.SetTolerance(0.02);
             solver.SetMaxIterations(60);
             Assert::IsTrue(section == solver.GetSection());
-            Assert::AreEqual((IndexType)12, solver.GetSlices());
-            Assert::AreEqual(2.0, solver.GetSliceGrowthFactor());
+            if constexpr (requires { solver.GetSlices(); }) Assert::AreEqual((IndexType)12, solver.GetSlices());
             Assert::AreEqual(0.02, solver.GetTolerance());
             Assert::AreEqual((IndexType)60, solver.GetMaxIterations());
          };

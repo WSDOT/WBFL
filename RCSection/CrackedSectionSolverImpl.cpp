@@ -40,28 +40,6 @@ const std::shared_ptr<const IGeneralSection>& CrackedSectionSolverImpl::GetSecti
    return m_Section;
 }
 
-void CrackedSectionSolverImpl::SetSlices(IndexType nSlices)
-{
-   PRECONDITION(0 < nSlices);
-   m_nSlices = nSlices;
-}
-
-IndexType CrackedSectionSolverImpl::GetSlices() const
-{
-   return m_nSlices;
-}
-
-void CrackedSectionSolverImpl::SetSliceGrowthFactor(Float64 sliceGrowthFactor)
-{
-   PRECONDITION(0 <= sliceGrowthFactor);
-   m_SliceGrowthFactor = sliceGrowthFactor;
-}
-
-Float64 CrackedSectionSolverImpl::GetSliceGrowthFactor() const
-{
-   return m_SliceGrowthFactor;
-}
-
 void CrackedSectionSolverImpl::SetTolerance(Float64 tolerance)
 {
    PRECONDITION(0 <= tolerance);
@@ -101,8 +79,7 @@ std::unique_ptr<CrackedSectionSolution> CrackedSectionSolverImpl::Solve(Float64 
    PRECONDITION_NOT_NULL(m_Section);
 
    SectionSlicer slicer;
-   auto slices = slicer.CutSection(*m_Section, naAngle, m_nSlices, m_SliceGrowthFactor);
-   std::sort(slices.begin(), slices.end(), [](const auto& a, const auto& b) {return b.Centroid.Y() < a.Centroid.Y(); });
+   const auto shapes = slicer.RotateSection(*m_Section, naAngle);
 
    std::vector<std::pair<Stiffness, Stiffness>> stiffness; // foreground and background of each shape
    const IndexType nShapes = m_Section->GetShapeCount();
@@ -115,11 +92,11 @@ std::unique_ptr<CrackedSectionSolution> CrackedSectionSolverImpl::Solve(Float64 
    Float64 Ylower = slicer.GetBottom();
    Float64 Yupper = slicer.GetTop();
 
-   auto trial = AnalyzeSection(slicer, slices, stiffness, Ylower);
+   auto trial = AnalyzeSection(slicer, shapes, stiffness, Ylower);
    Float64 result_lower = Ylower - trial.Centroid.Y();
    Float64 result = result_lower;
 
-   trial = AnalyzeSection(slicer, slices, stiffness, Yupper);
+   trial = AnalyzeSection(slicer, shapes, stiffness, Yupper);
    Float64 result_upper = Yupper - trial.Centroid.Y();
 
    int side = 0;
@@ -130,7 +107,7 @@ std::unique_ptr<CrackedSectionSolution> CrackedSectionSolverImpl::Solve(Float64 
          break; // converged
 
       const Float64 Y = (result_upper * Ylower - result_lower * Yupper) / (result_upper - result_lower);
-      trial = AnalyzeSection(slicer, slices, stiffness, Y);
+      trial = AnalyzeSection(slicer, shapes, stiffness, Y);
       result = Y - trial.Centroid.Y();
       WBFL_LOG(Category, Trace, _T("cracked section, iteration {}: neutral axis at {:.6f} in, centroid at {:.6f} in"), iter + 1, Inch(Y), Inch(trial.Centroid.Y()));
 
@@ -164,10 +141,10 @@ std::unique_ptr<CrackedSectionSolution> CrackedSectionSolverImpl::Solve(Float64 
    return std::make_unique<CrackedSectionSolution>(trial.Centroid, std::move(trial.Slices));
 }
 
-CrackedSectionSolverImpl::Trial CrackedSectionSolverImpl::AnalyzeSection(const SectionSlicer& slicer, const std::vector<SectionSlicer::Slice>& slices, const std::vector<std::pair<Stiffness, Stiffness>>& stiffness, Float64 Yguess) const
+CrackedSectionSolverImpl::Trial CrackedSectionSolverImpl::AnalyzeSection(const SectionSlicer& slicer, const std::vector<SectionSlicer::Slice>& shapes, const std::vector<std::pair<Stiffness, Stiffness>>& stiffness, Float64 Yguess) const
 {
    Trial trial;
-   trial.Slices.reserve(slices.size() + stiffness.size());
+   trial.Slices.reserve(2 * shapes.size());
 
    // first moment of area
    Float64 EA = 0;
@@ -194,19 +171,15 @@ CrackedSectionSolverImpl::Trial CrackedSectionSolverImpl::AnalyzeSection(const S
       trial.Slices.emplace_back(std::make_unique<CrackedSectionSlice>(slice.ShapeIdx, slice.Shape, slice.Area, slice.Centroid, Efg, Ebg));
    };
 
-   for (const auto& slice : slices)
+   // the materials are elastic, so the only cut needed is at the neutral axis
+   for (const auto& shape : shapes)
    {
-      if (slice.Spans(Yguess))
-      {
-         // the neutral axis passes through this slice: add the parts on each side of it
-         if (auto top = slicer.Cut(slice.ShapeIdx, *slice.Shape, slice.Top, Yguess)) add(*top);
-         if (auto bottom = slicer.Cut(slice.ShapeIdx, *slice.Shape, Yguess, slice.Bottom)) add(*bottom);
-      }
-      else
-      {
-         add(slice);
-      }
+      if (auto top = slicer.CutAbove(shape, Yguess)) add(*top);
+      if (auto bottom = slicer.CutBelow(shape, Yguess)) add(*bottom);
    }
+
+   // from the top of the section to the bottom
+   std::sort(trial.Slices.begin(), trial.Slices.end(), [](const auto& a, const auto& b) {return b->GetCentroid().Y() < a->GetCentroid().Y(); });
 
    if (!IsZero(EA))
    {

@@ -227,7 +227,6 @@ void gbtComputeAlternativeStressRequirements(gbtAlternativeTensileStressRequirem
 
          WBFL::RCSection::GeneralSectionSolver solver;
          solver.SetSlices(5); // we are using the tension side shape, so we don't need too many slices
-         solver.SetSliceGrowthFactor(0.25); // start with small slices on the tension side and then grow as they move to the compression side (tension is going to zero so it has a smaller contribution per slice)
          solver.SetSection(section);
 
          pRequirements->tensionForceSolution = solver.Solve(stressPlane);

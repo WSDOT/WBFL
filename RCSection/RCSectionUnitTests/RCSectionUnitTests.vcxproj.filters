@@ -78,6 +78,9 @@
     <ClCompile Include="TestSolverFixes.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="TestSlices.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="TestXRCSection.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>

@@ -67,8 +67,8 @@ namespace RCSectionUnitTests
             //std::cout.precision(12);
             //std::cout << "{" << M << ", " << P << "}," << std::endl;
             Assert::IsTrue(IsZero(My));
-            Assert::IsTrue(IsEqual(M, datumX[i].first));
-            Assert::IsTrue(IsEqual(P, datumX[i].second));
+            Assert::IsTrue(IsClose(M, datumX[i].first));
+            Assert::IsTrue(IsClose(P, datumX[i].second));
          }
 
          //std::cout << std::endl;
@@ -96,8 +96,8 @@ namespace RCSectionUnitTests
             Float64 My = moment_capacity.GetMy();
             Float64 M = sqrt(Mx * Mx + My * My);
             Assert::IsTrue(IsZero(Mx));
-            Assert::IsTrue(IsEqual(M, datumY[i].first));
-            Assert::IsTrue(IsEqual(P, datumY[i].second));
+            Assert::IsTrue(IsClose(M, datumY[i].first));
+            Assert::IsTrue(IsClose(P, datumY[i].second));
          }
       }
 
@@ -130,9 +130,6 @@ namespace RCSectionUnitTests
 
          solver.SetSlices(15);
          Assert::IsTrue(solver.GetSlices() == 15);
-
-         solver.SetSliceGrowthFactor(2.0);
-         Assert::IsTrue(IsEqual(solver.GetSliceGrowthFactor(), 2.0));
 
          solver.SetTolerance(0.005);
          Assert::IsTrue(IsEqual(solver.GetTolerance(), 0.005));

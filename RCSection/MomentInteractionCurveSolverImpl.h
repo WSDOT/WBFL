@@ -39,9 +39,6 @@ namespace WBFL
          void SetSlices(IndexType nSlices);
          IndexType GetSlices() const;
 
-         void SetSliceGrowthFactor(Float64 sliceGrowthFactor);
-         Float64 GetSliceGrowthFactor() const;
-
          void SetTolerance(Float64 tolerance);
          Float64 GetTolerance() const;
 

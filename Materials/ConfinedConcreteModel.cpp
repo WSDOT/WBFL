@@ -170,3 +170,8 @@ Float64 ConfinedConcreteModel::GetEc() const
 {
    return 60000.0 * sqrt(m_fco); // psi
 }
+
+std::vector<StrainRange> ConfinedConcreteModel::GetStrainRanges() const
+{
+   return { { -Float64_Max, 0.0, StressVariation::Nonlinear }, { 0.0, Float64_Max, StressVariation::None } };
+}

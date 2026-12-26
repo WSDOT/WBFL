@@ -49,16 +49,6 @@ IndexType MomentCurvatureSolverImpl::GetSlices() const
    return m_CapacitySolver.GetSlices();
 }
 
-void MomentCurvatureSolverImpl::SetSliceGrowthFactor(Float64 sliceGrowthFactor)
-{
-   m_CapacitySolver.SetSliceGrowthFactor(sliceGrowthFactor);
-}
-
-Float64 MomentCurvatureSolverImpl::GetSliceGrowthFactor() const
-{
-   return m_CapacitySolver.GetSliceGrowthFactor();
-}
-
 void MomentCurvatureSolverImpl::SetTolerance(Float64 tolerance)
 {
    m_CapacitySolver.SetTolerance(tolerance);

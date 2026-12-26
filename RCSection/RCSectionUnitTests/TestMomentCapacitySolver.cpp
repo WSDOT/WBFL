@@ -56,7 +56,6 @@ namespace RCSectionUnitTests
 
          MomentCapacitySolver solver;
          solver.SetSlices(10);
-         solver.SetSliceGrowthFactor(3);
          solver.SetTolerance(0.001);
          solver.SetSection(section);
 
@@ -67,23 +66,23 @@ namespace RCSectionUnitTests
          Float64 My = solution->GetMy();
 
          Assert::IsTrue(IsZero(Fz, 0.001));
-         Assert::IsTrue(IsEqual(Mx, -6888.22801));
+         Assert::IsTrue(IsClose(Mx, -6875.3302));
          Assert::IsTrue(IsZero(My));
 
          Float64 c = solution->GetDepthToNeutralAxis();
-         Assert::IsTrue(IsEqual(c, 1.852083));
+         Assert::IsTrue(IsClose(c, 2.0431232));
 
          Float64 dc = solution->GetDepthToCompressionResultant();
-         Assert::IsTrue(IsEqual(dc, 0.926042));
+         Assert::IsTrue(IsClose(dc, 0.88628979));
 
          Float64 de = solution->GetDepthToTensionResultant();
-         Assert::IsTrue(IsEqual(de, 41.433434));
+         Assert::IsTrue(IsClose(de, 46));
 
          Float64 moment_arm = solution->GetMomentArm();
          Assert::IsTrue(IsEqual(moment_arm, de - dc));
 
          Float64 k = solution->GetCurvature();
-         Assert::IsTrue(IsEqual(k, 0.00161979));
+         Assert::IsTrue(IsClose(k, 0.0014683402));
 
          auto incrementalStrainPlane = solution->GetIncrementalStrainPlane();
 
@@ -98,23 +97,23 @@ namespace RCSectionUnitTests
          incrementalStrainPlane = solution->GetIncrementalStrainPlane();
 
          Assert::IsTrue(IsZero(Fz, 0.001));
-         Assert::IsTrue(IsEqual(Mx, 6888.22801));
+         Assert::IsTrue(IsClose(Mx, 6875.3302));
          Assert::IsTrue(IsZero(My));
 
          c = solution->GetDepthToNeutralAxis();
-         Assert::IsTrue(IsEqual(c, 1.852083));
+         Assert::IsTrue(IsClose(c, 2.0431232));
 
          dc = solution->GetDepthToCompressionResultant();
-         Assert::IsTrue(IsEqual(dc, 0.926042));
+         Assert::IsTrue(IsClose(dc, 0.88628979));
 
          de = solution->GetDepthToTensionResultant();
-         Assert::IsTrue(IsEqual(de, 41.433434));
+         Assert::IsTrue(IsClose(de, 46));
 
          moment_arm = solution->GetMomentArm();
          Assert::IsTrue(IsEqual(moment_arm, de - dc));
 
          k = solution->GetCurvature();
-         Assert::IsTrue(IsEqual(k, -0.00161979));
+         Assert::IsTrue(IsClose(k, -0.0014683402));
 
          ec = incrementalStrainPlane.GetZ(0.00, -H / 2);
          Assert::IsTrue(IsEqual(ec, -0.003));
@@ -128,22 +127,22 @@ namespace RCSectionUnitTests
 
          Assert::IsTrue(IsZero(Fz, 0.001));
          Assert::IsTrue(IsZero(Mx));
-         Assert::IsTrue(IsEqual(My, -3374.92488));
+         Assert::IsTrue(IsClose(My, -3349.1948));
 
          c = solution->GetDepthToNeutralAxis();
-         Assert::IsTrue(IsEqual(c, 1.438523));
+         Assert::IsTrue(IsClose(c, 1.5270661));
 
          dc = solution->GetDepthToCompressionResultant();
-         Assert::IsTrue(IsEqual(dc, 0.630138));
+         Assert::IsTrue(IsClose(dc, 0.63613558));
 
          de = solution->GetDepthToTensionResultant();
-         Assert::IsTrue(IsEqual(de, 14.77174));
+         Assert::IsTrue(IsClose(de, 15.801989));
 
          moment_arm = solution->GetMomentArm();
          Assert::IsTrue(IsEqual(moment_arm, de - dc));
 
          k = solution->GetCurvature();
-         Assert::IsTrue(IsEqual(k, 0.00208547));
+         Assert::IsTrue(IsClose(k, 0.0019645515));
 
          ec = incrementalStrainPlane.GetZ(-W / 2, 0.00);
          Assert::IsTrue(IsEqual(ec, -0.003));
@@ -157,22 +156,22 @@ namespace RCSectionUnitTests
 
          Assert::IsTrue(IsZero(Fz, 0.001));
          Assert::IsTrue(IsZero(Mx));
-         Assert::IsTrue(IsEqual(My, 3374.92488));
+         Assert::IsTrue(IsClose(My, 3349.1948));
 
          c = solution->GetDepthToNeutralAxis();
-         Assert::IsTrue(IsEqual(c, 1.438523));
+         Assert::IsTrue(IsClose(c, 1.5270661));
 
          dc = solution->GetDepthToCompressionResultant();
-         Assert::IsTrue(IsEqual(dc, 0.630138));
+         Assert::IsTrue(IsClose(dc, 0.63613558));
 
          de = solution->GetDepthToTensionResultant();
-         Assert::IsTrue(IsEqual(de, 14.77174));
+         Assert::IsTrue(IsClose(de, 15.801989));
 
          moment_arm = solution->GetMomentArm();
          Assert::IsTrue(IsEqual(moment_arm, de - dc));
 
          k = solution->GetCurvature();
-         Assert::IsTrue(IsEqual(k, -0.00208547));
+         Assert::IsTrue(IsClose(k, -0.0019645515));
 
          ec = incrementalStrainPlane.GetZ(W / 2, 0.00);
          Assert::IsTrue(IsEqual(ec, -0.003));
@@ -191,23 +190,23 @@ namespace RCSectionUnitTests
          incrementalStrainPlane = solution->GetIncrementalStrainPlane();
 
          Assert::IsTrue(IsZero(Fz, 0.001));
-         Assert::IsTrue(IsEqual(Mx, 6884.17511, 0.0001));
+         Assert::IsTrue(IsClose(Mx, 6876.5496));
          Assert::IsTrue(IsZero(My));
 
          c = solution->GetDepthToNeutralAxis();
-         Assert::IsTrue(IsEqual(c, 1.667856));
+         Assert::IsTrue(IsClose(c, 2.1050865));
 
          dc = solution->GetDepthToCompressionResultant();
-         Assert::IsTrue(IsEqual(dc, 0.83393));
+         Assert::IsTrue(IsClose(dc, 0.8782948));
 
          de = solution->GetDepthToTensionResultant();
-         Assert::IsTrue(IsEqual(de, 45.78926));
+         Assert::IsTrue(IsClose(de, 46));
 
          moment_arm = solution->GetMomentArm();
          Assert::IsTrue(IsEqual(moment_arm, de - dc));
 
          k = solution->GetCurvature();
-         Assert::IsTrue(IsEqual(k, -0.0017987));
+         Assert::IsTrue(IsClose(k, -0.0014251196));
 
          ec = incrementalStrainPlane.GetZ(0.00, -H / 2);
          Assert::IsTrue(IsEqual(ec, -0.003));
@@ -262,7 +261,6 @@ namespace RCSectionUnitTests
 
          MomentCapacitySolver solver;
          solver.SetSlices(10);
-         solver.SetSliceGrowthFactor(3);
          solver.SetTolerance(0.001);
          solver.SetSection(section);
 
@@ -275,7 +273,7 @@ namespace RCSectionUnitTests
          Float64 My = solution->GetMy();
 
          Assert::IsTrue(IsZero(Fz, 0.001));
-         Assert::IsTrue(IsEqual(Mx, -34044.067077037711));
+         Assert::IsTrue(IsClose(Mx, -34170.219));
          Assert::IsTrue(IsZero(My));
 
          auto incrementalStrainPlane = solution->GetIncrementalStrainPlane();
@@ -298,7 +296,7 @@ namespace RCSectionUnitTests
          incrementalStrainPlane = solution->GetIncrementalStrainPlane();
 
          Assert::IsTrue(IsZero(Fz, 0.001));
-         Assert::IsTrue(IsEqual(Mx, -34044.067077037762));
+         Assert::IsTrue(IsClose(Mx, -34170.219));
          Assert::IsTrue(IsZero(My));
 
          ec = incrementalStrainPlane.GetZ(0.00, -H / 2);
@@ -319,7 +317,7 @@ namespace RCSectionUnitTests
          incrementalStrainPlane = solution->GetIncrementalStrainPlane();
 
          Assert::IsTrue(IsZero(Fz, 0.001));
-         Assert::IsTrue(IsEqual(Mx, -7179.6800558284367));
+         Assert::IsTrue(IsClose(Mx, -7254.4659));
          Assert::IsTrue(IsZero(My));
 
          ec = incrementalStrainPlane.GetZ(0.00, H / 2);
@@ -340,7 +338,7 @@ namespace RCSectionUnitTests
          incrementalStrainPlane = solution->GetIncrementalStrainPlane();
 
          Assert::IsTrue(IsZero(Fz, 0.001));
-         Assert::IsTrue(IsEqual(Mx, -7179.6800558276200, 0.01)); // the axial force tolerance of the solver allows this much
+         Assert::IsTrue(IsClose(Mx, -7253.4864)); // the axial force tolerance of the solver allows this much
          Assert::IsTrue(IsZero(My));
 
          ec = incrementalStrainPlane.GetZ(0.00, H / 2);
@@ -433,7 +431,6 @@ namespace RCSectionUnitTests
 
          MomentCapacitySolver solver;
          solver.SetSlices(50);
-         solver.SetSliceGrowthFactor(1);
          solver.SetTolerance(0.0001);
          solver.SetSection(section);
 
@@ -456,7 +453,7 @@ namespace RCSectionUnitTests
          auto incrementalStrainPlane = solution->GetIncrementalStrainPlane();
 
          Assert::IsTrue(IsZero(Fz, 0.001));
-         Assert::IsTrue(IsEqual(Mx, -181098.57017320217));
+         Assert::IsTrue(IsClose(Mx, -181113.15));
          Assert::IsTrue(IsZero(My));
          Float64 Msl = -Mx;
 
@@ -464,10 +461,10 @@ namespace RCSectionUnitTests
          Assert::IsTrue(IsEqual(ec, esl - ei));
 
          Float64 c = solution->GetDepthToNeutralAxis(); // location of neutral axis below top of girder
-         Assert::IsTrue(IsEqual(c, 30.888677550628351)); // 30.7" from top of girder from FHWA example slides
+         Assert::IsTrue(IsClose(c, 30.889571)); // 30.7" from top of girder from FHWA example slides
 
          Float64 Ysl = solution->GetCurvature();
-         Assert::IsTrue(IsEqual(Ysl, 3.6270706495074482e-05)); // 0.0000545 from FHWA example slides
+         Assert::IsTrue(IsClose(Ysl, 3.6271748e-05)); // 0.0000545 from FHWA example slides
 
          // Nominal moment capacity at crack localization, Ml and Yl
          solution = solver.Solve(0.00, 0.00, 0.0045, 0.0, MomentCapacitySolver::SolutionMethod::FixedTensionStrain);
@@ -481,7 +478,7 @@ namespace RCSectionUnitTests
          incrementalStrainPlane = solution->GetIncrementalStrainPlane();
 
          Assert::IsTrue(IsZero(Fz, 0.001));
-         Assert::IsTrue(IsEqual(Mx, -225562.34822251741));
+         Assert::IsTrue(IsClose(Mx, -225570));
          Assert::IsTrue(IsZero(My));
          Float64 Ml = -Mx;
 
@@ -489,10 +486,10 @@ namespace RCSectionUnitTests
          Assert::IsTrue(IsEqual(ec, 0.0045));
 
          c = solution->GetDepthToNeutralAxis(); // location of neutral axis below top of girder
-         Assert::IsTrue(IsEqual(c, 20.377082883243805)); // 25.5-10" = 15.5" from top of girder from FHWA example slides
+         Assert::IsTrue(IsClose(c, 20.38385)); // 25.5-10" = 15.5" from top of girder from FHWA example slides
 
          Float64 Yl = solution->GetCurvature();
-         Assert::IsTrue(IsEqual(Yl, 0.00010315678770302787)); // 0.0001167 from FHWA example slides
+         Assert::IsTrue(IsClose(Yl, 0.00010317279)); // 0.0001167 from FHWA example slides
 
          // Nominal moment capacity at compression strain limit in UHPC section, Mc, Yc
          // fixed strain at top of girder (not top of section/top of deck)
@@ -507,24 +504,24 @@ namespace RCSectionUnitTests
          incrementalStrainPlane = solution->GetIncrementalStrainPlane();
 
          Assert::IsTrue(IsZero(Fz, 0.001));
-         Assert::IsTrue(IsEqual(Mx, -223570.08762778816));
+         Assert::IsTrue(IsClose(Mx, -223619.66));
          Assert::IsTrue(IsZero(My));
          Float64 Mc = -Mx;
 
          ec = incrementalStrainPlane.GetZ(0.00, 10.0); // strain at top of deck
-         Assert::IsTrue(IsEqual(ec, -0.010052730543170270));
+         Assert::IsTrue(IsClose(ec, -0.010025258));
 
          ec = incrementalStrainPlane.GetZ(0.00, -h); // strain at bottom of beam
-         Assert::IsTrue(IsEqual(ec, 0.031884744933119456));
+         Assert::IsTrue(IsClose(ec, 0.031736392));
 
          ec = incrementalStrainPlane.GetZ(0.00, 0.00);
          Assert::IsTrue(IsEqual(ec, -0.0035)); // strain at top of girder
 
          c = solution->GetDepthToNeutralAxis(); // location of neutral axis
-         Assert::IsTrue(IsEqual(c, 15.341284792563254));
+         Assert::IsTrue(IsClose(c, 15.363773));
 
          Float64 Yc = solution->GetCurvature();
-         Assert::IsTrue(IsEqual(Yc, 0.00065527305431702684));
+         Assert::IsTrue(IsClose(Yc, 0.00065252578));
 
          // Nominal moment capacity at compression strain limit in deck, Md, Yd
          solution = solver.Solve(0.00, 0.00, -0.003, 0.0, MomentCapacitySolver::SolutionMethod::FixedCompressionStrain); // exceeds tensile capacity of UHPC
@@ -538,7 +535,7 @@ namespace RCSectionUnitTests
          incrementalStrainPlane = solution->GetIncrementalStrainPlane();
 
          Assert::IsTrue(IsZero(Fz, 0.001));
-         Assert::IsTrue(IsEqual(Mx, -217497.65849270599));
+         Assert::IsTrue(IsClose(Mx, -217431.19));
          Assert::IsTrue(IsZero(My));
          Float64 Md = -Mx;
 
@@ -546,10 +543,10 @@ namespace RCSectionUnitTests
          Assert::IsTrue(IsEqual(ec, -0.003));
 
          c = solution->GetDepthToNeutralAxis(); // location of neutral axis
-         Assert::IsTrue(IsEqual(c, 17.190295278682484));
+         Assert::IsTrue(IsClose(c, 17.188718));
 
          Float64 Yd = solution->GetCurvature();
-         Assert::IsTrue(IsEqual(Yd, 0.00017451707206683477));
+         Assert::IsTrue(IsClose(Yd, 0.00017453308));
 
          // Nominal moment capacity at maximum usable strain of reinforcement, Mt, Yt
          solution = solver.Solve(0.00, 0.00, 0.035 - ei, Y, MomentCapacitySolver::SolutionMethod::FixedStrain); // strain exceeds crushing strain of UHPC
@@ -563,7 +560,7 @@ namespace RCSectionUnitTests
          incrementalStrainPlane = solution->GetIncrementalStrainPlane();
 
          Assert::IsTrue(IsZero(Fz, 0.001));
-         Assert::IsTrue(IsEqual(Mx, -223602.40886387459));
+         Assert::IsTrue(IsClose(Mx, -223613.27));
          Assert::IsTrue(IsZero(My));
          Float64 Mt = -Mx;
 
@@ -571,21 +568,21 @@ namespace RCSectionUnitTests
          Assert::IsTrue(IsEqual(ec, 0.035 - ei));
 
          c = solution->GetDepthToNeutralAxis(); // location of neutral axis
-         Assert::IsTrue(IsEqual(c, 15.449766641678792));
+         Assert::IsTrue(IsClose(c, 15.457912));
 
          Float64 Yt = solution->GetCurvature();
-         Assert::IsTrue(IsEqual(Yt, 0.00062660096305226180));
+         Assert::IsTrue(IsClose(Yt, 0.00062671063));
 
          // Ductility ratio
          IndexType i = MinIndex(fabs(Yl), fabs(Yc), fabs(Yd), fabs(Yt)); // want least curvature
          Float64 Mn = (i == 0 ? Ml : i == 1 ? Mc : i == 2 ? Md : Mt);
          Float64 Yn = (i == 0 ? Yl : i == 1 ? Yc : i == 2 ? Yd : Yt);
          Float64 mu = Yn / Ysl;
-         Assert::IsTrue(IsEqual(mu, 2.8440799110719399));
+         Assert::IsTrue(IsClose(mu, 2.8444395));
 
          Float64 phi = 0.75 + 0.15 * (mu - 1.0) / (3.0 - 1.0);
          phi = std::clamp(phi, 0.75, 0.90);
-         Assert::IsTrue(IsEqual(phi, 0.88830599333039550));
+         Assert::IsTrue(IsClose(phi, 0.88833296));
          //Float64 Mr = phi*Mn;
       }
 
@@ -693,7 +690,6 @@ namespace RCSectionUnitTests
 
          MomentCapacitySolver solver;
          solver.SetSlices(50);
-         solver.SetSliceGrowthFactor(1);
          solver.SetTolerance(0.0001);
          solver.SetSection(section);
 
@@ -717,7 +713,7 @@ namespace RCSectionUnitTests
          auto incrementalStrainPlane = solution->GetIncrementalStrainPlane();
 
          Assert::IsTrue(IsZero(Fz, 0.001));
-         Assert::IsTrue(IsEqual(Mx, -164299.60969484772));
+         Assert::IsTrue(IsClose(Mx, -164318.58));
          Assert::IsTrue(IsZero(My));
          Float64 Msl = -Mx;
 
@@ -734,13 +730,13 @@ namespace RCSectionUnitTests
          Assert::IsTrue(IsEqual(ec, esl));
 
          Float64 c = solution->GetDepthToNeutralAxis(); // location of neutral axis below top of girder
-         Assert::IsTrue(IsEqual(c, 41.946997318037461)); // 40.7" from top of girder from FHWA example slides
+         Assert::IsTrue(IsClose(c, 41.946991)); // 40.7" from top of girder from FHWA example slides
 
          ec = strainPlane->GetZ(0.00, -h) + incrementalStrainPlane.GetZ(0.00, -h); // strain at bottom of girder
-         Assert::IsTrue(IsEqual(ec, 0.0011746386224908293)); // 0.00127 from FHWA example slides
+         Assert::IsTrue(IsClose(ec, 0.0011746386)); // 0.00127 from FHWA example slides
 
          Float64 Ysl = ec / (H - c); // curvature
-         Assert::IsTrue(IsEqual(Ysl, 5.3264339529218973e-05)); // 0.0000545 from FHWA example slides
+         Assert::IsTrue(IsClose(Ysl, 5.3264323e-05)); // 0.0000545 from FHWA example slides
 
          // Nominal moment capacity at crack localization, Ml and Yl (slide 51)
          solution = solver.Solve(0.00, 0.00, 0.0045 - 0.99 / 6933, 0.0, MomentCapacitySolver::SolutionMethod::FixedTensionStrain);
@@ -754,7 +750,7 @@ namespace RCSectionUnitTests
          incrementalStrainPlane = solution->GetIncrementalStrainPlane();
 
          Assert::IsTrue(IsZero(Fz, 0.001));
-         Assert::IsTrue(IsEqual(Mx, -218718.17250680181));
+         Assert::IsTrue(IsClose(Mx, -218748.89));
          Assert::IsTrue(IsZero(My));
          Float64 Ml = -Mx;
 
@@ -762,10 +758,10 @@ namespace RCSectionUnitTests
          Assert::IsTrue(IsEqual(ec, 0.0045));
 
          c = solution->GetDepthToNeutralAxis(); // location of neutral axis below top of girder
-         Assert::IsTrue(IsEqual(c, 25.742792233456484)); // 25.5" from top of girder from FHWA example slides
+         Assert::IsTrue(IsClose(c, 25.745189)); // 25.5" from top of girder from FHWA example slides
 
          Float64 Yl = solution->GetCurvature();
-         Assert::IsTrue(IsEqual(Yl, 0.00011762489378368373)); // 0.0001167 from FHWN example slides
+         Assert::IsTrue(IsClose(Yl, 0.00011763226)); // 0.0001167 from FHWN example slides
 
          // Nominal moment capacity at compression strain limit in UHPC section, Mc, Yc
          // fixed strain at top of girder (not top of section/top of deck)
@@ -781,24 +777,24 @@ namespace RCSectionUnitTests
          incrementalStrainPlane = solution->GetIncrementalStrainPlane();
 
          Assert::IsTrue(IsZero(Fz, 0.001));
-         Assert::IsTrue(IsEqual(Mx, -223615.85443648804, 0.001)); // the axial force tolerance of the solver allows this much
+         Assert::IsTrue(IsClose(Mx, -223659.24)); // the axial force tolerance of the solver allows this much
          Assert::IsTrue(IsZero(My));
          Float64 Mc = -Mx;
 
          ec = strainPlane->GetZ(0.00, 10.00) + incrementalStrainPlane.GetZ(0.00, 10.0); // strain at top of deck
-         Assert::IsTrue(IsEqual(ec, -0.010120459978491793));
+         Assert::IsTrue(IsClose(ec, -0.010089861));
 
          ec = strainPlane->GetZ(0.00, -h) + incrementalStrainPlane.GetZ(0.00, -h); // strain at bottom of beam
-         Assert::IsTrue(IsEqual(ec, 0.032250483883855680));
+         Assert::IsTrue(IsClose(ec, 0.032085252));
 
          ec = strainPlane->GetZ(0.00, 0.00) + incrementalStrainPlane.GetZ(0.00, 0.00);
          Assert::IsTrue(IsEqual(ec, -0.0035));
 
          c = solution->GetDepthToNeutralAxis(); // location of neutral axis
-         Assert::IsTrue(IsEqual(c, 15.286641730892747));
+         Assert::IsTrue(IsClose(c, 15.311189));
 
          Float64 Yc = solution->GetCurvature();
-         Assert::IsTrue(IsEqual(Yc, 0.00066204599784917915));
+         Assert::IsTrue(IsClose(Yc, 0.00065898614));
 
          // Nominal moment capacity at compression strain limit in deck, Md, Yd
          // this case not in FHWA example
@@ -813,7 +809,7 @@ namespace RCSectionUnitTests
          incrementalStrainPlane = solution->GetIncrementalStrainPlane();
 
          Assert::IsTrue(IsZero(Fz, 0.001));
-         Assert::IsTrue(IsEqual(Mx, -220305.78201001103));
+         Assert::IsTrue(IsClose(Mx, -220253.22));
          Assert::IsTrue(IsZero(My));
          Float64 Md = -Mx;
 
@@ -826,10 +822,10 @@ namespace RCSectionUnitTests
 
 
          c = solution->GetDepthToNeutralAxis(); // location of neutral axis
-         Assert::IsTrue(IsEqual(c, 16.568688039937381));
+         Assert::IsTrue(IsClose(c, 16.577214));
 
          Float64 Yd = solution->GetCurvature();
-         Assert::IsTrue(IsEqual(Yd, 0.00027603790721190399));
+         Assert::IsTrue(IsClose(Yd, 0.00027589594));
 
          // Nominal moment capacity at maximum usable strain of reinforcement, Mt, Yt
          // this case not in FHWA example
@@ -844,7 +840,7 @@ namespace RCSectionUnitTests
          incrementalStrainPlane = solution->GetIncrementalStrainPlane();
 
          Assert::IsTrue(IsZero(Fz, 0.001));
-         Assert::IsTrue(IsEqual(Mx, -223660.09745040588));
+         Assert::IsTrue(IsClose(Mx, -223664.4));
          Assert::IsTrue(IsZero(My));
          Float64 Mt = -Mx;
 
@@ -861,21 +857,21 @@ namespace RCSectionUnitTests
          Assert::IsTrue(IsEqual(ec, 0.035));
 
          c = solution->GetDepthToNeutralAxis(); // location of neutral axis
-         Assert::IsTrue(IsEqual(c, 15.402116413297318));
+         Assert::IsTrue(IsClose(c, 15.413946));
 
          Float64 Yt = solution->GetCurvature();
-         Assert::IsTrue(IsEqual(Yt, 0.00062764776124294764));
+         Assert::IsTrue(IsClose(Yt, 0.00062780714));
 
          // Ductility ratio
          IndexType i = MinIndex(fabs(Yl), fabs(Yc), fabs(Yd), fabs(Yt)); // want least curvature
          Float64 Mn = (i == 0 ? Ml : i == 1 ? Mc : i == 2 ? Md : Mt);
          Float64 Yn = (i == 0 ? Yl : i == 1 ? Yc : i == 2 ? Yd : Yt);
          Float64 mu = Yn / Ysl;
-         Assert::IsTrue(IsEqual(mu, 2.2083235204514042)); // 2.14 from FHWA example slides
+         Assert::IsTrue(IsClose(mu, 2.2084626)); // 2.14 from FHWA example slides
 
          Float64 phi = 0.75 + 0.15 * (mu - 1.0) / (3.0 - 1.0);
          phi = std::clamp(phi, 0.75, 0.90);
-         Assert::IsTrue(IsEqual(phi, 0.84062426403385526)); // 0.83 from FHWA example
+         Assert::IsTrue(IsClose(phi, 0.84063469)); // 0.83 from FHWA example
          //Float64 Mr = phi*Mn;
       }
 
@@ -936,7 +932,6 @@ namespace RCSectionUnitTests
 
          MomentCapacitySolver solver;
          solver.SetSlices(100);
-         solver.SetSliceGrowthFactor(0);
          solver.SetTolerance(0.001);
          solver.SetSection(section);
 
@@ -952,23 +947,23 @@ namespace RCSectionUnitTests
          Mx = WBFL::Units::ConvertFromSysUnits(Mx, WBFL::Units::Measure::KipFeet);
 
          Assert::IsTrue(IsZero(Fz, 0.001));
-         Assert::IsTrue(IsEqual(Mx, -116.3116654));
+         Assert::IsTrue(IsClose(Mx, -116.33248));
          Assert::IsTrue(IsZero(My));
 
          Float64 c = WBFL::Units::ConvertFromSysUnits(solution->GetDepthToNeutralAxis(), WBFL::Units::Measure::Inch);
-         Assert::IsTrue(IsEqual(c, 12.623387));
+         Assert::IsTrue(IsClose(c, 12.623387));
 
          Float64 dc = WBFL::Units::ConvertFromSysUnits(solution->GetDepthToCompressionResultant(), WBFL::Units::Measure::Inch);
-         Assert::IsTrue(IsEqual(dc, 4.2100597));
+         Assert::IsTrue(IsClose(dc, 4.2077975));
 
          Float64 de = WBFL::Units::ConvertFromSysUnits(solution->GetDepthToTensionResultant(), WBFL::Units::Measure::Inch);
-         Assert::IsTrue(IsEqual(de, 20.5051832));
+         Assert::IsTrue(IsClose(de, 20.505838));
 
          Float64 moment_arm = solution->GetMomentArm();
          Assert::IsTrue(IsEqual(moment_arm, de - dc));
 
          Float64 k = solution->GetCurvature();
-         Assert::IsTrue(IsEqual(k, 0.0000129212444, 0.00000001));
+         Assert::IsTrue(IsClose(k, 1.2921244e-05));
 
          std::reference_wrapper<const WBFL::Geometry::Plane3d> incrementalStrainPlane = solution->GetIncrementalStrainPlane();
 
@@ -987,23 +982,23 @@ namespace RCSectionUnitTests
          Mx = WBFL::Units::ConvertFromSysUnits(Mx, WBFL::Units::Measure::KipFeet);
 
          Assert::IsTrue(IsZero(Fz, 0.001));
-         Assert::IsTrue(IsEqual(Mx, -591.34970272876944));
+         Assert::IsTrue(IsClose(Mx, -591.45132));
          Assert::IsTrue(IsZero(My));
 
          c = WBFL::Units::ConvertFromSysUnits(solution->GetDepthToNeutralAxis(), WBFL::Units::Measure::Inch);
-         Assert::IsTrue(IsEqual(c, 8.9626174836075290));
+         Assert::IsTrue(IsClose(c, 8.9620903));
 
          dc = WBFL::Units::ConvertFromSysUnits(solution->GetDepthToCompressionResultant(), WBFL::Units::Measure::Inch);
-         Assert::IsTrue(IsEqual(dc, 2.9910195801700095));
+         Assert::IsTrue(IsClose(dc, 2.9873661));
 
          de = WBFL::Units::ConvertFromSysUnits(solution->GetDepthToTensionResultant(), WBFL::Units::Measure::Inch);
-         Assert::IsTrue(IsEqual(de, 19.406907222621737));
+         Assert::IsTrue(IsClose(de, 19.408681));
 
          moment_arm = solution->GetMomentArm();
          Assert::IsTrue(IsEqual(moment_arm, de - dc));
 
          k = solution->GetCurvature();
-         Assert::IsTrue(IsEqual(k, 0.00012936023360272074));
+         Assert::IsTrue(IsClose(k, 0.00012935492));
 
          incrementalStrainPlane = solution->GetIncrementalStrainPlane();
          ec = incrementalStrainPlane.get().GetZ(0.00, Db);
@@ -1021,23 +1016,23 @@ namespace RCSectionUnitTests
          Mx = WBFL::Units::ConvertFromSysUnits(Mx, WBFL::Units::Measure::KipFeet);
 
          Assert::IsTrue(IsZero(Fz, 0.001));
-         Assert::IsTrue(IsEqual(Mx, -685.64719986516275));
+         Assert::IsTrue(IsClose(Mx, -685.80722));
          Assert::IsTrue(IsZero(My));
 
          c = WBFL::Units::ConvertFromSysUnits(solution->GetDepthToNeutralAxis(), WBFL::Units::Measure::Inch);
-         Assert::IsTrue(IsEqual(c, 8.6738076792667673));
+         Assert::IsTrue(IsClose(c, 8.6737366));
 
          dc = WBFL::Units::ConvertFromSysUnits(solution->GetDepthToCompressionResultant(), WBFL::Units::Measure::Inch);
-         Assert::IsTrue(IsEqual(dc, 2.8949297089456660));
+         Assert::IsTrue(IsClose(dc, 2.8912483));
 
          de = WBFL::Units::ConvertFromSysUnits(solution->GetDepthToTensionResultant(), WBFL::Units::Measure::Inch);
-         Assert::IsTrue(IsEqual(de, 19.558750550402124));
+         Assert::IsTrue(IsClose(de, 19.559322));
 
          moment_arm = solution->GetMomentArm();
          Assert::IsTrue(IsEqual(moment_arm, de - dc));
 
          k = solution->GetCurvature();
-         Assert::IsTrue(IsEqual(k, 0.00015776005330926543));
+         Assert::IsTrue(IsClose(k, 0.0001577592));
 
          incrementalStrainPlane = solution->GetIncrementalStrainPlane();
          ec = incrementalStrainPlane.get().GetZ(0.00, Db);
@@ -1055,23 +1050,23 @@ namespace RCSectionUnitTests
          Mx = WBFL::Units::ConvertFromSysUnits(Mx, WBFL::Units::Measure::KipFeet);
 
          Assert::IsTrue(IsZero(Fz, 0.001));
-         Assert::IsTrue(IsEqual(Mx, -699.68265568280822));
+         Assert::IsTrue(IsClose(Mx, -699.8262));
          Assert::IsTrue(IsZero(My));
 
          c = WBFL::Units::ConvertFromSysUnits(solution->GetDepthToNeutralAxis(), WBFL::Units::Measure::Inch);
-         Assert::IsTrue(IsEqual(c, 8.0319504415745122));
+         Assert::IsTrue(IsClose(c, 8.0314114));
 
          dc = WBFL::Units::ConvertFromSysUnits(solution->GetDepthToCompressionResultant(), WBFL::Units::Measure::Inch);
-         Assert::IsTrue(IsEqual(dc, 2.6812903791657448));
+         Assert::IsTrue(IsClose(dc, 2.6771401));
 
          de = WBFL::Units::ConvertFromSysUnits(solution->GetDepthToTensionResultant(), WBFL::Units::Measure::Inch);
-         Assert::IsTrue(IsEqual(de, 19.333818953013445));
+         Assert::IsTrue(IsClose(de, 19.335883));
 
          moment_arm = solution->GetMomentArm();
          Assert::IsTrue(IsEqual(moment_arm, de - dc));
 
          k = solution->GetCurvature();
-         Assert::IsTrue(IsEqual(k, 0.00018787516841197829));
+         Assert::IsTrue(IsClose(k, 0.00018786883));
 
          incrementalStrainPlane = solution->GetIncrementalStrainPlane();
          ec = incrementalStrainPlane.get().GetZ(0.00, -H / 2);
@@ -1090,23 +1085,23 @@ namespace RCSectionUnitTests
          Mx = WBFL::Units::ConvertFromSysUnits(Mx, WBFL::Units::Measure::KipFeet);
 
          Assert::IsTrue(IsZero(Fz, 0.001));
-         Assert::IsTrue(IsEqual(Mx, -496.99875340434528));
+         Assert::IsTrue(IsClose(Mx, -497.33184));
          Assert::IsTrue(IsZero(My));
 
          c = WBFL::Units::ConvertFromSysUnits(solution->GetDepthToNeutralAxis(), WBFL::Units::Measure::Inch);
-         Assert::IsTrue(IsEqual(c, 2.2295543700228144));
+         Assert::IsTrue(IsClose(c, 2.230528));
 
          dc = WBFL::Units::ConvertFromSysUnits(solution->GetDepthToCompressionResultant(), WBFL::Units::Measure::Inch);
-         Assert::IsTrue(IsEqual(dc, 0.78735338433768298));
+         Assert::IsTrue(IsClose(dc, 0.77534061));
 
          de = WBFL::Units::ConvertFromSysUnits(solution->GetDepthToTensionResultant(), WBFL::Units::Measure::Inch);
-         Assert::IsTrue(IsEqual(de, 20.175863643178527));
+         Assert::IsTrue(IsClose(de, 20.172369));
 
          moment_arm = solution->GetMomentArm();
          Assert::IsTrue(IsEqual(moment_arm, de - dc));
 
          k = solution->GetCurvature();
-         Assert::IsTrue(IsEqual(k, 0.0015698204300638766));
+         Assert::IsTrue(IsClose(k, 0.0015691352));
 
          incrementalStrainPlane = solution->GetIncrementalStrainPlane();
          ec = incrementalStrainPlane.get().GetZ(0.00, H / 2);
@@ -1143,7 +1138,6 @@ namespace RCSectionUnitTests
 
          MomentCapacitySolver solver;
          solver.SetSlices(10);
-         solver.SetSliceGrowthFactor(3);
          solver.SetTolerance(0.001);
          solver.SetSection(section);
 
@@ -1183,7 +1177,6 @@ namespace RCSectionUnitTests
 
          MomentCapacitySolver solver;
          solver.SetSlices(10);
-         solver.SetSliceGrowthFactor(3);
          solver.SetSection(section);
          // an unreachable tolerance combined with a single-iteration budget forces the outer
          // false-position search to exhaust its iterations without satisfying equilibrium
@@ -1254,7 +1247,6 @@ namespace RCSectionUnitTests
 
          MomentCapacitySolver solver;
          solver.SetSlices(10);
-         solver.SetSliceGrowthFactor(3);
          solver.SetSection(section);
          solver.SetMaxIterations(1);
 

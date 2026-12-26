@@ -136,3 +136,22 @@ Float64 RebarModel::GetStrainAtPeakStress() const
 {
    return m_MaxStrain;
 }
+
+std::vector<StrainRange> RebarModel::GetStrainRanges() const
+{
+   const Float64 ey = m_fy / m_Es;
+   if (!m_bStrainHardeningModel)
+   {
+      return { { -Float64_Max, -ey, StressVariation::Constant }, { -ey, ey, StressVariation::Linear }, { ey, Float64_Max, StressVariation::Constant } };
+   }
+
+   return {
+      { -Float64_Max, -m_MaxStrain, StressVariation::Constant },
+      { -m_MaxStrain, -m_esh, StressVariation::Nonlinear }, // strain hardening
+      { -m_esh, -ey, StressVariation::Constant }, // yield plateau
+      { -ey, ey, StressVariation::Linear },
+      { ey, m_esh, StressVariation::Constant },
+      { m_esh, m_MaxStrain, StressVariation::Nonlinear },
+      { m_MaxStrain, Float64_Max, StressVariation::Constant }
+   };
+}

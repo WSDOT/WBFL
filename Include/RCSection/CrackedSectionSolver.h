@@ -35,7 +35,9 @@ namespace WBFL
    {
       class CrackedSectionSolverImpl;
 
-      /// Performs a biaxial fiber based Cracked section analysis on a GeneralSection model for a given direction of the neutral axis line
+      /// Performs a cracked section analysis on a GeneralSection model for a given direction of the neutral axis line.
+      ///
+      /// The materials are elastic, so each shape is analyzed whole, or in two parts if the neutral axis passes through it. The solution is exact.
       class RCSCLASS CrackedSectionSolver
       {
       public:
@@ -48,18 +50,6 @@ namespace WBFL
          /// Set the GeneralSection to be analyzed
          void SetSection(const std::shared_ptr<const IGeneralSection>& section);
          const std::shared_ptr<const IGeneralSection>& GetSection() const;
-
-         /// The number of slices to subdivide the section into for analysis
-         void SetSlices(IndexType nSlices);
-         IndexType GetSlices() const;
-
-         /// A factor that varies the height of the slices.
-         ///
-         /// The height of the slice furthest from the compression face is this factor times the height of the first slice.If the slice growth factor is 2, the last slice will be twice as tall as the first slice.
-         ///
-         ///  Slice heights reduce when the factor is less than 1 and grow if greater than 1. All slices are the same height wht the factor is 1.
-         void SetSliceGrowthFactor(Float64 sliceGrowthFactor);
-         Float64 GetSliceGrowthFactor() const;
 
          /// Convergence tolerance for centroid
          void SetTolerance(Float64 tolerance);

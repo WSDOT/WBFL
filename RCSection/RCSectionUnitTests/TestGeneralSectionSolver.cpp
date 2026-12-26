@@ -58,20 +58,20 @@ namespace RCSectionUnitTests
          solver.SetSection(section);
          auto solution = solver.Solve(strainPlane);
 
-         Assert::IsTrue(IsEqual(solution->GetFz(), -6989.5380720604908));
-         Assert::IsTrue(IsEqual(solution->GetMx(), -199028.63168431941));
+         Assert::IsTrue(IsClose(solution->GetFz(), -6938.5452));
+         Assert::IsTrue(IsClose(solution->GetMx(), -199117.21));
          Assert::IsTrue(IsEqual(solution->GetMy(), 0.0));
-         Assert::IsTrue(IsEqual(solution->GetCompressionResultant(), -7042.3377809023850));
+         Assert::IsTrue(IsClose(solution->GetCompressionResultant(), -6991.3449));
          Assert::IsTrue(IsEqual(solution->GetTensionResultant(), 52.799708841892233));
 
          // solve again with a different number of slices
          solver.SetSlices(20);
          solution = solver.Solve(strainPlane);
 
-         Assert::IsTrue(IsEqual(solution->GetFz(), -6952.5633140647860));
-         Assert::IsTrue(IsEqual(solution->GetMx(), -199133.42342670338));
+         Assert::IsTrue(IsClose(solution->GetFz(), -6938.5452));
+         Assert::IsTrue(IsClose(solution->GetMx(), -199117.21));
          Assert::IsTrue(IsEqual(solution->GetMy(), 0.0));
-         Assert::IsTrue(IsEqual(solution->GetCompressionResultant(), -7005.3630229066785));
+         Assert::IsTrue(IsClose(solution->GetCompressionResultant(), -6991.3449));
          Assert::IsTrue(IsEqual(solution->GetTensionResultant(), 52.799708841892233));
 
          // solve with new section
@@ -79,10 +79,10 @@ namespace RCSectionUnitTests
          solver.SetSection(section); // set the section back, but to the solver it is a new section
          solution = solver.Solve(strainPlane);
 
-         Assert::IsTrue(IsEqual(solution->GetFz(), -6952.5633140647860));
-         Assert::IsTrue(IsEqual(solution->GetMx(), -199133.42342670338));
+         Assert::IsTrue(IsClose(solution->GetFz(), -6938.5452));
+         Assert::IsTrue(IsClose(solution->GetMx(), -199117.21));
          Assert::IsTrue(IsEqual(solution->GetMy(), 0.0));
-         Assert::IsTrue(IsEqual(solution->GetCompressionResultant(), -7005.3630229066785));
+         Assert::IsTrue(IsClose(solution->GetCompressionResultant(), -6991.3449));
          Assert::IsTrue(IsEqual(solution->GetTensionResultant(), 52.799708841892233));
       }
 

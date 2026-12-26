@@ -33,7 +33,7 @@ The curvature of a solution is positive when compression is at the top of the se
 
 When there's no solution
 -------------------------
-* A section without tension capacity or without compression capacity (a void, or plain concrete) has no moment capacity. It isn't an error: every result is zero and the general section solution has no slices.
+* A section without tension capacity or without compression capacity (a void, or plain concrete) has no moment capacity. Neither does UHPC without reinforcement if its tension zone can't balance the compression. It isn't an error: every result is zero and the general section solution has no slices.
 * A solution whose materials are past a strain limit is returned as usual. Ask WBFL::RCSection::GeneralSectionSolution::ExceededStrainLimits().
 * Otherwise a WBFL::RCSection::XRCSection is thrown. Its reason says what's wrong (`NoPrimaryShape`, `NoDepth`, `NoCompressionCapacity`, `AxialForceExceedsCapacity`, `NeutralAxisNotBounded`, `NotConverged`, `StrainLimitNotReached`) and its context has the values.
 * Using a solver incorrectly (no section, zero slices) is a failed precondition, see \ref WBFL_Error_Handling.

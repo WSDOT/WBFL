@@ -42,15 +42,11 @@ namespace WBFL
          void SetSlices(IndexType nSlices);
          IndexType GetSlices() const;
 
-         void SetSliceGrowthFactor(Float64 sliceGrowthFactor);
-         Float64 GetSliceGrowthFactor() const;
-
          std::unique_ptr<GeneralSectionSolution> Solve(const WBFL::Geometry::Plane3d& incrementalStrainPlane) const;
 
       private:
          std::shared_ptr<const IGeneralSection> m_Section;
          IndexType m_nSlices{ 100 };
-         Float64 m_SliceGrowthFactor{ 1.0 }; // all slices are equal height
 
          // A slice with what's needed to find its stress
          struct Fiber
@@ -63,16 +59,32 @@ namespace WBFL
             std::shared_ptr<const WBFL::Materials::StressStrainModel> BgMaterial;
          };
 
-         // The fibers are kept from one solution to the next, because most analyses only move the neutral axis.
-         // They are cut again when the direction of the neutral axis changes.
+         // The rotated shapes are kept from one solution to the next, because most analyses only move the neutral axis.
+         // They are rotated again when the direction of the neutral axis changes.
          mutable bool m_bDecomposed{ false };
          mutable SectionSlicer m_Slicer;
-         mutable Float64 m_Angle{ 0.0 }; // direction of the neutral axis when the fibers were cut
+         mutable Float64 m_Angle{ 0.0 }; // direction of the neutral axis when the shapes were rotated
          mutable WBFL::Geometry::Line2d m_NeutralAxis;
-         mutable std::vector<Fiber> m_Fibers;
+         struct RotatedShape
+         {
+            Fiber Whole; // used when the shape doesn't have to be cut
+            Float64 Top; // elevations in slicing coordinates
+            Float64 Bottom;
+            std::vector<WBFL::Materials::StrainRange> FgRanges;
+            std::vector<WBFL::Materials::StrainRange> BgRanges;
+         };
+         mutable std::vector<RotatedShape> m_Shapes;
 
-         void DecomposeSection(const WBFL::Geometry::Plane3d& incrementalStrainPlane) const;
+         void RotateSection(const WBFL::Geometry::Plane3d& incrementalStrainPlane) const;
+
+         /// Cuts the shapes into slices where the strain goes from one range of the material's stress-strain curve to the next.
+         /// The number of slices in a range depends on how the stress varies.
+         std::vector<Fiber> CutSection(const WBFL::Geometry::Plane3d& incrementalStrainPlane) const;
+
+         /// Elevations, in slicing coordinates, where a shape is cut
+         std::vector<Float64> GetCuts(const RotatedShape& shape, const WBFL::Geometry::Plane3d& incrementalStrainPlane) const;
          WBFL::Geometry::Line2d GetNeutralAxis(const WBFL::Geometry::Plane3d& incrementalStrainPlane) const;
+         IndexType GetSliceCount(WBFL::Materials::StressVariation variation) const;
          Fiber CreateFiber(SectionSlicer::Slice&& slice) const;
          std::unique_ptr<GeneralSectionSlice> AnalyzeFiber(const Fiber& fiber, const WBFL::Geometry::Plane3d& incrementalStrainPlane) const;
       };

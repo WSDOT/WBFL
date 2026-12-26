@@ -27,7 +27,7 @@
 
 using namespace WBFL::RCSection;
 
-std::vector<SectionSlicer::Slice> SectionSlicer::CutSection(const IGeneralSection& section, Float64 angle, IndexType nSlices, Float64 sliceGrowthFactor)
+std::vector<SectionSlicer::Slice> SectionSlicer::RotateSection(const IGeneralSection& section, Float64 angle)
 {
    // Rotate the shapes so the neutral axis is horizontal, and find the overall size of the section
    m_BoundingBox = WBFL::Geometry::Rect2d();
@@ -46,34 +46,26 @@ std::vector<SectionSlicer::Slice> SectionSlicer::CutSection(const IGeneralSectio
       shapes.emplace_back(std::move(shape));
    }
 
-   // Slice heights vary linearly: height(i) = (1 + k*i)*basic height. See \ref WBFL_RCSection_SliceGrowthFactor
-   const Float64 n = (Float64)nSlices;
-   const Float64 k = (nSlices == 1 ? 0.0 : (sliceGrowthFactor - 1) / (n - 1));
-   const Float64 basic_slice_height = m_BoundingBox.Height() / (n + k * n * (n - 1) / 2); // n(n-1)/2 = 0 + 1 + 2 + ... + (n-1)
-
    std::vector<Slice> slices;
    for (IndexType shapeIdx = 0; shapeIdx < nShapes; shapeIdx++)
    {
-      Float64 slice_top = m_BoundingBox.Top();
-      for (IndexType sliceIdx = 0; sliceIdx < nSlices; sliceIdx++)
+      if (auto slice = Cut(shapeIdx, *shapes[shapeIdx], GetTop() + GetMargin(), GetBottom() - GetMargin()))
       {
-         const Float64 slice_height = (k * sliceIdx + 1) * basic_slice_height;
-         Float64 slice_bottom = slice_top - slice_height;
-
-         // expand the first and last slice just so nothing is missed
-         if (sliceIdx == 0) slice_top += slice_height / 2;
-         if (sliceIdx == nSlices - 1) slice_bottom -= slice_height / 2;
-
-         if (auto slice = Cut(shapeIdx, *shapes[shapeIdx], slice_top, slice_bottom))
-         {
-            slices.emplace_back(std::move(*slice));
-         }
-
-         slice_top = slice_bottom; // top of next slice
+         slices.emplace_back(std::move(*slice));
       }
    }
 
    return slices;
+}
+
+std::optional<SectionSlicer::Slice> SectionSlicer::CutAbove(const Slice& slice, Float64 Y) const
+{
+   return Cut(slice.ShapeIdx, *slice.Shape, GetTop() + GetMargin(), Y);
+}
+
+std::optional<SectionSlicer::Slice> SectionSlicer::CutBelow(const Slice& slice, Float64 Y) const
+{
+   return Cut(slice.ShapeIdx, *slice.Shape, Y, GetBottom() - GetMargin());
 }
 
 std::optional<SectionSlicer::Slice> SectionSlicer::Cut(IndexType shapeIdx, const WBFL::Geometry::Shape& shape, Float64 top, Float64 bottom) const
@@ -93,8 +85,6 @@ std::optional<SectionSlicer::Slice> SectionSlicer::Cut(IndexType shapeIdx, const
    slice.ShapeIdx = shapeIdx;
    slice.Shape = std::move(clipped_shape);
    slice.Area = props.GetArea();
-   slice.Top = IsZero(top) ? 0 : top;
-   slice.Bottom = IsZero(bottom) ? 0 : bottom;
    slice.Centroid = props.GetCentroid();
    return slice;
 }

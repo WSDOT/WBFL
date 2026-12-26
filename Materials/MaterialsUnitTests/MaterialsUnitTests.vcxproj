@@ -111,6 +111,7 @@
     <ClCompile Include="TestConfinedConcreteModel.cpp" />
     <ClCompile Include="TestLRFDPrestressModel.cpp" />
     <ClCompile Include="TestPCIUHPCModel.cpp" />
+    <ClCompile Include="TestStrainRanges.cpp" />
     <ClCompile Include="TestPSPowerFormulaModel.cpp" />
     <ClCompile Include="TestPsStrand.cpp" />
     <ClCompile Include="TestRambergOsgoodModel.cpp" />
