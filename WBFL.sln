@@ -27,6 +27,8 @@ Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "GenericBridgeTest", "Generi
 EndProject
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "WBFLGenericBridgeTools", "GenericBridgeTools\GenericBridgeTools.vcxproj", "{3959272E-B5D9-4404-BE07-3235109FD1FC}"
 EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "GenericBridgeToolsUnitTests", "GenericBridgeTools\GenericBridgeToolsUnitTests\GenericBridgeToolsUnitTests.vcxproj", "{B7E6A1D4-3C52-4F0B-9E7D-5A1C8D2F6E31}"
+EndProject
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "GenericBridgeToolsTest", "GenericBridgeTools\GenericBridgeToolsTest\GenericBridgeToolsTest.vcxproj", "{8E588001-1BDF-45C2-9ACD-6F777AF52A3F}"
 EndProject
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "WBFLGeomModel", "GeomModel\GeomModel.vcxproj", "{0727C73E-E23D-4B55-800C-0C17CA862844}"
@@ -221,6 +223,10 @@ Global
 		{3959272E-B5D9-4404-BE07-3235109FD1FC}.Debug|x64.Build.0 = Debug|x64
 		{3959272E-B5D9-4404-BE07-3235109FD1FC}.Release|x64.ActiveCfg = Release|x64
 		{3959272E-B5D9-4404-BE07-3235109FD1FC}.Release|x64.Build.0 = Release|x64
+		{B7E6A1D4-3C52-4F0B-9E7D-5A1C8D2F6E31}.Debug|x64.ActiveCfg = Debug|x64
+		{B7E6A1D4-3C52-4F0B-9E7D-5A1C8D2F6E31}.Debug|x64.Build.0 = Debug|x64
+		{B7E6A1D4-3C52-4F0B-9E7D-5A1C8D2F6E31}.Release|x64.ActiveCfg = Release|x64
+		{B7E6A1D4-3C52-4F0B-9E7D-5A1C8D2F6E31}.Release|x64.Build.0 = Release|x64
 		{8E588001-1BDF-45C2-9ACD-6F777AF52A3F}.Debug|x64.ActiveCfg = Debug|x64
 		{8E588001-1BDF-45C2-9ACD-6F777AF52A3F}.Debug|x64.Build.0 = Debug|x64
 		{8E588001-1BDF-45C2-9ACD-6F777AF52A3F}.Release|x64.ActiveCfg = Release|x64
