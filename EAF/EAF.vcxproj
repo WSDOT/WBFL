@@ -221,6 +221,7 @@
     <ClCompile Include="SafeSave.cpp" />
     <ClCompile Include="ChangeUnitsTxn.cpp" />
     <ClCompile Include="ComponentManager.cpp" />
+    <ClCompile Include="ComponentLoader.cpp" />
     <ClCompile Include="ComponentModule.cpp" />
     <ClCompile Include="ConfigureReportsDlg.cpp" />
     <ClCompile Include="CustomReportsPage.cpp" />
@@ -337,6 +338,7 @@
     <ClInclude Include="..\Include\EAF\EAFUINotificationService.h" />
     <ClInclude Include="..\Include\EAF\SafeSave.h" />
     <ClInclude Include="..\Include\EAF\ComponentManager.h" />
+    <ClInclude Include="..\Include\EAF\ComponentLoader.h" />
     <ClInclude Include="..\Include\EAF\ComponentModule.h" />
     <ClInclude Include="..\Include\EAF\EAFGraphManager.h" />
     <ClInclude Include="..\Include\EAF\EAFProgress.h" />

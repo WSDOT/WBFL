@@ -198,6 +198,7 @@
     <ClCompile Include="ReportBuilderManager.cpp" />
     <ClCompile Include="ReportDescription.cpp" />
     <ClCompile Include="ReportDlg.cpp" />
+    <ClCompile Include="ReportFile.cpp" />
     <ClCompile Include="ReportManager.cpp" />
     <ClCompile Include="ReportSpecDlg.cpp" />
     <ClCompile Include="ReportSpecification.cpp" />
@@ -230,6 +231,7 @@
     <ClInclude Include="..\Include\ReportManager\ReportBuilderManager.h" />
     <ClInclude Include="..\Include\ReportManager\ReportDescription.h" />
     <ClInclude Include="..\Include\ReportManager\ReportHint.h" />
+    <ClInclude Include="..\Include\ReportManager\ReportFile.h" />
     <ClInclude Include="..\Include\ReportManager\ReportSpecification.h" />
     <ClInclude Include="..\Include\ReportManager\ReportSpecificationBuilder.h" />
     <ClInclude Include="..\Include\ReportManager\TimeChapterBuilder.h" />

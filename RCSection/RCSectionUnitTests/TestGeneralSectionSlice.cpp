@@ -56,6 +56,16 @@ namespace RCSectionUnitTests
 			Assert::AreEqual(slice.ExceededStrainLimit(), assigned.ExceededStrainLimit());
 		}
 
+		TEST_METHOD(TestResultants)
+		{
+			GeneralSectionSlice slice((IndexType)0, std::shared_ptr<const WBFL::Geometry::Shape>(), 12.0, WBFL::Geometry::Point2d(3, -4), 0, 0, 0, 22.0, 11.0, nullptr, nullptr, false);
+			Assert::AreEqual(11.0, slice.GetNetStress());
+			Assert::AreEqual(132.0, slice.GetForce());
+			Assert::AreEqual(-528.0, slice.GetMx());
+
+			Assert::AreEqual(0.0, GeneralSectionSlice().GetForce());
+		}
+
 		TEST_METHOD(TestDefaultConstructAndInitSlice)
 		{
 			GeneralSectionSlice slice;

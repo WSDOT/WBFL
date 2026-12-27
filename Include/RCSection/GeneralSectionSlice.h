@@ -103,6 +103,15 @@ namespace WBFL
          /// Background material stress at the slice centroid
          Float64 GetBackgroundStress() const;
 
+         /// Net stress at the slice centroid: the foreground stress less the background stress
+         Float64 GetNetStress() const;
+
+         /// Resultant force: the area times the net stress. Tension is positive.
+         Float64 GetForce() const;
+
+         /// Moment of the resultant force about the horizontal axis through the origin: the force times the elevation of the centroid
+         Float64 GetMx() const;
+
          /// Foreground material stress-strain model
          const std::shared_ptr<const WBFL::Materials::StressStrainModel>& GetForegroundMaterial() const;
 

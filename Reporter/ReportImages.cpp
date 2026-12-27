@@ -30,12 +30,12 @@ using namespace WBFL::Reporter;
 namespace
 {
    std::_tstring cover_image;
+   std::_tstring image_path;
 }
 
 LPCTSTR ReportImages::GetImagePath()
 {
-   static std::_tstring path;
-   if (path.empty())
+   if (image_path.empty())
    {
       // get the full path to the EXE file (this includes the EXE name and extensinon)
       TCHAR szBuff[_MAX_PATH];
@@ -74,10 +74,17 @@ LPCTSTR ReportImages::GetImagePath()
       */
       auto loc = filename.find_last_of(_T("\\"));
       filename.replace(filename.begin()+loc,filename.end(),_T("\\IMAGES\\"));
-      path = filename;
+      image_path = filename;
    }
 
-   return path.c_str();
+   return image_path.c_str();
+}
+
+void ReportImages::SetImagePath(LPCTSTR strFolder)
+{
+   image_path = strFolder;
+   if (!image_path.empty() && image_path.back() != _T('\\'))
+      image_path += _T("\\");
 }
 
 void ReportImages::SetCoverImage(LPCTSTR strImagePath)

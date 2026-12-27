@@ -109,6 +109,7 @@
     <ClCompile Include="TestChecks.cpp" />
     <ClCompile Include="TestColorConverter.cpp" />
     <ClCompile Include="TestDateTime.cpp" />
+    <ClCompile Include="TestCommandLine.cpp" />
     <ClCompile Include="TestEngNotation.cpp" />
     <ClCompile Include="TestException.cpp" />
     <ClCompile Include="TestFileLogContext.cpp" />

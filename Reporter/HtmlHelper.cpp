@@ -46,9 +46,10 @@ static LPCTSTR  HtmlFontList[] = { _T("Times"),      // - default (pot luck)
 
 
 
-HtmlHelper::HtmlHelper(BrowserType type, const FontStyleLibrary& styles):
+HtmlHelper::HtmlHelper(BrowserType type, const FontStyleLibrary& styles, ImageFiles imageFiles):
    m_BrowserType(type),
-   m_Styles(styles)
+   m_Styles(styles),
+   m_ImageFiles(imageFiles)
 {
 }
 

@@ -12,6 +12,7 @@ The implementor notes pages provide documentation and discussion of general impl
 \subpage WBFL_Find_And_Get
 
 \subpage WBFL_Logging
+\subpage WBFL_Command_Lines
 
 \subpage WBFL_Testing
 

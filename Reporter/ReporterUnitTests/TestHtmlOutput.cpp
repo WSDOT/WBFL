@@ -421,6 +421,36 @@ namespace ReporterUnitTests
          });
       }
 
+      TEST_METHOD(ImagesInMemory)
+      {
+         // "x" is eA== in base 64, and "xyz" is eHl6
+         auto getHtml = [](Browser browser, HtmlHelper::ImageFiles imageFiles, const Image& image)
+         {
+            Report report(_T("Images"));
+            auto* pChapter = new Chapter;
+            report << pChapter;
+            auto* pPara = new Paragraph;
+            *pChapter << pPara;
+            *pPara << image;
+            std::wostringstream os;
+            HtmlReportVisitor visitor(&os, DPI, DPI, browser, *FontStyleLibrary::Instance(), imageFiles);
+            visitor.VisitReport(&report);
+            return os.str();
+         };
+         const Image image({ std::byte('x'), std::byte('y'), std::byte('z') }, _T("image/png"), Image::Middle, Image::Right);
+         for (auto browser : { Browser::IE, Browser::Edge })
+         {
+            const auto html = getHtml(browser, HtmlHelper::ImageFiles::Linked, image);
+            Assert::IsTrue(html.find(L"<img style=\"vertical-align:middle; float:right\" src=\"data:image/png;base64,eHl6\"/>") != std::wstring::npos, html.c_str());
+         }
+
+         // a file is part of the HTML only when that is asked for
+         ImageFile file;
+         const Image linked(ImageFile::FileName);
+         Assert::IsTrue(getHtml(Browser::Edge, HtmlHelper::ImageFiles::Linked, linked).find(L"src=\"TestHtmlOutput.png\"") != std::wstring::npos);
+         Assert::IsTrue(getHtml(Browser::Edge, HtmlHelper::ImageFiles::Embedded, linked).find(L"src=\"data:image/png;base64,eA==\"") != std::wstring::npos);
+      }
+
       TEST_METHOD(Equations)
       {
          ImageFile image;

@@ -79,6 +79,13 @@ namespace
 WBFL::Units::IndirectMeasure init_si_units();
 WBFL::Units::IndirectMeasure init_english_units();
 
+const WBFL::Units::IndirectMeasure& WBFL::EAF::GetDisplayUnits(WBFL::EAF::UnitMode unitMode)
+{
+   static const WBFL::Units::IndirectMeasure si = init_si_units();
+   static const WBFL::Units::IndirectMeasure us = init_english_units();
+   return unitMode == WBFL::EAF::UnitMode::SI ? si : us;
+}
+
 #define ID_REPLACE_FILE (WM_USER+1)
 
 // Found this hack to enable connecting to console via cout in an MFC app at:
@@ -1461,8 +1468,8 @@ void CEAFApp::InitDisplayUnits()
    WBFL::Units::System::SetTemperatureUnit( WBFL::Units::Measure::Celsius );
    WBFL::Units::System::SetAngleUnit( WBFL::Units::Measure::Radian );
 
-   m_DisplayUnits.emplace(WBFL::EAF::UnitMode::SI, init_si_units());
-   m_DisplayUnits.emplace(WBFL::EAF::UnitMode::US, init_english_units());
+   m_DisplayUnits.emplace(WBFL::EAF::UnitMode::SI, WBFL::EAF::GetDisplayUnits(WBFL::EAF::UnitMode::SI));
+   m_DisplayUnits.emplace(WBFL::EAF::UnitMode::US, WBFL::EAF::GetDisplayUnits(WBFL::EAF::UnitMode::US));
    SetUnitsMode(WBFL::EAF::UnitMode::US);
 }
 

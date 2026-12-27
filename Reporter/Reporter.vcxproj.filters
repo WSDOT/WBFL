@@ -258,6 +258,9 @@
     <ClInclude Include="..\Include\Reporter\Image.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="..\Include\Reporter\PngImage.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="..\Include\Reporter\Integer.h">
       <Filter>Header Files</Filter>
     </ClInclude>

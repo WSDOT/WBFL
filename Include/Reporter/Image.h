@@ -25,14 +25,19 @@
 
 #include <Reporter\ReporterExp.h>
 #include <Reporter\ReportContent.h>
+#include <cstddef>
+#include <memory>
 #include <string>
+#include <vector>
 
 namespace WBFL::Reporter
 {
 
 /// Report content for an image.
 ///
-/// This type of report content allows a static image file to be placed into a report.
+/// The image is a file, such as the pictures that are installed with a program, or it is in memory, such as a graph that is
+/// drawn for the report. An image in memory becomes part of the report's HTML, so there is no temporary file to keep and delete,
+/// and the report can be moved or sent to someone without losing its images. See CreatePngImage in PngImage.h.
 class REPORTERCLASS Image : public ReportContent
 {
 public:
@@ -66,6 +71,14 @@ public:
       Float flt=None ///< image float
    );
 
+   /// Creates an image from the content of an image file that is in memory
+   Image(
+      std::vector<std::byte> data, ///< the bytes of the image file. Can't be empty.
+      const std::_tstring& mediaType, ///< what the bytes are, such as "image/png"
+      Align align=Baseline, ///< image alignment
+      Float flt=None ///< image float
+   );
+
    Image(const Image& rOther) = default;
 
    virtual ~Image() = default;
@@ -78,10 +91,16 @@ public:
    /// Creates a clone
    virtual ReportContent* CreateClone() const override;
 
-   /// Returns the name of the image file
+   /// Returns the bytes of an image that is in memory, or nullptr if the image is a file
+   const std::vector<std::byte>* GetData() const;
+
+   /// Returns what the bytes of GetData are, such as "image/png". Empty if the image is a file.
+   const std::_tstring& GetMediaType() const;
+
+   /// Returns the name of the image file. Empty if the image is in memory.
    const std::_tstring& GetFileName() const;
 
-   /// Sets the name of the image file
+   /// Sets the name of the image file. The image is that file then, not the one in memory.
    void SetFileName(const std::_tstring& fileName);
 
    /// Returns the image description text
@@ -104,6 +123,8 @@ public:
 
 private:
    std::_tstring m_FileName;
+   std::shared_ptr<const std::vector<std::byte>> m_pData; // copies of the image share it
+   std::_tstring m_MediaType;
    std::_tstring m_PictureDescription;
    Align m_Align;
    Float m_Float;

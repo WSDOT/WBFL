@@ -275,6 +275,7 @@
     <ClInclude Include="..\Include\Reporter\FontToggle.h" />
     <ClInclude Include="..\Include\Reporter\LinkTarget.h" />
     <ClInclude Include="..\Include\Reporter\Image.h" />
+    <ClInclude Include="..\Include\Reporter\PngImage.h" />
     <ClInclude Include="..\Include\Reporter\Integer.h" />
     <ClInclude Include="..\Include\Reporter\Percentage.h" />
     <ClInclude Include="..\Include\Reporter\Scalar.h" />

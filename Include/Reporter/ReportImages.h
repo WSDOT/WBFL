@@ -37,6 +37,10 @@ public:
    /// Returns the path to the folder with the images of the application, with a trailing backslash
    static LPCTSTR GetImagePath();
 
+   /// Sets the folder with the images, for a program that isn't in the application's folder, such as a unit test. The default is the folder
+   /// Images next to the program.
+   static void SetImagePath(LPCTSTR strFolder);
+
    /// Sets the image on the cover of reports
    static void SetCoverImage(LPCTSTR strImagePath);
 

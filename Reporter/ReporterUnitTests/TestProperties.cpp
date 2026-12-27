@@ -219,6 +219,18 @@ namespace ReporterUnitTests
          Assert::AreEqual(_T("a.png"), image2.GetFileName().c_str());
          Assert::IsTrue(image2.GetImageAlignment() == Image::Top && image2.GetImageFloat() == Image::Left);
 
+         // an image in memory
+         Image memory({ std::byte(1), std::byte(2) }, _T("image/png"), Image::Middle, Image::Right);
+         const Image copy = memory; // stays as it is when the original changes
+         Assert::AreEqual(size_t(2), memory.GetData()->size());
+         Assert::AreEqual(_T("image/png"), memory.GetMediaType().c_str());
+         Assert::IsTrue(memory.GetFileName().empty());
+         memory.SetFileName(_T("a.png"));
+         Assert::IsNull(memory.GetData());
+         Assert::IsTrue(memory.GetMediaType().empty());
+         Assert::AreEqual(size_t(2), copy.GetData()->size());
+         Assert::IsTrue(copy.GetImageAlignment() == Image::Middle && copy.GetImageFloat() == Image::Right);
+
          Equation equation;
          equation.SetFileName(_T("a.png"));
          equation.SetLaTeX(_T("x"));

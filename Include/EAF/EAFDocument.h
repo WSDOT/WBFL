@@ -90,6 +90,9 @@ public:
    /// Maps a native structured-save exception to a PersistenceError (see PersistenceError)
    static PersistenceError GetPersistenceError(const WBFL::System::XStructuredSave& e);
 
+   /// Returns the text users see for an error, such as "the file was not found". The windows and command lines use the same text.
+   static LPCTSTR GetPersistenceErrorText(PersistenceError error);
+
 	DECLARE_DYNAMIC(CEAFDocument)
 
 public:

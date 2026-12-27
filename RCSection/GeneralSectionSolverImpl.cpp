@@ -100,7 +100,7 @@ std::unique_ptr<GeneralSectionSolution> GeneralSectionSolverImpl::Solve(const WB
       auto slice = AnalyzeFiber(fiber, incrementalStrainPlane);
 
       const auto [Xcg, Ycg] = fiber.Centroid.GetLocation();
-      const Float64 P = slice->GetArea() * (slice->GetForegroundStress() - slice->GetBackgroundStress());
+      const Float64 P = slice->GetForce();
       if (P < 0)
       {
          C += P;
@@ -113,7 +113,7 @@ std::unique_ptr<GeneralSectionSolution> GeneralSectionSolverImpl::Solve(const WB
       }
 
       Fz += P;
-      Mx += P * Ycg;
+      Mx += slice->GetMx();
       My -= P * Xcg;
       bExceededStrainLimits |= slice->ExceededStrainLimit();
       return slice;

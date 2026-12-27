@@ -41,9 +41,10 @@ public:
       Uint32 logPixelsX,///< horizontal screen resolution in pixels per inch
       Uint32 logPixelsY,///< vertical screen resolution in pixels per inch
       HtmlHelper::BrowserType browserType, ///< the browser that will show the report
-      const FontStyleLibrary& styles = *FontStyleLibrary::Instance() ///< the styles of the report. The library must exist longer than this object
+      const FontStyleLibrary& styles = *FontStyleLibrary::Instance(), ///< the styles of the report. The library must exist longer than this object
+      HtmlHelper::ImageFiles imageFiles = HtmlHelper::ImageFiles::Linked ///< where the images that are files are
    ) :
-   OutputReportVisitor(pMyOstream), m_Helper(browserType, styles)
+   OutputReportVisitor(pMyOstream), m_Helper(browserType, styles, imageFiles)
    {
       m_LogPixelsX = logPixelsX;
       m_LogPixelsY = logPixelsY;

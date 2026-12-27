@@ -57,7 +57,7 @@ static void CheckFailure(HRESULT hr, CString const& message)
 // The default is a folder next to the program, which can't be written when the program is installed in Program Files: the
 // environment then isn't created and the report view shows only its message.
 // See https://learn.microsoft.com/en-us/microsoft-edge/webview2/concepts/user-data-folder
-static std::wstring GetUserDataFolder()
+std::wstring GetWebViewUserDataFolder()
 {
    PWSTR localAppData = nullptr;
    HRESULT hr = ::SHGetKnownFolderPath(FOLDERID_LocalAppData, KF_FLAG_CREATE, nullptr, &localAppData);
@@ -97,7 +97,7 @@ BOOL EdgeReportView::Create(
 	// Create a single WebView within the parent window
 	// Locate the browser and set up the environment for WebView
 
-   std::wstring userDataFolder = GetUserDataFolder();
+   std::wstring userDataFolder = GetWebViewUserDataFolder();
 
    // The callbacks run after Create returns, so they capture only this and hwndParent
 	HRESULT hr = CreateCoreWebView2EnvironmentWithOptions(nullptr, userDataFolder.empty() ? nullptr : userDataFolder.c_str(), nullptr,

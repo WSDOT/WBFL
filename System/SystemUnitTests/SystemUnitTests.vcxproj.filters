@@ -27,6 +27,9 @@
     <ClCompile Include="TestDateTime.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="TestCommandLine.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="TestEngNotation.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>

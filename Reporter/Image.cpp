@@ -45,6 +45,27 @@ m_Float(flt)
 {
 }
 
+Image::Image(std::vector<std::byte> data,const std::_tstring& mediaType,Image::Align align,Image::Float flt):
+ReportContent(),
+m_MediaType(mediaType),
+m_Align(align),
+m_Float(flt)
+{
+   PRECONDITION(!data.empty());
+   PRECONDITION(!mediaType.empty());
+   m_pData = std::make_shared<const std::vector<std::byte>>(std::move(data));
+}
+
+const std::vector<std::byte>* Image::GetData() const
+{
+   return m_pData.get();
+}
+
+const std::_tstring& Image::GetMediaType() const
+{
+   return m_MediaType;
+}
+
 void Image::Accept( ContentVisitor& rVisitor )
 {
    rVisitor.VisitImage( this );
@@ -63,6 +84,8 @@ const std::_tstring& Image::GetFileName() const
 void Image::SetFileName(const std::_tstring& fileName)
 {
    m_FileName = fileName;
+   m_pData.reset();
+   m_MediaType.clear();
 }
 
 const std::_tstring& Image::GetPictureDescription() const

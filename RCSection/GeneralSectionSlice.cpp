@@ -271,6 +271,21 @@ Float64 GeneralSectionSlice::GetBackgroundStress() const
    return m_pImpl->GetBackgroundStress();
 }
 
+Float64 GeneralSectionSlice::GetNetStress() const
+{
+   return GetForegroundStress() - GetBackgroundStress();
+}
+
+Float64 GeneralSectionSlice::GetForce() const
+{
+   return GetArea() * GetNetStress();
+}
+
+Float64 GeneralSectionSlice::GetMx() const
+{
+   return GetForce() * GetCentroid().Y();
+}
+
 const std::shared_ptr<const WBFL::Materials::StressStrainModel>& GeneralSectionSlice::GetForegroundMaterial() const
 {
    return m_pImpl->GetForegroundMaterial();

@@ -32,6 +32,9 @@
 #include <Reporter\HtmlHelper.h>
 #include <ReportManager\ReportBrowser.h>
 
+/// Returns the folder where WebView2 keeps its files, for every use of WebView2 in the program. Empty if it can't be made.
+std::wstring GetWebViewUserDataFolder();
+
 class EdgeReportView : public WBFL::ReportMgr::IReportView
 {
 public:

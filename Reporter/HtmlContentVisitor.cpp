@@ -48,6 +48,10 @@
 #include <Reporter\SectionUnitValue.h>
 #include <Reporter\SectionScalar.h>
 #include <Reporter\Station.h>
+#include <wincrypt.h>
+#include <filesystem>
+#include <fstream>
+#include <iterator>
 #include <Reporter\Composite.h>
 #include <Reporter\HtmlHelper.h>
 
@@ -60,6 +64,8 @@
 #include <algorithm>
 #include <iterator>
 #include <sstream>
+
+#pragma comment(lib, "crypt32.lib")
 
 using namespace WBFL::Reporter;
 
@@ -414,18 +420,65 @@ void HtmlContentVisitor::VisitLinkTarget(LinkTarget* pTarget)
    *m_pOstream << _T("<A NAME=\"") << pTarget->GetTargetName() << _T("\"></A>");
 }
 
+namespace
+{
+   /// Returns the text that puts an image into the HTML instead of the path of a file. Edge and the IE control show it.
+   std::_tstring GetDataUri(const std::vector<std::byte>& data, const std::_tstring& mediaType)
+   {
+      DWORD length = 0;
+      const auto* pData = reinterpret_cast<const BYTE*>(data.data());
+      const auto size = static_cast<DWORD>(data.size());
+      BOOL bDone = ::CryptBinaryToString(pData, size, CRYPT_STRING_BASE64 | CRYPT_STRING_NOCRLF, nullptr, &length);
+      CHECK(bDone);
+      std::_tstring text(length, _T('\0'));
+      bDone = ::CryptBinaryToString(pData, size, CRYPT_STRING_BASE64 | CRYPT_STRING_NOCRLF, text.data(), &length);
+      CHECK(bDone);
+      text.resize(length); // without the null character
+      return _T("data:") + mediaType + _T(";base64,") + text;
+   }
+
+   /// Returns the image of a file as text for the HTML, or the file's name if the file can't be read or isn't a known type
+   std::_tstring EmbedFile(const std::_tstring& fileName)
+   {
+      const std::filesystem::path path(fileName);
+      const auto extension = path.extension().wstring();
+      auto is = [&](const wchar_t* type) { return _wcsicmp(extension.c_str(), type) == 0; };
+      const TCHAR* mediaType = is(L".png") ? _T("image/png") : is(L".gif") ? _T("image/gif") : (is(L".jpg") || is(L".jpeg")) ? _T("image/jpeg") : is(L".bmp") ? _T("image/bmp") : is(L".svg") ? _T("image/svg+xml") : nullptr;
+      if (mediaType == nullptr)
+         return fileName;
+
+      std::ifstream file(path, std::ios::binary);
+      const std::string bytes((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
+      if (bytes.empty())
+         return fileName;
+
+      const auto* pBytes = reinterpret_cast<const std::byte*>(bytes.data());
+      return GetDataUri(std::vector<std::byte>(pBytes, pBytes + bytes.size()), mediaType);
+   }
+}
+
 void HtmlContentVisitor::VisitImage(Image* pImage)
 {
-   const std::_tstring& file_name = pImage->GetFileName();
-   if (file_name.empty())
-      return;
+   std::_tstring source;
+   if (const auto* pData = pImage->GetData())
+   {
+      source = GetDataUri(*pData, pImage->GetMediaType());
+   }
+   else
+   {
+      source = pImage->GetFileName();
+      if (source.empty())
+         return;
 
-   CHECKX(::GetFileAttributes(file_name.c_str()) != INVALID_FILE_ATTRIBUTES, _T("The image file doesn't exist"));
+      CHECKX(::GetFileAttributes(source.c_str()) != INVALID_FILE_ATTRIBUTES, _T("The image file doesn't exist"));
+      if (m_Helper.GetImageFiles() == HtmlHelper::ImageFiles::Embedded)
+         source = EmbedFile(source);
+   }
 
    *m_pOstream << _T("<img ")
                << _T("style=\"vertical-align:") << ImageAlignment(pImage->GetImageAlignment())
                << _T("; float:") << ImageFloat(pImage->GetImageFloat()) << _T("\" ")
-               << _T("src=\"") << file_name << _T("\"");
+               << _T("src=\"") << source << _T("\"");
    if (!pImage->GetPictureDescription().empty())
    {
       *m_pOstream << _T(" alt=\"") << pImage->GetPictureDescription() << _T("\"");

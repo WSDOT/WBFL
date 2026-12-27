@@ -197,6 +197,7 @@
     <ClCompile Include="ColorConverter.cpp" />
     <ClCompile Include="ComCatMgr.cpp" />
     <ClCompile Include="DateTime.cpp" />
+    <ClCompile Include="CommandLine.cpp" />
     <ClCompile Include="LogContext.cpp" />
     <ClCompile Include="EngNotation.cpp" />
     <ClCompile Include="Exception.cpp" />
@@ -238,6 +239,7 @@
     <ClInclude Include="..\Include\System\ColorConverter.h" />
     <ClInclude Include="..\Include\System\ComCatMgr.h" />
     <ClInclude Include="..\Include\System\DateTime.h" />
+    <ClInclude Include="..\Include\System\CommandLine.h" />
     <ClInclude Include="..\Include\System\Debug.h" />
     <ClInclude Include="..\Include\System\LogContext.h" />
     <ClInclude Include="..\Include\System\EngNotation.h" />

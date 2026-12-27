@@ -50,10 +50,17 @@ public:
       Edge// based on WebView2 (Edge)
    };
 
+   /// Where the HTML has the images that are files. Images in memory are always in the HTML.
+   enum class ImageFiles
+   {
+      Linked,  ///< The HTML has the path of the file. For a report that is shown on this computer.
+      Embedded ///< The HTML has the image. For a report that is saved, or sent to someone.
+   };
 
    explicit HtmlHelper(
       BrowserType type, ///< the browser that will show the HTML
-      const FontStyleLibrary& styles = *FontStyleLibrary::Instance() ///< the styles of the report. The library must exist longer than this object
+      const FontStyleLibrary& styles = *FontStyleLibrary::Instance(), ///< the styles of the report. The library must exist longer than this object
+      ImageFiles imageFiles = ImageFiles::Linked ///< where the images are
    );
 
    /// Get stylistic information to put into HTML style block.
@@ -80,6 +87,8 @@ public:
 
    BrowserType GetBrowserType() const { return m_BrowserType; }
 
+   ImageFiles GetImageFiles() const { return m_ImageFiles; }
+
    /// Returns the writer of the HTML that is different for each browser
    const HtmlBrowser& GetBrowser() const;
 
@@ -91,6 +100,7 @@ private:
 
    BrowserType m_BrowserType;
    const FontStyleLibrary& m_Styles;
+   ImageFiles m_ImageFiles;
 
    // element name of each style
    std::map<StyleName, std::_tstring> m_StyleElementMap;

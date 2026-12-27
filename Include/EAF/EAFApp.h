@@ -66,6 +66,13 @@ namespace WBFL
 
 class CEAFHelpWindowThread;
 
+namespace WBFL::EAF
+{
+   /// Returns the display units for a unit mode. They don't depend on the application, so programs without one (command lines, tests) use
+   /// the same units as the windows.
+   EAFFUNC const WBFL::Units::IndirectMeasure& GetDisplayUnits(WBFL::EAF::UnitMode unitMode);
+}
+
 /////////////////////////////////////////////////////////////////////////////
 // CEAFApp class
 // Basic EAF Application class based on MFC's doc/view architecture

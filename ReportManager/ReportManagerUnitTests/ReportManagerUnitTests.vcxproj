@@ -107,6 +107,7 @@
     </ClCompile>
     <ClCompile Include="TestReportBuilder.cpp" />
     <ClCompile Include="TestReportBuilderManager.cpp" />
+    <ClCompile Include="TestReportFile.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="pch.h" />

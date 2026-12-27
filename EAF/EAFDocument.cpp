@@ -934,7 +934,7 @@ CEAFDocument::PersistenceError CEAFDocument::GetPersistenceError(const WBFL::Sys
    return e.GetReasonCode() == WBFL::System::XStructuredSave::Reason::BadWrite ? PersistenceError::BadWrite : PersistenceError::Unknown;
 }
 
-static LPCTSTR PersistenceErrorText(CEAFDocument::PersistenceError error)
+LPCTSTR CEAFDocument::GetPersistenceErrorText(PersistenceError error)
 {
    switch (error)
    {
@@ -953,7 +953,7 @@ void CEAFDocument::HandleOpenDocumentError( PersistenceError error, LPCTSTR lpsz
       return;
 
    CString strMsg;
-   strMsg.Format(_T("An error occurred while opening %s (%s)"),lpszPathName,PersistenceErrorText(error));
+   strMsg.Format(_T("An error occurred while opening %s (%s)"),lpszPathName,GetPersistenceErrorText(error));
    EAFGetApp()->GetNotificationService().Notify(WBFL::EAF::NotificationSeverity::Error, (LPCTSTR)strMsg);
 }
 
@@ -963,7 +963,7 @@ void CEAFDocument::HandleSaveDocumentError( PersistenceError error, LPCTSTR lpsz
       return;
 
    CString strMsg;
-   strMsg.Format(_T("An error occurred while saving %s (%s)"),lpszPathName,PersistenceErrorText(error));
+   strMsg.Format(_T("An error occurred while saving %s (%s)"),lpszPathName,GetPersistenceErrorText(error));
    EAFGetApp()->GetNotificationService().Notify(WBFL::EAF::NotificationSeverity::Error, (LPCTSTR)strMsg);
 }
 
