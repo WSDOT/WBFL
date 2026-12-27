@@ -276,11 +276,14 @@ Every file a BridgeLink application, plug-in or extension reads (project files, 
 The input owner supplies the snapshot and restore once, by deriving from `WBFL::EAF::EditTarget`:
 
 - `BeginEdit()`: take the snapshot and start holding events. If it throws, the scope doesn't open.
+- `CheckEdit()`: called as the outermost scope commits, while the edit can still be refused. Throw to refuse it; the edit rolls back. It does nothing unless overridden, and isn't called for Undo and Redo.
 - `CommitEdit()`: discard the snapshot and fire the held events once. The data is committed when it's called; if it throws, `Commit()` throws `XShutDown` (CorruptState, with the failure as its cause), because whoever should have been told of the change may not have been.
 - `RollbackEdit() noexcept`: restore the snapshot and cancel the held events. It must not fail: swap the snapshot back in rather than rebuilding the data.
 - `GetEditLogCategory()`: the category edits are logged in ("EAF.Edits" unless overridden; PGSuper uses "PGS.Edits"). A commit is logged at Info, a rollback at Warning (saying whether an exception caused it), and every record logged inside the edit carries the scope "Edit: <name>".
 
 If an inner scope ends without a commit (its failure was caught and ignored), the whole edit can't be kept: the outermost `Commit()` fails a precondition and the edit rolls back. Edits are made on one thread at a time.
+
+An owner rarely writes these itself: deriving from `EditableInput` (next section) supplies them.
 
 An abandoned scope is also a **dry run**: a dialog or a server can try an edit, read the validation report, and roll it back (`Rollback()`, or let the scope end).
 
@@ -299,12 +302,145 @@ void CProjectAgentImp::SetSpanLength(SpanIndexType spanIdx, Float64 length)
 }
 ~~~
 
+### Input in parts
+
+`WBFL::EAF::EditableInput` (`EAF/EditableInput.h`) is an `EditTarget` that does the work. The input is divided into **parts** that make sense on their own (the piers, the load factors, the alignment), each an `EditPart<T>` member. The owner supplies `Validate` and the events; snapshots, rollback, checking and Undo come with the class.
+
+~~~
+class Culvert : public WBFL::EAF::EditableInput
+{
+public:
+   const Barrel& GetBarrel() const { return m_Barrel.Get(); }
+
+   void SetSpan(Float64 span)
+   {
+      EditScope edit(*this, _T("Set span"));
+      m_Barrel.Edit().Span = span; // the first Edit() of a part in an edit copies it
+      edit.Commit();               // checks the culvert, adds "Set span" to the Undo list, fires the events once
+   }
+
+protected:
+   void Validate(ValidationReport& report) const override
+   {
+      if (m_Barrel->Span <= 0) report.AddError(_T("Culvert.Span"), _T("The span must be greater than zero"));
+      if (m_Loads->Fill > 20)  report.AddWarning(_T("Culvert.DeepFill"), _T("The fill is unusually deep"));
+   }
+   void HoldEvents() override;
+   void FireHeldEvents(const std::vector<const EditPartBase*>& changed) override; // changed: the parts with new values
+   void CancelHeldEvents() noexcept override;
+
+private:
+   EditPart<Barrel> m_Barrel{ *this };
+   EditPart<Loads> m_Loads{ *this };
+};
+~~~
+
+- **Only the parts an edit changes are copied**, once per edit. Keep parts small enough that a copy is cheap, and large enough that data that must agree is together.
+- **`Edit()` only works in an open `EditScope`.** Otherwise it fails a precondition.
+- **A part must copy everything it owns.** A copied pointer would share its data with the value the edit has to put back.
+- **Get references again after an edit.** `Get()` returns the current value; after the part is changed, an older reference is out of date and may refer to an object that is gone.
+- **Loading a file isn't an edit.** `EditPart::Load()` replaces a value without checking it, so a file with problems can be opened and repaired. Clear the transaction manager afterwards; `CEAFDocument` does this when it opens a document.
+
+What happens to a bad value depends on what is wrong:
+
+| The problem | Example | What happens |
+|---|---|---|
+| The value is wrong on its own | a negative span | the setter throws at once |
+| The model can't be built from it | pier 2 is before pier 1 | `Validate` adds an **Error**; the edit is refused when it commits, and everything is put back |
+| The model can be built, but something is unusual or fails a check | a very deep fill | `Validate` adds a **Warning** or **Info**; the edit is kept and the Status Center shows it |
+
+A refused edit throws `XValidation` with the errors the edit would add; override `RefuseEdit` to throw the application's own exception. Errors the input already had (from an old file) don't refuse an edit, so they can be fixed one at a time.
+
+### Edits and Undo
+
+An edit and a transaction are two sides of one thing: the edit scope makes a change safe, and the Undo list remembers it. When the document's `TxnManager` has the input owner as its edit target (`SetEditTarget`, or `IEAFTransactions::SetEditTarget` from an agent), **every committed edit is a step in the Undo list, under the edit's name**. There's no transaction class to write.
+
+**One change.** Call the setter. It is a complete edit.
+
+~~~
+culvert.SetSpan(3.5);
+txnManager.UndoName(); // "Set span"
+~~~
+
+**Several changes as one edit.** Open a scope around them. The setters' own scopes join it, so the model is checked once, at the end, the events fire once, and there is one Undo step. Use it when the model is wrong part way through:
+
+~~~
+EditScope edit(bridge, _T("Shift piers"));
+bridge.SetPierLocation(1, 350); // past pier 2 for a moment
+bridge.SetPierLocation(2, 450);
+edit.Commit();                  // checked here
+~~~
+
+**An edit that isn't an Undo step.** Use `EditUndo::No` for a change the user didn't make as a step of their work. The edit is still checked and all-or-nothing. Undo stops there: older edits can't be undone any more, because that would put back data from before this one and lose it.
+
+~~~
+EditScope edit(bridge, _T("Import survey"), EditUndo::No);
+~~~
+
+Only the outermost scope decides this. `Undo` and `Redo` fail a precondition while an edit is open.
+
+**Without the input owner.** Code that only has the broker's interfaces, such as a script or a test, opens the scope with `HeadlessDocument::Edit` (\ref WBFL_EAF_WithoutWindows).
+
+**Trying an edit.** Leave out the commit:
+
+~~~
+ValidationReport report;
+{
+   EditScope trial(bridge, _T("Try a longer span"));
+   bridge.SetPierLocation(1, 350);
+   report = bridge.GetValidationReport();
+} // everything is as it was; no events, nothing in the Undo list
+~~~
+
+### Edits in scripts
+
+*(planned: the script interface arrives with the applications' own work, XBeamRate first)*
+
+A script has the same choices, and the same rules apply.
+
+~~~{.py}
+# One change: a complete edit, and one Undo step
+project.bridge.piers[1].station = 350.0
+
+# Several changes as one edit
+with project.edit("Shift piers"):
+    project.bridge.piers[1].station = 350.0
+    project.bridge.piers[2].station = 450.0
+
+# Checked and all-or-nothing, but not an Undo step; clears what could be undone
+with project.edit("Import survey", undo=False):
+    for pier, station in zip(project.bridge.piers, stations):
+        pier.station = station
+
+# Try it: everything is put back at the end of the block
+with project.try_edit("Longer span") as trial:
+    project.bridge.piers[1].station = 350.0
+    for problem in trial.validate():
+        print(problem.severity, problem.message)
+
+# A refused edit changes nothing
+try:
+    project.bridge.piers[1].station = 9999.0
+except bridgelink.ValidationError as e:
+    print(e)
+~~~
+
+- An exception inside a `with` block rolls the whole block back.
+- Results, reports and exports are refused inside a block, because the model may be incomplete there. `validate()` is allowed.
+- `validate()` returns the whole list, errors and warnings: the same list the Status Center shows.
+- A server request (MCP) and a command line's changes are one edit each.
+
 ### Transactions
+
+Write a `Transaction` class only when the input owner doesn't use edits yet, or for something that isn't an edit of its input. Both kinds are in the same Undo list.
 
 A transaction's `Execute()` and `Undo()` **complete or throw** (`void Execute()`; there is no `false` to return). Undo and Redo are transactions too.
 
 - **Each document has its own `TxnManager`** (`CEAFDocument::GetTransactionManager()`), so documents, and the brokers of headless hosts, keep separate histories. An application that wants its own manager overrides `CEAFDocument::CreateTransactionManager()`. Code outside the document executes transactions through `IEAFTransactions`.
 - **The histories change only when a step succeeds.** If `Execute`, `Undo` or `Redo` throws, the transaction stays where it was (not in the history; still in the history; still in the undo history), so the history matches the data and the step can be tried again. `Execute(std::unique_ptr<Transaction>&&)` leaves the caller's pointer owning a transaction that threw.
+- **Undo goes in reverse order and skips nothing.** A transaction that can't be undone (`IsUndoable()` is false, which is the default) stops Undo there.
+- **A new transaction or edit empties the Redo list.** What was undone belongs to a state that no longer exists.
+- **A transaction executed inside an open edit is part of that edit.** It isn't in the history on its own.
 - **With an edit target, each step runs in an edit scope.** The input owner registers itself with `TxnManager::SetEditTarget`; `Execute`, `Undo` and `Redo` then run in an `EditScope` on it (named "Set span length", "Undo Set span length", "Redo Set span length"), so a step that throws leaves the data as it was, and its events fire once, when it commits. Until the input owner does this (Part 4 for PGSuper), a failed step can leave the data partly changed.
 - **Each step is logged as it happens:** "Transaction executed/undone/redone: \<name\>" at Info, and "\<Transaction|Undo|Redo\> failed: \<name\> (the transaction history is unchanged)" at Warning before the exception goes on, in the edit target's category (`EAF.Edits` without one).
 - **`MacroTxn`** executes its steps in order and undoes them in reverse. If a step throws, the steps already done are reversed (undone after a failed `Execute`, executed again after a failed `Undo`) and the exception goes on unchanged. A step that isn't undoable, or that throws while it's being reversed, is logged at Error and the other steps are still reversed; the edit scope, when there is one, restores the data anyway.
@@ -414,7 +550,7 @@ The notification service, an MFC-free interface next to the broker (`WBFL::EAF::
 | A broken internal invariant | `CHECK` |
 | A lookup that may fail | `Find...()` |
 | Model checks | a validator writing to `ValidationReport`; `ThrowIfErrors(report)` |
-| An edit | `EditScope` (the input owner implements snapshot and restore once) |
+| An edit | `EditScope` on the input owner, which derives from `EditableInput` |
 | Filling a cache | an `InvalidateOnException` guard |
 | Translating a library's exception | a mapping table plus `TRANSLATE_LIBRARY_ERRORS` (the cause is kept) |
 | Firing events | `EventSinkManager::Fire` |

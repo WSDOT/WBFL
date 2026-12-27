@@ -1,0 +1,297 @@
+///////////////////////////////////////////////////////////////////////
+// EAF - Extensible Application Framework
+// Copyright © 1999-2026  Washington State Department of Transportation
+//                        Bridge and Structures Office
+//
+// This library is a part of the Washington Bridge Foundation Libraries
+// and was developed as part of the Alternate Route Project
+//
+// This library is free software; you can redistribute it and/or modify it under
+// the terms of the Alternate Route Library Open Source License as published by 
+// the Washington State Department of Transportation, Bridge and Structures Office.
+//
+// This program is distributed in the hope that it will be useful, but is distributed 
+// AS IS, WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY 
+// or FITNESS FOR A PARTICULAR PURPOSE. See the Alternate Route Library Open Source 
+// License for more details.
+//
+// You should have received a copy of the Alternate Route Library Open Source License 
+// along with this program; if not, write to the Washington State Department of 
+// Transportation, Bridge and Structures Office, P.O. Box  47340, 
+// Olympia, WA 98503, USA or e-mail Bridge_Support@wsdot.wa.gov
+///////////////////////////////////////////////////////////////////////
+
+// Tests of HeadlessDocument: agents get what they need without an application, files can be saved and opened, and what is wrong
+// with a file is told; and RunFileRequest, which turns those errors into text for users.
+
+#include "pch.h"
+#include "CppUnitTest.h"
+#include <initguid.h>
+#include <EAF\HeadlessDocument.h>
+#include <EAF\AutoProgress.h>
+#include <EAF\ComponentLoader.h>
+#include <EAF\ConsoleProgram.h>
+#include <EAF\EAFDisplayUnits.h>
+#include <EAF\EAFProgress.h>
+#include <EAF\EAFReportManager.h>
+#include <EAF\EAFStatusCenter.h>
+#include <EAF\EAFTransactions.h>
+#include <EAF\EditableInput.h>
+#include <EAF\StatusCenter.h>
+#include <EAF\TxnManager.h>
+#include <ReportManager\ReportBuilder.h>
+#include <System\Checks.h>
+#include <System\ExpectThrow.h>
+#include <System\XProgrammingError.h>
+#include <System\XStructuredLoad.h>
+#include <AgentTools.h>
+#include <fstream>
+
+using namespace Microsoft::VisualStudio::CppUnitTestFramework;
+using namespace WBFL::EAF;
+using WBFL::System::ExpectThrow;
+
+namespace EAFUnitTests
+{
+   namespace
+   {
+      class HeadlessInput : public EditableInput
+      {
+      public:
+         EditPart<int> Value{ *this, 1 };
+         void Validate(WBFL::System::ValidationReport& report) const override { if (Value.Get() < 0) report.AddError(_T("Value"), _T("The value can't be negative")); }
+      };
+
+      // {1F7B1B0E-6E0A-4E58-8B53-7E5C1D3A9F01}
+      const CLSID CLSID_ValueAgent = { 0x1f7b1b0e, 0x6e0a, 0x4e58, { 0x8b, 0x53, 0x7e, 0x5c, 0x1d, 0x3a, 0x9f, 0x01 } };
+
+      class ValueAgent : public Agent, public IAgentPersist
+      {
+      public:
+         HeadlessInput Input;
+         bool& Destroyed;
+         EAF_DECLARE_AGENT_DATA;
+
+         explicit ValueAgent(bool& destroyed) : Destroyed(destroyed) { Destroyed = false; }
+         ~ValueAgent() { Destroyed = true; }
+         std::_tstring GetName() const override { return _T("ValueAgent"); }
+         CLSID GetCLSID() const override { return CLSID_ValueAgent; }
+
+         bool Init() override
+         {
+            EAF_AGENT_INIT;
+            GET_IFACE(IEAFTransactions, pTransactions);
+            pTransactions->SetEditTarget(&Input);
+            GET_IFACE(IEAFReportManager, pReportManager);
+            auto pReport = std::make_shared<WBFL::ReportMgr::ReportBuilder>(_T("Values"));
+            pReportManager->AddReportBuilder(pReport);
+            return true;
+         }
+
+         Broker::LoadResult Load(WBFL::System::IStructuredLoad* pLoad) override
+         {
+            GET_IFACE(IEAFProgress, pProgress);
+            AutoProgress progress(pProgress);
+            pProgress->UpdateMessage(_T("Reading the value"));
+            long value;
+            if (!pLoad->Property(_T("Value"), &value)) return Broker::LoadResult::Error;
+            Input.Value.Load(value);
+            return Broker::LoadResult::Success;
+         }
+
+         bool Save(WBFL::System::IStructuredSave* pSave) override
+         {
+            pSave->Property(_T("Value"), (long)Input.Value.Get());
+            return true;
+         }
+      };
+
+      struct Document
+      {
+         bool AgentDestroyed;
+         std::shared_ptr<ValueAgent> pAgent{ std::make_shared<ValueAgent>(AgentDestroyed) };
+         HeadlessDocument document;
+         explicit Document(Float64 version = 1.0) : document({ _T("Test"), version, _T("1.2.3") }, { pAgent }) {}
+         HeadlessDocument* operator->() { return &document; }
+
+         void SetValue(int value)
+         {
+            EditScope edit(pAgent->Input, _T("Set value"));
+            pAgent->Input.Value.Edit() = value;
+            edit.Commit();
+         }
+      };
+
+      struct TempFile
+      {
+         std::filesystem::path Path = std::filesystem::temp_directory_path() / (L"EAFHeadless" + std::to_wstring(::GetCurrentProcessId()) + L".xml");
+         TempFile() { std::error_code error; std::filesystem::remove(Path, error); }
+         explicit TempFile(const char* text) : TempFile() { std::ofstream(Path) << text; }
+         ~TempFile() { std::error_code error; std::filesystem::remove(Path, error); }
+      };
+
+      XDocumentFile::Reason OpenAndFail(const std::filesystem::path& file)
+      {
+         Document document;
+         return ExpectThrow<XDocumentFile>([&] { document->Open(file); }).GetReasonCode();
+      }
+   }
+
+   TEST_CLASS(TestHeadlessDocument)
+   {
+   public:
+      TEST_METHOD(ASavedFileCanBeOpened)
+      {
+         TempFile file;
+         {
+            Document document;
+            document.SetValue(42);
+            document->Save(file.Path);
+         }
+         Document document;
+         document->Open(file.Path);
+         Assert::AreEqual(42, document.pAgent->Input.Value.Get());
+      }
+
+      TEST_METHOD(ProgressCanBeShown)
+      {
+         TempFile file;
+         Document()->Save(file.Path);
+         Document document;
+         std::vector<std::_tstring> messages;
+         document->SetProgressHandler([&](const std::_tstring& message) { messages.push_back(message); });
+         document->Open(file.Path);
+         Assert::AreEqual(size_t(1), messages.size());
+         Assert::AreEqual(_T("Reading the value"), messages[0].c_str());
+      }
+
+      TEST_METHOD(ProgressIsOneLineThatIsOverwritten)
+      {
+         size_t length = 0;
+         Assert::AreEqual(L"Building", FitProgressText(L"Building", 10, length).c_str());
+         Assert::AreEqual(L"Rating  ", FitProgressText(L"Rating", 10, length).c_str()); // covers the end of the one before
+         Assert::AreEqual(L"A long mes", FitProgressText(L"A long message", 10, length).c_str());
+         Assert::AreEqual(L"a b       ", FitProgressText(L"a\nb", 10, length).c_str());
+         Assert::AreEqual(L"   ", FitProgressText(L"", 10, length).c_str());
+         Assert::AreEqual(size_t(0), length);
+      }
+
+      TEST_METHOD(EditsAreInTheUndoList)
+      {
+         Document document;
+         document.SetValue(2);
+         Assert::AreEqual(_T("Set value"), document->GetTransactionManager().UndoName().c_str());
+         document->GetTransactionManager().Undo();
+         Assert::AreEqual(1, document.pAgent->Input.Value.Get());
+      }
+
+      TEST_METHOD(ChangesCanBeOneEdit)
+      {
+         Document document;
+         {
+            auto edit = document->Edit(_T("Two changes"));
+            document.SetValue(2);
+            document.SetValue(3);
+            ExpectThrow<WBFL::System::XProgrammingError>([&] { document->CreateReport(document->GetReportNames().front()); });
+            ExpectThrow<WBFL::System::XProgrammingError>([&] { document->Save(_T("none")); });
+            edit.Commit();
+         }
+         Assert::AreEqual(_T("Two changes"), document->GetTransactionManager().UndoName().c_str());
+         document->GetTransactionManager().Undo();
+         Assert::AreEqual(1, document.pAgent->Input.Value.Get());
+
+         {
+            const auto trial = document->Edit(_T("Try it"));
+            document.SetValue(4);
+         }
+         Assert::AreEqual(1, document.pAgent->Input.Value.Get());
+      }
+
+      TEST_METHOD(EachDocumentHasItsOwnUnitsAndStatusCenter)
+      {
+         Document a, b;
+         a->SetUnitMode(UnitMode::SI);
+         GET_IFACE2(a->GetBroker(), IEAFDisplayUnits, pUnitsA);
+         GET_IFACE2(b->GetBroker(), IEAFDisplayUnits, pUnitsB);
+         Assert::AreEqual(_T("m"), pUnitsA->GetSpanLengthUnit().UnitOfMeasure.UnitTag().c_str());
+         Assert::AreEqual(_T("ft"), pUnitsB->GetSpanLengthUnit().UnitOfMeasure.UnitTag().c_str());
+         Assert::IsTrue(&a->GetStatusCenter() != &b->GetStatusCenter());
+         Assert::AreEqual(IndexType(0), a->GetStatusCenter().Count());
+      }
+
+      TEST_METHOD(ReportsCanBeCreated)
+      {
+         Document document;
+         Assert::AreEqual(size_t(1), document->GetReportNames().size());
+         Assert::IsNotNull(document->CreateReport(_T("Values")).get());
+      }
+
+      TEST_METHOD(TheAgentsAreDestroyedWithTheDocument)
+      {
+         bool destroyed = false;
+         {
+            HeadlessDocument document({ _T("Test"), 1.0, _T("1.2.3") }, { std::make_shared<ValueAgent>(destroyed) });
+            Assert::IsFalse(destroyed);
+         }
+         Assert::IsTrue(destroyed); // no circular references
+      }
+
+      TEST_METHOD(AFileThatCantBeUsedTellsWhy)
+      {
+         using Reason = XDocumentFile::Reason;
+         Assert::IsTrue(Reason::NotFound == OpenAndFail(L"C:\\No such folder\\file.xml"));
+         Assert::IsTrue(Reason::CantOpen == OpenAndFail(std::filesystem::temp_directory_path()));
+         Assert::IsTrue(Reason::WrongFormat == OpenAndFail(TempFile("not XML").Path));
+         Assert::IsTrue(Reason::CantLoad == OpenAndFail(TempFile("<?xml version=\"1.0\"?><Test version=\"1.0\"><Version>1</Version><Broker version=\"1.0\"><Agent version=\"1.0\"><CLSID>{1F7B1B0E-6E0A-4E58-8B53-7E5C1D3A9F01}</CLSID></Agent></Broker></Test>").Path));
+      }
+
+      TEST_METHOD(AFileOfAnotherProgramOrANewerVersionIsRefused)
+      {
+         using WBFL::System::XStructuredLoad;
+         TempFile file;
+         Document(2.0)->Save(file.Path);
+         Document document;
+         auto e = ExpectThrow<XStructuredLoad>([&] { document->Open(file.Path); });
+         Assert::IsTrue(XStructuredLoad::Reason::BadVersion == e.GetReasonCode());
+
+         TempFile other("<?xml version=\"1.0\"?><Other version=\"1.0\"></Other>");
+         Document document2;
+         e = ExpectThrow<XStructuredLoad>([&] { document2->Open(other.Path); });
+         Assert::IsTrue(XStructuredLoad::Reason::InvalidFileFormat == e.GetReasonCode());
+      }
+
+      TEST_METHOD(AFileThatCantBeWrittenTellsWhy)
+      {
+         Document document;
+         auto e = ExpectThrow<XDocumentFile>([&] { document->Save(L"C:\\No such folder\\file.xml"); });
+         Assert::IsTrue(XDocumentFile::Reason::CantSave == e.GetReasonCode());
+      }
+
+      TEST_METHOD(RunFileRequestTellsTheUserWhatWentWrong)
+      {
+         Assert::IsFalse(RunFileRequest(_T("Test"), _T("nothing"), L"a.xml", [] {}).has_value());
+
+         const std::filesystem::path file = L"C:\\No such folder\\file.xml";
+         Document document;
+         auto error = RunFileRequest(_T("Test"), _T("open"), file, [&] { document->Open(file); });
+         Assert::AreEqual(_T("An error occurred while opening C:\\No such folder\\file.xml (the file was not found)"), error->UserMessage.c_str());
+         Assert::IsFalse(error->Details.empty());
+
+         error = RunFileRequest(_T("Test"), _T("save"), file, [&] { document->Save(file); });
+         Assert::AreEqual(_T("An error occurred while saving C:\\No such folder\\file.xml (the file could not be written)"), error->UserMessage.c_str());
+
+         // a fault in the program goes on
+         ExpectThrow<WBFL::System::XProgrammingError>([&] { RunFileRequest(_T("Test"), _T("fault"), file, [] { PRECONDITION(false); }); });
+      }
+
+      TEST_METHOD(AMissingAgentIsAnIncompleteInstallation)
+      {
+         const CATID category = { 0x1f7b1b0e, 0x6e0a, 0x4e58, { 0x8b, 0x53, 0x7e, 0x5c, 0x1d, 0x3a, 0x9f, 0x02 } };
+         ExpectThrow<XComponent>([&] { LoadAgents(category, { std::filesystem::temp_directory_path() }); }); // none at all
+
+         ComponentManager::GetInstance().RegisterComponent(_T("Missing"), CLSID_ValueAgent, _T("NoSuchAgent.dll"), category);
+         auto e = ExpectThrow<XComponent>([&] { LoadAgents(category, { std::filesystem::temp_directory_path() }); });
+         Assert::IsTrue(XComponent::Reason::NoFactory == e.GetReasonCode());
+      }
+   };
+}

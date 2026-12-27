@@ -30,17 +30,84 @@
 
 using namespace WBFL::EAF;
 
+namespace
+{
+   /// An edit in the history that can't be undone
+   class NotUndoableEdit : public Transaction
+   {
+   public:
+      explicit NotUndoableEdit(std::_tstring name) : m_Name(std::move(name)) {}
+      std::unique_ptr<Transaction> CreateClone() const override { return std::make_unique<NotUndoableEdit>(m_Name); }
+      std::_tstring Name() const override { return m_Name; }
+
+   private:
+      std::_tstring m_Name;
+   };
+}
+
+TxnManager::~TxnManager()
+{
+   SetEditTarget(nullptr);
+}
+
+void TxnManager::SetEditTarget(EditTarget* pTarget) noexcept
+{
+   if (m_pEditTarget == pTarget)
+   {
+      return;
+   }
+
+   if (m_pEditTarget)
+   {
+      m_pEditTarget->m_pTxnManager = nullptr;
+      ReleaseEditTarget(); // the histories are about the other target
+   }
+
+   m_pEditTarget = pTarget;
+
+   if (m_pEditTarget)
+   {
+      if (auto* pOther = m_pEditTarget->m_pTxnManager)
+      {
+         pOther->ReleaseEditTarget();
+      }
+      m_pEditTarget->m_pTxnManager = this;
+   }
+}
+
+void TxnManager::ReleaseEditTarget() noexcept
+{
+   m_pEditTarget = nullptr;
+   m_TxnHistory.clear();
+   m_UndoHistory.clear();
+   m_Mode = Mode::Repeat;
+}
+
+TxnManager::TxnContainer TxnManager::CreateEditNode(std::unique_ptr<Transaction>&& txn, const std::_tstring& name)
+{
+   TxnContainer node;
+   node.push_back(txn ? std::move(txn) : std::make_unique<NotUndoableEdit>(name));
+   return node;
+}
+
+void TxnManager::Record(TxnContainer& node) noexcept
+{
+   m_TxnHistory.splice(m_TxnHistory.end(), node);
+   m_UndoHistory.clear();
+   m_Mode = Mode::Repeat;
+}
+
 // Runs one step (execute, undo or redo) in an edit scope on the edit target, if there is one.
 // A step that throws is logged, and its exception goes on unchanged; the caller changes the histories only after this returns.
 template <class F>
-void TxnManager::RunStep(LPCTSTR failedVerb, const std::_tstring& txnName, const std::_tstring& editName, F&& step)
+void TxnManager::RunStep(LPCTSTR failedVerb, const std::_tstring& txnName, const std::_tstring& editName, bool bRestore, F&& step)
 {
    try
    {
-      std::optional<EditScope> scope;
+      std::unique_ptr<EditScope> scope; // on the heap because only this class may use the constructor
       if (m_pEditTarget)
       {
-         scope.emplace(*m_pEditTarget, editName);
+         scope.reset(new EditScope(*m_pEditTarget, editName, EditUndo::Yes, bRestore ? EditScope::Kind::Restore : EditScope::Kind::Transaction));
       }
 
       step();
@@ -83,28 +150,33 @@ void TxnManager::Execute(std::unique_ptr<Transaction>&& txn)
 {
    PRECONDITION_NOT_NULL(txn);
 
+   // in an open edit, the transaction is part of that edit
+   const bool bPartOfEdit = m_pEditTarget && m_pEditTarget->IsEditing();
+
    // the history's node is made before the transaction runs, so keeping it can't fail afterwards
    TxnContainer node;
    node.emplace_back();
 
    const auto name = txn->Name();
-   RunStep(_T("Transaction"), name, name, [&txn] { txn->Execute(); });
+   RunStep(_T("Transaction"), name, name, false, [&txn] { txn->Execute(); });
 
-   node.back() = std::move(txn);
-   m_TxnHistory.splice(m_TxnHistory.end(), node);
-   m_Mode = Mode::Repeat;
-
+   if (!bPartOfEdit) // otherwise the open edit goes in the history when it commits
+   {
+      node.back() = std::move(txn);
+      Record(node);
+   }
    LogStep(_T("executed"), name);
 }
 
 void TxnManager::Undo()
 {
+   PRECONDITION((!m_pEditTarget || !m_pEditTarget->IsEditing())); // finish the open edit first
    PRECONDITION(CanUndo()); // call CanUndo first
-   TxnContainer::iterator iter = FindFirstUndoableTxn();
+   TxnContainer::iterator iter = FindUndoableTxn();
 
    auto& txn = *iter;
    const auto name = txn->Name();
-   RunStep(_T("Undo"), name, _T("Undo ") + name, [&txn] { txn->Undo(); });
+   RunStep(_T("Undo"), name, _T("Undo ") + name, true, [&txn] { txn->Undo(); });
 
    // the transaction moves to the undo history only once it's undone
    m_UndoHistory.splice(m_UndoHistory.end(), m_TxnHistory, iter);
@@ -115,13 +187,14 @@ void TxnManager::Undo()
 
 void TxnManager::Redo()
 {
+   PRECONDITION((!m_pEditTarget || !m_pEditTarget->IsEditing())); // finish the open edit first
    PRECONDITION(m_Mode == Mode::Redo);
    PRECONDITION(!m_UndoHistory.empty()); // call CanRedo first
 
    auto iter = std::prev(m_UndoHistory.end());
    auto& txn = *iter;
    const auto name = txn->Name();
-   RunStep(_T("Redo"), name, _T("Redo ") + name, [&txn] { txn->Execute(); });
+   RunStep(_T("Redo"), name, _T("Redo ") + name, true, [&txn] { txn->Execute(); });
 
    // the transaction moves back to the transaction history only once it's executed
    m_TxnHistory.splice(m_TxnHistory.end(), m_UndoHistory, iter);
@@ -139,7 +212,7 @@ void TxnManager::Repeat()
 
 bool TxnManager::CanUndo() const
 {
-   return FindFirstUndoableTxn() != m_TxnHistory.end();
+   return FindUndoableTxn() != m_TxnHistory.end();
 }
 
 bool TxnManager::CanRedo() const
@@ -154,7 +227,7 @@ bool TxnManager::CanRepeat() const
 
 std::_tstring TxnManager::UndoName() const
 {
-   auto iter = FindFirstUndoableTxn();
+   auto iter = FindUndoableTxn();
    return iter == m_TxnHistory.end() ? std::_tstring() : (*iter)->Name();
 }
 
@@ -217,20 +290,12 @@ void TxnManager::WriteLogConclusion(std::_tostream& /*os*/) const
    // Do nothing
 }
 
-TxnManager::TxnContainer::iterator TxnManager::FindFirstUndoableTxn()
+TxnManager::TxnContainer::iterator TxnManager::FindUndoableTxn()
 {
-   // want the first undoable transcation from the end of the list so we need to search backward using reverse iterators
-   auto result = std::find_if(std::rbegin(m_TxnHistory), std::rend(m_TxnHistory), [](auto& txn) {return txn->IsUndoable(); });
-
-   // we need to return a forward iterator, if nothing was found, return the end iterator, otherwise
-   // get the base of the reverse iterator using result.base(). this is a forward iterator point to one
-   // location ahead of the found element (this is just how reverse iterators work). use the prefix form of the decrement
-   // operator to move the result iterator back one spot then get the base iterator
-   return result == std::rend(m_TxnHistory) ? std::end(m_TxnHistory) : --result.base();
+   return !m_TxnHistory.empty() && m_TxnHistory.back()->IsUndoable() ? std::prev(m_TxnHistory.end()) : m_TxnHistory.end();
 }
 
-TxnManager::TxnContainer::const_iterator TxnManager::FindFirstUndoableTxn() const
+TxnManager::TxnContainer::const_iterator TxnManager::FindUndoableTxn() const
 {
-   auto result = std::find_if(std::rbegin(m_TxnHistory), std::rend(m_TxnHistory), [](const auto& txn) {return txn->IsUndoable(); });
-   return result == std::rend(m_TxnHistory) ? std::end(m_TxnHistory) : --result.base();
+   return !m_TxnHistory.empty() && m_TxnHistory.back()->IsUndoable() ? std::prev(m_TxnHistory.end()) : m_TxnHistory.end();
 }

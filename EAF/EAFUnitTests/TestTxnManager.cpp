@@ -111,31 +111,19 @@ namespace EAFUnitTests
          Assert::IsFalse(txn_mgr.CanRedo());
          Assert::IsTrue(txn_mgr.CanRepeat());
          Assert::AreEqual((IndexType)5,txn_mgr.GetTxnCount());
-         Assert::AreEqual((IndexType)1,txn_mgr.GetUndoCount());
+         Assert::AreEqual((IndexType)0,txn_mgr.GetUndoCount()); // the undone txn was discarded
          Assert::IsFalse(txn_mgr.IsRedoMode());
          Assert::IsTrue(txn_mgr.IsRepeatMode());
 
-         // Undo the last txn, the next txn is not-undoable, but there is another
-         // undoable one farther up the stack so undo should be enabled.
+         // Undo the last txn. The next one can't be undone, so the ones before it can't be undone either:
+         // that would put back data from before it
          txn_mgr.Undo();
-         Assert::AreEqual(_T("Undoable Txn"), txn_mgr.UndoName().c_str());
-         Assert::IsTrue(txn_mgr.CanUndo());
-         Assert::IsTrue(txn_mgr.CanRedo());
-         Assert::IsFalse(txn_mgr.CanRepeat());
-         Assert::AreEqual((IndexType)4,txn_mgr.GetTxnCount());
-         Assert::AreEqual((IndexType)2,txn_mgr.GetUndoCount());
-         Assert::IsTrue(txn_mgr.IsRedoMode());
-         Assert::IsFalse(txn_mgr.IsRepeatMode());
-
-         // Undo all that we can (should be 3 times)
-         txn_mgr.Undo();
-         txn_mgr.Undo();
-         txn_mgr.Undo();
+         Assert::AreEqual(_T(""), txn_mgr.UndoName().c_str());
          Assert::IsFalse(txn_mgr.CanUndo());
          Assert::IsTrue(txn_mgr.CanRedo());
          Assert::IsFalse(txn_mgr.CanRepeat());
-         Assert::AreEqual((IndexType)1,txn_mgr.GetTxnCount());
-         Assert::AreEqual((IndexType)5,txn_mgr.GetUndoCount());
+         Assert::AreEqual((IndexType)4,txn_mgr.GetTxnCount());
+         Assert::AreEqual((IndexType)1,txn_mgr.GetUndoCount());
          Assert::IsTrue(txn_mgr.IsRedoMode());
          Assert::IsFalse(txn_mgr.IsRepeatMode());
 
@@ -145,7 +133,7 @@ namespace EAFUnitTests
          Assert::IsTrue(txn_mgr.CanRedo());
          Assert::IsFalse(txn_mgr.CanRepeat());
          Assert::AreEqual((IndexType)0,txn_mgr.GetTxnCount());
-         Assert::AreEqual((IndexType)5,txn_mgr.GetUndoCount());
+         Assert::AreEqual((IndexType)1,txn_mgr.GetUndoCount());
          Assert::IsTrue(txn_mgr.IsRedoMode());
          Assert::IsFalse(txn_mgr.IsRepeatMode());
 
@@ -157,7 +145,7 @@ namespace EAFUnitTests
          Assert::IsFalse(txn_mgr.CanRedo());
          Assert::IsTrue(txn_mgr.CanRepeat());
          Assert::AreEqual((IndexType)3,txn_mgr.GetTxnCount());
-         Assert::AreEqual((IndexType)5,txn_mgr.GetUndoCount());
+         Assert::AreEqual((IndexType)0,txn_mgr.GetUndoCount());
          Assert::IsFalse(txn_mgr.IsRedoMode());
          Assert::IsTrue(txn_mgr.IsRepeatMode());
          Assert::AreEqual(_T("Undoable Txn"), txn_mgr.UndoName().c_str());

@@ -111,9 +111,11 @@
     <ClCompile Include="TestUINotificationService.cpp" />
     <ClCompile Include="TestEAFExceptions.cpp" />
     <ClCompile Include="TestEditScope.cpp" />
+    <ClCompile Include="TestEditableInput.cpp" />
     <ClCompile Include="TestEventSinkManager.cpp" />
     <ClCompile Include="TestNotificationService.cpp" />
     <ClCompile Include="TestComponentManager.cpp" />
+    <ClCompile Include="TestHeadlessDocument.cpp" />
     <ClCompile Include="TestLegalNoticeWiz.cpp" />
     <ClCompile Include="TestMacroTxn.cpp" />
     <ClCompile Include="TestPersistence.cpp" />

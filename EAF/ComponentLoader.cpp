@@ -24,6 +24,7 @@
 #include "stdafx.h"
 #include <EAF\ComponentLoader.h>
 #include <EAF\ComponentObject.h>
+#include <EAF\EAFStrings.h>
 #include <MfcTools\VersionInfo.h>
 #include <System\Logger.h>
 #include <algorithm>
@@ -96,6 +97,30 @@ std::vector<WBFL::EAF::ComponentInfo> WBFL::EAF::FindComponents(const CATID& cat
       found.push_back(component);
    }
    return found;
+}
+
+std::vector<std::shared_ptr<WBFL::EAF::Agent>> WBFL::EAF::LoadAgents(const CATID& catid, const std::vector<std::filesystem::path>& folders)
+{
+   std::vector<ComponentInfo> required;
+   for (const auto& component : ComponentManager::GetInstance().GetComponents(catid))
+   {
+      if (std::none_of(required.begin(), required.end(), [&](const auto& other) { return ::IsEqualCLSID(other.clsid, component.clsid); }))
+         required.push_back(component);
+   }
+   if (required.empty())
+      WBFL_THROW(XComponent, ManifestNotFound, { { _T("category"), EAFStringFromCATID(catid) } });
+
+   const auto found = FindComponents(catid, folders);
+   std::vector<std::shared_ptr<Agent>> agents;
+   for (const auto& component : required)
+   {
+      const auto info = std::find_if(found.begin(), found.end(), [&](const auto& other) { return ::IsEqualCLSID(other.clsid, component.clsid); });
+      auto pAgent = info == found.end() ? nullptr : ComponentManager::GetInstance().CreateComponent<Agent>(*info);
+      if (!pAgent)
+         WBFL_THROW(XComponent, NoFactory, { { _T("dll"), component.dll } });
+      agents.push_back(std::move(pAgent));
+   }
+   return agents;
 }
 
 std::wstring WBFL::EAF::GetComponentVersion(const ComponentInfo& component)

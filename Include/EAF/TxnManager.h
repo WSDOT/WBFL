@@ -36,6 +36,7 @@ namespace WBFL
 {
    namespace EAF
    {
+      class EditScope;
       class EditTarget;
 
       /// @brief Manages transactions.  A transaction is a unit of change to an object.
@@ -53,20 +54,27 @@ namespace WBFL
       ///   the transaction can be undone or redone again and the history still matches the data;
       /// - when an edit target is set (the input owner, SetEditTarget), each step runs in an EditScope on it,
       ///   so a step that throws also leaves the data as it was, and its events fire once, when it commits;
+      /// - with an edit target, edits made directly in an EditScope are in the same history as executed transactions.
+      ///   A transaction executed while such an edit is open is part of that edit, and isn't in the history itself;
       /// - each step is logged as it happens (Info), and a step that fails is logged (Warning) before its
       ///   exception goes on unchanged, in the edit target's log category ("EAF.Edits" without one).
+      ///
+      /// Transactions are undone in the reverse order they were made. One that can't be undone stops Undo: the ones
+      /// before it can't be undone either, because they would put back data from before it. A new transaction
+      /// discards the ones that were undone, so they can't be redone.
       class EAFCLASS TxnManager
       {
       public:
          TxnManager() = default;
-         virtual ~TxnManager() = default;
+         virtual ~TxnManager();
 
          TxnManager(const TxnManager&) = delete;
          TxnManager& operator=(const TxnManager&) = delete;
 
          /// @brief Sets the input owner that transactions edit, or nullptr for none (the default). Execute, Undo
-         /// and Redo then run in an EditScope on it. The target must outlive this object or be reset first.
-         void SetEditTarget(EditTarget* pTarget) noexcept { m_pEditTarget = pTarget; }
+         /// and Redo then run in an EditScope on it. A target has one manager at a time. If the target
+         /// is replaced or destroyed, the histories are cleared, because they are about its data.
+         void SetEditTarget(EditTarget* pTarget) noexcept;
 
          /// @brief Returns the edit target, or nullptr if there is none.
          EditTarget* GetEditTarget() const noexcept { return m_pEditTarget; }
@@ -83,16 +91,18 @@ namespace WBFL
          /// If the transaction throws, pTxn still owns it and the history is unchanged.
          virtual void Execute(std::unique_ptr<Transaction>&& pTxn);
 
-         ///@brief  Undoes the last undoable transaction. If its Undo throws, it stays in the transaction history.
+         /// @brief Undoes the last transaction. If its Undo throws, it stays in the transaction history.
+         /// Call CanUndo first. Not allowed while an edit is open on the edit target.
          virtual void Undo();
 
          /// @brief Executes the last undone transaction. If it throws, it stays in the undo history.
+         /// Call CanRedo first. Not allowed while an edit is open on the edit target.
          virtual void Redo();
 
          /// @brief Repeats the last transaction
          virtual void Repeat();
 
-         /// @brief Returns true if there is a transaction to be undone
+         /// @brief Returns true if the last transaction can be undone
          virtual bool CanUndo() const;
 
          /// @brief Returns true if there is a transaction to be redone
@@ -162,13 +172,26 @@ namespace WBFL
 
          Mode m_Mode{ Mode::Repeat };
 
-         TxnContainer::iterator FindFirstUndoableTxn();
-         TxnContainer::const_iterator FindFirstUndoableTxn() const;
+         /// @brief Returns the last transaction if it can be undone, otherwise the end of the transaction history
+         TxnContainer::iterator FindUndoableTxn();
+         TxnContainer::const_iterator FindUndoableTxn() const;
 
       private:
+         friend class EditScope;
+         friend class EditTarget;
+
+         // Called by EditTarget's destructor
+         void ReleaseEditTarget() noexcept;
+
+         // Returns a list with the transaction. Without one, it has a transaction that has the name and can't be undone
+         static TxnContainer CreateEditNode(std::unique_ptr<Transaction>&& txn, const std::_tstring& name);
+
+         // Moves the node's transaction, which is done, to the history, and discards the undone ones
+         void Record(TxnContainer& node) noexcept;
+
          EditTarget* m_pEditTarget{ nullptr };
 
-         template <class F> void RunStep(LPCTSTR failedVerb, const std::_tstring& txnName, const std::_tstring& editName, F&& step);
+         template <class F> void RunStep(LPCTSTR failedVerb, const std::_tstring& txnName, const std::_tstring& editName, bool bRestore, F&& step);
          void LogStep(LPCTSTR verb, const std::_tstring& txnName) const noexcept;
       };
    };

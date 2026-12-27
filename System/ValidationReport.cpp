@@ -118,6 +118,24 @@ bool ValidationReport::Contains(const std::_tstring& rule) const noexcept
    return std::any_of(m_Entries.begin(), m_Entries.end(), [&rule](const auto& entry) { return entry.Rule == rule; });
 }
 
+ValidationReport ValidationReport::GetAddedErrors(const ValidationReport& before) const
+{
+   auto others = before.m_Entries;
+   ValidationReport added;
+   for (const auto& entry : m_Entries)
+   {
+      if (entry.Severity != ValidationSeverity::Error) continue;
+
+      auto found = std::find_if(others.begin(), others.end(), [&entry](const auto& other)
+         { return other.Severity == entry.Severity && other.Rule == entry.Rule && other.Message == entry.Message; });
+      if (found == others.end())
+         added.Add(entry);
+      else
+         others.erase(found);
+   }
+   return added;
+}
+
 void ValidationReport::Clear() noexcept
 {
    m_Entries.clear();

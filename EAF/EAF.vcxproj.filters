@@ -259,6 +259,9 @@
     <ClCompile Include="EditScope.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="EditableInput.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="EventSinkManager.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -293,6 +296,15 @@
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="ComponentLoader.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="ConsoleProgram.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="HeadlessAgent.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="HeadlessDocument.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="EAFStrings.cpp">
@@ -414,7 +426,13 @@
     <ClInclude Include="..\Include\EAF\DocPluginManager.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="DisplayUnitsBase.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="EAFDocProxyAgent.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="HeadlessAgent.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\Include\EAF\EAFDocTemplate.h">
@@ -645,6 +663,9 @@
     <ClInclude Include="..\Include\EAF\EditScope.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="..\Include\EAF\EditableInput.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="..\Include\EAF\NotificationService.h">
       <Filter>Header Files</Filter>
     </ClInclude>
@@ -685,6 +706,12 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\Include\EAF\ComponentLoader.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Include\EAF\ConsoleProgram.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Include\EAF\HeadlessDocument.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\Include\EAF\EAFStrings.h">

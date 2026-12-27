@@ -21,6 +21,23 @@ namespace SystemUnitTests
    TEST_CLASS(TestValidationReport)
    {
    public:
+      TEST_METHOD(GetAddedErrors)
+      {
+         ValidationReport before, after;
+         before.AddError(_T("A"), _T("one"));
+         before.AddError(_T("B"), _T("two"));
+         after.AddError(_T("B"), _T("two"));
+         after.AddError(_T("B"), _T("two"));   // a second one
+         after.AddError(_T("A"), _T("other")); // the same rule finds something else
+         after.AddWarning(_T("C"), _T("three"));
+
+         auto added = after.GetAddedErrors(before);
+         Assert::AreEqual((IndexType)2, added.GetCount());
+         Assert::IsTrue(added.GetEntries()[0].Rule == _T("B"));
+         Assert::IsTrue(added.GetEntries()[1].Message == _T("other"));
+         Assert::IsTrue(before.GetAddedErrors(before).IsEmpty());
+      }
+
       TEST_METHOD(Empty)
       {
          ValidationReport report;

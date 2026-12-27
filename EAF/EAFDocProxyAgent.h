@@ -32,7 +32,7 @@
 #include <EAF\EAFBrokerDocument.h>
 #include <EAF\EAFMainFrame.h>
 #include <EAF\EAFUIIntegration.h>
-#include <EAF\EAFDisplayUnits.h>
+#include "DisplayUnitsBase.h"
 #include <EAF\EAFStatusCenter.h>
 #include <EAF\EAFTransactions.h>
 #include <EAF\EAFProjectLog.h>
@@ -40,27 +40,6 @@
 #include <EAF\EAFCommandLineInfo.h>
 #include <EAF\ProgressWindow.h>
 
-
-//////////////////////////////////////////////////////////////////////////////
-// CProxyIEAFDisplayUnitsEventSink
-template <class T>
-class CProxyIEAFDisplayUnitsEventSink : public WBFL::EAF::EventSinkManager<T>
-{
-public:
-
-//IEAFDisplayUnitsEventSink : IUnknown
-public:
-   // Sinks only invalidate; Fire logs a sink that throws and still calls the others (EventSinkManager::Fire)
-   void Fire_UnitsChanging()
-   {
-      this->Fire(_T("UnitsChanging"), &T::OnUnitsChanging);
-   }
-
-   void Fire_UnitsChanged(WBFL::EAF::UnitMode newUnitsMode)
-   {
-      this->Fire(_T("UnitsChanged"), &T::OnUnitsChanged, newUnitsMode);
-   }
-};
 
 // {FFBDF482-53B0-42e5-92C8-0D1301816F70}
 DEFINE_GUID(CLSID_EAFDocProxyAgent, 
@@ -74,7 +53,7 @@ class CEAFDocProxyAgent : public WBFL::EAF::Agent,
    public IEAFToolbars,
    public IEAFAcceleratorTable,
    public IEAFDocument,
-   public IEAFDisplayUnits,
+   public WBFL::EAF::DisplayUnitsBase,
    public IEAFStatusCenter,
    public IEAFTransactions,
    public IEAFProgress,
@@ -149,43 +128,8 @@ public:
 public:
    void                            SetUnitMode(WBFL::EAF::UnitMode unitMode) override;
    WBFL::EAF::UnitMode              GetUnitMode() override;
-   const WBFL::Units::StationFormat&        GetStationFormat() override;
-   const WBFL::Units::ScalarData&            GetScalarFormat() override;
-   const WBFL::Units::ScalarData&            GetPercentageFormat() override;
-   const WBFL::Units::LengthData&        GetComponentDimUnit() override;
-   const WBFL::Units::LengthData&        GetXSectionDimUnit() override;
-   const WBFL::Units::LengthData&        GetSpanLengthUnit() override;
-   const WBFL::Units::LengthData&        GetDeflectionUnit()  override;
-   const WBFL::Units::LengthData&        GetAlignmentLengthUnit() override;
-   const WBFL::Units::Length2Data&       GetAreaUnit() override;
-   const WBFL::Units::Length4Data&       GetMomentOfInertiaUnit() override;
-   const WBFL::Units::Length3Data&       GetSectModulusUnit() override;
-   const WBFL::Units::PressureData&      GetStressUnit() override;
-   const WBFL::Units::PressureData&      GetModEUnit() override;
-   const WBFL::Units::ForceData&         GetGeneralForceUnit() override;
-   const WBFL::Units::ForceData&         GetTonnageUnit() override;
-   const WBFL::Units::ForceData&         GetShearUnit() override;
-   const WBFL::Units::MomentData&        GetMomentUnit() override;
-   const WBFL::Units::MomentData&        GetSmallMomentUnit() override;
-   const WBFL::Units::AngleData&         GetAngleUnit() override;
-   const WBFL::Units::AngleData&         GetRadAngleUnit() override;  // Radians always
-   const WBFL::Units::DensityData&       GetDensityUnit() override;
-   const WBFL::Units::MassPerLengthData& GetMassPerLengthUnit() override;
-   const WBFL::Units::ForcePerLengthData& GetForcePerLengthUnit() override;
-   const WBFL::Units::MomentPerAngleData& GetMomentPerAngleUnit() override;
-   const WBFL::Units::TimeData&          GetShortTimeUnit() override;
-   const WBFL::Units::TimeData&          GetWholeDaysUnit() override;
-   const WBFL::Units::TimeData&          GetFractionalDaysUnit() override;
-   const WBFL::Units::AreaPerLengthData& GetAvOverSUnit() override;
-   const WBFL::Units::ForceLength2Data&  GetStiffnessUnit() override;
-   const WBFL::Units::SqrtPressureData&   GetTensionCoefficientUnit() override;
-   const WBFL::Units::PerLengthData&      GetPerLengthUnit() override;
-   const WBFL::Units::PerLengthData&      GetCurvatureUnit() override;
-   const WBFL::Units::PressureData&       GetSidewalkPressureUnit() override;
-   const WBFL::Units::PressureData&       GetOverlayWeightUnit() override;
-   const WBFL::Units::PressureData&       GetWindPressureUnit() override;
-   const WBFL::Units::TemperatureData&    GetTemperatureUnit() override;
-   const WBFL::Units::VelocityData&       GetVelocityUnit() override;
+protected:
+   const WBFL::Units::IndirectMeasure& GetIndirectMeasure() const override;
 
 // IEAFStatusCenter
 public:
@@ -216,6 +160,7 @@ public:
    std::_tstring RepeatName() const override;
    IndexType GetTxnCount() const override;
    IndexType GetUndoCount() const override;
+   void SetEditTarget(WBFL::EAF::EditTarget* pTarget) override;
 
 // IEAFProjectLog
 public:

@@ -27,6 +27,7 @@
 /// Finds plug-ins for a program that isn't an EAF application, such as a command line program or a unit test
 
 #include <EAF\EAFExp.h>
+#include <EAF\Agent.h>
 #include <EAF\ComponentManager.h>
 #include <filesystem>
 #include <string>
@@ -46,6 +47,10 @@ namespace WBFL::EAF
    /// Returns the components of a category that the loaded manifests have, with the full path of their DLL. A component without a DLL in
    /// the folders is logged and left out, and so is one that is in more than one manifest after the first.
    EAFFUNC std::vector<ComponentInfo> FindComponents(const CATID& catid, const std::vector<std::filesystem::path>& folders);
+
+   /// Creates the agents of a category that the loaded manifests have, for a HeadlessDocument.
+   /// \throws XComponent if there are none, or if one can't be created: an application doesn't work without all of its agents
+   EAFFUNC std::vector<std::shared_ptr<Agent>> LoadAgents(const CATID& catid, const std::vector<std::filesystem::path>& folders);
 
    /// Returns the version of a DLL, such as 9.0.0.0. Empty if it has none.
    EAFFUNC std::wstring GetComponentVersion(const ComponentInfo& component);

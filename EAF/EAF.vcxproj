@@ -215,6 +215,7 @@
     <ClCompile Include="EAFCommandLineBoundary.cpp" />
     <ClCompile Include="EAFExceptions.cpp" />
     <ClCompile Include="EditScope.cpp" />
+    <ClCompile Include="EditableInput.cpp" />
     <ClCompile Include="EventSinkManager.cpp" />
     <ClCompile Include="NotificationService.cpp" />
     <ClCompile Include="EAFUINotificationService.cpp" />
@@ -222,6 +223,9 @@
     <ClCompile Include="ChangeUnitsTxn.cpp" />
     <ClCompile Include="ComponentManager.cpp" />
     <ClCompile Include="ComponentLoader.cpp" />
+    <ClCompile Include="ConsoleProgram.cpp" />
+    <ClCompile Include="HeadlessAgent.cpp" />
+    <ClCompile Include="HeadlessDocument.cpp" />
     <ClCompile Include="ComponentModule.cpp" />
     <ClCompile Include="ConfigureReportsDlg.cpp" />
     <ClCompile Include="CustomReportsPage.cpp" />
@@ -334,11 +338,14 @@
     <ClInclude Include="..\Include\EAF\EAFCommandLineBoundary.h" />
     <ClInclude Include="..\Include\EAF\EAFExceptions.h" />
     <ClInclude Include="..\Include\EAF\EditScope.h" />
+    <ClInclude Include="..\Include\EAF\EditableInput.h" />
     <ClInclude Include="..\Include\EAF\NotificationService.h" />
     <ClInclude Include="..\Include\EAF\EAFUINotificationService.h" />
     <ClInclude Include="..\Include\EAF\SafeSave.h" />
     <ClInclude Include="..\Include\EAF\ComponentManager.h" />
     <ClInclude Include="..\Include\EAF\ComponentLoader.h" />
+    <ClInclude Include="..\Include\EAF\ConsoleProgram.h" />
+    <ClInclude Include="..\Include\EAF\HeadlessDocument.h" />
     <ClInclude Include="..\Include\EAF\ComponentModule.h" />
     <ClInclude Include="..\Include\EAF\EAFGraphManager.h" />
     <ClInclude Include="..\Include\EAF\EAFProgress.h" />
@@ -426,7 +433,9 @@
     <ClInclude Include="CustomReportsPage.h" />
     <ClInclude Include="custsite.h" />
     <ClInclude Include="EAFCustomReportConflictDlg.h" />
+    <ClInclude Include="DisplayUnitsBase.h" />
     <ClInclude Include="EAFDocProxyAgent.h" />
+    <ClInclude Include="HeadlessAgent.h" />
     <ClInclude Include="EAFExportCustomReports.h" />
     <ClInclude Include="EAFHelpWindow.h" />
     <ClInclude Include="EAFHelpWindowThread.h" />

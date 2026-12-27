@@ -25,6 +25,7 @@
 #pragma once
 
 #include <EAF\Transaction.h>
+#include <EAF\EditScope.h>
 
 /*****************************************************************************
 INTERFACE
@@ -55,4 +56,7 @@ interface IEAFTransactions
    virtual std::_tstring RepeatName() const = 0;
    virtual IndexType GetTxnCount() const = 0;
    virtual IndexType GetUndoCount() const = 0;
+
+   /// Sets the input owner, whose edits are recorded in the Undo list (TxnManager::SetEditTarget), or nullptr for none
+   virtual void SetEditTarget(WBFL::EAF::EditTarget* pTarget) = 0;
 };

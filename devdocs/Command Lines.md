@@ -1,7 +1,20 @@
 # Command Lines {#WBFL_Command_Lines}
-The programs with a command line, `BarlistCmd` and `BEToolboxCmd`, read it with `WBFL::System::CommandLine` (`System/CommandLine.h`). A new command line program uses it too, so all of them follow the same rules.
+The programs with a command line, `BarlistCmd`, `BEToolboxCmd` and `XBeamRateCmd`, read it with `WBFL::System::CommandLine` (`System/CommandLine.h`). A new command line program uses it too, so all of them follow the same rules.
 
 A program describes its commands and their options. The class finds a command, reads its arguments, and makes the help. A mistake is thrown as `BadCommandLine`, with a text for the person who typed it. `Barlist/Bars/BarlistCommand.cpp` is an example.
+
+## The start of a program, the log and progress
+
+`WBFL::EAF::ConsoleProgram` (`EAF/ConsoleProgram.h`) is the first thing in `wmain`. It sets the output to UTF-8, starts COM and the log, and unloads the components at the end. \ref WBFL_EAF_WithoutWindows has an example.
+
+A command that can take long shows its progress:
+- It is one line that is overwritten, and it is removed at the end.
+- It is on the error stream, so it is never part of the results when they are sent to a file.
+- It is only shown in a console window. A scheduled task or a script that catches the error stream doesn't get it.
+- `--quiet` (`-q`) turns it off.
+- It tells what the program is doing. It has no percentage, because the agents don't know how much work is left.
+
+`ConsoleProgram::GetProgressHandler` does all but `--quiet`.
 
 ## What must stay the same
 

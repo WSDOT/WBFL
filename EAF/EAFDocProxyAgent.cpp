@@ -282,232 +282,15 @@ void CEAFDocProxyAgent::SetUnitMode(WBFL::EAF::UnitMode unitMode)
    pApp->SetUnitsMode(unitMode);
 }
 
+const WBFL::Units::IndirectMeasure& CEAFDocProxyAgent::GetIndirectMeasure() const
+{
+   return *EAFGetApp()->GetDisplayUnits();
+}
+
 WBFL::EAF::UnitMode CEAFDocProxyAgent::GetUnitMode()
 {
    CEAFApp* pApp = EAFGetApp();
    return pApp->GetUnitsMode();
-}
-
-const WBFL::Units::StationFormat& CEAFDocProxyAgent::GetStationFormat()
-{
-   CEAFApp* pApp = EAFGetApp();
-   return pApp->GetDisplayUnits()->StationFormat;
-}
-
-const WBFL::Units::ScalarData& CEAFDocProxyAgent::GetScalarFormat()
-{
-   CEAFApp* pApp = EAFGetApp();
-   return pApp->GetDisplayUnits()->Scalar;
-}
-
-const WBFL::Units::ScalarData& CEAFDocProxyAgent::GetPercentageFormat()
-{
-   CEAFApp* pApp = EAFGetApp();
-   return pApp->GetDisplayUnits()->Percentage;
-}
-
-const WBFL::Units::LengthData& CEAFDocProxyAgent::GetComponentDimUnit()
-{
-   CEAFApp* pApp = EAFGetApp();
-   return pApp->GetDisplayUnits()->ComponentDim;
-}
-
-const WBFL::Units::LengthData& CEAFDocProxyAgent::GetXSectionDimUnit()
-{
-   CEAFApp* pApp = EAFGetApp();
-   return pApp->GetDisplayUnits()->XSectionDim;
-}
-
-const WBFL::Units::LengthData& CEAFDocProxyAgent::GetSpanLengthUnit()
-{
-   CEAFApp* pApp = EAFGetApp();
-   return pApp->GetDisplayUnits()->SpanLength;
-}
-
-const WBFL::Units::LengthData&  CEAFDocProxyAgent::GetAlignmentLengthUnit()
-{
-   CEAFApp* pApp = EAFGetApp();
-   return pApp->GetDisplayUnits()->AlignmentLength;
-}
-
-const WBFL::Units::LengthData&  CEAFDocProxyAgent::GetDeflectionUnit()
-{
-   CEAFApp* pApp = EAFGetApp();
-   return pApp->GetDisplayUnits()->Deflection;
-}
-
-const WBFL::Units::Length2Data& CEAFDocProxyAgent::GetAreaUnit()
-{
-   CEAFApp* pApp = EAFGetApp();
-   return pApp->GetDisplayUnits()->Area;
-}
-
-const WBFL::Units::Length4Data& CEAFDocProxyAgent::GetMomentOfInertiaUnit()
-{
-   CEAFApp* pApp = EAFGetApp();
-   return pApp->GetDisplayUnits()->MomentOfInertia;
-}
-
-const WBFL::Units::Length3Data& CEAFDocProxyAgent::GetSectModulusUnit()
-{
-   CEAFApp* pApp = EAFGetApp();
-   return pApp->GetDisplayUnits()->SectModulus;
-}
-
-const WBFL::Units::PressureData& CEAFDocProxyAgent::GetStressUnit()
-{
-   CEAFApp* pApp = EAFGetApp();
-   return pApp->GetDisplayUnits()->Stress;
-}
-
-const WBFL::Units::PressureData& CEAFDocProxyAgent::GetModEUnit()
-{
-   CEAFApp* pApp = EAFGetApp();
-   return pApp->GetDisplayUnits()->ModE;
-}
-
-const WBFL::Units::ForceData& CEAFDocProxyAgent::GetGeneralForceUnit()
-{
-   CEAFApp* pApp = EAFGetApp();
-   return pApp->GetDisplayUnits()->GeneralForce;
-}
-
-const WBFL::Units::ForceData& CEAFDocProxyAgent::GetTonnageUnit()
-{
-   CEAFApp* pApp = EAFGetApp();
-   return pApp->GetDisplayUnits()->Tonnage;
-}
-
-const WBFL::Units::ForceData& CEAFDocProxyAgent::GetShearUnit()
-{
-   CEAFApp* pApp = EAFGetApp();
-   return pApp->GetDisplayUnits()->Shear;
-}
-
-const WBFL::Units::MomentData& CEAFDocProxyAgent::GetMomentUnit()
-{
-   CEAFApp* pApp = EAFGetApp();
-   return pApp->GetDisplayUnits()->Moment;
-}
-
-const WBFL::Units::MomentData& CEAFDocProxyAgent::GetSmallMomentUnit()
-{
-   CEAFApp* pApp = EAFGetApp();
-   return pApp->GetDisplayUnits()->SmallMoment;
-}
-
-const WBFL::Units::AngleData& CEAFDocProxyAgent::GetAngleUnit()
-{
-   CEAFApp* pApp = EAFGetApp();
-   return pApp->GetDisplayUnits()->Angle;
-}
-
-const WBFL::Units::AngleData& CEAFDocProxyAgent::GetRadAngleUnit()
-{
-   CEAFApp* pApp = EAFGetApp();
-   return pApp->GetDisplayUnits()->RadAngle;
-}
-
-const WBFL::Units::DensityData& CEAFDocProxyAgent::GetDensityUnit()
-{
-   CEAFApp* pApp = EAFGetApp();
-   return pApp->GetDisplayUnits()->Density;
-}
-
-const WBFL::Units::MassPerLengthData& CEAFDocProxyAgent::GetMassPerLengthUnit()
-{
-   CEAFApp* pApp = EAFGetApp();
-   return pApp->GetDisplayUnits()->MassPerLength;
-}
-
-const WBFL::Units::ForcePerLengthData& CEAFDocProxyAgent::GetForcePerLengthUnit()
-{
-   CEAFApp* pApp = EAFGetApp();
-   return pApp->GetDisplayUnits()->ForcePerLength;
-}
-
-const WBFL::Units::MomentPerAngleData& CEAFDocProxyAgent::GetMomentPerAngleUnit()
-{
-   CEAFApp* pApp = EAFGetApp();
-   return pApp->GetDisplayUnits()->MomentPerAngle;
-}
-
-const WBFL::Units::TimeData& CEAFDocProxyAgent::GetShortTimeUnit()
-{
-   CEAFApp* pApp = EAFGetApp();
-   return pApp->GetDisplayUnits()->Time;
-}
-
-const WBFL::Units::TimeData& CEAFDocProxyAgent::GetWholeDaysUnit()
-{
-   CEAFApp* pApp = EAFGetApp();
-   return pApp->GetDisplayUnits()->Time2;
-}
-
-const WBFL::Units::TimeData& CEAFDocProxyAgent::GetFractionalDaysUnit()
-{
-   CEAFApp* pApp = EAFGetApp();
-   return pApp->GetDisplayUnits()->Time3;
-}
-
-const WBFL::Units::AreaPerLengthData& CEAFDocProxyAgent::GetAvOverSUnit()
-{
-   CEAFApp* pApp = EAFGetApp();
-   return pApp->GetDisplayUnits()->AvOverS;
-}
-
-const WBFL::Units::ForceLength2Data& CEAFDocProxyAgent::GetStiffnessUnit()
-{
-   CEAFApp* pApp = EAFGetApp();
-   return pApp->GetDisplayUnits()->ForceLength2;
-}
-
-const WBFL::Units::SqrtPressureData& CEAFDocProxyAgent::GetTensionCoefficientUnit()
-{
-   CEAFApp* pApp = EAFGetApp();
-   return pApp->GetDisplayUnits()->SqrtPressure;
-}
-
-const WBFL::Units::PerLengthData& CEAFDocProxyAgent::GetPerLengthUnit()
-{
-   CEAFApp* pApp = EAFGetApp();
-   return pApp->GetDisplayUnits()->PerLength;
-}
-
-const WBFL::Units::PerLengthData& CEAFDocProxyAgent::GetCurvatureUnit()
-{
-   CEAFApp* pApp = EAFGetApp();
-   return pApp->GetDisplayUnits()->Curvature;
-}
-
-const WBFL::Units::PressureData& CEAFDocProxyAgent::GetSidewalkPressureUnit()
-{
-   CEAFApp* pApp = EAFGetApp();
-   return pApp->GetDisplayUnits()->SmallStress;
-}
-
-const WBFL::Units::PressureData& CEAFDocProxyAgent::GetOverlayWeightUnit()
-{
-   CEAFApp* pApp = EAFGetApp();
-   return pApp->GetDisplayUnits()->SmallStress;
-}
-
-const WBFL::Units::PressureData& CEAFDocProxyAgent::GetWindPressureUnit()
-{
-   CEAFApp* pApp = EAFGetApp();
-   return pApp->GetDisplayUnits()->WindPressure;
-}
-
-const WBFL::Units::TemperatureData& CEAFDocProxyAgent::GetTemperatureUnit()
-{
-    CEAFApp* pApp = EAFGetApp();
-    return pApp->GetDisplayUnits()->Temperature;
-}
-
-const WBFL::Units::VelocityData& CEAFDocProxyAgent::GetVelocityUnit()
-{
-   CEAFApp* pApp = EAFGetApp();
-   return pApp->GetDisplayUnits()->Velocity;
 }
 
 //////////////////////////////////////////////////////////////
@@ -632,6 +415,11 @@ IndexType CEAFDocProxyAgent::GetTxnCount() const
 IndexType CEAFDocProxyAgent::GetUndoCount() const
 {
    return m_pDoc->GetUndoCount();
+}
+
+void CEAFDocProxyAgent::SetEditTarget(WBFL::EAF::EditTarget* pTarget)
+{
+   m_pDoc->GetTransactionManager().SetEditTarget(pTarget);
 }
 
 

@@ -23,6 +23,7 @@
 
 #include "stdafx.h"
 #include <EAF\EditScope.h>
+#include <EAF\TxnManager.h>
 #include <EAF\EAFExceptions.h>
 #include <System\Checks.h>
 #include <exception>
@@ -34,8 +35,26 @@ std::_tstring EditTarget::GetEditLogCategory() const
    return _T("EAF.Edits");
 }
 
-EditScope::EditScope(EditTarget& target, std::_tstring name) :
-   m_Target(target), m_Name(std::move(name)), m_UncaughtExceptions(std::uncaught_exceptions())
+EditTarget::~EditTarget()
+{
+   if (m_pTxnManager)
+   {
+      m_pTxnManager->ReleaseEditTarget();
+   }
+}
+
+std::unique_ptr<Transaction> EditTarget::CreateEditTransaction(const std::_tstring& /*name*/)
+{
+   return nullptr;
+}
+
+EditScope::EditScope(EditTarget& target, std::_tstring name, EditUndo undo) :
+   EditScope(target, std::move(name), undo, Kind::Edit)
+{
+}
+
+EditScope::EditScope(EditTarget& target, std::_tstring name, EditUndo undo, Kind kind) :
+   m_Target(target), m_Undo(undo), m_Kind(kind), m_Name(std::move(name)), m_UncaughtExceptions(std::uncaught_exceptions())
 {
    if (m_Target.m_Depth == 0)
    {
@@ -69,10 +88,28 @@ void EditScope::Commit()
    // an inner scope ended without a commit, and its failure was caught and ignored: the edit can't be kept
    PRECONDITION(!m_Target.m_bInnerAbandoned);
 
+   if (m_Kind != Kind::Restore)
+   {
+      m_Target.CheckEdit(); // if it throws, the scope rolls back as it ends
+   }
+
+   // the history's node is made before the commit, so keeping it can't fail afterwards
+   TxnManager::TxnContainer node;
+   auto* pTxnManager = m_Kind == Kind::Edit ? m_Target.m_pTxnManager : nullptr;
+   if (pTxnManager && m_Target.HasEditChanges())
+   {
+      node = TxnManager::CreateEditNode(m_Undo == EditUndo::Yes ? m_Target.CreateEditTransaction(m_Name) : nullptr, m_Name);
+   }
+
    // logged before the commit: if logging fails, nothing is committed and the scope rolls back as it ends
    WBFL_LOG(m_Target.GetEditLogCategory(), Info, _T("Edit: {}"), m_Name);
 
    End(true);
+
+   if (!node.empty())
+   {
+      pTxnManager->Record(node);
+   }
 
    try
    {

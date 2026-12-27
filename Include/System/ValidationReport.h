@@ -121,6 +121,10 @@ namespace WBFL
          /// True if the rule found something.
          bool Contains(const std::_tstring& rule) const noexcept;
 
+         /// The errors that aren't in before: what a change made worse. An input that already had errors can be corrected one
+         /// error at a time, because only the errors a change adds count against it.
+         ValidationReport GetAddedErrors(const ValidationReport& before) const;
+
          void Clear() noexcept;
 
          /// The findings as text, one per line: "Error [rule] message (name = value, ...)".

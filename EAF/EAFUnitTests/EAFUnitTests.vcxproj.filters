@@ -60,6 +60,9 @@
     <ClCompile Include="TestEditScope.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="TestEditableInput.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="TestEventSinkManager.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -67,6 +70,9 @@
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="TestComponentManager.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="TestHeadlessDocument.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="TestPersistence.cpp">
