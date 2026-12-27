@@ -23,11 +23,12 @@
 
 // Tests for the ComponentManager: the component records written by Save must be read back by Load
 // unchanged (name, CLSID, DLL path and categories); manifests that can't be used throw XComponent;
-// looking up a CLSID that isn't registered.
+// looking up a CLSID that isn't registered. Also that a module isn't used after its DLL was unloaded.
 
 #include "pch.h"
 #include "CppUnitTest.h"
 #include <EAF\ComponentManager.h>
+#include <EAF\ComponentModule.h>
 #include <System\XProgrammingError.h>
 #include <System\ExpectThrow.h>
 #include <fstream>
@@ -190,6 +191,21 @@ namespace EAFUnitTests
          ComponentManager mgr;
          auto e = WBFL::System::ExpectThrow<WBFL::System::XProgrammingError>([&]() { mgr.GetComponent(CLSID_ComponentB); });
          Assert::IsTrue(WBFL::System::XProgrammingError::Reason::NotFound == e.GetReasonCode());
+      }
+
+      TEST_METHOD(ComponentModule_IsntUsedAfterTerm)
+      {
+         class TestObject : public ComponentObject {};
+         OBJMAP_ENTRY objects[] = { { &CLSID_ComponentA, create_object_fn<TestObject> }, { nullptr, [] { return nullptr; } } };
+
+         auto module = std::make_unique<ComponentModule>();
+         module->Init(objects);
+         Assert::IsNotNull(ComponentModuleMgr::CreateClassObject(CLSID_ComponentA).get());
+
+         // a DLL that is unloaded: the module manager must not use its module any more
+         module->Term();
+         module.reset();
+         Assert::IsNull(ComponentModuleMgr::CreateClassObject(CLSID_ComponentA).get());
       }
    };
 }

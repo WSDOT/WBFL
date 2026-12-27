@@ -68,6 +68,11 @@ void ComponentModuleMgr::AddModule(ComponentModule* pModule)
    modules.push_back(pModule);
 }
 
+void ComponentModuleMgr::RemoveModule(ComponentModule* pModule)
+{
+   std::erase(modules, pModule);
+}
+
 void ComponentModule::Init(OBJMAP_ENTRY* objMap)
 {
    OBJMAP_ENTRY* pEntry = objMap;
@@ -88,7 +93,9 @@ void ComponentModule::AddObjectMapEntry(const CLSID* pclsid, std::function<std::
 
 void ComponentModule::Term()
 {
-   // do nothing, but this is a placeholder for future cleanup if needed
+   // The DLL is unloading. Without this, the next component that is created would search the module of a DLL that is gone.
+   ComponentModuleMgr::RemoveModule(this);
+   m_ObjMap.clear();
 }
 
 std::shared_ptr<ComponentObject> ComponentModule::CreateClassObject(const CLSID& clsid) const

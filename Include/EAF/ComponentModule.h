@@ -79,6 +79,10 @@ namespace WBFL
          /// @brief Adds a module
          /// @param pModule 
          static void AddModule(ComponentModule* pModule);
+
+         /// @brief Removes a module, because its DLL is unloading. Does nothing if the module wasn't added.
+         /// @param pModule 
+         static void RemoveModule(ComponentModule* pModule);
       private:
          static std::vector<ComponentModule*> modules;
          static ComponentModule* FindModule(const CLSID& clsid);
