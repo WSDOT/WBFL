@@ -226,14 +226,15 @@ std::_tstring Angle::AsString(const std::_tstring& strFormat, bool bSigned, bool
    Float64 value = m_Angle;
    if (IsZero(value))  value = 0.0;
 
-   value = COGO::NormalizeAngle(value);
+   value = fmod(value, TWO_PI); // keeps the sign, an angle to the right is less than zero
 
    auto [strDegTag,strMinTag,strSecTag] = COGO::ParseAngleTags(strFormat);
 
    auto [deg, min, sec] = COGO::ToDMS(value);
 
    std::_tostringstream os;
-   os << (bSigned ? deg : abs(deg)) << strDegTag;
+   if (bSigned && value < 0) os << _T("-"); // deg is zero, and has no sign, if the angle is less than one degree
+   os << abs(deg) << strDegTag;
 
    if (bCondensed == false || (0 < min || 0 < sec))
    {

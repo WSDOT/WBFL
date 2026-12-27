@@ -306,6 +306,27 @@ namespace CoordGeomUnitTests
          Assert::IsTrue(IsEqual(angle.GetValue(), ToRadians(BinarySign(d) * (fabs(d) + m / 60. + s / 3600.))));
       }
 
+      TEST_METHOD(AsString_LessThanZero)
+      {
+         Angle angle(-7, 0, 30);
+         Assert::IsTrue(angle.AsString(_T(",,")) == _T("7 00 30.00 R"));
+         Assert::IsTrue(angle.AsString(_T(",,"), true) == _T("-7 00 30.00"));
+         Assert::IsTrue(Angle(angle.AsString(_T(",,"))) == angle);
+
+         // less than one degree
+         angle.SetValue(ToRadians(-0.5));
+         Assert::IsTrue(angle.AsString(_T(",,")) == _T("0 30 00.00 R"));
+         Assert::IsTrue(angle.AsString(_T(",,"), true) == _T("-0 30 00.00"));
+
+         // more than a full circle
+         angle.SetValue(ToRadians(-370.));
+         Assert::IsTrue(angle.AsString(_T(",,")) == _T("10 00 00.00 R"));
+         angle.SetValue(ToRadians(370.));
+         Assert::IsTrue(angle.AsString(_T(",,")) == _T("10 00 00.00 L"));
+         angle.SetValue(ToRadians(350.));
+         Assert::IsTrue(angle.AsString(_T(",,")) == _T("350 00 00.00 L"));
+      }
+
       TEST_METHOD(AsString)
       {
          // compare std::_tstring objects (not C strings) so embedded characters, such as a null, are detected
