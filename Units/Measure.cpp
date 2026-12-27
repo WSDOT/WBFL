@@ -38,8 +38,8 @@ const Mass Measure::_12Slug    ( 175.126835246, _T("12slug") );
 const Mass Measure::_12KSlug   ( 175126.835246, _T("12kslug") );
 
 const MassPerLength Measure::KgPerMeter ( 1.000,           _T("kg/m") );
-const MassPerLength Measure::LbmPerFeet ( 0.671968975139,  _T("lbm/ft") );
-const MassPerLength Measure::SlugPerFeet( 0.0208854342115, _T("slug/ft") );
+const MassPerLength Measure::LbmPerFeet ( 0.45359237/0.3048, _T("lbm/ft") );
+const MassPerLength Measure::SlugPerFeet( 4.4482216152605/(0.3048*0.3048), _T("slug/ft") );
 const MassPerLength Measure::LbfPerFeet ( 1.48816394357,   _T("lbf/ft") );
 
 const Length Measure::Meter       ( 1.0,      _T("m")    );
@@ -156,7 +156,7 @@ const PerLength Measure::PerInch(39.3700787402, _T("in^-1"));
 const PerLength Measure::PerFeet(3.28083989501, _T("ft^-1"));;
 
 const ForceLength2 Measure::NewtonMeter2     ( 1.0,         _T("N-m^2")    );
-const ForceLength2 Measure::NewtonMillimeter2( 1.0e09,      _T("N-mm^2")   );
+const ForceLength2 Measure::NewtonMillimeter2( 1.0e-06,     _T("N-mm^2")   );
 const ForceLength2 Measure::KilonewtonMeter2 ( 1.0e03,      _T("kN-m^2")   );
 const ForceLength2 Measure::KipFoot2         ( 413.253311,  _T("kip-ft^2") );
 const ForceLength2 Measure::KipInch2         ( 2.869815,    _T("kip-in^2") );

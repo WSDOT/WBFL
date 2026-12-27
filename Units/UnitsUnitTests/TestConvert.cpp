@@ -37,7 +37,13 @@ namespace UnitsUnitTests
 			Assert::IsTrue(IsEqual(Convert(1.0, Measure::NewtonMeter2, Measure::KipInch2), 0.348455));
 			Assert::IsTrue(IsEqual(Convert(1.0, Measure::NewtonMeter2, Measure::KipFoot2), 2.419823e-03));
 			Assert::IsTrue(IsEqual(Convert(1.0, Measure::NewtonMeter2, Measure::KilonewtonMeter2), 1.0e-03));
-			Assert::IsTrue(IsEqual(Convert(1.0, Measure::NewtonMeter2, Measure::NewtonMillimeter2), 1.0e-09));
+			Assert::IsTrue(IsEqual(Convert(1.0, Measure::NewtonMeter2, Measure::NewtonMillimeter2), 1.0e06));
+
+			// a unit per length is the unit divided by the length
+			const Float64 foot = ConvertToSysUnits(1.0, Measure::Feet);
+			Assert::AreEqual(ConvertToSysUnits(1.0, Measure::PoundMass) / foot, ConvertToSysUnits(1.0, Measure::LbmPerFeet), 1.0e-09);
+			Assert::AreEqual(ConvertToSysUnits(1.0, Measure::Slug) / foot, ConvertToSysUnits(1.0, Measure::SlugPerFeet), 1.0e-06);
+			Assert::AreEqual(ConvertToSysUnits(1.0, Measure::LbmPerFeet), ConvertToSysUnits(1.0, Measure::LbfPerFeet), 1.0e-09);
 		}
 
 		TEST_METHOD(TestSystemUnits)
