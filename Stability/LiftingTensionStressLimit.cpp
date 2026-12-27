@@ -39,6 +39,7 @@ CCLiftingTensionStressLimit::CCLiftingTensionStressLimit()
    MaxTension = 0;
 
    bWithRebarLimit = false;
+   TensionCoefficientWithRebar = 0;
 
    AllowableTension = 0;
    AllowableTensionWithRebar = 0;

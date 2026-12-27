@@ -324,6 +324,24 @@ namespace StabilityUnitTests
          Report(HaulingSlope::CrownSlope, h, artifact);
       }
 
+      TEST_METHOD(NewConventionalConcreteLimits_AreZero)
+      {
+         // the memory isn't zero before the limit is created in it
+         auto check = [](auto type)
+         {
+            using Limit = typename decltype(type)::type;
+            alignas(Limit) unsigned char memory[sizeof(Limit)];
+            std::fill(std::begin(memory), std::end(memory), static_cast<unsigned char>(0x7F));
+            auto* pLimit = new (memory) Limit;
+            const bool bZero = pLimit->Lambda == 0 && pLimit->TensionCoefficient == 0 && !pLimit->bMaxTension && pLimit->MaxTension == 0 && pLimit->AllowableTension == 0
+               && !pLimit->bWithRebarLimit && pLimit->TensionCoefficientWithRebar == 0 && pLimit->AllowableTensionWithRebar == 0;
+            pLimit->~Limit();
+            Assert::IsTrue(bZero);
+         };
+         check(std::type_identity<CCLiftingTensionStressLimit>{});
+         check(std::type_identity<CCOneEndSeatedTensionStressLimit>{});
+      }
+
    private:
       template <class T, class A> static void Report(const T& limit, const A& artifact)
       {
