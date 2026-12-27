@@ -38,6 +38,7 @@ namespace WBFL
    {
       class EditScope;
       class EditTarget;
+      class EditTargetGroup;
 
       /// @brief Manages transactions.  A transaction is a unit of change to an object.
       /// See The Windows Interface Guidelines for Software Design pg 64.
@@ -65,7 +66,7 @@ namespace WBFL
       class EAFCLASS TxnManager
       {
       public:
-         TxnManager() = default;
+         TxnManager();
          virtual ~TxnManager();
 
          TxnManager(const TxnManager&) = delete;
@@ -74,9 +75,20 @@ namespace WBFL
          /// @brief Sets the input owner that transactions edit, or nullptr for none (the default). Execute, Undo
          /// and Redo then run in an EditScope on it. A target has one manager at a time. If the target
          /// is replaced or destroyed, the histories are cleared, because they are about its data.
+         /// It replaces every target, also those that joined (JoinEdits).
          void SetEditTarget(EditTarget* pTarget) noexcept;
 
-         /// @brief Returns the edit target, or nullptr if there is none.
+         /// @brief Adds an input owner that is edited together with the others: the input of an extension agent. An edit
+         /// or a transaction then covers all of them (EditTargetGroup). What a transaction changes in the input of an
+         /// owner is part of its step in the Undo list, so the transaction needs no code to undo it.
+         /// Not allowed while an edit is open.
+         void JoinEdits(EditTarget& target);
+
+         /// @brief Removes an input owner and clears the histories. Does nothing if it isn't an edit target of this manager.
+         /// A target that is destroyed is removed too.
+         void LeaveEdits(EditTarget& target) noexcept;
+
+         /// @brief Returns the edit target, or nullptr if there is none. If owners have joined, it is their group.
          EditTarget* GetEditTarget() const noexcept { return m_pEditTarget; }
 
          /// @brief Executes a transaction.
@@ -179,6 +191,9 @@ namespace WBFL
       private:
          friend class EditScope;
          friend class EditTarget;
+         friend class EditTargetGroup;
+
+         void ClearHistories() noexcept;
 
          // Called by EditTarget's destructor
          void ReleaseEditTarget() noexcept;
@@ -190,6 +205,7 @@ namespace WBFL
          void Record(TxnContainer& node) noexcept;
 
          EditTarget* m_pEditTarget{ nullptr };
+         std::unique_ptr<EditTargetGroup> m_pGroup; // the edit target, once an owner has joined
 
          template <class F> void RunStep(LPCTSTR failedVerb, const std::_tstring& txnName, const std::_tstring& editName, bool bRestore, F&& step);
          void LogStep(LPCTSTR verb, const std::_tstring& txnName) const noexcept;

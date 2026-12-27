@@ -422,6 +422,16 @@ void CEAFDocProxyAgent::SetEditTarget(WBFL::EAF::EditTarget* pTarget)
    m_pDoc->GetTransactionManager().SetEditTarget(pTarget);
 }
 
+void CEAFDocProxyAgent::JoinEdits(WBFL::EAF::EditTarget& target)
+{
+   m_pDoc->GetTransactionManager().JoinEdits(target);
+}
+
+void CEAFDocProxyAgent::LeaveEdits(WBFL::EAF::EditTarget& target)
+{
+   m_pDoc->GetTransactionManager().LeaveEdits(target);
+}
+
 
 //////////////////////////////////////////////////////////////////////////////////
 // IEAFProjectLog implementation

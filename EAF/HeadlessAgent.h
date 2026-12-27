@@ -103,6 +103,8 @@ namespace WBFL::EAF
       IndexType GetTxnCount() const override { return m_TxnManager.GetTxnCount(); }
       IndexType GetUndoCount() const override { return m_TxnManager.GetUndoCount(); }
       void SetEditTarget(EditTarget* pTarget) override { m_TxnManager.SetEditTarget(pTarget); }
+      void JoinEdits(EditTarget& target) override { m_TxnManager.JoinEdits(target); }
+      void LeaveEdits(EditTarget& target) override { m_TxnManager.LeaveEdits(target); }
 
       // IEAFProgress: the messages go to whoever asked for them. The gauge isn't shown, and nobody can cancel.
       HRESULT CreateProgressWindow(DWORD, UINT) override { return S_OK; }

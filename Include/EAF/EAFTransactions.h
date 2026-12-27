@@ -59,4 +59,10 @@ interface IEAFTransactions
 
    /// Sets the input owner, whose edits are recorded in the Undo list (TxnManager::SetEditTarget), or nullptr for none
    virtual void SetEditTarget(WBFL::EAF::EditTarget* pTarget) = 0;
+
+   /// Adds an input owner that is edited together with the document's: the input of an extension agent (TxnManager::JoinEdits)
+   virtual void JoinEdits(WBFL::EAF::EditTarget& target) = 0;
+
+   /// Removes an input owner that joined (TxnManager::LeaveEdits)
+   virtual void LeaveEdits(WBFL::EAF::EditTarget& target) = 0;
 };

@@ -371,6 +371,23 @@ bridge.SetPierLocation(2, 450);
 edit.Commit();                  // checked here
 ~~~
 
+**Several input owners.** A document can have input in more than one object: its own, and that of its extension agents. Each owner after the first joins the edits with `TxnManager::JoinEdits` (`IEAFTransactions::JoinEdits` from an agent), and leaves with `LeaveEdits`. The order doesn't matter. They are then edited together:
+
+~~~
+txnManager.SetEditTarget(&bridge);
+txnManager.JoinEdits(crossBeams);
+
+EditScope edit(bridge, _T("Edit pier")); // also opens an edit of crossBeams
+bridge.SetColumnSpacing(1, 3.0);
+crossBeams.SetRebar(1, rebar);
+edit.Commit();                           // both are kept, or both are put back; one step in the Undo list
+~~~
+
+- **Only the owners whose data changed are checked.** An extension can refuse a change to its own input, but not a change to the bridge that makes its input wrong. It reports that as a problem in its validation report.
+- **What a transaction changes in the input of an owner is part of its Undo step.** A transaction that changes only `EditableInput` data needs no `Undo()`.
+- **The events of an edit can't start another edit.** Some of the owners haven't been told of the first one yet.
+- **Leaving clears the histories**, because they have the owner's data. An owner that is destroyed leaves by itself, but an agent leaves while its DLL is still loaded.
+
 **An edit that isn't an Undo step.** Use `EditUndo::No` for a change the user didn't make as a step of their work. The edit is still checked and all-or-nothing. Undo stops there: older edits can't be undone any more, because that would put back data from before this one and lose it.
 
 ~~~
@@ -441,7 +458,7 @@ A transaction's `Execute()` and `Undo()` **complete or throw** (`void Execute()`
 - **Undo goes in reverse order and skips nothing.** A transaction that can't be undone (`IsUndoable()` is false, which is the default) stops Undo there.
 - **A new transaction or edit empties the Redo list.** What was undone belongs to a state that no longer exists.
 - **A transaction executed inside an open edit is part of that edit.** It isn't in the history on its own.
-- **With an edit target, each step runs in an edit scope.** The input owner registers itself with `TxnManager::SetEditTarget`; `Execute`, `Undo` and `Redo` then run in an `EditScope` on it (named "Set span length", "Undo Set span length", "Redo Set span length"), so a step that throws leaves the data as it was, and its events fire once, when it commits. Until the input owner does this (Part 4 for PGSuper), a failed step can leave the data partly changed.
+- **With an edit target, each step runs in an edit scope.** The input owner registers itself with `TxnManager::SetEditTarget` or `JoinEdits`; `Execute`, `Undo` and `Redo` then run in an `EditScope` on it (named "Set span length", "Undo Set span length", "Redo Set span length"), so a step that throws leaves the data as it was, and its events fire once, when it commits. Until the input owner does this (Part 4 for PGSuper), a failed step can leave the data partly changed.
 - **Each step is logged as it happens:** "Transaction executed/undone/redone: \<name\>" at Info, and "\<Transaction|Undo|Redo\> failed: \<name\> (the transaction history is unchanged)" at Warning before the exception goes on, in the edit target's category (`EAF.Edits` without one).
 - **`MacroTxn`** executes its steps in order and undoes them in reverse. If a step throws, the steps already done are reversed (undone after a failed `Execute`, executed again after a failed `Undo`) and the exception goes on unchanged. A step that isn't undoable, or that throws while it's being reversed, is logged at Error and the other steps are still reversed; the edit scope, when there is one, restores the data anyway.
 

@@ -161,6 +161,8 @@ public:
    IndexType GetTxnCount() const override;
    IndexType GetUndoCount() const override;
    void SetEditTarget(WBFL::EAF::EditTarget* pTarget) override;
+   void JoinEdits(WBFL::EAF::EditTarget& target) override;
+   void LeaveEdits(WBFL::EAF::EditTarget& target) override;
 
 // IEAFProjectLog
 public:

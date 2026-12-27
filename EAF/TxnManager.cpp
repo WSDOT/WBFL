@@ -43,7 +43,33 @@ namespace
    private:
       std::_tstring m_Name;
    };
+
+   /// A transaction, and what it changed in the edit targets' data, which it doesn't have to undo itself
+   class RecordedTransaction : public Transaction
+   {
+   public:
+      RecordedTransaction(std::unique_ptr<Transaction>&& txn, std::unique_ptr<Transaction>&& edit) : m_Txn(std::move(txn)), m_Edit(std::move(edit)) {}
+
+      // the edit is last both ways: the targets then have exactly the data they had
+      void Execute() override { m_Txn->Execute(); m_Edit->Execute(); }
+      void Undo() override { m_Txn->Undo(); m_Edit->Undo(); }
+
+      // the copy is for Repeat, which changes the data it finds
+      std::unique_ptr<Transaction> CreateClone() const override { return m_Txn->CreateClone(); }
+      std::_tstring Name() const override { return m_Txn->Name(); }
+      bool IsUndoable() const override { return m_Txn->IsUndoable(); }
+      bool IsRepeatable() const override { return m_Txn->IsRepeatable(); }
+      void Log(std::_tostream& os) const override { m_Txn->Log(os); }
+
+      std::unique_ptr<Transaction> Release() noexcept { return std::move(m_Txn); }
+
+   private:
+      std::unique_ptr<Transaction> m_Txn;
+      std::unique_ptr<Transaction> m_Edit;
+   };
 }
+
+TxnManager::TxnManager() = default; // here, where EditTargetGroup is a complete type
 
 TxnManager::~TxnManager()
 {
@@ -61,6 +87,12 @@ void TxnManager::SetEditTarget(EditTarget* pTarget) noexcept
    {
       m_pEditTarget->m_pTxnManager = nullptr;
       ReleaseEditTarget(); // the histories are about the other target
+      m_pGroup.reset(); // its targets are on their own again
+   }
+
+   if (pTarget && pTarget->m_pGroup)
+   {
+      pTarget->m_pGroup->Remove(*pTarget);
    }
 
    m_pEditTarget = pTarget;
@@ -75,9 +107,57 @@ void TxnManager::SetEditTarget(EditTarget* pTarget) noexcept
    }
 }
 
+void TxnManager::JoinEdits(EditTarget& target)
+{
+   PRECONDITION((!m_pEditTarget || !m_pEditTarget->IsEditing())); // finish the open edit first
+   PRECONDITION(!target.IsEditing());
+   PRECONDITION(target.m_pGroup == nullptr); // joined already
+   PRECONDITION(target.m_pTxnManager == nullptr); // joined already, or it has another manager
+
+   if (!m_pGroup)
+   {
+      auto group = std::make_unique<EditTargetGroup>();
+      if (auto* pFirst = m_pEditTarget)
+      {
+         pFirst->m_pTxnManager = nullptr;
+         try
+         {
+            group->Add(*pFirst); // the histories stay: they are about its data
+         }
+         catch (...) // conformance: the manager keeps the target it had; the exception goes on unchanged
+         {
+            pFirst->m_pTxnManager = this;
+            throw;
+         }
+      }
+      m_pGroup = std::move(group);
+      m_pEditTarget = m_pGroup.get();
+      m_pGroup->m_pTxnManager = this;
+   }
+
+   m_pGroup->Add(target);
+}
+
+void TxnManager::LeaveEdits(EditTarget& target) noexcept
+{
+   if (m_pEditTarget == &target)
+   {
+      SetEditTarget(nullptr);
+   }
+   else if (m_pGroup)
+   {
+      m_pGroup->Remove(target);
+   }
+}
+
 void TxnManager::ReleaseEditTarget() noexcept
 {
    m_pEditTarget = nullptr;
+   ClearHistories();
+}
+
+void TxnManager::ClearHistories() noexcept
+{
    m_TxnHistory.clear();
    m_UndoHistory.clear();
    m_Mode = Mode::Repeat;
@@ -158,11 +238,40 @@ void TxnManager::Execute(std::unique_ptr<Transaction>&& txn)
    node.emplace_back();
 
    const auto name = txn->Name();
-   RunStep(_T("Transaction"), name, name, false, [&txn] { txn->Execute(); });
+   std::unique_ptr<RecordedTransaction> recorded;
+   try
+   {
+      RunStep(_T("Transaction"), name, name, false, [&]
+      {
+         txn->Execute();
+         if (!bPartOfEdit && m_pEditTarget && m_pEditTarget->HasEditChanges())
+         {
+            if (auto edit = m_pEditTarget->CreateEditTransaction(name))
+            {
+               recorded = std::make_unique<RecordedTransaction>(std::move(txn), std::move(edit));
+            }
+         }
+      });
+   }
+   catch (...) // conformance: the caller keeps its transaction; the exception goes on unchanged
+   {
+      if (recorded)
+      {
+         txn = recorded->Release();
+      }
+      throw;
+   }
 
    if (!bPartOfEdit) // otherwise the open edit goes in the history when it commits
    {
-      node.back() = std::move(txn);
+      if (recorded)
+      {
+         node.back() = std::move(recorded);
+      }
+      else
+      {
+         node.back() = std::move(txn);
+      }
       Record(node);
    }
    LogStep(_T("executed"), name);

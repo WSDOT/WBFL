@@ -24,8 +24,10 @@
 #include "stdafx.h"
 #include <EAF\EditScope.h>
 #include <EAF\TxnManager.h>
+#include <EAF\MacroTxn.h>
 #include <EAF\EAFExceptions.h>
 #include <System\Checks.h>
+#include <algorithm>
 #include <exception>
 
 using namespace WBFL::EAF;
@@ -35,8 +37,23 @@ std::_tstring EditTarget::GetEditLogCategory() const
    return _T("EAF.Edits");
 }
 
+IndexType EditTarget::GetEditDepth() const noexcept
+{
+   return const_cast<EditTarget*>(this)->GetRoot().m_Depth;
+}
+
+EditTarget& EditTarget::GetRoot() noexcept
+{
+   return m_pGroup ? m_pGroup->GetRoot() : *this;
+}
+
 EditTarget::~EditTarget()
 {
+   if (m_pGroup)
+   {
+      m_pGroup->Remove(*this);
+   }
+
    if (m_pTxnManager)
    {
       m_pTxnManager->ReleaseEditTarget();
@@ -48,13 +65,142 @@ std::unique_ptr<Transaction> EditTarget::CreateEditTransaction(const std::_tstri
    return nullptr;
 }
 
+EditTargetGroup::~EditTargetGroup()
+{
+   while (!m_Targets.empty())
+   {
+      Remove(*m_Targets.back());
+   }
+}
+
+void EditTargetGroup::Add(EditTarget& target)
+{
+   PRECONDITION(&target != this);
+   PRECONDITION(!IsEditing()); // finish the open edit first
+   PRECONDITION(!target.IsEditing());
+   PRECONDITION(target.m_pGroup == nullptr);
+   PRECONDITION(target.m_pTxnManager == nullptr); // the group has the transaction manager
+
+   m_Targets.push_back(&target);
+   target.m_pGroup = this;
+}
+
+void EditTargetGroup::Remove(EditTarget& target) noexcept
+{
+   if (target.m_pGroup != this)
+   {
+      return;
+   }
+
+   std::erase(m_Targets, &target);
+   target.m_pGroup = nullptr;
+   if (auto* pTxnManager = GetRoot().m_pTxnManager)
+   {
+      pTxnManager->ClearHistories();
+   }
+}
+
+std::_tstring EditTargetGroup::GetEditLogCategory() const
+{
+   return m_Targets.empty() ? EditTarget::GetEditLogCategory() : m_Targets.front()->GetEditLogCategory();
+}
+
+void EditTargetGroup::BeginEdit()
+{
+   // An event handler that edits while the edit before it is being committed: some of the targets still have to be told of that one
+   PRECONDITIONX(!m_bCommitting, _T("An edit can't be started by the events of another edit"));
+
+   size_t nBegun = 0;
+   try
+   {
+      for (; nBegun < m_Targets.size(); nBegun++)
+      {
+         m_Targets[nBegun]->BeginEdit();
+      }
+   }
+   catch (...) // conformance: the targets already begun are ended; the exception goes on unchanged
+   {
+      while (0 < nBegun)
+      {
+         m_Targets[--nBegun]->RollbackEdit();
+      }
+      throw;
+   }
+}
+
+void EditTargetGroup::CheckEdit()
+{
+   for (auto* pTarget : m_Targets)
+   {
+      if (pTarget->HasEditChanges()) // a target can't refuse a change to another one's data
+      {
+         pTarget->CheckEdit();
+      }
+   }
+}
+
+bool EditTargetGroup::HasEditChanges() const
+{
+   return std::any_of(m_Targets.begin(), m_Targets.end(), [](const auto* pTarget) { return pTarget->HasEditChanges(); });
+}
+
+std::unique_ptr<Transaction> EditTargetGroup::CreateEditTransaction(const std::_tstring& name)
+{
+   auto macro = std::make_unique<MacroTxn>();
+   macro->Name(name);
+   for (auto* pTarget : m_Targets)
+   {
+      if (pTarget->HasEditChanges())
+      {
+         auto txn = pTarget->CreateEditTransaction(name);
+         if (!txn)
+         {
+            return nullptr; // part of the edit can't be undone, so none of it can
+         }
+         macro->AddTransaction(std::move(txn));
+      }
+   }
+   return macro;
+}
+
+void EditTargetGroup::CommitEdit()
+{
+   // every target is told, also if one fails: the data of all of them is committed
+   m_bCommitting = true;
+   std::exception_ptr first;
+   for (auto* pTarget : m_Targets)
+   {
+      try
+      {
+         pTarget->CommitEdit();
+      }
+      catch (...) // conformance: rethrown when the other targets have been told
+      {
+         if (!first)
+         {
+            first = std::current_exception();
+         }
+      }
+   }
+   m_bCommitting = false;
+   if (first)
+   {
+      std::rethrow_exception(first);
+   }
+}
+
+void EditTargetGroup::RollbackEdit() noexcept
+{
+   std::for_each(m_Targets.rbegin(), m_Targets.rend(), [](auto* pTarget) { pTarget->RollbackEdit(); });
+}
+
 EditScope::EditScope(EditTarget& target, std::_tstring name, EditUndo undo) :
    EditScope(target, std::move(name), undo, Kind::Edit)
 {
 }
 
 EditScope::EditScope(EditTarget& target, std::_tstring name, EditUndo undo, Kind kind) :
-   m_Target(target), m_Undo(undo), m_Kind(kind), m_Name(std::move(name)), m_UncaughtExceptions(std::uncaught_exceptions())
+   m_Target(target.GetRoot()), m_Undo(undo), m_Kind(kind), m_Name(std::move(name)), m_UncaughtExceptions(std::uncaught_exceptions())
 {
    if (m_Target.m_Depth == 0)
    {

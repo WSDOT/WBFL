@@ -31,6 +31,7 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <vector>
 
 #pragma warning(push)
 #pragma warning(disable:4251) // std members of exported classes; WBFL and its clients share the C++ run time DLL
@@ -40,6 +41,7 @@ namespace WBFL
    namespace EAF
    {
       class EditScope;
+      class EditTargetGroup;
       class Transaction;
       class TxnManager;
 
@@ -58,14 +60,15 @@ namespace WBFL
       class EAFCLASS EditTarget
       {
       public:
-         /// Detaches the target from its transaction manager and clears the manager's histories: they are about data that is gone.
+         /// Detaches the target from its transaction manager and its group, and clears the manager's histories: they are about data that is gone.
          virtual ~EditTarget();
 
          /// Returns true while an edit scope is open on this target.
-         bool IsEditing() const noexcept { return 0 < m_Depth; }
+         /// Targets in a group (EditTargetGroup) are edited together: it is true for all of them.
+         bool IsEditing() const noexcept { return 0 < GetEditDepth(); }
 
          /// Returns how many edit scopes are open on this target (0 when none is).
-         IndexType GetEditDepth() const noexcept { return m_Depth; }
+         IndexType GetEditDepth() const noexcept;
 
          /// Returns the category edits are logged in. The default is "EAF.Edits"; an application uses its own ("PGS.Edits").
          virtual std::_tstring GetEditLogCategory() const;
@@ -102,10 +105,53 @@ namespace WBFL
 
       private:
          friend class EditScope;
+         friend class EditTargetGroup;
          friend class TxnManager;
          TxnManager* m_pTxnManager{ nullptr }; // set by TxnManager::SetEditTarget
+         EditTargetGroup* m_pGroup{ nullptr }; // set by EditTargetGroup::Add
+         EditTarget& GetRoot() noexcept; // the group, or this target if it isn't in one: what the scopes are opened on
          IndexType m_Depth{ 0 };
          bool m_bInnerAbandoned{ false }; // an inner scope ended without a commit, so the outermost can't commit
+      };
+
+      /// Several input owners that are edited together: a document's own input, and the input of its extension agents.
+      /// An edit of one is an edit of all of them. They are kept or put back together, and are one step in the Undo list.
+      ///
+      /// Only the owners whose own data the edit changed are asked to check it (HasEditChanges, CheckEdit). So an extension
+      /// can refuse a change to its own input, but never a change to the bridge that makes its input wrong; that is a
+      /// problem for its validation report. Undo and Redo aren't checked, as for a single owner.
+      ///
+      /// TxnManager::JoinEdits makes the group of a document. The group doesn't own the targets.
+      class EAFCLASS EditTargetGroup : public EditTarget
+      {
+      public:
+         EditTargetGroup() = default;
+         ~EditTargetGroup() override;
+
+         /// Adds a target. Not allowed while it or the group is being edited, or if it has a group or a transaction manager.
+         void Add(EditTarget& target);
+
+         /// Removes a target, and clears the transaction manager's histories, which can be about its data. Does nothing if the
+         /// target isn't in the group. Don't remove a target while an edit is open.
+         void Remove(EditTarget& target) noexcept;
+
+         /// Returns true if there are no targets.
+         bool IsEmpty() const noexcept { return m_Targets.empty(); }
+
+         /// Returns the first target's category.
+         std::_tstring GetEditLogCategory() const override;
+
+      protected:
+         void BeginEdit() override;
+         void CheckEdit() override;
+         bool HasEditChanges() const override;
+         std::unique_ptr<Transaction> CreateEditTransaction(const std::_tstring& name) override;
+         void CommitEdit() override;
+         void RollbackEdit() noexcept override;
+
+      private:
+         std::vector<EditTarget*> m_Targets;
+         bool m_bCommitting{ false };
       };
 
       /// An all-or-nothing edit (RAII).
@@ -173,7 +219,7 @@ namespace WBFL
          };
          EditScope(EditTarget& target, std::_tstring name, EditUndo undo, Kind kind);
 
-         EditTarget& m_Target;
+         EditTarget& m_Target; // the target's group, if it is in one
          EditUndo m_Undo;
          Kind m_Kind;
          std::_tstring m_Name;

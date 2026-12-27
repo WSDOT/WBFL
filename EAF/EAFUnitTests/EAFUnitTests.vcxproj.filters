@@ -60,6 +60,9 @@
     <ClCompile Include="TestEditScope.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="TestEditTargetGroup.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="TestEditableInput.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
