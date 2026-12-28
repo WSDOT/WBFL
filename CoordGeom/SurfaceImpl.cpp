@@ -312,11 +312,8 @@ void SurfaceImpl::ConfigureSurfaceProfile(std::shared_ptr<SurfaceProfile> surfac
    // The ridge lines of a sub-surface are offset paths of the whole alignment, so the cut line crosses each of them in every
    // sub-surface. A ridge point is the crossing in the sub-surface whose station range contains it (the first or last
    // sub-surface beyond the ends of the surface), so the profile has one surface point per ridge line, in ridge point order.
-   IndexType nSubSurfaces = m_SurfaceTemplates.size();
-   nSubSurfaces--;
-   CHECK(m_RidgeLines.size() == nSubSurfaces);
-   if (nSubSurfaces == 0 || nSubSurfaces == INVALID_INDEX)
-      return;
+   const IndexType nSubSurfaces = m_RidgeLines.size();
+   CHECK(0 < nSubSurfaces);
 
    IndexType nRidgeLines = m_RidgeLines.at(0).size();
    for (IndexType ridgeLineIdx = 0; ridgeLineIdx < nRidgeLines; ridgeLineIdx++)
@@ -556,14 +553,16 @@ void SurfaceImpl::UpdateRidgeLines() const
    // these are lines in plan view.
    auto alignment = GetAlignment();
 
-   IndexType nTemplates = m_SurfaceTemplates.size();
-   for (IndexType templateIdx = 0; templateIdx < nTemplates - 1; templateIdx++)
+   // a single template is the surface from end to end
+   const IndexType nTemplates = m_SurfaceTemplates.size();
+   const IndexType nSubSurfaces = (std::max)(nTemplates, IndexType(2)) - 1;
+   for (IndexType templateIdx = 0; templateIdx < nSubSurfaces; templateIdx++)
    {
       IndexType subSurfaceIndex = templateIdx;
 
       // get adjacent templates
       const auto& template1 = m_SurfaceTemplates[templateIdx];
-      const auto& template2 = m_SurfaceTemplates[templateIdx+1];
+      const auto& template2 = m_SurfaceTemplates[(std::min)(templateIdx + 1, nTemplates - 1)];
 
       IndexType nSegments = template1->GetCount();
       CHECK(template2->GetCount() == nSegments);

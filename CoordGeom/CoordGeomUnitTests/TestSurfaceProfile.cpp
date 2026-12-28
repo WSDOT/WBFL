@@ -202,10 +202,21 @@ namespace CoordGeomUnitTests
          profile = surface->CreateSurfaceProfileSectionCut(150.0, M_PI / 2, false);
          Assert::IsTrue(profile->GetSurfacePoint(0)->GetLocation() == Point2d(100, 100));
 
-         // one template doesn't make a surface
-         surface->ClearSurfaceTemplates();
-         surface->CreateSurfaceTemplate(0.0);
-         Assert::AreEqual((IndexType)0, surface->CreateSurfaceProfileSectionCut(50.0, 0.0, false)->GetSurfacePointCount());
+      }
+
+      // The surface is the same at all stations, before and after its only template
+      TEST_METHOD(SurfaceWithOneTemplate)
+      {
+         auto alignment = CreateAlignment();
+         auto surface = AddSurface(alignment, { 100 });
+         for (const Float64 station : { 50.0, 100.0, 250.0 })
+         {
+            auto profile = surface->CreateSurfaceProfileSectionCut(station, M_PI / 4, false);
+            Assert::AreEqual((IndexType)5, profile->GetSurfacePointCount());
+            Assert::AreEqual(-20.0 * sqrt(2.0), profile->GetSurfacePointOffset(0), 1e-9);
+            Assert::AreEqual(99.4, profile->GetSurfacePoint(0)->GetElevation(), 1e-9);
+            Assert::AreEqual(100.0, profile->GetSurfacePoint(2)->GetElevation(), 1e-9);
+         }
       }
 	};
 }
