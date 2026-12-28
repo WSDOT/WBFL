@@ -26,6 +26,7 @@
 #include "pch.h"
 #include "CppUnitTest.h"
 #include <EAF\EditableInput.h>
+#include <EAF\MacroTxn.h>
 #include <EAF\Transaction.h>
 #include <EAF\TxnManager.h>
 #include <EAF\EAFExceptions.h>
@@ -47,6 +48,7 @@ namespace
       std::function<void()> OnFire;
 
       double Get() const { return m_Value.Get(); }
+      std::unique_ptr<Transaction> CreateTransaction(double value) { return m_Value.CreateTransaction(_T("Edit number"), value); }
       void Set(double value)
       {
          EditScope edit(*this, _T("Set number"));
@@ -173,6 +175,58 @@ namespace EAFUnitTests
          extension.Set(9);
          mgr.Undo();
          Assert::AreEqual(7.0, extension.Get());
+      }
+
+      // what PGSuper does with the transaction of an extension's page: a macro with its own, copied on the way
+      TEST_METHOD(ATransactionOfAPartIsUndoneWithTheBridge)
+      {
+         TxnManager mgr;
+         Number bridge, extension;
+         mgr.SetEditTarget(&bridge);
+         mgr.JoinEdits(extension);
+
+         MacroTxn macro;
+         macro.Name(_T("Edit pier"));
+         macro.AddTransaction(bridge.CreateTransaction(5));
+         macro.AddTransaction(extension.CreateTransaction(6));
+         Assert::AreEqual(1.0, extension.Get()); // nothing changes until it's executed
+
+         mgr.Execute(macro); // executes a copy
+         Assert::AreEqual((IndexType)1, mgr.GetTxnCount());
+         Assert::AreEqual(5.0, bridge.Get());
+         Assert::AreEqual(6.0, extension.Get());
+         Assert::AreEqual(1, extension.nFired);
+
+         mgr.Undo();
+         Assert::AreEqual(1.0, bridge.Get());
+         Assert::AreEqual(1.0, extension.Get());
+         mgr.Redo();
+         Assert::AreEqual(5.0, bridge.Get());
+         Assert::AreEqual(6.0, extension.Get());
+      }
+
+      TEST_METHOD(ARefusedTransactionOfAPartPutsTheBridgeBack)
+      {
+         TxnManager mgr;
+         Number bridge, extension;
+         mgr.SetEditTarget(&bridge);
+         mgr.JoinEdits(extension);
+
+         MacroTxn macro;
+         macro.Name(_T("Edit pier"));
+         macro.AddTransaction(bridge.CreateTransaction(5));
+         macro.AddTransaction(extension.CreateTransaction(101));
+         Assert::ExpectException<XValidation>([&] { mgr.Execute(macro); });
+         Assert::AreEqual(1.0, bridge.Get());
+         Assert::AreEqual(1.0, extension.Get());
+         Assert::IsFalse(mgr.CanUndo());
+      }
+
+      TEST_METHOD(APartWithTheSameValueNeedsNoTransaction)
+      {
+         Number extension;
+         Assert::IsNull(extension.CreateTransaction(1).get());
+         Assert::IsNotNull(extension.CreateTransaction(2).get());
       }
 
       TEST_METHOD(ARefusedTransactionStaysWithTheCaller)

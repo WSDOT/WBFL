@@ -97,6 +97,9 @@ HeadlessDocument::HeadlessDocument(DocumentFormat format, const std::vector<std:
 
       m_pBroker->InitAgents();
       m_pBroker->Integrate(false, true, false, false);
+
+      m_pAgent->m_TxnManager.SetCommitHandler([pAgent = m_pAgent.get()] { pAgent->m_ValidationStatus.Update(); });
+      m_pAgent->m_ValidationStatus.Update();
    }
    catch (...) // conformance: rethrown. The broker and its agents have each other until the broker is shut down.
    {
@@ -151,6 +154,7 @@ void HeadlessDocument::Open(const std::filesystem::path& file)
    if (m_pBroker->Load(&load) == Broker::LoadResult::Error)
       THROW_DOCUMENTFILE(CantLoad, file);
 
+   m_pAgent->m_ValidationStatus.Update(); // a file with problems opens, and the Status Center lists them
    m_pAgent->SetModified(FALSE);
 }
 
@@ -195,6 +199,7 @@ bool HeadlessDocument::IsEditing() const
    return pTarget && pTarget->IsEditing();
 }
 
+WBFL::System::ValidationReport HeadlessDocument::Validate() const { return m_pAgent->Validate(); }
 StatusCenter& HeadlessDocument::GetStatusCenter() const { return m_pAgent->m_StatusCenter; }
 TxnManager& HeadlessDocument::GetTransactionManager() const { return m_pAgent->m_TxnManager; }
 UnitMode HeadlessDocument::GetUnitMode() const { return m_pAgent->GetUnitMode(); }

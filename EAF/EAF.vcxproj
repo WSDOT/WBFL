@@ -284,6 +284,7 @@
     <ClCompile Include="EAFStartPageWnd.cpp" />
     <ClCompile Include="EAFStatusBar.cpp" />
     <ClCompile Include="StatusItem.cpp" />
+    <ClCompile Include="ValidationStatus.cpp" />
     <ClCompile Include="EAFTemplateGroup.cpp" />
     <ClCompile Include="ProgressDlg.cpp" />
     <ClCompile Include="ProgressThread.cpp" />
@@ -417,6 +418,8 @@
     <ClInclude Include="..\Include\EAF\ToolBar.h" />
     <ClInclude Include="..\Include\EAF\Transaction.h" />
     <ClInclude Include="..\Include\EAF\EAFTransactions.h" />
+    <ClInclude Include="..\Include\EAF\EAFValidation.h" />
+    <ClInclude Include="..\Include\EAF\ValidationStatus.h" />
     <ClInclude Include="..\Include\EAF\TxnManager.h" />
     <ClInclude Include="..\Include\EAF\EAFTypes.h" />
     <ClInclude Include="..\Include\EAF\EAFUIIntegration.h" />

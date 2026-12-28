@@ -25,7 +25,9 @@
 
 #include <EAF\EAFExp.h>
 #include <EAF\Transaction.h>
+#include <System\ValidationReport.h>
 
+#include <functional>
 #include <list>
 #include <memory>
 
@@ -90,6 +92,13 @@ namespace WBFL
 
          /// @brief Returns the edit target, or nullptr if there is none. If owners have joined, it is their group.
          EditTarget* GetEditTarget() const noexcept { return m_pEditTarget; }
+
+         /// @brief Checks the input of every owner, and returns everything that is wrong or unusual.
+         WBFL::System::ValidationReport GetValidationReport() const;
+
+         /// @brief Sets what is called after every edit, transaction, Undo and Redo on the edit target, when the owners have been
+         /// told of it. The document uses it to update the Status Center. It must not throw or start an edit.
+         void SetCommitHandler(std::function<void()> handler) { m_CommitHandler = std::move(handler); }
 
          /// @brief Executes a transaction.
          /// A copy of this transaction is made using CreateClone()
@@ -194,6 +203,10 @@ namespace WBFL
          friend class EditTargetGroup;
 
          void ClearHistories() noexcept;
+
+         // Called by EditScope when an edit is done
+         void OnCommitted() const { if (m_CommitHandler) m_CommitHandler(); }
+         std::function<void()> m_CommitHandler;
 
          // Called by EditTarget's destructor
          void ReleaseEditTarget() noexcept;

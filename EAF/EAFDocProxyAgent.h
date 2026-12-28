@@ -35,6 +35,7 @@
 #include "DisplayUnitsBase.h"
 #include <EAF\EAFStatusCenter.h>
 #include <EAF\EAFTransactions.h>
+#include <EAF\EAFValidation.h>
 #include <EAF\EAFProjectLog.h>
 #include <EAF\EAFProgress.h>
 #include <EAF\EAFCommandLineInfo.h>
@@ -56,6 +57,7 @@ class CEAFDocProxyAgent : public WBFL::EAF::Agent,
    public WBFL::EAF::DisplayUnitsBase,
    public IEAFStatusCenter,
    public IEAFTransactions,
+   public IEAFValidation,
    public IEAFProgress,
    public IEAFProjectLog
 {
@@ -163,6 +165,10 @@ public:
    void SetEditTarget(WBFL::EAF::EditTarget* pTarget) override;
    void JoinEdits(WBFL::EAF::EditTarget& target) override;
    void LeaveEdits(WBFL::EAF::EditTarget& target) override;
+
+// IEAFValidation
+public:
+   WBFL::System::ValidationReport Validate() const override;
 
 // IEAFProjectLog
 public:

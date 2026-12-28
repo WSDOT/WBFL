@@ -29,8 +29,10 @@
 #include <EAF\EAFProjectLog.h>
 #include <EAF\EAFStatusCenter.h>
 #include <EAF\EAFTransactions.h>
+#include <EAF\EAFValidation.h>
 #include <EAF\StatusCenter.h>
 #include <EAF\TxnManager.h>
+#include <EAF\ValidationStatus.h>
 #include "DisplayUnitsBase.h"
 #include <filesystem>
 #include <functional>
@@ -46,6 +48,7 @@ namespace WBFL::EAF
       public IEAFDocument,
       public IEAFStatusCenter,
       public IEAFTransactions,
+      public IEAFValidation,
       public IEAFProgress,
       public IEAFProjectLog
    {
@@ -53,6 +56,7 @@ namespace WBFL::EAF
       std::filesystem::path m_File;
       StatusCenter m_StatusCenter;
       TxnManager m_TxnManager;
+      ValidationStatus m_ValidationStatus{ m_StatusCenter, m_TxnManager };
       std::function<void(const std::_tstring&)> m_ProgressHandler;
 
       // Agent
@@ -105,6 +109,9 @@ namespace WBFL::EAF
       void SetEditTarget(EditTarget* pTarget) override { m_TxnManager.SetEditTarget(pTarget); }
       void JoinEdits(EditTarget& target) override { m_TxnManager.JoinEdits(target); }
       void LeaveEdits(EditTarget& target) override { m_TxnManager.LeaveEdits(target); }
+
+      // IEAFValidation
+      WBFL::System::ValidationReport Validate() const override { return m_TxnManager.GetValidationReport(); }
 
       // IEAFProgress: the messages go to whoever asked for them. The gauge isn't shown, and nobody can cancel.
       HRESULT CreateProgressWindow(DWORD, UINT) override { return S_OK; }

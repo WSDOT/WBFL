@@ -31,6 +31,7 @@
 #include <EAF\StatusCenter.h>
 #include <EAF\Broker.h>
 #include <EAF\TxnManager.h>
+#include <EAF\ValidationStatus.h>
 #include <System\IStructuredLoad.h>
 #include <System\IStructuredSave.h>
 #include <System\XStructuredLoad.h>
@@ -432,6 +433,7 @@ private:
    CString m_strSaveTarget; // the file being saved, while OnSaveDocument runs (GetSavePathName)
 
    mutable std::unique_ptr<WBFL::EAF::TxnManager> m_pTxnManager; // made when first needed (GetTransactionManager)
+   mutable std::unique_ptr<WBFL::EAF::ValidationStatus> m_pValidationStatus; // made with the transaction manager
 
 
    // called after document is created and initialized (called from CEAFDocTemplate::InitialUpdateFrame with TRUE

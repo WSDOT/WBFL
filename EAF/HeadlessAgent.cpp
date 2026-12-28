@@ -38,6 +38,7 @@ bool HeadlessAgent::RegisterInterfaces()
    REGISTER_INTERFACE(IEAFDocument);
    REGISTER_INTERFACE(IEAFStatusCenter);
    REGISTER_INTERFACE(IEAFTransactions);
+   REGISTER_INTERFACE(IEAFValidation);
    REGISTER_INTERFACE(IEAFProgress);
    REGISTER_INTERFACE(IEAFProjectLog);
    return true;

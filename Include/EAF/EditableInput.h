@@ -28,9 +28,12 @@
 
 #include <EAF\EAFExp.h>
 #include <EAF\EditScope.h>
+#include <EAF\Transaction.h>
 #include <System\Checks.h>
 #include <System\ValidationReport.h>
+#include <concepts>
 #include <memory>
+#include <string>
 #include <utility>
 #include <vector>
 
@@ -62,6 +65,9 @@ namespace WBFL
 
          /// Fails a precondition if an edit is open.
          void RequireNoEdit() const;
+
+         /// Returns the input this is a part of.
+         EditableInput& GetOwner() const noexcept { return m_Owner; }
 
          // the values. A value is never changed once an edit or the Undo list has it, so nothing needs a second copy
          std::shared_ptr<void> m_Value;  // the current value
@@ -115,6 +121,37 @@ namespace WBFL
             RequireNoEdit();
             m_Value = std::make_shared<T>(std::move(value));
          }
+
+         /// Returns a transaction that gives this part a new value, or nullptr if it has that value already. Nothing changes until
+         /// it is executed. It is for a change that is part of someone else's edit: what an extension's page returns from OnOK.
+         ///
+         /// The input must have joined the edits of the transaction manager (TxnManager::SetEditTarget or JoinEdits), which then
+         /// undoes the change. The histories are cleared when the input leaves, so the transaction doesn't outlive the part.
+         std::unique_ptr<Transaction> CreateTransaction(std::_tstring name, T value) requires std::equality_comparable<T>
+         {
+            if (value == Get())
+            {
+               return nullptr;
+            }
+            return std::make_unique<ValueTransaction>(*this, std::move(name), std::move(value));
+         }
+
+      private:
+         class ValueTransaction : public Transaction
+         {
+         public:
+            ValueTransaction(EditPart& part, std::_tstring name, T value) : m_Part(part), m_Name(std::move(name)), m_NewValue(std::move(value)) {}
+
+            void Execute() override; // after EditableInput, which it needs
+            std::unique_ptr<Transaction> CreateClone() const override { return std::make_unique<ValueTransaction>(m_Part, m_Name, m_NewValue); }
+            std::_tstring Name() const override { return m_Name; }
+            bool IsUndoable() const override { return true; }
+
+         private:
+            EditPart& m_Part;
+            std::_tstring m_Name;
+            T m_NewValue;
+         };
       };
 
       /// The owner of an application's input. Derive from it, make each piece of input an EditPart member, and
@@ -142,8 +179,9 @@ namespace WBFL
       class EAFCLASS EditableInput : public EditTarget
       {
       public:
-         /// Checks all of the input, also in an open edit, and returns everything that is wrong or unusual.
-         WBFL::System::ValidationReport GetValidationReport() const;
+         /// Checks all of the input, also in an open edit, and returns everything that Validate finds. Override it only to describe
+         /// the problems in another way, such as with the name of the pier they are in: edits are refused by what Validate finds.
+         WBFL::System::ValidationReport GetValidationReport() const override;
 
       protected:
          EditableInput() = default;
@@ -170,6 +208,8 @@ namespace WBFL
          std::vector<EditPartBase*> m_Parts;
          WBFL::System::ValidationReport m_ErrorsBefore; // the errors the input had when the edit opened
 
+         WBFL::System::ValidationReport RunValidate() const;
+
          void BeginEdit() override;
          void CheckEdit() override;
          bool HasEditChanges() const override;
@@ -177,6 +217,14 @@ namespace WBFL
          void CommitEdit() override;
          void RollbackEdit() noexcept override;
       };
+
+      template <class T>
+      void EditPart<T>::ValueTransaction::Execute()
+      {
+         EditScope edit(m_Part.GetOwner(), m_Name);
+         m_Part.Edit() = m_NewValue;
+         edit.Commit();
+      }
    };
 };
 

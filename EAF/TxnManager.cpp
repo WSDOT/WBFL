@@ -150,6 +150,11 @@ void TxnManager::LeaveEdits(EditTarget& target) noexcept
    }
 }
 
+WBFL::System::ValidationReport TxnManager::GetValidationReport() const
+{
+   return m_pEditTarget ? m_pEditTarget->GetValidationReport() : WBFL::System::ValidationReport();
+}
+
 void TxnManager::ReleaseEditTarget() noexcept
 {
    m_pEditTarget = nullptr;

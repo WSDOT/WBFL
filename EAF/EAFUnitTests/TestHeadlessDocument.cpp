@@ -36,6 +36,7 @@
 #include <EAF\EAFReportManager.h>
 #include <EAF\EAFStatusCenter.h>
 #include <EAF\EAFTransactions.h>
+#include <EAF\EAFValidation.h>
 #include <EAF\EditableInput.h>
 #include <EAF\StatusCenter.h>
 #include <EAF\TxnManager.h>
@@ -205,6 +206,49 @@ namespace EAFUnitTests
             document.SetValue(4);
          }
          Assert::AreEqual(1, document.pAgent->Input.Value.Get());
+      }
+
+      TEST_METHOD(TheProblemsOfEveryOwnerAreListed)
+      {
+         HeadlessInput extension; // before the document, which has it until it is destroyed
+         Document document;
+         GET_IFACE2(document->GetBroker(), IEAFTransactions, pTransactions);
+         GET_IFACE2(document->GetBroker(), IEAFValidation, pValidation);
+         pTransactions->JoinEdits(extension);
+         extension.Value.Load(-1); // as from a file that has problems
+         document.pAgent->Input.Value.Load(-1);
+         Assert::AreEqual(IndexType(2), pValidation->Validate().GetCount());
+         Assert::AreEqual(IndexType(2), document->Validate().GetCount());
+
+         auto& statusCenter = document->GetStatusCenter();
+         Assert::AreEqual(IndexType(0), statusCenter.Count());
+         document.SetValue(2); // any edit lists the problems that are left
+         Assert::AreEqual(IndexType(1), statusCenter.Count());
+         Assert::AreEqual(_T("The value can't be negative"), statusCenter.GetByIndex(0)->GetDescription());
+         Assert::IsTrue(StatusSeverityType::Error == statusCenter.GetSeverity());
+
+         const auto id = statusCenter.GetByIndex(0)->GetID();
+         document.SetValue(3); // the same problems: the list isn't touched
+         Assert::AreEqual(id, statusCenter.GetByIndex(0)->GetID());
+
+         document->GetTransactionManager().Execute(*extension.Value.CreateTransaction(_T("Correct it"), 5));
+         Assert::AreEqual(IndexType(0), statusCenter.Count());
+         document->GetTransactionManager().Undo();
+         Assert::AreEqual(IndexType(1), statusCenter.Count());
+      }
+
+      TEST_METHOD(AFileWithProblemsOpensAndTheyAreListed)
+      {
+         const auto file = std::filesystem::temp_directory_path() / _T("EAFUnitTests_problems.xml");
+         {
+            Document document;
+            document.pAgent->Input.Value.Load(-1);
+            document->Save(file);
+         }
+         Document document;
+         document->Open(file);
+         Assert::AreEqual(IndexType(1), document->GetStatusCenter().Count());
+         std::filesystem::remove(file);
       }
 
       TEST_METHOD(EachDocumentHasItsOwnUnitsAndStatusCenter)

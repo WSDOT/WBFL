@@ -385,6 +385,9 @@ edit.Commit();                           // both are kept, or both are put back;
 
 - **Only the owners whose data changed are checked.** An extension can refuse a change to its own input, but not a change to the bridge that makes its input wrong. It reports that as a problem in its validation report.
 - **What a transaction changes in the input of an owner is part of its Undo step.** A transaction that changes only `EditableInput` data needs no `Undo()`.
+- **`EditPart::CreateTransaction(name, value)` makes a transaction that gives a part a new value,** or returns `nullptr` if it has that value already. Use it when the change is part of someone else's edit, such as a page that an extension adds to a dialog. The part's type needs an `operator==`.
+- **`TxnManager::GetValidationReport` checks every owner.** From the broker it is `IEAFValidation::Validate`, and without windows `HeadlessDocument::Validate`.
+- **The document lists the problems of every owner in the Status Center** when it is opened and after every edit, Undo and Redo (`ValidationStatus`). An owner needs no code for that. One that lists its own, because its items do more than show a message, returns nothing from `GetProblemsToList`.
 - **The events of an edit can't start another edit.** Some of the owners haven't been told of the first one yet.
 - **Leaving clears the histories**, because they have the owner's data. An owner that is destroyed leaves by itself, but an agent leaves while its DLL is still loaded.
 

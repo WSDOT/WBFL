@@ -78,6 +78,7 @@ bool CEAFDocProxyAgent::RegisterInterfaces()
    REGISTER_INTERFACE(IEAFDisplayUnits);
    REGISTER_INTERFACE(IEAFStatusCenter);
    REGISTER_INTERFACE(IEAFTransactions);
+   REGISTER_INTERFACE(IEAFValidation);
    REGISTER_INTERFACE(IEAFProjectLog);
    REGISTER_INTERFACE(IEAFProgress);
 
@@ -430,6 +431,13 @@ void CEAFDocProxyAgent::JoinEdits(WBFL::EAF::EditTarget& target)
 void CEAFDocProxyAgent::LeaveEdits(WBFL::EAF::EditTarget& target)
 {
    m_pDoc->GetTransactionManager().LeaveEdits(target);
+}
+
+///////////////////////////////////////////////////////////////////////////////////
+// IEAFValidation
+WBFL::System::ValidationReport CEAFDocProxyAgent::Validate() const
+{
+   return m_pDoc->GetTransactionManager().GetValidationReport();
 }
 
 

@@ -1302,6 +1302,8 @@ const WBFL::EAF::TxnManager& CEAFDocument::GetTransactionManager() const
    {
       m_pTxnManager = const_cast<CEAFDocument*>(this)->CreateTransactionManager();
       CHECK(m_pTxnManager != nullptr);
+      m_pValidationStatus = std::make_unique<WBFL::EAF::ValidationStatus>(*m_pStatusCenter, *m_pTxnManager);
+      m_pTxnManager->SetCommitHandler([pStatus = m_pValidationStatus.get()] { pStatus->Update(); });
    }
    return *m_pTxnManager;
 }
@@ -1471,6 +1473,10 @@ void CEAFDocument::OnCreateInitialize()
 void CEAFDocument::OnCreateFinalize()
 {
    IntegrateWithUI(TRUE);
+   if (m_pValidationStatus)
+   {
+      m_pValidationStatus->Update(); // a file with problems opens, and the Status Center lists them
+   }
    // If the document is in an error state, present the status center to the user
    if (m_pStatusCenter && m_pStatusCenter->GetSeverity() == WBFL::EAF::StatusSeverityType::Error)
    {

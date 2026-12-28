@@ -28,6 +28,7 @@
 
 #include <EAF\EAFExp.h>
 #include <System\Logger.h>
+#include <System\ValidationReport.h>
 #include <memory>
 #include <optional>
 #include <string>
@@ -72,6 +73,13 @@ namespace WBFL
 
          /// Returns the category edits are logged in. The default is "EAF.Edits"; an application uses its own ("PGS.Edits").
          virtual std::_tstring GetEditLogCategory() const;
+
+         /// Checks all of the input and returns everything that is wrong or unusual. The default has no rules and finds nothing.
+         virtual WBFL::System::ValidationReport GetValidationReport() const;
+
+         /// Returns the problems the document must list in the Status Center (ValidationStatus). The default is all of them. An
+         /// owner that lists its own, because its items do more than show a message, returns none.
+         virtual WBFL::System::ValidationReport GetProblemsToList() const;
 
       protected:
          EditTarget() = default;
@@ -140,6 +148,10 @@ namespace WBFL
 
          /// Returns the first target's category.
          std::_tstring GetEditLogCategory() const override;
+
+         /// Return the findings of every target, in the order they joined.
+         WBFL::System::ValidationReport GetValidationReport() const override;
+         WBFL::System::ValidationReport GetProblemsToList() const override;
 
       protected:
          void BeginEdit() override;

@@ -37,6 +37,16 @@ std::_tstring EditTarget::GetEditLogCategory() const
    return _T("EAF.Edits");
 }
 
+WBFL::System::ValidationReport EditTarget::GetValidationReport() const
+{
+   return {};
+}
+
+WBFL::System::ValidationReport EditTarget::GetProblemsToList() const
+{
+   return GetValidationReport();
+}
+
 IndexType EditTarget::GetEditDepth() const noexcept
 {
    return const_cast<EditTarget*>(this)->GetRoot().m_Depth;
@@ -103,6 +113,26 @@ void EditTargetGroup::Remove(EditTarget& target) noexcept
 std::_tstring EditTargetGroup::GetEditLogCategory() const
 {
    return m_Targets.empty() ? EditTarget::GetEditLogCategory() : m_Targets.front()->GetEditLogCategory();
+}
+
+WBFL::System::ValidationReport EditTargetGroup::GetValidationReport() const
+{
+   WBFL::System::ValidationReport report;
+   for (const auto* pTarget : m_Targets)
+   {
+      report.Append(pTarget->GetValidationReport());
+   }
+   return report;
+}
+
+WBFL::System::ValidationReport EditTargetGroup::GetProblemsToList() const
+{
+   WBFL::System::ValidationReport report;
+   for (const auto* pTarget : m_Targets)
+   {
+      report.Append(pTarget->GetProblemsToList());
+   }
+   return report;
 }
 
 void EditTargetGroup::BeginEdit()
@@ -268,6 +298,11 @@ void EditScope::Commit()
    catch (...) // conformance: a failure after the data is committed becomes SHUTDOWN, with the cause kept
    {
       throw XShutDown(XShutDown::Reason::CorruptState, _T(__FILE__), __LINE__, { {_T("edit"), m_Name} }, std::current_exception());
+   }
+
+   if (m_Target.m_pTxnManager)
+   {
+      m_Target.m_pTxnManager->OnCommitted();
    }
 }
 

@@ -34,6 +34,7 @@
 #include <Reporter\Report.h>
 #include <ReportManager\ReportFile.h>
 #include <System\Exception.h>
+#include <System\ValidationReport.h>
 #include <filesystem>
 #include <functional>
 #include <memory>
@@ -109,6 +110,9 @@ namespace WBFL::EAF
       ///    ... change the input through the interfaces of the broker ...
       ///    edit.Commit();
       EditScope Edit(std::_tstring name, EditUndo undo = EditUndo::Yes) const;
+
+      /// Checks all of the input, that of every agent, and returns everything that is wrong or unusual. The Status Center lists the same.
+      WBFL::System::ValidationReport Validate() const;
 
       StatusCenter& GetStatusCenter() const;
       TxnManager& GetTransactionManager() const;

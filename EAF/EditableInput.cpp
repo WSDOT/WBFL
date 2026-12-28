@@ -93,6 +93,11 @@ void EditPartBase::RequireNoEdit() const
 
 ValidationReport EditableInput::GetValidationReport() const
 {
+   return RunValidate();
+}
+
+ValidationReport EditableInput::RunValidate() const
+{
    ValidationReport report;
    Validate(report);
    return report;
@@ -105,7 +110,7 @@ void EditableInput::RefuseEdit(const ValidationReport& added) const
 
 void EditableInput::BeginEdit()
 {
-   m_ErrorsBefore = GetValidationReport();
+   m_ErrorsBefore = RunValidate();
    HoldEvents();
 }
 
@@ -117,7 +122,7 @@ void EditableInput::CheckEdit()
    }
 
    // A file with problems can be opened, and they are fixed one at a time: only an error that wasn't there before counts
-   const auto added = GetValidationReport().GetAddedErrors(m_ErrorsBefore);
+   const auto added = RunValidate().GetAddedErrors(m_ErrorsBefore);
    if (added.HasErrors())
    {
       RefuseEdit(added);
