@@ -365,6 +365,19 @@ namespace GeomModelUnitTests
 			}
 		}
 
+		TEST_METHOD(AddPoints_AfterTheOnesAlreadyThere)
+		{
+			// the first point is the hook point, so it has to stay the first
+			WBFL::Geometry::Polygon polygon;
+			polygon.AddPoints({ Point2d(10, 5), Point2d(14, 5) });
+			polygon.AddPoints({ Point2d(14, 2), Point2d(10, 2) });
+			const auto points = polygon.GetPolyPoints();
+			Assert::AreEqual((size_t)4, points.size());
+			Assert::IsTrue(points[0] == Point2d(10, 5));
+			Assert::IsTrue(points[3] == Point2d(10, 2));
+			Assert::IsTrue(polygon.GetProperties().GetCentroid() == Point2d(12, 3.5));
+		}
+
 		TEST_METHOD(SymmetricIndices_BothEndsOnTheAxis)
 		{
 			// a mirror image of a point on the axis is the point itself, so it isn't counted twice

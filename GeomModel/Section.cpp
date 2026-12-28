@@ -28,6 +28,7 @@
 #include <GeomModel/ElasticProperties.h>
 #include <GeomModel/MassProperties.h>
 #include <algorithm>
+#include <optional>
 
 #include "Helpers.h"
 
@@ -182,17 +183,20 @@ void Section::Clear()
 
 ElasticProperties Section::GetElasticProperties() const
 {
-   ElasticProperties props;
-   std::for_each(std::cbegin(m_Components), std::cend(m_Components), 
-      [&](const auto& component)
-      {
-         if (component.GetComponentType() == SectionComponent::ComponentType::Structural)
-         {
-            props += make_elastic_properties(component);
-         }
-      }
-   );
-   return props;
+   // Start with the first structural component. Adding it to empty properties would make the origin (0,0) part of the
+   // section, and the distances from the centroid to the edges would be wrong for a section that is somewhere else.
+   std::optional<ElasticProperties> props;
+   for (const auto& component : m_Components)
+   {
+      if (component.GetComponentType() != SectionComponent::ComponentType::Structural)
+         continue;
+
+      if (props)
+         *props += make_elastic_properties(component);
+      else
+         props = make_elastic_properties(component);
+   }
+   return props.value_or(ElasticProperties());
 }
 
 MassProperties Section::GetMassProperties() const
@@ -209,25 +213,19 @@ MassProperties Section::GetMassProperties() const
 
 Rect2d Section::GetBoundingBox(bool bExcludeNonstructuralComponents) const
 {
-   Rect2d boundingBox;
-   if (m_Components.size() == 0) return boundingBox;
-
-   auto begin = std::cbegin(m_Components);
-   auto iter = begin;
-   auto end = std::cend(m_Components);
-   for (; iter != end; iter++)
+   // Start with the first component that counts, for the same reason as in GetElasticProperties
+   std::optional<Rect2d> boundingBox;
+   for (const auto& component : m_Components)
    {
-      const SectionComponent& component(*iter);
       if (bExcludeNonstructuralComponents && component.GetComponentType() == SectionComponent::ComponentType::Nonstructural)
          continue;
 
-      const Shape& shape = component.GetShape();
-      if (iter == begin)
-         boundingBox = shape.GetBoundingBox();
+      if (boundingBox)
+         boundingBox->Union(component.GetShape().GetBoundingBox());
       else
-         boundingBox.Union(shape.GetBoundingBox());
+         boundingBox = component.GetShape().GetBoundingBox();
    }
-   return boundingBox;
+   return boundingBox.value_or(Rect2d());
 }
 
 std::unique_ptr<Section> Section::CreateClippedSection(const Line2d& line,Line2d::Side side) const

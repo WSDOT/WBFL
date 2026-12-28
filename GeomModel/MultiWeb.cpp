@@ -120,7 +120,7 @@ WebIndexType MultiWeb::GetWebCount() const
    return m_WebCount;
 }
 
-Float64 MultiWeb::GetWebLocation(WebIndexType webIdx)
+Float64 MultiWeb::GetWebLocation(WebIndexType webIdx) const
 {
    PRECONDITION_INDEX(webIdx, m_WebCount);
 

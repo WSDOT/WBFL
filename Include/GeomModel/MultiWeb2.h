@@ -99,7 +99,7 @@ namespace WBFL
          void SetRightBlockout(bool bBlockout);
          bool GetRightBlockout() const;
 
-         Float64 GetWebLocation(WebIndexType webIdx);
+         Float64 GetWebLocation(WebIndexType webIdx) const;
 
          Float64 GetTopFlangeWidth() const;
          Float64 GetAvgWebWidth(WebIndexType webIdx) const;

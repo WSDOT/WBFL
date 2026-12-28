@@ -234,7 +234,7 @@ bool MultiWeb2::GetRightBlockout() const
    return m_bRightBlockout;
 }
 
-Float64 MultiWeb2::GetWebLocation(WebIndexType webIdx)
+Float64 MultiWeb2::GetWebLocation(WebIndexType webIdx) const
 {
    PRECONDITION_INDEX(webIdx, m_WebCount);
 

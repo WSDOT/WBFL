@@ -111,7 +111,7 @@ void Polygon::AddPoints(const std::vector<Point2d>& points)
    if (m_Points.empty() && !points.empty())
       GetHookPoint()->Move(points.front());
 
-   m_Points.insert(m_Points.begin(), points.cbegin(), points.cend());
+   m_Points.insert(m_Points.end(), points.cbegin(), points.cend());
    m_bIsDirty = true;
 }
 

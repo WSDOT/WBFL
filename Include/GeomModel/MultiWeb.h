@@ -69,7 +69,7 @@ namespace WBFL
          void SetWebCount(WebIndexType nWebs);
          WebIndexType GetWebCount() const;
 
-         Float64 GetWebLocation(WebIndexType webIdx);
+         Float64 GetWebLocation(WebIndexType webIdx) const;
 
          Float64 GetTopFlangeWidth() const;
          Float64 GetAvgWebWidth() const;

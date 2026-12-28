@@ -99,7 +99,7 @@ namespace WBFL
          void AddPoint(const Point2d& p);
          ///@}
 
-         /// Adds points to the polygon
+         /// Adds points to the polygon, after the points it already has
          void AddPoints(const std::vector<Point2d>& points);
 
          /// Replaces the points

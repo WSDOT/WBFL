@@ -137,6 +137,39 @@ namespace GeomModelUnitTests
          Assert::IsTrue(section.GetBoundingBox(false) == box);
       }
 
+      TEST_METHOD(EdgeDistancesAwayFromTheOrigin)
+      {
+         // The distances from the centroid to the edges don't depend on where the section is.
+         // They used to include the origin (0,0), as if it were part of the section.
+         for (auto [x, y] : { std::pair(0.0, 0.0), std::pair(100.0, 200.0), std::pair(-100.0, -200.0) })
+         {
+            Section section;
+            section.AddComponent(WBFL::Geometry::Rectangle(Point2d(x, y + 30), 40, 10), 5, 1, 0, 0, SectionComponent::ComponentType::Nonstructural);
+            section.AddComponent(WBFL::Geometry::Rectangle(Point2d(x, y), 10, 20), 1, 1, 0, 0, SectionComponent::ComponentType::Structural);
+            section.AddComponent(WBFL::Geometry::Rectangle(Point2d(x, y + 15), 20, 10), 1, 1, 0, 0, SectionComponent::ComponentType::Structural);
+            auto props = section.GetElasticProperties();
+            Assert::AreEqual(400.0, props.GetEA(), 1.0e-6);
+            Assert::AreEqual(y + 7.5, props.GetCentroid().Y(), 1.0e-6);
+            Assert::AreEqual(12.5, props.GetYtop(), 1.0e-6);
+            Assert::AreEqual(17.5, props.GetYbottom(), 1.0e-6);
+            Assert::AreEqual(10.0, props.GetXleft(), 1.0e-6);
+            Assert::AreEqual(10.0, props.GetXright(), 1.0e-6);
+         }
+
+         Assert::AreEqual(0.0, Section().GetElasticProperties().GetEA());
+      }
+
+      TEST_METHOD(BoundingBoxWithANonstructuralFirstComponent)
+      {
+         // the box used to include the origin (0,0) when the first component was left out
+         Section section;
+         section.AddComponent(WBFL::Geometry::Rectangle(Point2d(100, 230), 40, 10), 1, 1, 0, 0, SectionComponent::ComponentType::Nonstructural);
+         section.AddComponent(WBFL::Geometry::Rectangle(Point2d(100, 200), 10, 20), 1, 1, 0, 0, SectionComponent::ComponentType::Structural);
+         Assert::IsTrue(section.GetBoundingBox(true) == Rect2d(95, 190, 105, 210));
+         Assert::IsTrue(section.GetBoundingBox(false) == Rect2d(80, 190, 120, 235));
+         Assert::IsTrue(Section().GetBoundingBox() == Rect2d());
+      }
+
       TEST_METHOD(LocatorPointsAndMoves)
       {
          Section section;
