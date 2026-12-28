@@ -827,6 +827,71 @@ HRESULT CThickenedFlangeBulbTeeSegment::AdjustPosition(Float64 Xs, IFlangedDecke
    return S_OK;
 }
 
+namespace
+{
+   // The points of one edge of the top flange, from top to bottom. For most sections they are the corners of the flange.
+   // PCI decked bulb tees have a keyway in the edge. The joint concrete fills all of it, to the bottom of the flange.
+   std::vector<CComPtr<IPoint2d>> GetTopFlangeEdge(IUnknown* pSection, bool bLeftEdge)
+   {
+      CComQIPtr<IFlangePoints> flangePoints(pSection);
+      CComPtr<IPoint2d> leftTop, leftBottom, topCL, topCentral, rightTop, rightBottom;
+      flangePoints->GetTopFlangePoints(&leftTop, &leftBottom, &topCL, &topCentral, &rightTop, &rightBottom);
+      CComPtr<IPoint2d> top(bLeftEdge ? leftTop : rightTop);
+      CComPtr<IPoint2d> bottom(bLeftEdge ? leftBottom : rightBottom);
+
+      CComQIPtr<IPCIDeckedBulbTeeSection> decked(pSection);
+      if (decked == nullptr) return { top, bottom };
+
+      CComPtr<IPCIDeckedIBeam> beam;
+      decked->get_Beam(&beam);
+      Float64 D1, D2, D4, D5, W5;
+      beam->get_D1(&D1);
+      beam->get_D2(&D2);
+      beam->get_D4(&D4);
+      beam->get_D5(&D5);
+      beam->get_W5(&W5);
+
+      Float64 xTop, yTop, xKeyway, yKeyway;
+      top->Location(&xTop, &yTop);
+      bottom->Location(&xKeyway, &yKeyway); // the upper corner of the keyway
+      const Float64 xLip = xKeyway + (bLeftEdge ? -W5 : W5);
+
+      std::vector<CComPtr<IPoint2d>> points{ top };
+      for (const auto& [x, y] : { std::pair(xTop, yTop - D2), std::pair(xKeyway, yKeyway), std::pair(xKeyway, yTop - D1 + D5 + D4), std::pair(xLip, yTop - D1 + D5), std::pair(xLip, yTop - D1) })
+      {
+         CComPtr<IPoint2d> point;
+         point.CoCreateInstance(CLSID_Point2d);
+         point->Move(x, y);
+         points.push_back(point);
+      }
+      return points;
+   }
+
+   CComPtr<IPoint2d> CreateMidPoint(IPoint2d* p1, IPoint2d* p2)
+   {
+      Float64 x1, y1, x2, y2;
+      p1->Location(&x1, &y1);
+      p2->Location(&x2, &y2);
+      CComPtr<IPoint2d> point;
+      point.CoCreateInstance(CLSID_Point2d);
+      point->Move(0.5*(x1 + x2), 0.5*(y1 + y2));
+      return point;
+   }
+}
+
+bool CThickenedFlangeBulbTeeSegment::HasJointInKeyway(const std::vector<CComPtr<IPoint2d>>& edge) const
+{
+   // without a keyway the edge only has the corners of the flange
+   if (m_JointSectionType != jstFromAdjacentBeamsWithKeyway || edge.size() <= 2) return false;
+
+   // The keyway is open if the upper part of the flange is behind the lip. Otherwise it is the tops of the flanges that touch.
+   Float64 xTop, xKeyway, xLip;
+   edge.front()->get_X(&xTop);
+   edge[2]->get_X(&xKeyway);
+   edge.back()->get_X(&xLip);
+   return IsLT(0.0, (xTop - xLip) * (xKeyway - xLip));
+}
+
 HRESULT CThickenedFlangeBulbTeeSegment::CreateJointShapes(Float64 Xs, IFlangedDeckedSection* pSection, SectionCoordinateSystemType coordinateSystem, IShape** ppLeftJoint, IShape** ppRightJoint)
 {
    CHECK_RETOBJ(ppLeftJoint);
@@ -848,10 +913,6 @@ HRESULT CThickenedFlangeBulbTeeSegment::CreateJointShapes(Float64 Xs, IFlangedDe
 
    Float64 W5, W6;
    pSection->GetOverhangs(&W5, &W6);
-
-   CComQIPtr<IFlangePoints> flangePoints(pSection);
-   CComPtr<IPoint2d> leftTop, leftBottom, topCL, topCentral, rightTop, rightBottom;
-   flangePoints->GetTopFlangePoints(&leftTop, &leftBottom, &topCL, &topCentral, &rightTop, &rightBottom);
 
    // Get normal to our girder line
    CComPtr<IPath> path;
@@ -925,65 +986,49 @@ HRESULT CThickenedFlangeBulbTeeSegment::CreateJointShapes(Float64 Xs, IFlangedDe
       leftSection->GetOverhangs(&leftW5, &leftW6);
 
       Float64 jointWidth = spacing - (W5 + leftW6);
-      if (!IsZero(jointWidth))
+      auto edge = GetTopFlangeEdge(pSection, true);
+      if (!IsZero(jointWidth) || HasJointInKeyway(edge))
       {
-         CComQIPtr<IFlangePoints> flangePoints(leftGirderShape);
-         CComPtr<IPoint2d> leftBeam_leftTop, leftBeam_leftBottom, leftBeam_topCL, leftBeam_topCentral, leftBeam_rightTop, leftBeam_rightBottom;
-         flangePoints->GetTopFlangePoints(&leftBeam_leftTop, &leftBeam_leftBottom, &leftBeam_topCL, &leftBeam_topCentral, &leftBeam_rightTop, &leftBeam_rightBottom);
+         const auto otherEdge = GetTopFlangeEdge(leftGirderShape, false);
 
          // Edge of joint associated with this girder is half-way between this girder and the girder on the left
-         
-         // Top points
-         Float64 xl, yl, xr, yr;
-         leftBeam_rightTop->Location(&xl, &yl);
-         leftTop->Location(&xr, &yr);
-
-         CComPtr<IPoint2d> pntTopLeft;
-         pntTopLeft.CoCreateInstance(CLSID_Point2d);
-         pntTopLeft->Move(0.5*(xl + xr), 0.5*(yl + yr));
-
-         CComPtr<IPoint2d> pntTopRight(leftTop);
-         
-         CComPtr<IPoint2d> pntBottomLeft, pntBottomRight;
+         const auto pntTop = CreateMidPoint(edge.front(), otherEdge.front());
+         auto pntBottom = CreateMidPoint(edge.back(), otherEdge.back());
          if (m_JointSectionType == jstConstantDepth)
          {
-            pntTopLeft->Clone(&pntBottomLeft);
-            pntTopRight->Clone(&pntBottomRight);
+            edge.resize(1);
+            CComPtr<IPoint2d> pntEdgeBottom;
+            edge.front()->Clone(&pntEdgeBottom);
+            pntEdgeBottom->Offset(0, -m_LongitudinalJointThickness);
+            edge.push_back(pntEdgeBottom);
 
-            pntBottomLeft->Offset(0, -m_LongitudinalJointThickness);
-            pntBottomRight->Offset(0, -m_LongitudinalJointThickness);
-         }
-         else
-         {
-            // Bottom point
-            leftBeam_rightBottom->Location(&xl, &yl);
-            leftBottom->Location(&xr, &yr);
-
-            pntBottomLeft.CoCreateInstance(CLSID_Point2d);
-            pntBottomLeft->Move(0.5*(xl + xr), 0.5*(yl + yr));
-
-            pntBottomRight = leftBottom;
+            pntBottom.Release();
+            pntTop->Clone(&pntBottom);
+            pntBottom->Offset(0, -m_LongitudinalJointThickness);
          }
 
          if (!IsZero(orientation) || !IsZero(leftOrientation))
          {
             // make adjust for girder orientation
             Float64 Yr;
-            pntTopRight->get_Y(&Yr);
+            edge.front()->get_Y(&Yr);
             Float64 Yl;
-            pntTopLeft->get_Y(&Yl);
+            pntTop->get_Y(&Yl);
             Float64 dy = Yr - Yl;
-            pntTopLeft->Offset(0, dy);
-            pntBottomLeft->Offset(0, dy);
+            pntTop->Offset(0, dy);
+            pntBottom->Offset(0, dy);
          }
 
          CComPtr<IPolyShape> joint;
          joint.CoCreateInstance(CLSID_PolyShape);
-         joint->AddPointEx(pntTopLeft);
-         joint->AddPointEx(pntBottomLeft);
-         joint->AddPointEx(pntBottomRight);
-         joint->AddPointEx(pntTopRight);
-        
+         // The first point is the top left corner and the last one the top right corner. The sections depend on it.
+         joint->AddPointEx(pntTop);
+         joint->AddPointEx(pntBottom);
+         for (auto iter = edge.rbegin(); iter != edge.rend(); iter++)
+         {
+            joint->AddPointEx(*iter);
+         }
+
          if (coordinateSystem == cstGirder)
          {
             CComQIPtr<IXYPosition> position(pSection);
@@ -1048,61 +1093,48 @@ HRESULT CThickenedFlangeBulbTeeSegment::CreateJointShapes(Float64 Xs, IFlangedDe
       rightSection->GetOverhangs(&rightW5,&rightW6);
 
       Float64 jointWidth = spacing - (W6 + rightW5);
-      if (!IsZero(jointWidth))
+      auto edge = GetTopFlangeEdge(pSection, false);
+      if (!IsZero(jointWidth) || HasJointInKeyway(edge))
       {
-         CComQIPtr<IFlangePoints> flangePoints(rightGirderShape);
-         CComPtr<IPoint2d> rightBeam_leftTop, rightBeam_leftBottom, rightBeam_topCL, rightBeam_topCentral, rightBeam_rightTop, rightBeam_rightBottom;
-         flangePoints->GetTopFlangePoints(&rightBeam_leftTop, &rightBeam_leftBottom, &rightBeam_topCL, &rightBeam_topCentral, &rightBeam_rightTop, &rightBeam_rightBottom);
+         const auto otherEdge = GetTopFlangeEdge(rightGirderShape, true);
 
-         CComPtr<IPoint2d> pntTopLeft(rightTop);
-
-         Float64 xl, yl, xr, yr;
-         rightTop->Location(&xl, &yl);
-         rightBeam_leftTop->Location(&xr, &yr);
-
-         CComPtr<IPoint2d> pntTopRight;
-         pntTopRight.CoCreateInstance(CLSID_Point2d);
-         pntTopRight->Move(0.5*(xl + xr), 0.5*(yl + yr));
-
-
-         CComPtr<IPoint2d> pntBottomLeft, pntBottomRight;
+         // Edge of joint associated with this girder is half-way between this girder and the girder on the right
+         const auto pntTop = CreateMidPoint(edge.front(), otherEdge.front());
+         auto pntBottom = CreateMidPoint(edge.back(), otherEdge.back());
          if (m_JointSectionType == jstConstantDepth)
          {
-            pntTopLeft->Clone(&pntBottomLeft);
-            pntTopRight->Clone(&pntBottomRight);
+            edge.resize(1);
+            CComPtr<IPoint2d> pntEdgeBottom;
+            edge.front()->Clone(&pntEdgeBottom);
+            pntEdgeBottom->Offset(0, -m_LongitudinalJointThickness);
+            edge.push_back(pntEdgeBottom);
 
-            pntBottomLeft->Offset(0, -m_LongitudinalJointThickness);
-            pntBottomRight->Offset(0, -m_LongitudinalJointThickness);
-         }
-         else
-         {
-            rightBottom->Location(&xl, &yl);
-            rightBeam_leftBottom->Location(&xr, &yr);
-
-            pntBottomRight.CoCreateInstance(CLSID_Point2d);
-            pntBottomRight->Move(0.5*(xl + xr), 0.5*(yl + yr));
-
-            pntBottomLeft = rightBottom;
+            pntBottom.Release();
+            pntTop->Clone(&pntBottom);
+            pntBottom->Offset(0, -m_LongitudinalJointThickness);
          }
 
          if (!IsZero(orientation) || !IsZero(rightOrientation))
          {
             // make adjust for girder orientation
             Float64 Yr;
-            pntTopRight->get_Y(&Yr);
+            pntTop->get_Y(&Yr);
             Float64 Yl;
-            pntTopLeft->get_Y(&Yl);
+            edge.front()->get_Y(&Yl);
             Float64 dy = Yr - Yl;
-            pntTopRight->Offset(0, -dy);
-            pntBottomRight->Offset(0, -dy);
+            pntTop->Offset(0, -dy);
+            pntBottom->Offset(0, -dy);
          }
 
          CComPtr<IPolyShape> joint;
          joint.CoCreateInstance(CLSID_PolyShape);
-         joint->AddPointEx(pntTopLeft);
-         joint->AddPointEx(pntBottomLeft);
-         joint->AddPointEx(pntBottomRight);
-         joint->AddPointEx(pntTopRight);
+         // The first point is the top left corner and the last one the top right corner. The sections depend on it.
+         for (auto& point : edge)
+         {
+            joint->AddPointEx(point);
+         }
+         joint->AddPointEx(pntBottom);
+         joint->AddPointEx(pntTop);
 
          if (coordinateSystem == cstGirder)
          {

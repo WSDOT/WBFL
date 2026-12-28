@@ -1,6 +1,6 @@
 # GenericBridgeModel {#WBFL_GenericBridgeModel}
 
-GenericBridgeModel models a bridge: its piers, girders, deck, haunches, strands, tendons and reinforcement, stage by stage. Everything is in the namespace `WBFL::GenericBridge`.
+GenericBridgeModel models a bridge: its piers, girders, deck, haunches, strands, tendons and reinforcement, stage by stage. The parts of the bridge are in the namespace `WBFL::GenericBridge`. The tools that answer questions about a bridge are in `WBFL::GenericBridgeTools`.
 
 It is the native C++ replacement for the COM libraries GenericBridge and GenericBridgeTools, and is being built one part at a time. Until a part is listed here, use the COM library.
 
@@ -12,10 +12,17 @@ It is the native C++ replacement for the COM libraries GenericBridge and Generic
 | Girder segments | WBFL::GenericBridge::GirderSegment, WBFL::GenericBridge::PrismaticSegment, WBFL::GenericBridge::WideWebEndBlockSegment, WBFL::GenericBridge::SolidEndBlockSegment, WBFL::GenericBridge::TaperedSegment, WBFL::GenericBridge::ThickenedFlangeSegment |
 | Spliced girders | WBFL::GenericBridge::SplicedGirderSegment, WBFL::GenericBridge::SplicedGirderProfile, WBFL::GenericBridge::DepthVariation, WBFL::GenericBridge::WebThickening |
 | Girders | WBFL::GenericBridge::SuperstructureMember |
+| Strand grids | WBFL::GenericBridge::StrandGrid, WBFL::GenericBridge::FilledStrandGrid, WBFL::GenericBridge::StrandDebonding |
+| Strands along the girder | WBFL::GenericBridge::HarpingPoints, WBFL::GenericBridge::StrandPath, WBFL::GenericBridge::GirderStrands |
+| Harped strand adjustment | WBFL::GenericBridge::HarpedStrandMover |
+| Bridge | WBFL::GenericBridge::Bridge |
+| Deck | WBFL::GenericBridge::CastSlab, WBFL::GenericBridge::PrecastSlab, WBFL::GenericBridge::OverlaySlab, WBFL::GenericBridge::DeckRebar |
 | Barriers and sidewalks | WBFL::GenericBridge::RailingSystem, WBFL::GenericBridge::Barrier |
 | Piers | WBFL::GenericBridge::Pier, WBFL::GenericBridge::CrossBeam and the classes derived from it, WBFL::GenericBridge::CrossBeamGeometry, WBFL::GenericBridge::ColumnLayout, WBFL::GenericBridge::BearingLine |
 | Tendons | WBFL::GenericBridge::Tendon, WBFL::GenericBridge::TendonSegment, WBFL::GenericBridge::LinearTendonSegment, WBFL::GenericBridge::ParabolicTendonSegment |
 | Rebar layout of a member | WBFL::GenericBridge::RebarLayout, WBFL::GenericBridge::RebarRow, WBFL::GenericBridge::StraightRebarRow, WBFL::GenericBridge::GirderRebarRow, WBFL::GenericBridge::CrossBeamRebarRow |
+| Tools: plan view | WBFL::GenericBridgeTools::BridgePlanGeometry, WBFL::GenericBridgeTools::EffectiveFlangeWidth |
+| Tools: section cuts | WBFL::GenericBridgeTools::SectionCutTool, WBFL::GenericBridgeTools::DeckSurface, WBFL::GenericBridgeTools::GirderSectionModel, WBFL::GenericBridgeTools::BridgeSectionModel, WBFL::GenericBridgeTools::DeckShapeModel |
 | Haunch depths | WBFL::GenericBridge::HaunchDepthFunction, WBFL::GenericBridge::SimpleHaunchDepthFunction, WBFL::GenericBridge::CompositeHaunchDepthFunction |
 
 ## Stages
@@ -152,7 +159,7 @@ public:
 };
 ~~~
 
-The beam is a class derived from `WBFL::Geometry::Shape`. Its hook point has to be at the bottom of the girder on its centerline: the work point is found from there when the girder is rotated. When the girder is like one in the library, start from that one's base: `SingleWebSection`, `DeckedBulbTeeSectionBase`, `UGirderSectionBase`, `MultiWebSectionBase`, `TwoWebBoxSection` or `VoidedSlabSectionBase`. Give it as the third parameter of `GirderSectionOf`. `LopsidedTee` in the unit tests is a complete example.
+The beam is a class derived from `WBFL::Geometry::Shape`. Its hook point has to be at the bottom of the girder on its centerline: the work point is found from there when the girder is rotated. If it is somewhere else, override `GetWorkPoint`, as `MultiWebSection` does. When the girder is like one in the library, start from that one's base: `SingleWebSection`, `DeckedBulbTeeSectionBase`, `UGirderSectionBase`, `MultiWebSectionBase`, `TwoWebBoxSection` or `VoidedSlabSectionBase`. Give it as the third parameter of `GirderSectionOf`. `LopsidedTee` in the unit tests is a complete example.
 
 ## Girder segments
 
@@ -263,6 +270,64 @@ Bars along the top or bottom of a segment are a `GirderRebarRow`. They follow th
 ~~~cpp
 layout.AddRow(std::make_shared<GirderRebarRow>(segment, start, end, GirderRebarRow::Face::Bottom, cover + db / 2, bars));
 ~~~
+
+## Strand grids
+
+A `StrandGrid` has the places in a cross section where strands can be. The girder is symmetric, so the grid has only its right half: a point with X > 0 is two places. The order of the points is the order in which the girder is filled.
+
+A `FilledStrandGrid` has the strands. It doesn't change, so to try other strands, create another one:
+```cpp
+StrandGrid grid({ { 1.0, 2.0 }, { 3.0, 2.0 }, { 0.0, 4.0 } }); // 5 places
+FilledStrandGrid strands(grid, { 2, 0, 1 }); // the number of strands at each point
+auto cg = strands.GetCG();
+```
+Three numbers are easy to confuse:
+
+| Number | Counts | In the example |
+|---|---|---|
+| Grid index | the points of the grid | 0 to 2 |
+| Strand index | the strands in the girder, left before right | 0 and 1 at grid point 0, 2 at grid point 2 |
+| Row index | the elevations that have strands, from the bottom | 0 and 1 |
+
+`StrandDebonding` has the debonded length of the strands at each grid point. It doesn't know the strands, so the same debonding can be used while the strands change:
+```cpp
+StrandDebonding debonding;
+debonding.Debond(0, 5.0, 5.0); // grid point 0, at both ends of the girder
+auto debonded = debonding.GetDebondedStrands(strands, 2.5, girderLength); // strands 0 and 1
+```
+
+`StrandAdjustment` moves all strands. For harped strands that must follow a sloped web, let a `HarpedStrandMover` create it. It also tells how far the strands can move before they are past their limits.
+
+## Strands along the girder
+
+`GirderStrands` has the straight, harped and temporary strands of a segment. A `StrandPath` gives the positions of the strands at a few sections, and how they run between them. It doesn't matter if the positions come from a strand grid or were entered one by one:
+
+~~~{.cpp}
+// harped strands, higher at the ends
+const HarpingPoints points{ 0.4, 0.4, HarpingPoints::Reference::EndOfGirder, HarpingPoints::Measure::FractionOfGirderLength };
+const Float64 length = segment.GetLength();
+const auto [hp1, hp2] = points.GetLocations(length, startEndDistance, endEndDistance);
+
+GirderStrands strands(segment); // the segment must exist as long as the strands
+strands.SetStrands(StrandType::Harped, StrandPath({ { 0.0, atEnds }, { hp1, atHarpingPoints }, { hp2, atHarpingPoints }, { length, atEnds } }, StrandPath::Alignment::Straight));
+
+// straight strands, the first one debonded for 2 at both ends
+strands.SetStrands(StrandType::Straight, StrandPath({ { 0.0, straight }, { length, straight } }, StrandPath::Alignment::FollowsGirder), { { 2.0, 2.0 }, {}, {} });
+
+auto cg = strands.GetCG({ StrandType::Straight, StrandType::Harped }, Xs); // of the bonded strands; empty if there are none
+~~~
+
+The alignment matters for a girder with precamber:
+
+| Strands | Alignment | Eccentricity |
+|---|---|---|
+| Straight. Deviators hold them at a constant distance from the bottom of the form. | `FollowsGirder` | constant |
+| Harped | `Straight`, between the harping points | varies along the girder |
+| Temporary top strands, post-tensioned in ducts at a constant distance from the top | `FollowsGirder` | constant |
+
+Temporary top strands must be post-tensioned in a girder with precamber. It isn't practical to hold pretensioned ones at a constant distance from the top. The library doesn't know how the strands are tensioned, so the application must check it. See Brice, Seguirant, Mizumori and Khaleghi, "Fabrication and design of precambered precast, prestressed concrete bridge girders", PCI Journal, May-June 2020.
+
+A slope is the rise per length, 0 for level strands. In COM it was the length per rise.
 
 ## Barriers and sidewalks
 
@@ -393,6 +458,86 @@ haunch.AddLayout(span2Length, { 0.25 });                                        
 Float64 depth = haunch.GetHaunchDepth(Xs); // Xs is measured from the left end of the segment
 ~~~
 
+## The bridge
+
+`Bridge` puts the parts together. The framing geometry of the CoordGeom library has the lines: the alignment, the piers and the girders. The bridge adds what is on them:
+
+~~~{.cpp}
+Bridge bridge(geometry); // std::shared_ptr<const WBFL::COGO::BridgeFramingGeometry>
+
+bridge.AddMember(std::move(member), { girderLineID }); // a girder line for each segment
+
+auto deck = std::make_shared<CastSlab>(grossDepth);
+deck->SetOverhang(BridgeSide::Left, { edgeDepth, CastDeck::Overhang::Taper::TopOfTopFlange });
+deck->SetCastingRegions(CastingRegionBoundary::ParallelToPiers, { { pier1, 0.0, pier2, -5.0, spanConcrete }, { pier2, -5.0, pier3, 0.0, pierConcrete } });
+deck->AddRebar(DeckRebar({ { bar, spacing, location } }, { pier2, leftCutoff, rightCutoff }));
+bridge.SetDeck(deck); // complete the deck first
+
+bridge.SetRailingSystem(BridgeSide::Left, railing);
+bridge.SetSacrificialDepth({ depth, stage });
+
+auto regionIdx = bridge.FindCastingRegion(memberID, segIdx, Xs, SectionBias::Left); // empty if there is no deck there
+~~~
+
+Locations along the bridge, `Xb`, are measured along the alignment from the first pier. Locations on a segment, `Xs`, are measured from its start.
+
+| Deck | Gross depth |
+|---|---|
+| `CastSlab` | the slab |
+| `PrecastSlab` | the panels and the cast in place topping |
+| `OverlaySlab` | the overlay. It has one material and no casting regions. |
+
+`GetStructuralDeckDepth` is the gross depth without the sacrificial depth.
+
+## Plan view and flange widths
+
+`BridgePlanGeometry` answers questions about places in the plan view: the edges of the deck, the curbs, the overhangs, the spacing of the girders and the part of the deck that belongs to each girder. Offsets are measured from the alignment, negative to the left.
+
+~~~{.cpp}
+BridgePlanGeometry plan(bridge);
+auto edge = plan.GetDeckEdgeOffset(BridgeSide::Left, station); // edge.Station, edge.Offset
+auto spacing = plan.GetGirderSpacing(memberID, { segIdx, Xs }, neighborID); // empty if the neighbor isn't beside the girder there
+auto width = plan.GetTributaryWidth(memberID, { segIdx, Xs }); // width.Left, width.Right
+~~~
+
+Most questions take an optional direction. Without one, the cut is normal to the alignment.
+
+`EffectiveFlangeWidth` is the width of LRFD 4.6.2.6.1 as it was before the 2008 interim provisions, with its parts for reports. To use another rule in the sections below, derive a class from `FlangeWidthRule`.
+
+## Section cuts
+
+`SectionCutTool` is the entrance to everything that is cut from a bridge. The alignment must have the profile and the surface with the IDs of the framing geometry.
+
+| Question | Part | Coordinates |
+|---|---|---|
+| Elevation and slope of the roadway | `GetDeckSurface()` | station and offset, or a point in the plan view |
+| Section of a girder, alone or with its part of the deck, for calculations | `GetGirderSections()` | the top of the girder at the origin, or offset and elevation |
+| Section of the whole bridge, for its stiffness | `GetBridgeSections()` | offset and elevation |
+| True shapes of the slab, the haunches and the barriers, and deck quantities | `GetDeckShapes()` | along the cut from the alignment, and elevation |
+
+~~~{.cpp}
+SectionCutTool tool(bridge, rule); // the bridge must exist as long as the tool
+
+GirderSectionModel::Cut cut{ memberID, { segIdx, Xs }, SectionBias::Left, SectionCoordinates::Girder };
+auto composite = tool.GetGirderSections().CreateCompositeSection(cut, stageIdx, SectionProperties::Transformed, { HaunchMethod::Detailed });
+if (composite.SlabIndex) { /* the deck works together with the girder in this stage */ }
+
+auto section = tool.GetBridgeSections().CreateSection(Xb, SectionBias::Right, stageIdx, BridgeSectionModel::Railings::StructurallyContinuous);
+
+auto slab = tool.GetDeckShapes().CreateSlabShape(station, direction, DeckShapeModel::Bottom::Haunches);
+auto quantities = tool.GetDeckShapes().GetQuantities(10); // sections in each span
+~~~
+
+What the reinforcement does in a section of a girder:
+
+| `SectionProperties` | Bonded strands, bars, tendons | Debonded strands | Tendons before they are installed |
+|---|---|---|---|
+| `Gross` | left out | left out | left out |
+| `Transformed` | steel in place of concrete | holes | empty ducts |
+| `Net` | holes | holes | empty ducts |
+
+`DeckShapeModel::Bottom::Overhangs` leaves the haunches out. That shape has the same points at every cut, also past the ends of the girders, so shapes at a series of stations can be joined into a solid. `CreateHaunchShape` fills the space above each girder. Points closer than 1 mm are one point, because two of them make a degenerate edge.
+
 ## Errors
 
 A wrong argument, such as a negative modulus or a layout without length, throws `XProgrammingError`. The calling program made a mistake, and has to be corrected. See \ref WBFL_Implementor_Notes.
@@ -439,6 +584,16 @@ catch (const XGenericBridge& e)
 | `SetVariationParameters`, `put_VariationType` | `DepthVariation` in a `SplicedGirderProfile` | The values of the enumeration are different. |
 | `ISuperstructureMember` | `SuperstructureMember` | `FindSegment` also gives a location past the end of the girder; COM returned an error. The end releases are left out, nothing used them. |
 | `IItemData` with the name "Tendons" | `AddTendon`, `GetTendon` | The ducts are taken off the volume by the member. COM didn't do it for U-girders. |
+| `IStrandGrid`, `IStrandGridFiller` | `StrandGrid`, `FilledStrandGrid`, `StrandDebonding` | Divided in three. For the functions that end in `Ex`, create another `FilledStrandGrid`. More strands than fit are refused; COM ignored them. One strand at a point with X > 0 is always at the center; COM gave X in the debonding functions. |
+| `GridIndexToStrandIndex` | `GetStrandsAt` | The strands that are in the girder. COM counted the places that can have strands. |
+| `putref_StrandMover` of a grid | `StrandAdjustment::Move` | |
+| `IStrandGridModel`, `IStrandPointModel` | `HarpingPoints`, `StrandPath`, `GirderStrands` | One class for strands from a grid and strands entered one by one. The CG leaves out debonded strands at both ends; COM did so only if some were debonded at the start. |
+| `IGenericBridge` | `Bridge` | Its framing geometry is complete when the bridge is created. Lengths are measured along the alignment, also over a station equation. |
+| `IPierCollection`, `IBridgePier` | `Bridge`, `Pier` | The place of a pier is in the framing geometry, its structure is a `Pier`. |
+| `ICastSlab`, `IPrecastSlab`, `IOverlaySlab` | `CastSlab`, `PrecastSlab`, `OverlaySlab` | |
+| `ICastingRegions`, `ICastingRegion` | `CastDeck::SetCastingRegions`, `Bridge::FindCastingRegion` | |
+| `IBridgeDeckRebarLayout`, `INegativeMomentBridgeDeckRebarLayoutItem` | `DeckRebar`, `Bridge::ContainsLocation` | |
+| `IStrandMover`, `IConfigureStrandMover` | `HarpedStrandMover` | A strand outside of its regions moves vertically, as in COM. Use `CanMove` to check it first. |
 | `IRebarRowFacePattern` | `GirderRebarRow` | The profile of a row at the bottom stays level where only the top flange gets thicker. In COM it goes down. |
 | `IGenericBarrier`, `IFShapeBarrier` | `Barrier` | One class for every shape. Nothing used `IFShapeBarrier`. |
 | `ISidewalkBarrier` | `RailingSystem` | Created complete. A copy is the same as the original; COM lifted the barriers on a sidewalk again in each copy. For only the exterior barrier, ask `GetExteriorBarrier`. |
@@ -453,6 +608,12 @@ catch (const XGenericBridge& e)
 | `IPointDefinedCrossBeam` | `PointDefinedCrossBeam` | Give each point by its distance from the bottom left corner and the depth there. The elevations and both corners are added. |
 | `get_Length` of an integral pier with tapered ends | `GetLength` | The length of the surfaces: the upper cross beam is longer. COM made the lower one shorter. |
 | `ICrossBeamRebarPattern` | `CrossBeamRebarRow` | `get_DisplayProfile` became `GetHookedProfile`. |
+| `IBridgeGeometryTool` | `BridgePlanGeometry`, `Bridge::LocatePoint` | Locations on a girder are measured from its start for all questions. COM measured the location of a girder spacing from the pier. |
+| `IEffectiveFlangeWidthTool` | `EffectiveFlangeWidth`, `FlangeWidthRule` | Doesn't remember results. |
+| `ISectionCutTool` | `SectionCutTool` and its parts | |
+| `CreateBridgeSection` | `BridgeSectionModel::CreateSection` | Barriers have the material of the stage of the section. COM always used stage 0. |
+| `CreateSlabShape` with and without haunches | `DeckShapeModel::CreateSlabShape` | The bottom follows the crown between the girders, all fillets are there, and skewed cuts are wider everywhere. The slab without haunches always has its true overhangs, as in `CreateSlabShapeWithoutHaunches`. |
+| `GetDeckProperties` | `DeckShapeModel::GetQuantities` | COM left out the last part of each span. |
 | `ITendon`, `ITendonCollection` | `Tendon`, a vector | Doesn't know its girder, so the plan angle is an argument of `GetSlope`. There is no `TendonMeasure`; COM accepted it, but always answered for the center of the duct. |
 | `ILinearTendonSegment` | `LinearTendonSegment` | Doesn't need its neighbors. The tendon finds the radius where two lines meet. |
 | `IParabolicTendonSegment` | `ParabolicTendonSegment` | `put_SlopeEnd` became `FlatEnd`. The slope at that end is always zero. |

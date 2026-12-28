@@ -438,6 +438,37 @@ namespace GenericBridgeModelUnitTests
          CheckPoints({ { 5.0 + leg, y + leg }, { 5.0, y }, { 25.0, y }, { 25.0 - 2 * leg, y + 2 * leg } }, bottom.GetHookedProfile({ 1.0, 2.0 }));
       }
 
+      // Bars don't turn all the way: a hook shows how the bar ends
+      TEST_METHOD(OtherHooks)
+      {
+         const auto pier = CreateLevelPier(std::make_shared<BasicCrossBeam>(LevelDimensions(4.0)));
+         auto bars = Bars();
+         bars.LeftHook = HookType::Hook90;
+         bars.RightHook = HookType::Hook180;
+         const auto profile = CrossBeamRebarRow(pier, 5.0, 25.0, CrossBeamSurface::Top, 0.2, bars).GetHookedProfile({ 1.0, 2.0 });
+         const Float64 y = 99.5 - 0.2 - bars.Rebar->GetNominalDiameter() / 2;
+         const Float64 angle = M_PI / 12; // 15 degrees: from vertical on the left, from horizontal on the right
+         CheckPoints({ { 5.0 + sin(angle), y - cos(angle) }, { 5.0, y }, { 25.0, y }, { 25.0 - 2 * cos(angle), y - 2 * sin(angle) } }, profile);
+
+         bars.LeftHook = static_cast<HookType>(99);
+         ExpectThrow<XProgrammingError>([&] { CrossBeamRebarRow(pier, 5.0, 25.0, CrossBeamSurface::Top, 0.2, bars).GetHookedProfile({ 1.0, 2.0 }); });
+         ExpectThrow<XProgrammingError>([&] { CrossBeamRebarRow(pier, 5.0, 25.0, static_cast<CrossBeamSurface>(99), 0.2, bars).GetProfile(); });
+      }
+
+      TEST_METHOD(PartsOfAPier)
+      {
+         auto pier = CreatePier();
+         pier.SetSkewAngle(0.3);
+         Assert::AreEqual(0.3, pier.GetSkewAngle());
+         Assert::AreEqual(1.5, Column::FromBaseElevation(50.0, 1.5).GetBaseOffset());
+
+         const BasicCrossBeam crossBeam(LevelDimensions(4.0));
+         BasicCrossBeam copy(crossBeam);
+         copy = BasicCrossBeam(LevelDimensions(5.0));
+         Assert::AreEqual(5.0, copy.GetDimensions().EndHeight.Left);
+         Assert::AreEqual(4.0, crossBeam.GetDimensions().EndHeight.Left);
+      }
+
       TEST_METHOD(ChangingThePierRemovesItsRebar)
       {
          auto pier = CreatePier();

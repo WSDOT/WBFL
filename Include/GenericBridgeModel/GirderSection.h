@@ -173,7 +173,6 @@ namespace WBFL
          /// @brief The shape, to change it. The dimensions of a section change only through its own functions.
          WBFL::Geometry::Shape& ModifyShape();
 
-         Float64 GetRotation() const;
 
          /// @brief The top of the girder on its centerline, turned with the girder. The bottom center (hook point) is the center of rotation.
          /// @param height height of the girder at the centerline
@@ -268,8 +267,8 @@ namespace WBFL
          virtual ~JointedSection() = default;
 
          /// @brief Sets the joints. A joint moves with the section.
-         /// @param left the joint at the left edge, or null. The first point of the polygon is its top left corner.
-         /// @param right the joint at the right edge, or null. The fourth point of the polygon is its top right corner.
+         /// @param left the joint at the left edge, or null. The first point of the polygon is its top left corner and the last one its top right corner.
+         /// @param right the joint at the right edge, or null. Its points are in the same order.
          virtual void SetJoints(std::shared_ptr<const WBFL::Geometry::Polygon> left, std::shared_ptr<const WBFL::Geometry::Polygon> right) = 0;
 
          virtual std::shared_ptr<const WBFL::Geometry::Polygon> GetLeftJoint() const = 0;

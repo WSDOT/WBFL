@@ -70,6 +70,7 @@ namespace GenericBridgeModelUnitTests
       TEST_METHOD(TemporaryStrandIsGoneInItsRemovalStage)
       {
          PrestressingStrand strand(Strand(), 1, 4);
+         Assert::IsTrue(StageIndexType(4) == strand.GetRemovalStage());
          Assert::IsFalse(strand.IsInstalled(0));
          Assert::IsTrue(strand.IsInstalled(3));
          Assert::IsFalse(strand.IsInstalled(4));

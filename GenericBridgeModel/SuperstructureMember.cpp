@@ -60,6 +60,36 @@ void SuperstructureMember::AddSegment(std::unique_ptr<GirderSegment> segment)
 {
    PRECONDITION_NOT_NULL(segment);
    m_Segments.push_back(std::move(segment));
+   m_Reinforcement.emplace_back();
+}
+
+void SuperstructureMember::SetReinforcement(SegmentIndexType segIdx, SegmentReinforcement reinforcement)
+{
+   PRECONDITION_INDEX(segIdx, m_Segments.size());
+   for (const auto type : { StrandType::Straight, StrandType::Harped, StrandType::Temporary })
+   {
+      const bool hasStrands = reinforcement.Strands && 0 < reinforcement.Strands->GetStrandCount(type);
+      PRECONDITIONX(!hasStrands || reinforcement.StrandMaterials[static_cast<size_t>(type)] != nullptr, _T("the strands don't have a material"));
+   }
+   for (const auto& tendon : reinforcement.Tendons) PRECONDITION_NOT_NULL(tendon);
+   m_Reinforcement[segIdx] = std::move(reinforcement);
+}
+
+const SegmentReinforcement& SuperstructureMember::GetReinforcement(SegmentIndexType segIdx) const
+{
+   PRECONDITION_INDEX(segIdx, m_Segments.size());
+   return m_Reinforcement[segIdx];
+}
+
+RebarSection SuperstructureMember::CreateRebarSection(const SegmentLocation& location, StageIndexType stageIdx) const
+{
+   PRECONDITION_INDEX(location.Segment, m_Segments.size());
+   const Float64 length = m_Segments[location.Segment]->GetLength();
+   if (::InRange(0.0, location.Xs, length)) return m_Reinforcement[location.Segment].Rebar.CreateSection(location.Xs, stageIdx);
+   if (length < location.Xs) return m_Reinforcement[location.Segment].ClosureJointRebar.CreateSection(location.Xs, stageIdx);
+   if (location.Segment == 0) return {};
+   const Float64 previous = GetLocation(location) - GetLocation({ location.Segment - 1, 0.0 }); // from the start of the previous segment
+   return m_Reinforcement[location.Segment - 1].ClosureJointRebar.CreateSection(previous, stageIdx);
 }
 
 SegmentIndexType SuperstructureMember::GetSegmentCount() const

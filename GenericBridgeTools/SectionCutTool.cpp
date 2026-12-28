@@ -922,10 +922,10 @@ STDMETHODIMP CSectionCutTool::CreateSlabShape(IGenericBridge* bridge,Float64 sta
          {
             // get offset (measured from the alignment) and the elevation of the ridge point
             Float64 offset, elev;
-            profile->GetRidgePointOffsetAndElevation(surfaceID, CComVariant(objStation), ridgePointIdx, alignmentPointIdx, &offset, &elev);
+            profile->GetRidgePointOffsetAndElevation(surfaceID, CComVariant(objStation), alignmentPointIdx, ridgePointIdx, &offset, &elev);
 
             // if the ridge point is between the edges of the deck, add it to the deck shape
-            if (::InRange(left_deck_offset, offset, right_deck_offset))
+            if (IsStrictlyBetween(left_deck_offset, offset, right_deck_offset)) // as for the top, so there are as many points on both sides
             {
                slab_shape->AddPoint(offset, elev - gross_depth);
             }
@@ -940,7 +940,7 @@ STDMETHODIMP CSectionCutTool::CreateSlabShape(IGenericBridge* bridge,Float64 sta
             surfaceProfile->GetSurfacePointElevation(ridgePointIdx, &offset, &elev);
 
             // if the ridge point is between the edges of the deck, add it to the deck shape
-            if (::InRange(left_deck_offset, offset, right_deck_offset))
+            if (IsStrictlyBetween(left_deck_offset, offset, right_deck_offset)) // as for the top, so there are as many points on both sides
             {
                slab_shape->AddPoint(offset, elev - gross_depth);
             }

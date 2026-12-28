@@ -32,6 +32,14 @@
     <ClCompile Include="TestPrecastGirder.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="TestNativeStrandGrid.cpp">
+      <Filter>Source Files</Filter>
+    <ClCompile Include="TestLongitudinalJoints.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="TestNativePlanGeometry.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="TestSectionCutTool.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>

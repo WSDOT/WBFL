@@ -36,6 +36,10 @@ std::_tstring XGenericBridge::GetReasonText() const
    if (reason == Reason::EndBlocks)       return _T("The end blocks are longer than the girder segment");
    if (reason == Reason::DepthVariation)  return _T("The parts of the depth variation are longer than the girder segment");
    if (reason == Reason::GirderDepth)     return _T("The flanges of the girder don't fit in its depth");
+   if (reason == Reason::PierLine)        return _T("The bridge doesn't have a pier with this ID");
+   if (reason == Reason::GirderLine)      return _T("The bridge doesn't have a girder line with this ID");
+   if (reason == Reason::DeckEdge)        return _T("A cut across the bridge doesn't cross the edge of the deck");
+   if (reason == Reason::Neighbor)        return _T("A girder isn't beside its neighbor");
 
    return XBaseT::GetReasonText();
 }

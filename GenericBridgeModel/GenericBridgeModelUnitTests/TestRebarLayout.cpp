@@ -74,6 +74,23 @@ namespace GenericBridgeModelUnitTests
          CheckRow(RowArrangement::AnchorAtTop, { {5, 5}, {5, -1}, {5, -7} });
       }
 
+      TEST_METHOD(UnknownArrangement)
+      {
+         auto bars = Bars();
+         bars.Arrangement = static_cast<RowArrangement>(99);
+         WBFL::System::ExpectThrow<XProgrammingError>([&] { Row(bars).GetBarLocation(60.0, 0); });
+      }
+
+      TEST_METHOD(AssignedRowIsACopy)
+      {
+         auto bars = Bars();
+         const auto row = Row(bars);
+         bars.Count = 2;
+         auto other = Row(bars);
+         other = row;
+         Assert::IsTrue(IndexType(3) == other.GetBars().Count);
+      }
+
       TEST_METHOD(ProfileIsAlongTheMember)
       {
          const auto profile = StraightRebarRow(10.0, 110.0, Point2d(0.0, 5.0), Point2d(10.0, 7.0), Bars()).GetProfile();

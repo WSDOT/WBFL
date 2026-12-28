@@ -39,7 +39,11 @@ namespace WBFL
          CrossBeamPoints, ///< the points along the bottom of a cross beam aren't in order from left to right, or are past its ends; context: the index of the point
          EndBlocks, ///< the end blocks of a girder segment, with their transitions, are longer than the segment
          DepthVariation, ///< the parts of a spliced girder segment with a constant or changing depth are longer than the segment; context: the index of the segment
-         GirderDepth ///< the flanges of a girder don't fit in its depth
+         GirderDepth, ///< the flanges of a girder don't fit in its depth
+         PierLine, ///< a part of the bridge is located from a pier that the framing geometry doesn't have; context: the ID of the pier
+         GirderLine, ///< a girder segment is on a girder line that the framing geometry doesn't have; context: the IDs of the girder and the girder line
+         DeckEdge, ///< a cut across the bridge doesn't cross the edge of the deck
+         Neighbor ///< a girder isn't beside its neighbor; context: the IDs of both
       };
 
       /// @brief The parts of a bridge can't be put together

@@ -386,7 +386,8 @@ library WBFLGenericBridge
    enum
    {
       jstConstantDepth, // the shape is defined by a constant depth
-      jstFromAdjacentBeams // the shape is defined by the connection with adjacent beams
+      jstFromAdjacentBeams, // the shape is defined by the connection with adjacent beams
+      jstFromAdjacentBeamsWithKeyway // the same, and beams that touch have a joint, too, if there is a keyway between them
    } JointSectionType;
 
    // Coordinate system

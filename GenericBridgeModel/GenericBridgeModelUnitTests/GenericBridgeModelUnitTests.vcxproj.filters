@@ -17,8 +17,22 @@
     </ClCompile>
     <ClCompile Include="TestGirderRebarRow.cpp">
       <Filter>Source Files</Filter>
+    <ClCompile Include="TestStrandGrid.cpp">
+      <Filter>Source Files</Filter>
+    <ClCompile Include="TestGirderStrands.cpp">
+      <Filter>Source Files</Filter>
+    <ClCompile Include="TestBridge.cpp">
+      <Filter>Source Files</Filter>
+    <ClCompile Include="TestHarpedStrandMover.cpp">
+      <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="TestRailingSystem.cpp">
+      <Filter>Source Files</Filter>
+    <ClCompile Include="TestSectionDimensions.cpp">
+      <Filter>Source Files</Filter>
+    <ClCompile Include="TestSectionModels.cpp">
+      <Filter>Source Files</Filter>
+    <ClCompile Include="TestBridgePlanGeometry.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="TestSuperstructureMember.cpp">

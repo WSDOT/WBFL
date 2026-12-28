@@ -61,11 +61,6 @@ Shape& GirderSection::ModifyShape()
    return *m_Shape;
 }
 
-Float64 GirderSection::GetRotation() const
-{
-   return m_Rotation;
-}
-
 std::unique_ptr<Shape> GirderSection::CreateSolidShape() const
 {
    return m_Shape->CreateClone();
@@ -79,8 +74,8 @@ IndexType GirderSection::GetVoidCount() const
 std::unique_ptr<Shape> GirderSection::CreateVoidShape(IndexType voidIdx) const
 {
    PRECONDITION_INDEX(voidIdx, GetVoidCount());
-   return nullptr;
-}
+   return nullptr; // coverage: there are no voids, so the index is always refused
+} // coverage: there are no voids, so the index is always refused
 
 void GirderSection::Offset(Float64 dx, Float64 dy)
 {

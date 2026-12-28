@@ -158,6 +158,16 @@ namespace GenericBridgeModelUnitTests
          Assert::IsTrue(tendon.GetJackingEnd() == Tendon::JackingEnd::Both);
       }
 
+      TEST_METHOD(CopiedSegments)
+      {
+         const LinearTendonSegment line({ 0, 5, 0 }, { 0, 1, 20 });
+         LinearTendonSegment copy(line);
+         Assert::AreEqual(3.0, copy.GetPosition(10).Y(), 1.0e-9);
+         copy = LinearTendonSegment({ 0, 5, 0 }, { 0, 5, 20 });
+         Assert::AreEqual(5.0, copy.GetPosition(10).Y(), 1.0e-9);
+         Assert::AreEqual(3.0, line.GetPosition(10).Y(), 1.0e-9);
+      }
+
       TEST_METHOD(BadTendonsAreRefused)
       {
          ExpectThrow<XProgrammingError>([] { LinearTendonSegment({ 0, 0, 5 }, { 0, 1, 5 }); }); // no length along the girder

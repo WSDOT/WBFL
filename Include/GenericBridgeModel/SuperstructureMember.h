@@ -26,7 +26,10 @@
 
 #include <GenericBridgeModel/GenericBridgeModelExp.h>
 #include <GenericBridgeModel/GirderSegment.h>
+#include <GenericBridgeModel/GirderStrands.h>
+#include <GenericBridgeModel/RebarLayout.h>
 #include <GenericBridgeModel/Tendon.h>
+#include <array>
 #include <memory>
 #include <vector>
 
@@ -34,6 +37,16 @@ namespace WBFL
 {
    namespace GenericBridge
    {
+      /// @brief The strands, tendons and reinforcement in a segment. Locations are measured from its start, and points in a cross section from the top center of the girder.
+      struct SegmentReinforcement
+      {
+         std::shared_ptr<const GirderStrands> Strands; ///< nullptr for none
+         std::array<std::shared_ptr<const PrestressingStrand>, 3> StrandMaterials; ///< in the order of StrandType, for the types of strands that there are
+         std::vector<std::shared_ptr<const Tendon>> Tendons; ///< that are only in this segment
+         RebarLayout Rebar; ///< in the segment, from its start to its end
+         RebarLayout ClosureJointRebar; ///< in the closure joint after the segment. Locations are past the end of the segment.
+      };
+
       /// @brief A girder of the bridge: one segment, or several segments with closure joints between them
       class GENERICBRIDGEMODELCLASS SuperstructureMember
       {
@@ -67,6 +80,17 @@ namespace WBFL
          const GirderSegment& GetSegment(SegmentIndexType segIdx) const;
          GirderSegment& GetSegment(SegmentIndexType segIdx);
 
+         /// @name Reinforcement
+         /// @{
+
+         /// @brief Sets the reinforcement of a segment and of the closure joint after it
+         void SetReinforcement(SegmentIndexType segIdx, SegmentReinforcement reinforcement);
+         const SegmentReinforcement& GetReinforcement(SegmentIndexType segIdx) const;
+
+         /// @brief The bars at a location that are installed in a stage: those of the segment, or past its ends those of the closure joint there
+         RebarSection CreateRebarSection(const SegmentLocation& location, StageIndexType stageIdx) const;
+         /// @}
+
          /// @brief Finds the segment at a location measured from the start of the first segment. It is the first or last segment past the ends of the girder. A location at the support between two segments is in the first of them.
          SegmentLocation FindSegment(Float64 Xg) const;
 
@@ -88,6 +112,7 @@ namespace WBFL
          GirderIDType m_LeftID;
          GirderIDType m_RightID;
          std::vector<std::unique_ptr<GirderSegment>> m_Segments;
+         std::vector<SegmentReinforcement> m_Reinforcement; // of each segment
          std::vector<std::shared_ptr<const Tendon>> m_Tendons;
       };
    }; // GenericBridge

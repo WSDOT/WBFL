@@ -81,7 +81,7 @@ Float64 SimpleHaunchDepthFunction::GetHaunchDepth(Float64 location) const
    case 1: return m_Depths.front();
    case 3: return GetParabolicDepth(x, m_Length, m_Depths);
    default: return GetPiecewiseLinearDepth(x, m_Length, m_Depths);
-   }
+   } // coverage: every path above returns
 }
 
 Float64 SimpleHaunchDepthFunction::GetEnd() const

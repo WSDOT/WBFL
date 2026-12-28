@@ -372,8 +372,13 @@ std::vector<Rect2d> NUGirderSection::GetWebWidthProjectionsForDebonding() const
 
 namespace
 {
-   constexpr IndexType LeftJointTopLeft = 0;
-   constexpr IndexType RightJointTopRight = 3;
+   constexpr IndexType JointTopLeft = 0;
+
+   IndexType GetJointTopRight(const std::vector<Point2d>& points)
+   {
+      const bool closed = points.back() == points.front();
+      return points.size() - (closed ? 2 : 1);
+   }
 
    bool HasJointCorners(const std::shared_ptr<const WBFL::Geometry::Polygon>& joint)
    {
@@ -403,8 +408,7 @@ namespace
       auto loweredJoint = std::make_shared<WBFL::Geometry::Polygon>();
       for (IndexType i = 0; i < points.size(); i++)
       {
-         // the points of the top: the first and fourth, and the one that closes the polygon, if there is one
-         const bool top = i == LeftJointTopLeft || i == RightJointTopRight || (i == points.size() - 1 && points[i] == points.front());
+         const bool top = i == JointTopLeft || GetJointTopRight(points) <= i; // and the point that closes the polygon, if there is one
          loweredJoint->AddPoint(points[i].X(), points[i].Y() - (top ? depth : 0.0));
       }
       return loweredJoint;
@@ -447,9 +451,9 @@ std::vector<Point2d> DeckedBulbTeeSectionBase::GetMatingSurfaceProfile(MatingSur
 {
    PRECONDITION_INDEX(surfaceIdx, 1);
    const auto points = GetTopFlangePoints();
-   return { !girderOnly && m_LeftJoint ? m_LeftJoint->GetPoint(LeftJointTopLeft) : points.LeftTop,
+   return { !girderOnly && m_LeftJoint ? m_LeftJoint->GetPoint(JointTopLeft) : points.LeftTop,
       points.Center,
-      !girderOnly && m_RightJoint ? m_RightJoint->GetPoint(RightJointTopRight) : points.RightTop };
+      !girderOnly && m_RightJoint ? m_RightJoint->GetPoint(GetJointTopRight(m_RightJoint->GetPolyPoints())) : points.RightTop };
 }
 
 Float64 DeckedBulbTeeSectionBase::GetMatingSurfaceWidth(MatingSurfaceIndexType surfaceIdx, bool girderOnly) const

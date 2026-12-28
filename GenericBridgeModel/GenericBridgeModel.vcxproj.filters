@@ -17,6 +17,12 @@
     </ClCompile>
     <ClCompile Include="GirderRebarRow.cpp">
       <Filter>Source Files</Filter>
+    <ClCompile Include="StrandGrid.cpp">
+      <Filter>Source Files</Filter>
+    <ClCompile Include="GirderStrands.cpp">
+      <Filter>Source Files</Filter>
+    <ClCompile Include="HarpedStrandMover.cpp">
+      <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="RailingSystem.cpp">
       <Filter>Source Files</Filter>
@@ -50,6 +56,8 @@
     </ClCompile>
     <ClCompile Include="XGenericBridge.cpp">
       <Filter>Source Files</Filter>
+    <ClCompile Include="BridgeDeck.cpp">
+      <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="main.cpp">
       <Filter>Source Files</Filter>
@@ -77,6 +85,22 @@
     </ClCompile>
     <ClCompile Include="BoxSections.cpp">
       <Filter>Source Files</Filter>
+    <ClCompile Include="SectionCutTool.cpp">
+      <Filter>Source Files</Filter>
+    <ClCompile Include="BridgeSectionModel.cpp">
+      <Filter>Source Files</Filter>
+    <ClCompile Include="DeckShapeModel.cpp">
+      <Filter>Source Files</Filter>
+    <ClCompile Include="GirderSectionModel.cpp">
+      <Filter>Source Files</Filter>
+    <ClCompile Include="DeckSurface.cpp">
+      <Filter>Source Files</Filter>
+    <ClCompile Include="EffectiveFlangeWidth.cpp">
+      <Filter>Source Files</Filter>
+    <ClCompile Include="BridgePlanGeometry.cpp">
+      <Filter>Source Files</Filter>
+    <ClCompile Include="Bridge.cpp">
+      <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="VoidedSlabSections.cpp">
       <Filter>Source Files</Filter>
@@ -102,6 +126,12 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\Include\GenericBridgeModel\GirderRebarRow.h">
+      <Filter>Header Files</Filter>
+    <ClInclude Include="..\Include\GenericBridgeModel\StrandGrid.h">
+      <Filter>Header Files</Filter>
+    <ClInclude Include="..\Include\GenericBridgeModel\GirderStrands.h">
+      <Filter>Header Files</Filter>
+    <ClInclude Include="..\Include\GenericBridgeModel\HarpedStrandMover.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\Include\GenericBridgeModel\RailingSystem.h">
@@ -159,6 +189,24 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\Include\GenericBridgeModel\BoxSections.h">
+      <Filter>Header Files</Filter>
+    <ClInclude Include="..\Include\GenericBridgeModel\SectionCutTool.h">
+      <Filter>Header Files</Filter>
+    <ClInclude Include="..\Include\GenericBridgeModel\BridgeSectionModel.h">
+      <Filter>Header Files</Filter>
+    <ClInclude Include="..\Include\GenericBridgeModel\DeckShapeModel.h">
+      <Filter>Header Files</Filter>
+    <ClInclude Include="..\Include\GenericBridgeModel\GirderSectionModel.h">
+      <Filter>Header Files</Filter>
+    <ClInclude Include="..\Include\GenericBridgeModel\DeckSurface.h">
+      <Filter>Header Files</Filter>
+    <ClInclude Include="..\Include\GenericBridgeModel\EffectiveFlangeWidth.h">
+      <Filter>Header Files</Filter>
+    <ClInclude Include="..\Include\GenericBridgeModel\BridgePlanGeometry.h">
+      <Filter>Header Files</Filter>
+    <ClInclude Include="..\Include\GenericBridgeModel\Bridge.h">
+      <Filter>Header Files</Filter>
+    <ClInclude Include="..\Include\GenericBridgeModel\BridgeDeck.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\Include\GenericBridgeModel\VoidedSlabSections.h">

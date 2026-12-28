@@ -111,6 +111,9 @@
     <ClCompile Include="TestCastingRegions.cpp" />
     <ClCompile Include="TestEffectiveFlangeWidthTool.cpp" />
     <ClCompile Include="TestPrecastGirder.cpp" />
+    <ClCompile Include="TestNativeStrandGrid.cpp" />
+    <ClCompile Include="TestLongitudinalJoints.cpp" />
+    <ClCompile Include="TestNativePlanGeometry.cpp" />
     <ClCompile Include="TestSectionCutTool.cpp" />
     <ClCompile Include="TestStrandPattern.cpp" />
     <ClCompile Include="TestHelpers.cpp" />
@@ -123,6 +126,9 @@
     <ClInclude Include="TestHelpers.h" />
   </ItemGroup>
   <ItemGroup>
+    <ProjectReference Include="..\..\GenericBridgeModel\GenericBridgeModel.vcxproj">
+      <Project>{9413476b-8502-48f9-8509-704ca525a86b}</Project>
+    </ProjectReference>
     <ProjectReference Include="..\GenericBridgeTools.vcxproj">
       <Project>{3959272e-b5d9-4404-be07-3235109fd1fc}</Project>
     </ProjectReference>

@@ -198,6 +198,19 @@ namespace GenericBridgeModelUnitTests
          Assert::AreEqual(35.0, section.GetMatingSurfaceWidth(0, false), 1e-9);
       }
 
+      // Joint 20 to 23 with a keyway 4 deep and 1 wide in the edge of the girder. Wear takes 1 from its top, which is 3 wide.
+      TEST_METHOD(JointsWithAKeyway)
+      {
+         auto joint = std::make_shared<WBFL::Geometry::Polygon>();
+         joint->AddPoints({ { 20, 50 }, { 20, 48 }, { 19, 48 }, { 19, 44 }, { 23, 44 }, { 23, 50 } });
+         BulbTeeSection section(DeckedTee());
+         section.SetJoints(nullptr, joint);
+         Assert::AreEqual(33.0, section.GetMatingSurfaceWidth(0, false), 1e-9);
+         Assert::AreEqual(22.0, section.GetRightJoint()->GetProperties().GetArea(), 1e-9);
+         Assert::IsTrue(section.RemoveSacrificialDepth(1));
+         Assert::AreEqual(19.0, section.GetRightJoint()->GetProperties().GetArea(), 1e-9);
+      }
+
       TEST_METHOD(JointsMoveWithTheSection)
       {
          BulbTeeSection section(DeckedTee());

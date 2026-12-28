@@ -175,6 +175,7 @@ public:
 
 private:
    HRESULT AdjustPosition(Float64 Xs, IFlangedDeckedSection* pSection);
+   bool HasJointInKeyway(const std::vector<CComPtr<IPoint2d>>& edge) const;
    HRESULT CreateJointShapes(Float64 Xs, IFlangedDeckedSection* pSection, SectionCoordinateSystemType coordinateSystem, IShape** ppLeftJoint, IShape** ppRightJoint);
 };
 

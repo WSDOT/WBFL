@@ -24,6 +24,15 @@
 ///////////////////////////////////////////////////////////////////////
 #include "pch.h"
 #include "TestHelpers.h"
+#include <GenericBridgeModel/GenericBridgeModel.h>
+#include <format>
+#include <CoordGeom/AlignmentOffsetLayoutLineFactory.h>
+#include <CoordGeom/PathSegment.h>
+#include <CoordGeom/SingleGirderLineFactory.h>
+#include <CoordGeom/SinglePierLineFactory.h>
+
+namespace Native = WBFL::GenericBridge;
+namespace COGO = WBFL::COGO;
 
 namespace GenericBridgeToolsUnitTests
 {
@@ -32,6 +41,57 @@ namespace GenericBridgeToolsUnitTests
    public:
       TEST_METHOD(TestFindRegionExParallelToPiers);
    };
+
+// The bridge of the test in the native library
+static std::unique_ptr<Native::Bridge> CreateNativeBridge(Native::CastingRegionBoundary boundary)
+{
+   auto alignment = COGO::Alignment::Create();
+   alignment->AddPathElement(COGO::PathSegment::Create(0, 0, 100, 0));
+   auto geometry = COGO::BridgeFramingGeometry::Create(0, alignment);
+   PierIDType pierID = 0;
+   for (const auto& [station, direction] : { std::pair(0.0, _T("N 45 W")), std::pair(100.0, _T("N 45 W")), std::pair(150.0, _T("NORMAL")) })
+   {
+      auto factory = std::make_shared<COGO::SinglePierLineFactory>();
+      factory->SetPierLineID(pierID++);
+      factory->SetAlignmentID(0);
+      factory->SetStation(COGO::Station(station));
+      factory->SetDirection(direction);
+      factory->SetLength(200);
+      factory->SetOffset(100);
+      geometry->AddPierLineFactory(factory);
+   }
+   auto layout = std::make_shared<COGO::AlignmentOffsetLayoutLineFactory>();
+   layout->SetLayoutLineParameters(0, 900, 1, 1, -40.0, 0.0);
+   geometry->AddLayoutLineFactory(layout);
+   for (IDType spanIdx = 0; spanIdx < 2; spanIdx++)
+   {
+      auto factory = std::make_shared<COGO::SingleGirderLineFactory>();
+      factory->SetGirderLineID(100 + spanIdx);
+      factory->SetLayoutLineID(900);
+      factory->SetPierID(COGO::EndType::Start, spanIdx);
+      factory->SetPierID(COGO::EndType::End, spanIdx + 1);
+      geometry->AddGirderLineFactory(factory);
+   }
+
+   auto bridge = std::make_unique<Native::Bridge>(geometry);
+   auto material = std::make_shared<Native::StagedMaterial>();
+   material->SetE(0, 1.0);
+   material->SetDensity(0, 1.0);
+   WBFL::Geometry::PrecastBeam beam;
+   beam.SetW1(1); beam.SetW2(0); beam.SetW3(0); beam.SetW4(0); beam.SetW5(1);
+   beam.SetD1(1); beam.SetD2(0); beam.SetD3(0); beam.SetD4(0); beam.SetD5(0); beam.SetD6(1);
+   beam.SetHeight(4); beam.SetT1(1); beam.SetT2(1); beam.SetC1(0);
+   for (GirderIDType id : { 100, 101 })
+   {
+      auto member = std::make_unique<Native::SuperstructureMember>(id);
+      member->AddSegment(std::make_unique<Native::PrismaticSegment>(Native::SegmentLayout{ 90.0, 0.0, 0.0 }, Native::FlangedGirderSection(beam), material));
+      bridge->AddMember(std::move(member), { id });
+   }
+   auto deck = std::make_shared<Native::CastSlab>(0.7);
+   deck->SetCastingRegions(boundary, { { 0, 0.0, 1, -5.0, material }, { 1, -5.0, 1, 5.0, material }, { 1, 5.0, 2, 0.0, material } });
+   bridge->SetDeck(deck);
+   return bridge;
+}
 
 void TestCastingRegions::TestFindRegionExParallelToPiers()
 {
@@ -146,6 +206,27 @@ void TestCastingRegions::TestFindRegionExParallelToPiers()
       HRESULT hr = castingRegions->FindRegionEx(ssmbrID[spanIdx], 0, X - xStart, bias, &regionIdx, &region);
       return SUCCEEDED(hr) ? regionIdx : INVALID_INDEX;
    };
+
+   // The native library finds the same regions, for both directions of the lines between them
+   for (const auto& [com_boundary, boundary] : { std::pair(crbParallelToPier, Native::CastingRegionBoundary::ParallelToPiers), std::pair(crbNormalToAlignment, Native::CastingRegionBoundary::NormalToAlignment) })
+   {
+      castingRegions->put_Boundary(com_boundary);
+      const auto native = CreateNativeBridge(boundary);
+      for (SpanIndexType spanIdx = 0; spanIdx < 2; spanIdx++)
+      {
+         const Float64 start = native->LocatePoint(ssmbrID[spanIdx], 0, 0.0).X();
+         for (Float64 X = -60.0; X <= 175.0; X += 2.5)
+         {
+            for (const auto& [com_bias, bias] : { std::pair(sbLeft, Native::SectionBias::Left), std::pair(sbRight, Native::SectionBias::Right) })
+            {
+               const auto expected = find_region(spanIdx, X, com_bias);
+               const auto actual = native->FindCastingRegion(ssmbrID[spanIdx], 0, X - start, bias).value_or(INVALID_INDEX);
+               Assert::IsTrue(expected == actual, std::format(L"span {} X {} COM {} native {}", spanIdx, X, expected, actual).c_str());
+            }
+         }
+      }
+   }
+   castingRegions->put_Boundary(crbParallelToPier);
 
    // Span 0 girder
    Assert::IsTrue(find_region(0, 40.0, sbLeft) == 0);

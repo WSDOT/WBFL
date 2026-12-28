@@ -146,6 +146,12 @@ namespace GenericBridgeModelUnitTests
          Check(profile, { { 80, 100 }, { 90, 60 - 10 * slope + (40 + 20 * slope) / 4 }, { 100, 60 }, { 135, 50 } });
       }
 
+      TEST_METHOD(DepthChangesAtTheEndsOfTheTapers)
+      {
+         const SplicedGirderProfile profile({ Depths(Type::DoubleLinear, { 10, 20, 20, 10 }, { 50, 60, 70, 80 }) });
+         Assert::IsTrue(std::vector<Float64>{ 10, 30, 68, 88 } == profile.GetChangePoints(0)); // the segment is 98 long
+      }
+
       TEST_METHOD(SegmentWithAChangingDepth)
       {
          const auto profile = std::make_shared<SplicedGirderProfile>(std::vector<Segment>{ Depths(Type::Linear, { 9, 0, 0, 29 }, { 50, 0, 0, 110 }) });
@@ -153,6 +159,7 @@ namespace GenericBridgeModelUnitTests
          Assert::AreEqual(98.0, segment.GetLength());
          Assert::AreEqual(80.0, segment.GetHeight(39.0), 1.0e-9);
          Assert::AreEqual(8.0, segment.GetBottomFlangeDepth(39.0), 1.0e-9);
+         Assert::IsTrue(segment.GetProfile() == profile);
          // flanges 26 x (5 + b), a web of 6
          const auto area = [](Float64 height) { return 26 * (5 + height / 10) + 6 * (height - 5 - height / 10); };
          Assert::AreEqual(area(80), Area(segment, 39.0), 1.0e-9);
@@ -178,6 +185,7 @@ namespace GenericBridgeModelUnitTests
          EndBlocks endBlocks;
          endBlocks.Start = { 5.0, 0.0, 26.0 };
          const SplicedGirderSegment left(IShaped(), Concrete(), Constant(), 0), right(IShaped(), Concrete(), Constant(), 1, endBlocks);
+         Assert::AreEqual(26.0, right.GetEndBlocks().Start.Width);
          const auto [volume, surfaceArea] = GetClosureJointVolumeAndSurfaceArea(left, right);
          Assert::AreEqual(2 * (500.0 + 1300.0) / 2, volume, 1.0e-9);
          Assert::AreEqual(2 * (192.0 + 152.0) / 2, surfaceArea, 1.0e-9);
@@ -196,6 +204,7 @@ namespace GenericBridgeModelUnitTests
       {
          SplicedGirderSegment segment(IShaped(), Concrete(), Constant(1), 0);
          segment.SetWebThickening(WebThickening{ 50.0, 12.0, 5.0, 10.0 });
+         Assert::AreEqual(12.0, segment.GetWebThickening()->Width);
          Assert::AreEqual(740.0, Area(segment, 50.0), 1.0e-9); // 260 + 40 x 12
          Assert::AreEqual(740.0, Area(segment, 45.0), 1.0e-9);
          Assert::AreEqual(620.0, Area(segment, 57.5), 1.0e-9); // 9 wide

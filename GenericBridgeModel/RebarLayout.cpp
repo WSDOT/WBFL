@@ -84,9 +84,9 @@ Point2d RebarRow::GetBarLocation(Float64 location, IndexType barIdx) const
    case RowArrangement::AnchorAtTop: return Point2d(x, y - distFromFirstBar);
    case RowArrangement::VerticallyCentered: return Point2d(x, y - rowLength / 2 + distFromFirstBar);
    case RowArrangement::AnchorAtBottom: return Point2d(x, y + distFromFirstBar);
-   }
+   } // coverage: every known arrangement returns above
    PRECONDITIONX(false, _T("unknown arrangement of a row of bars"));
-   return Point2d();
+   return Point2d(); // coverage: the line above always throws
 }
 
 //////////////////////////////////////////////////////////////////////

@@ -133,6 +133,7 @@ namespace GenericBridgeModelUnitTests
          const WideWebEndBlockSegment segment(Layout, IShaped(), Concrete(), endBlocks);
          Assert::AreEqual(1300.0, Area(segment, 5.0), 1.0e-9);
          Assert::AreEqual(900.0, Area(segment, 10.0), 1.0e-9); // half way through the transition
+         Assert::AreEqual(10.0, segment.GetEndBlocks().Start.TransitionLength);
          Assert::AreEqual(500.0, Area(segment, 15.0), 1.0e-9);
          Assert::AreEqual(500.0, Area(segment, 96.0, SectionBias::Left), 1.0e-9);
          Assert::AreEqual(900.0, Area(segment, 96.0, SectionBias::Right), 1.0e-9);
@@ -151,6 +152,8 @@ namespace GenericBridgeModelUnitTests
       {
          const SolidEndBlockSegment segment(Layout, Slab(), Concrete(), 5.0, 8.0);
          const Float64 voids = 3 * M_PI * 25;
+         Assert::AreEqual(5.0, segment.GetStartLength());
+         Assert::AreEqual(8.0, segment.GetEndLength());
          Assert::AreEqual(1080.0, Area(segment, 5.0, SectionBias::Left), 1.0e-9);
          Assert::AreEqual(1080.0 - voids, Area(segment, 5.0, SectionBias::Right), 1.0e-9);
          Assert::AreEqual(1080.0 - voids, Area(segment, 92.0, SectionBias::Left), 1.0e-9);
@@ -176,6 +179,8 @@ namespace GenericBridgeModelUnitTests
          using Thickening = ThickenedFlangeSegment::Thickening;
          const ThickenedFlangeSegment ends(Layout, DeckedTee(), Concrete(), Thickening::Ends, 2.0);
          const ThickenedFlangeSegment center(Layout, DeckedTee(), Concrete(), Thickening::Center, 2.0);
+         Assert::IsTrue(center.GetThickeningType() == Thickening::Center);
+         Assert::AreEqual(2.0, center.GetThickening());
          for (const auto& [Xs, atEnds, atCenter] : { std::tuple(0.0, 2.0, 0.0), std::tuple(25.0, 0.5, 1.5), std::tuple(50.0, 0.0, 2.0), std::tuple(100.0, 2.0, 0.0) })
          {
             Assert::AreEqual(atEnds, ends.GetThickening(Xs), 1.0e-9);
@@ -225,6 +230,16 @@ namespace GenericBridgeModelUnitTests
          Assert::AreEqual(girder, segment.CreateSection(1, 50.0, *section).GetElasticProperties().GetEA(), 1.0e-6); // without a joint material
          Assert::AreEqual(girder, EA(0.0), 1.0e-6);
          Assert::AreEqual(girder + 3000.0 * 10, EA(3000.0), 1.0e-6);
+         Assert::IsTrue(segment.GetLongitudinalJoint()->Type == LongitudinalJoint::CrossSection::FromAdjacentGirders);
+      }
+
+      TEST_METHOD(TiltedSegment)
+      {
+         const auto concrete = Concrete();
+         PrismaticSegment segment(Layout, IShaped(), concrete);
+         Assert::IsTrue(segment.GetMaterial() == concrete);
+         segment.SetOrientation(0.05);
+         Assert::AreEqual(0.05, segment.GetOrientation());
       }
 
       TEST_METHOD(PrecamberAndProfile)

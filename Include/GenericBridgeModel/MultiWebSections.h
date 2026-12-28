@@ -59,6 +59,7 @@ namespace WBFL
       {
       public:
          explicit MultiWebSection(const WBFL::Geometry::MultiWeb& beam);
+         WBFL::Geometry::Point2d GetWorkPoint() const override;
          Float64 GetNominalHeight() const override;
          LeftRight GetTopWidth() const override;
          LeftRight GetBottomWidth() const override;

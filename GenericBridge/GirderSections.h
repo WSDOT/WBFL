@@ -1863,7 +1863,9 @@ public:
          {
             rightTop.Release();
             CComQIPtr<IPolyShape> shape(m_RightJoint);
-            shape->get_Point(3, &rightTop);
+            IndexType count;
+            shape->get_Count(&count);
+            shape->get_Point(count - 1, &rightTop); // the top right corner is the last point
          }
       }
 

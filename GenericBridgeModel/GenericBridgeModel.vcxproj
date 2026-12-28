@@ -187,6 +187,9 @@
   <ItemGroup>
     <ClCompile Include="HaunchDepthFunction.cpp" />
     <ClCompile Include="GirderRebarRow.cpp" />
+    <ClCompile Include="StrandGrid.cpp" />
+    <ClCompile Include="GirderStrands.cpp" />
+    <ClCompile Include="HarpedStrandMover.cpp" />
     <ClCompile Include="RailingSystem.cpp" />
     <ClCompile Include="SuperstructureMember.cpp" />
     <ClCompile Include="SplicedGirderSegment.cpp" />
@@ -198,6 +201,7 @@
     <ClCompile Include="CrossBeam.cpp" />
     <ClCompile Include="PierLayout.cpp" />
     <ClCompile Include="XGenericBridge.cpp" />
+    <ClCompile Include="BridgeDeck.cpp" />
     <ClCompile Include="Material.cpp" />
     <ClCompile Include="RebarLayout.cpp" />
     <ClCompile Include="GirderSection.cpp" />
@@ -205,6 +209,14 @@
     <ClCompile Include="UGirderSections.cpp" />
     <ClCompile Include="MultiWebSections.cpp" />
     <ClCompile Include="BoxSections.cpp" />
+    <ClCompile Include="SectionCutTool.cpp" />
+    <ClCompile Include="BridgeSectionModel.cpp" />
+    <ClCompile Include="DeckShapeModel.cpp" />
+    <ClCompile Include="GirderSectionModel.cpp" />
+    <ClCompile Include="DeckSurface.cpp" />
+    <ClCompile Include="EffectiveFlangeWidth.cpp" />
+    <ClCompile Include="BridgePlanGeometry.cpp" />
+    <ClCompile Include="Bridge.cpp" />
     <ClCompile Include="VoidedSlabSections.cpp" />
     <ClCompile Include="ReinforcingSteel.cpp" />
     <ClCompile Include="main.cpp">
@@ -219,6 +231,9 @@
     <ClInclude Include="..\Include\GenericBridgeModel\GenericBridgeModelLib.h" />
     <ClInclude Include="..\Include\GenericBridgeModel\HaunchDepthFunction.h" />
     <ClInclude Include="..\Include\GenericBridgeModel\GirderRebarRow.h" />
+    <ClInclude Include="..\Include\GenericBridgeModel\StrandGrid.h" />
+    <ClInclude Include="..\Include\GenericBridgeModel\GirderStrands.h" />
+    <ClInclude Include="..\Include\GenericBridgeModel\HarpedStrandMover.h" />
     <ClInclude Include="..\Include\GenericBridgeModel\RailingSystem.h" />
     <ClInclude Include="..\Include\GenericBridgeModel\SuperstructureMember.h" />
     <ClInclude Include="..\Include\GenericBridgeModel\SplicedGirderSegment.h" />
@@ -237,6 +252,15 @@
     <ClInclude Include="..\Include\GenericBridgeModel\UGirderSections.h" />
     <ClInclude Include="..\Include\GenericBridgeModel\MultiWebSections.h" />
     <ClInclude Include="..\Include\GenericBridgeModel\BoxSections.h" />
+    <ClInclude Include="..\Include\GenericBridgeModel\SectionCutTool.h" />
+    <ClInclude Include="..\Include\GenericBridgeModel\BridgeSectionModel.h" />
+    <ClInclude Include="..\Include\GenericBridgeModel\DeckShapeModel.h" />
+    <ClInclude Include="..\Include\GenericBridgeModel\GirderSectionModel.h" />
+    <ClInclude Include="..\Include\GenericBridgeModel\DeckSurface.h" />
+    <ClInclude Include="..\Include\GenericBridgeModel\EffectiveFlangeWidth.h" />
+    <ClInclude Include="..\Include\GenericBridgeModel\BridgePlanGeometry.h" />
+    <ClInclude Include="..\Include\GenericBridgeModel\Bridge.h" />
+    <ClInclude Include="..\Include\GenericBridgeModel\BridgeDeck.h" />
     <ClInclude Include="..\Include\GenericBridgeModel\VoidedSlabSections.h" />
     <ClInclude Include="..\Include\GenericBridgeModel\ReinforcingSteel.h" />
     <ClInclude Include="resource.h" />

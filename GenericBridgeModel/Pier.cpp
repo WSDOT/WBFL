@@ -116,9 +116,9 @@ const std::vector<Point2d>& CrossBeamGeometry::GetSurface(CrossBeamSurface surfa
    case CrossBeamSurface::Top: return m_Top;
    case CrossBeamSurface::LowerTop: return m_LowerTop;
    case CrossBeamSurface::Bottom: return m_Bottom.Points;
-   }
+   } // coverage: every known surface returns above
    PRECONDITIONX(false, _T("unknown surface of a cross beam"));
-   return m_Top;
+   return m_Top; // coverage: the line above always throws
 }
 
 Float64 CrossBeamGeometry::GetLength(CrossBeamSurface surface) const
@@ -416,7 +416,7 @@ std::vector<Point2d> CrossBeamRebarRow::GetHookedProfile(const LeftRight& extens
       case HookType::Hook135: angle = ToRadians(135.0); break;
       case HookType::Hook180: angle = ToRadians(165.0); break;
       default: PRECONDITIONX(false, _T("unknown type of hook"));
-      }
+      } // coverage: every path above breaks or throws
       if (bLeftEnd == (m_Surface == CrossBeamSurface::Bottom)) angle *= -1;
       const Float64 direction = atan2(end.Y() - previous.Y(), end.X() - previous.X()) + angle;
       return Point2d(end.X() + length * cos(direction), end.Y() + length * sin(direction));

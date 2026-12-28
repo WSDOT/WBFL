@@ -78,7 +78,7 @@ Float64 UGirderSectionBase::GetWebThickness(WebIndexType webIdx) const
 {
    PRECONDITION_INDEX(webIdx, 2);
    const auto slope = GetWebSlope();
-   return GetFlangedBeam().GetAvgWebWidth() * sqrt(slope * slope + 1) / slope;
+   return GetFlangedBeam().GetAvgWebWidth() * sqrt(1 + 1 / (slope * slope)); // also right for a vertical web, where the slope is infinite
 }
 
 Float64 UGirderSectionBase::GetWebLocation(WebIndexType webIdx) const

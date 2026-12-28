@@ -86,20 +86,20 @@ FlangeIndexType MultiWebSectionBase::GetBottomFlangeCount() const
 Float64 MultiWebSectionBase::GetBottomFlangeLocation(FlangeIndexType flangeIdx) const
 {
    PRECONDITION_INDEX(flangeIdx, GetBottomFlangeCount());
-   return 0.0;
-}
+   return 0.0; // coverage: there is no bottom flange, so the index is always refused
+} // coverage: there is no bottom flange, so the index is always refused
 
 Float64 MultiWebSectionBase::GetBottomFlangeWidth(FlangeIndexType flangeIdx) const
 {
    PRECONDITION_INDEX(flangeIdx, GetBottomFlangeCount());
-   return 0.0;
-}
+   return 0.0; // coverage: there is no bottom flange, so the index is always refused
+} // coverage: there is no bottom flange, so the index is always refused
 
 Float64 MultiWebSectionBase::GetBottomFlangeThickness(FlangeIndexType flangeIdx) const
 {
    PRECONDITION_INDEX(flangeIdx, GetBottomFlangeCount());
-   return 0.0;
-}
+   return 0.0; // coverage: there is no bottom flange, so the index is always refused
+} // coverage: there is no bottom flange, so the index is always refused
 
 SplittingZone MultiWebSectionBase::GetSplittingZone() const
 {
@@ -111,6 +111,11 @@ SplittingZone MultiWebSectionBase::GetSplittingZone() const
 MultiWebSection::MultiWebSection(const MultiWeb& beam) :
    GirderSectionOf(beam)
 {
+}
+
+Point2d MultiWebSection::GetWorkPoint() const
+{
+   return *GetShape().GetHookPoint(); // this beam, unlike the others, has its hook point at the top
 }
 
 Float64 MultiWebSection::GetNominalHeight() const
@@ -222,23 +227,22 @@ Float64 MultiWebSection2::GetWebSpacing(SpacingIndexType spaceIdx) const
 {
    const auto& beam = GetBeam();
    const auto nWebs = GetWebCount();
-   PRECONDITION_INDEX(spaceIdx, (std::max)(nWebs, WebIndexType(2)) - 1);
-   if (nWebs == 1) return 0.0;
+   PRECONDITION_INDEX(spaceIdx, nWebs - 1);
    return spaceIdx == 0 || spaceIdx == nWebs - 2 ? beam.GetT2() / 2 + beam.GetT3() + beam.GetW2() + beam.GetT4() + beam.GetT5() / 2 :
       2 * beam.GetT4() + beam.GetW2() + beam.GetT5();
 }
 
 Float64 MultiWebSection2::GetMinWebThickness() const
 {
-   return GetWebCount() == 1 ? GetWebThickness(0) : (std::min)(GetWebThickness(0), GetWebThickness(1));
+   return (std::min)(GetWebThickness(0), GetWebThickness(1)); // this beam has at least two webs
 }
 
 std::vector<WebSection> MultiWebSection2::GetWebSections() const
 {
    const auto& beam = GetBeam();
    const auto nWebs = beam.GetWebCount();
-   const auto nExterior = (std::min)(nWebs, WebIndexType(2));
-   const auto fillet = nWebs <= 2 ? beam.GetF1() : beam.GetF2();
+   constexpr WebIndexType nExterior = 2;
+   const auto fillet = nWebs == nExterior ? beam.GetF1() : beam.GetF2();
    const auto width = nExterior * (beam.GetT1() + beam.GetT2() + beam.GetT3()) + (nWebs - nExterior) * (2 * beam.GetT4() + beam.GetT5());
    const auto flange = beam.GetH2() + beam.GetH3();
    return { { -flange, width + nWebs * 2 * fillet, _T("Top Flange - Fillet") }, { -(flange + beam.GetF1()), width, _T("Top Fillet - Web") } };

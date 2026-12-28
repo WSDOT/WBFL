@@ -103,26 +103,26 @@ FlangeIndexType VoidedSlabSectionBase::GetTopFlangeCount() const
 Float64 VoidedSlabSectionBase::GetTopFlangeLocation(FlangeIndexType flangeIdx) const
 {
    PRECONDITION_INDEX(flangeIdx, GetTopFlangeCount());
-   return 0.0;
-}
+   return 0.0; // coverage: there is no top flange, so the index is always refused
+} // coverage: there is no top flange, so the index is always refused
 
 Float64 VoidedSlabSectionBase::GetTopFlangeWidth(FlangeIndexType flangeIdx) const
 {
    PRECONDITION_INDEX(flangeIdx, GetTopFlangeCount());
-   return 0.0;
-}
+   return 0.0; // coverage: there is no top flange, so the index is always refused
+} // coverage: there is no top flange, so the index is always refused
 
 Float64 VoidedSlabSectionBase::GetTopFlangeThickness(FlangeIndexType flangeIdx) const
 {
    PRECONDITION_INDEX(flangeIdx, GetTopFlangeCount());
-   return 0.0;
-}
+   return 0.0; // coverage: there is no top flange, so the index is always refused
+} // coverage: there is no top flange, so the index is always refused
 
 Float64 VoidedSlabSectionBase::GetTopFlangeSpacing(SpacingIndexType spaceIdx) const
 {
    PRECONDITION_INDEX(spaceIdx, GetTopFlangeCount());
-   return 0.0;
-}
+   return 0.0; // coverage: there is no top flange, so the index is always refused
+} // coverage: there is no top flange, so the index is always refused
 
 FlangeIndexType VoidedSlabSectionBase::GetBottomFlangeCount() const
 {
@@ -132,20 +132,20 @@ FlangeIndexType VoidedSlabSectionBase::GetBottomFlangeCount() const
 Float64 VoidedSlabSectionBase::GetBottomFlangeLocation(FlangeIndexType flangeIdx) const
 {
    PRECONDITION_INDEX(flangeIdx, GetBottomFlangeCount());
-   return 0.0;
-}
+   return 0.0; // coverage: there is no bottom flange, so the index is always refused
+} // coverage: there is no bottom flange, so the index is always refused
 
 Float64 VoidedSlabSectionBase::GetBottomFlangeWidth(FlangeIndexType flangeIdx) const
 {
    PRECONDITION_INDEX(flangeIdx, GetBottomFlangeCount());
-   return 0.0;
-}
+   return 0.0; // coverage: there is no bottom flange, so the index is always refused
+} // coverage: there is no bottom flange, so the index is always refused
 
 Float64 VoidedSlabSectionBase::GetBottomFlangeThickness(FlangeIndexType flangeIdx) const
 {
    PRECONDITION_INDEX(flangeIdx, GetBottomFlangeCount());
-   return 0.0;
-}
+   return 0.0; // coverage: there is no bottom flange, so the index is always refused
+} // coverage: there is no bottom flange, so the index is always refused
 
 MatingSurfaceIndexType VoidedSlabSectionBase::GetMatingSurfaceCount() const
 {

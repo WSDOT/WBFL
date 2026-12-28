@@ -103,7 +103,14 @@
   <ItemGroup>
     <ClCompile Include="TestHaunchDepthFunction.cpp" />
     <ClCompile Include="TestGirderRebarRow.cpp" />
+    <ClCompile Include="TestStrandGrid.cpp" />
+    <ClCompile Include="TestGirderStrands.cpp" />
+    <ClCompile Include="TestBridge.cpp" />
+    <ClCompile Include="TestHarpedStrandMover.cpp" />
     <ClCompile Include="TestRailingSystem.cpp" />
+    <ClCompile Include="TestSectionDimensions.cpp" />
+    <ClCompile Include="TestSectionModels.cpp" />
+    <ClCompile Include="TestBridgePlanGeometry.cpp" />
     <ClCompile Include="TestSuperstructureMember.cpp" />
     <ClCompile Include="TestSplicedGirder.cpp" />
     <ClCompile Include="TestGirderSegment.cpp" />

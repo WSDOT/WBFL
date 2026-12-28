@@ -1923,6 +1923,10 @@ StrandIndexType CStrandGrid::GetStrandCount()
 HRESULT CStrandGrid::GetDebondAtSection(DebondSection& rSection,/*[out,retval]*/IIndexArray** strandIndexes)
 {
    // Gets the strand indicies of the strands that are debonded at a section
+   HRESULT hr = ValidateFill(); // the strand position indices are assigned here
+   if (FAILED(hr))
+      return hr;
+
    CComPtr<IIndexArray> array;
    array.CoCreateInstance(CLSID_IndexArray);
 
