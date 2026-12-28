@@ -1376,7 +1376,7 @@ public:
 
    STDMETHODIMP get_MinBottomFlangeThickness(Float64* tf) override
    {
-      return m_Beam->get_D4(tf); // IBeam
+      return m_Beam->get_D6(tf); // at the edges of the flange
    }
 
    STDMETHODIMP get_TopFlangeThickness(IndexType idx, Float64* tFlange) override
@@ -1396,11 +1396,7 @@ public:
          return E_INVALIDARG;
       }
 
-      Float64 d4, d5;
-      m_Beam->get_D4(&d4);
-      m_Beam->get_D5(&d5);
-      *tFlange = d4 + d5;
-      return S_OK;
+      return m_Beam->get_D5(tFlange); // at the web
    }
 
 

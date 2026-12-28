@@ -135,6 +135,8 @@ STDMETHODIMP CStrandGrid::get_GridPointCount(/*[out,retval]*/GridIndexType* coun
 
 STDMETHODIMP CStrandGrid::get_GridPoint(/*[in]*/ GridIndexType idx,/*[out,retval]*/IPoint2d** point)
 {
+   CHECK_RETOBJ(point);
+
    if (idx < 0 || (GridIndexType)m_GridPoints.size() <= idx)
       return E_INVALIDARG;
 

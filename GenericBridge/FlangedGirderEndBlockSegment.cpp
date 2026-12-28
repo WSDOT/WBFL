@@ -126,7 +126,7 @@ STDMETHODIMP CFlangedGirderEndBlockSegment::get_Section(StageIndexType stageIdx,
          shapeData.FGMaterial->get_E(stageIdx, &Efg);
       }
 
-      Float64 Ebg;
+      Float64 Ebg = 0;
       if (shapeData.BGMaterial)
       {
          shapeData.BGMaterial->get_E(stageIdx, &Ebg);
@@ -291,8 +291,9 @@ STDMETHODIMP CFlangedGirderEndBlockSegment::GetVolumeAndSurfaceArea(Float64* pVo
          if (IsZero(m_EndBlockTransitionLength[etEnd]) && !IsZero(m_EndBlockLength[etEnd]))
          {
             // this is an end block, but no transition so there is an abrupt change in section
-            vCuts.emplace_back(L - (m_EndBlockLength[etEnd] + m_EndBlockTransitionLength[etEnd]), sbRight);
-            vCuts.emplace_back(L - (m_EndBlockLength[etEnd] + m_EndBlockTransitionLength[etEnd]), sbLeft);
+            // the cuts go from left to right: the girder's section first, then the end block's
+            vCuts.emplace_back(L - m_EndBlockLength[etEnd], sbLeft);
+            vCuts.emplace_back(L - m_EndBlockLength[etEnd], sbRight);
          }
          else if (!IsZero(m_EndBlockTransitionLength[etEnd]))
          {
@@ -300,8 +301,8 @@ STDMETHODIMP CFlangedGirderEndBlockSegment::GetVolumeAndSurfaceArea(Float64* pVo
             vCuts.emplace_back(L - (m_EndBlockLength[etEnd] + m_EndBlockTransitionLength[etEnd]), sbLeft);
          }
 
-         // right end block
-         if (!IsZero(m_EndBlockLength[etEnd]))
+         // right end block, at the end of its transition (without a transition, its cuts are listed above)
+         if (!IsZero(m_EndBlockLength[etEnd]) && !IsZero(m_EndBlockTransitionLength[etEnd]))
          {
             vCuts.emplace_back(L - m_EndBlockLength[etEnd], sbLeft);
          }

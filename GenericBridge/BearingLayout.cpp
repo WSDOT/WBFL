@@ -388,7 +388,7 @@ STDMETHODIMP CBearingLayout::get_BearingOffset(IndexType brgLineIdx,IndexType br
 {
    // returns the offset of the specified bearing from the alignment
    CHECK_RETVAL(pOffset);
-   if ( m_BearingLines[brgLineIdx].m_Spacing.size() <= brgIdx )
+   if ( m_BearingLines[brgLineIdx].m_Spacing.size() < brgIdx ) // there is one more bearing than spaces
    {
       return E_INVALIDARG;
    }
@@ -396,8 +396,7 @@ STDMETHODIMP CBearingLayout::get_BearingOffset(IndexType brgLineIdx,IndexType br
    *pOffset = m_BearingLines[brgLineIdx].m_RefBrgOffset;
    if ( brgIdx < m_BearingLines[brgLineIdx].m_RefBrgIdx )
    {
-      IndexType nSpaces = m_BearingLines[brgLineIdx].m_RefBrgIdx - brgIdx;
-      for ( IndexType idx = 0; idx < nSpaces; idx++ )
+      for ( IndexType idx = brgIdx; idx < m_BearingLines[brgLineIdx].m_RefBrgIdx; idx++ )
       {
          Float64 s = m_BearingLines[brgLineIdx].m_Spacing[idx];
          *pOffset -= s;
@@ -405,8 +404,7 @@ STDMETHODIMP CBearingLayout::get_BearingOffset(IndexType brgLineIdx,IndexType br
    }
    else if ( m_BearingLines[brgLineIdx].m_RefBrgIdx < brgIdx )
    {
-      IndexType nSpaces = m_BearingLines[brgLineIdx].m_Spacing.size();
-      for ( IndexType idx = m_BearingLines[brgLineIdx].m_RefBrgIdx; idx < nSpaces; idx++ )
+      for ( IndexType idx = m_BearingLines[brgLineIdx].m_RefBrgIdx; idx < brgIdx; idx++ )
       {
          Float64 s = m_BearingLines[brgLineIdx].m_Spacing[idx];
          *pOffset += s;

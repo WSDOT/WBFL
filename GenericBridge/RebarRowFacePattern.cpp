@@ -120,7 +120,8 @@ STDMETHODIMP CRebarRowFacePattern::put_Count(RowIndexType count)
 STDMETHODIMP CRebarRowFacePattern::get_Location(Float64 distFromStartOfPattern,IndexType barIdx,IPoint2d** location)
 {
    CHECK_RETOBJ(location);
-   if ( barIdx < 0 || (IndexType)m_Count < barIdx )
+   // The development length calculations ask for the first bar of every row, also of a row without bars
+   if ( (m_Count == 0 ? 1 : (IndexType)m_Count) <= barIdx )
       return E_INVALIDARG;
 
 

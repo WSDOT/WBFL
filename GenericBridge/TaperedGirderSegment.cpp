@@ -127,7 +127,7 @@ STDMETHODIMP CTaperedGirderSegment::get_Section(StageIndexType stageIdx,Float64 
          startShapeData.FGMaterial->get_E(stageIdx,&Efg);
       }
 
-      Float64 Ebg;
+      Float64 Ebg = 0;
       if ( startShapeData.BGMaterial )
       {
          startShapeData.BGMaterial->get_E(stageIdx,&Ebg);

@@ -27,6 +27,7 @@
 #include "stdafx.h"
 #include "WBFLGenericBridge.h"
 #include "ColumnLayout.h"
+#include <numeric>
 #include "Column.h"
 
 
@@ -240,7 +241,11 @@ STDMETHODIMP CColumnLayout::put_ColumnCount(ColumnIndexType nColumns)
    }
    else if ( nColumns < currNumColumns )
    {
-      Remove(currNumColumns-1,currNumColumns-nColumns);
+      if ( nColumns == 0 )
+      {
+         return Error(IDS_E_LESS_THAN_MIN_COLUMNS,IID_IColumnLayout,GB_E_LESS_THAN_MIN_COLUMNS);
+      }
+      Remove(nColumns,currNumColumns-nColumns); // the columns on the right
    }
 
    RenumberColumns();
@@ -378,6 +383,7 @@ STDMETHODIMP CColumnLayout::Insert(SpacingIndexType spaceIdx,SpacingIndexType nI
 
 STDMETHODIMP CColumnLayout::Remove(ColumnIndexType columnIdx,ColumnIndexType nRemove)
 {
+   // the space on the left of a column goes with it, except for the first column, which doesn't have one
    SpacingIndexType nSpaceIdx = SpacingIndexType(columnIdx == 0 ? 0 : columnIdx-1);
 
    if ( columnIdx < 0 || GetNumColumns() <= columnIdx )
@@ -399,6 +405,10 @@ STDMETHODIMP CColumnLayout::Remove(ColumnIndexType columnIdx,ColumnIndexType nRe
    {
       return Error(IDS_E_LESS_THAN_MIN_COLUMNS,IID_IColumnLayout,GB_E_LESS_THAN_MIN_COLUMNS);
    }
+   if ( nCurrColumns - columnIdx < nRemove )
+   {
+      return E_INVALIDARG; // there aren't that many columns from columnIdx on
+   }
    ColumnIndexType nRemainingColumns = nCurrColumns - nRemove;
 
    // Determine the index of the last spacing to be removed
@@ -406,7 +416,7 @@ STDMETHODIMP CColumnLayout::Remove(ColumnIndexType columnIdx,ColumnIndexType nRe
 
    // remove columns
    m_SpacingData.m_Spacing.erase(m_SpacingData.m_Spacing.begin()+nSpaceIdx,m_SpacingData.m_Spacing.begin()+nLastSpaceIdx);
-   m_Columns.erase(m_Columns.begin()+nSpaceIdx,m_Columns.begin()+nSpaceIdx+nRemove);
+   m_Columns.erase(m_Columns.begin()+columnIdx,m_Columns.begin()+columnIdx+nRemove);
 
    ATLASSERT(GetNumColumns() == nRemainingColumns);
 
@@ -470,20 +480,14 @@ STDMETHODIMP CColumnLayout::get_ColumnLayoutWidth(Float64* pCLW)
 STDMETHODIMP CColumnLayout::get_ColumnLocation(ColumnIndexType colIdx,Float64* pXxb)
 {
    // Gets the location of a column in XBeam Coordinates
-   if ( m_Columns.size() < colIdx )
+   CHECK_RETVAL(pXxb);
+   if ( m_Columns.size() <= colIdx )
    {
       return E_INVALIDARG;
    }
 
-   CHECK_RETVAL(pXxb);
-
    *pXxb = m_SpacingData.m_Overhang[qcbLeft];
-   IndexType nSpaces = (colIdx == 0 ? 0 : colIdx);
-   for ( IndexType idx = 0; idx < nSpaces; idx++ )
-   {
-      Float64 spacing = m_SpacingData.m_Spacing[idx];
-      *pXxb += spacing;
-   }
+   *pXxb += SumSpacing(0,colIdx);
 
    CComPtr<ICrossBeam> xbeam;
    m_pPier->get_CrossBeam(&xbeam);
@@ -508,21 +512,11 @@ STDMETHODIMP CColumnLayout::get_ColumnOffset(ColumnIndexType colIdx,Float64* pOf
    *pOffset = m_RefColOffset;
    if ( colIdx < m_RefColIdx )
    {
-      IndexType nSpaces = m_RefColIdx - colIdx;
-      for ( IndexType idx = 0; idx < nSpaces; idx++ )
-      {
-         Float64 s = m_SpacingData.m_Spacing[idx];
-         *pOffset -= s;
-      }
+      *pOffset -= SumSpacing(colIdx,m_RefColIdx);
    }
-   else if ( m_RefColIdx < colIdx )
+   else
    {
-      IndexType nSpaces = m_SpacingData.m_Spacing.size();
-      for ( IndexType idx = m_RefColIdx; idx < nSpaces; idx++ )
-      {
-         Float64 s = m_SpacingData.m_Spacing[idx];
-         *pOffset += s;
-      }
+      *pOffset += SumSpacing(m_RefColIdx,colIdx);
    }
 
    return S_OK;
@@ -667,6 +661,16 @@ STDMETHODIMP CColumnLayout::Load(IStructuredLoad2* pLoad)
 ColumnIndexType CColumnLayout::GetNumColumns() const
 {
    return m_SpacingData.m_Spacing.size() + 1;
+}
+
+Float64 CColumnLayout::SumSpacing(ColumnIndexType firstColIdx,ColumnIndexType lastColIdx) const
+{
+   if ( m_bUniform == VARIANT_TRUE )
+   {
+      return m_UniformSpacing*(lastColIdx - firstColIdx);
+   }
+
+   return std::accumulate(m_SpacingData.m_Spacing.begin()+firstColIdx,m_SpacingData.m_Spacing.begin()+lastColIdx,0.0);
 }
 
 void CColumnLayout::PutColumn(ColumnIndexType columnIdx,IColumn* column)

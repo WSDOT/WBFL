@@ -120,6 +120,7 @@ STDMETHODIMP CParabolicTendonSegment::put_Slope(Float64 slope)
    // Generalize this later
 
    m_Slope = slope;
+   m_bUpdateParabolas = true;
    return S_OK;
 }
 
@@ -133,6 +134,7 @@ STDMETHODIMP CParabolicTendonSegment::get_Slope(Float64* slope)
 STDMETHODIMP CParabolicTendonSegment::put_SlopeEnd(DirectionType end)
 {
    m_SlopeEnd = end;
+   m_bUpdateParabolas = true;
    return S_OK;
 }
 

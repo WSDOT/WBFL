@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup Label="ProjectConfigurations">
     <ProjectConfiguration Include="Debug|x64">
@@ -107,10 +107,20 @@
     </ClCompile>
     <ClCompile Include="Guids.cpp" />
     <ClCompile Include="ModuleInitialize.cpp" />
+    <ClCompile Include="TestBridgeGeometryTool.cpp" />
+    <ClCompile Include="TestCastingRegions.cpp" />
+    <ClCompile Include="TestEffectiveFlangeWidthTool.cpp" />
+    <ClCompile Include="TestPrecastGirder.cpp" />
+    <ClCompile Include="TestSectionCutTool.cpp" />
+    <ClCompile Include="TestStrandPattern.cpp" />
+    <ClCompile Include="TestHelpers.cpp" />
+    <ClCompile Include="TestDeckRebar.cpp" />
+    <ClCompile Include="TestSuperstructureMember.cpp" />
     <ClCompile Include="TestStrandGridModel.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="pch.h" />
+    <ClInclude Include="TestHelpers.h" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\GenericBridgeTools.vcxproj">

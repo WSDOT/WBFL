@@ -18,6 +18,7 @@ GENERATE_TAGFILE       = WBFL.tag
 # Links to every library
 TAGFILES               = ../COGO/devdocs/WBFLCogo.tag=../../../COGO/devdocs/API/html \
                          ../CoordGeom/devdocs/CoordGeom.tag=../../../CoordGeom/devdocs/API/html \
+                         ../GenericBridgeModel/devdocs/GenericBridgeModel.tag=../../../GenericBridgeModel/devdocs/API/html \
                          ../DManip/devdocs/DManip.tag=../../../DManip/devdocs/API/html \
                          ../EAF/devdocs/WBFLEAF.tag=../../../EAF/devdocs/API/html \
                          ../EngTools/devdocs/WBFLEngTools.tag=../../../EngTools/devdocs/API/html \

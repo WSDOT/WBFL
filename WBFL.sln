@@ -23,13 +23,11 @@ Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "WBFLEngTools", "EngTools\En
 EndProject
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "WBFLGenericBridge", "GenericBridge\GenericBridge.vcxproj", "{E35CB876-D6E5-48DA-A62B-8F4CF2FEF0B0}"
 EndProject
-Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "GenericBridgeTest", "GenericBridge\GenericBridgeTest\GenericBridgeTest.vcxproj", "{5535D7F1-C5E4-48E8-BE9C-BDDF550AE1C3}"
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "GenericBridgeUnitTests", "GenericBridge\GenericBridgeUnitTests\GenericBridgeUnitTests.vcxproj", "{A4685EE2-BDA0-4DA0-B07C-45F195B30D89}"
 EndProject
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "WBFLGenericBridgeTools", "GenericBridgeTools\GenericBridgeTools.vcxproj", "{3959272E-B5D9-4404-BE07-3235109FD1FC}"
 EndProject
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "GenericBridgeToolsUnitTests", "GenericBridgeTools\GenericBridgeToolsUnitTests\GenericBridgeToolsUnitTests.vcxproj", "{B7E6A1D4-3C52-4F0B-9E7D-5A1C8D2F6E31}"
-EndProject
-Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "GenericBridgeToolsTest", "GenericBridgeTools\GenericBridgeToolsTest\GenericBridgeToolsTest.vcxproj", "{8E588001-1BDF-45C2-9ACD-6F777AF52A3F}"
 EndProject
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "WBFLGeomModel", "GeomModel\GeomModel.vcxproj", "{0727C73E-E23D-4B55-800C-0C17CA862844}"
 EndProject
@@ -156,6 +154,10 @@ Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "GeomModelUnitTests", "GeomM
 EndProject
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "CoordGeomUnitTests", "CoordGeom\CoordGeomUnitTests\CoordGeomUnitTests.vcxproj", "{2281A9DC-55E7-4344-993F-2379E508E72A}"
 EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "WBFLGenericBridgeModel", "GenericBridgeModel\GenericBridgeModel.vcxproj", "{9413476B-8502-48F9-8509-704CA525A86B}"
+EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "GenericBridgeModelUnitTests", "GenericBridgeModel\GenericBridgeModelUnitTests\GenericBridgeModelUnitTests.vcxproj", "{B40F63DE-9811-4522-BEF7-0BE68FB73405}"
+EndProject
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "SystemUnitTests", "System\SystemUnitTests\SystemUnitTests.vcxproj", "{EB5A750D-93D4-455A-8E2A-01DE28000150}"
 EndProject
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "UnitsUnitTests", "Units\UnitsUnitTests\UnitsUnitTests.vcxproj", "{06F18F28-9767-46C7-8834-9D0C1E5A58F7}"
@@ -215,10 +217,10 @@ Global
 		{E35CB876-D6E5-48DA-A62B-8F4CF2FEF0B0}.Debug|x64.Build.0 = Debug|x64
 		{E35CB876-D6E5-48DA-A62B-8F4CF2FEF0B0}.Release|x64.ActiveCfg = Release|x64
 		{E35CB876-D6E5-48DA-A62B-8F4CF2FEF0B0}.Release|x64.Build.0 = Release|x64
-		{5535D7F1-C5E4-48E8-BE9C-BDDF550AE1C3}.Debug|x64.ActiveCfg = Debug|x64
-		{5535D7F1-C5E4-48E8-BE9C-BDDF550AE1C3}.Debug|x64.Build.0 = Debug|x64
-		{5535D7F1-C5E4-48E8-BE9C-BDDF550AE1C3}.Release|x64.ActiveCfg = Release|x64
-		{5535D7F1-C5E4-48E8-BE9C-BDDF550AE1C3}.Release|x64.Build.0 = Release|x64
+		{A4685EE2-BDA0-4DA0-B07C-45F195B30D89}.Debug|x64.ActiveCfg = Debug|x64
+		{A4685EE2-BDA0-4DA0-B07C-45F195B30D89}.Debug|x64.Build.0 = Debug|x64
+		{A4685EE2-BDA0-4DA0-B07C-45F195B30D89}.Release|x64.ActiveCfg = Release|x64
+		{A4685EE2-BDA0-4DA0-B07C-45F195B30D89}.Release|x64.Build.0 = Release|x64
 		{3959272E-B5D9-4404-BE07-3235109FD1FC}.Debug|x64.ActiveCfg = Debug|x64
 		{3959272E-B5D9-4404-BE07-3235109FD1FC}.Debug|x64.Build.0 = Debug|x64
 		{3959272E-B5D9-4404-BE07-3235109FD1FC}.Release|x64.ActiveCfg = Release|x64
@@ -227,10 +229,6 @@ Global
 		{B7E6A1D4-3C52-4F0B-9E7D-5A1C8D2F6E31}.Debug|x64.Build.0 = Debug|x64
 		{B7E6A1D4-3C52-4F0B-9E7D-5A1C8D2F6E31}.Release|x64.ActiveCfg = Release|x64
 		{B7E6A1D4-3C52-4F0B-9E7D-5A1C8D2F6E31}.Release|x64.Build.0 = Release|x64
-		{8E588001-1BDF-45C2-9ACD-6F777AF52A3F}.Debug|x64.ActiveCfg = Debug|x64
-		{8E588001-1BDF-45C2-9ACD-6F777AF52A3F}.Debug|x64.Build.0 = Debug|x64
-		{8E588001-1BDF-45C2-9ACD-6F777AF52A3F}.Release|x64.ActiveCfg = Release|x64
-		{8E588001-1BDF-45C2-9ACD-6F777AF52A3F}.Release|x64.Build.0 = Release|x64
 		{0727C73E-E23D-4B55-800C-0C17CA862844}.Debug|x64.ActiveCfg = Debug|x64
 		{0727C73E-E23D-4B55-800C-0C17CA862844}.Debug|x64.Build.0 = Debug|x64
 		{0727C73E-E23D-4B55-800C-0C17CA862844}.Release|x64.ActiveCfg = Release|x64
@@ -395,6 +393,14 @@ Global
 		{2281A9DC-55E7-4344-993F-2379E508E72A}.Debug|x64.Build.0 = Debug|x64
 		{2281A9DC-55E7-4344-993F-2379E508E72A}.Release|x64.ActiveCfg = Release|x64
 		{2281A9DC-55E7-4344-993F-2379E508E72A}.Release|x64.Build.0 = Release|x64
+		{9413476B-8502-48F9-8509-704CA525A86B}.Debug|x64.ActiveCfg = Debug|x64
+		{9413476B-8502-48F9-8509-704CA525A86B}.Debug|x64.Build.0 = Debug|x64
+		{9413476B-8502-48F9-8509-704CA525A86B}.Release|x64.ActiveCfg = Release|x64
+		{9413476B-8502-48F9-8509-704CA525A86B}.Release|x64.Build.0 = Release|x64
+		{B40F63DE-9811-4522-BEF7-0BE68FB73405}.Debug|x64.ActiveCfg = Debug|x64
+		{B40F63DE-9811-4522-BEF7-0BE68FB73405}.Debug|x64.Build.0 = Debug|x64
+		{B40F63DE-9811-4522-BEF7-0BE68FB73405}.Release|x64.ActiveCfg = Release|x64
+		{B40F63DE-9811-4522-BEF7-0BE68FB73405}.Release|x64.Build.0 = Release|x64
 		{EB5A750D-93D4-455A-8E2A-01DE28000150}.Debug|x64.ActiveCfg = Debug|x64
 		{EB5A750D-93D4-455A-8E2A-01DE28000150}.Debug|x64.Build.0 = Debug|x64
 		{EB5A750D-93D4-455A-8E2A-01DE28000150}.Release|x64.ActiveCfg = Release|x64

@@ -1,0 +1,18 @@
+# Doxygen configuration for the CoordGeom library documentation.
+# Shared settings are in WBFL/devdocs/Doxygen. Build all of the WBFL
+# documentation with WBFL/BuildDocumentation.bat.
+
+@INCLUDE               = ../../devdocs/Doxygen/Library.dox
+
+PROJECT_NAME           = WBFL::GenericBridge
+INPUT                  = ../../Include/GenericBridgeModel \
+                         ./
+GENERATE_TAGFILE       = GenericBridgeModel.tag
+
+# Libraries this one links to (what its headers use)
+TAGFILES              += ../../CoordGeom/devdocs/CoordGeom.tag=../../../../CoordGeom/devdocs/API/html \
+                         ../../GeomModel/devdocs/GeomModel.tag=../../../../GeomModel/devdocs/API/html \
+                         ../../Math/devdocs/Math.tag=../../../../Math/devdocs/API/html \
+                         ../../System/devdocs/WBFLSystem.tag=../../../../System/devdocs/API/html \
+                         ../../Units/devdocs/WBFLUnits.tag=../../../../Units/devdocs/API/html \
+                         ../../WBFLTypes/devdocs/Types.tag=../../../../WBFLTypes/devdocs/API/html

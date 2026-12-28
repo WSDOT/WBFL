@@ -490,7 +490,7 @@ Float64 COffsetTendon::GetOffsetX(Float64 z)
 
    for (; iter2 != iterEnd; iter1++, iter2++ )
    {
-      Float64 z2 = z1 + iter2->z;
+      Float64 z2 = iter2->z; // the points are located from the start of the tendon
       if ( InRange(z1,z,z2) )
       {
          Float64 offset1 = iter1->offsetX;
@@ -530,7 +530,7 @@ Float64 COffsetTendon::GetOffsetY(Float64 z)
 
    for (; iter2 != iterEnd; iter1++, iter2++ )
    {
-      Float64 z2 = z1 + iter2->z;
+      Float64 z2 = iter2->z; // the points are located from the start of the tendon
       if ( InRange(z1,z,z2) )
       {
          Float64 offset1 = iter1->offsetY;
@@ -565,7 +565,7 @@ Float64 COffsetTendon::GetOffsetSlopeX(Float64 z)
 
    for (; iter2 != iterEnd; iter1++, iter2++ )
    {
-      Float64 z2 = z1 + iter2->z;
+      Float64 z2 = iter2->z; // the points are located from the start of the tendon
       if ( InRange(z1,z,z2) )
       {
          // between offset points
@@ -603,7 +603,7 @@ Float64 COffsetTendon::GetOffsetSlopeY(Float64 z)
 
    for (; iter2 != iterEnd; iter1++, iter2++ )
    {
-      Float64 z2 = z1 + iter2->z;
+      Float64 z2 = iter2->z; // the points are located from the start of the tendon
       if ( InRange(z1,z,z2) )
       {
          // between offset points

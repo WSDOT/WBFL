@@ -119,7 +119,7 @@ STDMETHODIMP CRebarRowPattern::put_Count(RowIndexType count)
 STDMETHODIMP CRebarRowPattern::get_Location(Float64 distFromStartOfPattern,IndexType barIdx,IPoint2d** location)
 {
    CHECK_RETOBJ(location);
-   if ( barIdx < 0 || (IndexType)m_Count < barIdx )
+   if ( barIdx < 0 || (IndexType)m_Count <= barIdx )
       return E_INVALIDARG;
 
 

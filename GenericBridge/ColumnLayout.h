@@ -92,6 +92,7 @@ private:
 
    // Returns the number of columns as defined by the spacing object
    ColumnIndexType GetNumColumns() const;
+   Float64 SumSpacing(ColumnIndexType firstColIdx,ColumnIndexType lastColIdx) const; // distance between two columns
    void PutColumn(ColumnIndexType columnIdx,IColumn* column);
 
 // ISupportsErrorInfo

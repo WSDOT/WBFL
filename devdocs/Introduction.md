@@ -15,6 +15,7 @@ The Engineering Services Layer (ESL) provides libraries for building engineering
 * \ref WBFL_FEA2D "FEA2D" - 2D, plane frame, finite element analysis
 * GenericBridge - Generic bridge modeling
 * GenericBridgeTools - Tools for manipulating and extracting data from a generic bridge model
+* \ref WBFL_GenericBridgeModel "GenericBridgeModel" - The native C++ replacement for GenericBridge and GenericBridgeTools, being built one part at a time
 * \ref WBFL_GeomModel "GeomModel" - Modeling of geometric shapes such as girder cross sections
 * LBAM - Longitudinal Bridge Analysis Model, high level modeling of plane frame bridges for dead and live load analysis
 * Loading - Bridge load modeling and management

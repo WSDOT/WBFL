@@ -976,7 +976,7 @@ protected:
             shapeData.FGMaterial->get_E(stageIdx,&Efg);
          }
 
-         Float64 Ebg;
+         Float64 Ebg = 0;
          if ( shapeData.BGMaterial )
          {
             shapeData.BGMaterial->get_E(stageIdx,&Ebg);

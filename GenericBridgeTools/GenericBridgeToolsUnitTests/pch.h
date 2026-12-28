@@ -32,6 +32,7 @@
 #include <atlbase.h>
 extern CComModule _Module;
 #include <atlcom.h>
+#include <objsafe.h>
 
 #include "CppUnitTest.h"
 

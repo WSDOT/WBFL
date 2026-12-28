@@ -1158,7 +1158,7 @@ WBFL::Math::CompositeFunction* GetGirderProfile(ISuperstructureMember* pSSMbr, b
                )
             {
                // parabola ends in this segment
-               Float64 xParabolaEnd = xStart + segment_length - variation_length[sztRightPrismatic];
+               Float64 xParabolaEnd = xSegmentStart + segment_length - variation_length[sztRightPrismatic]; // xStart is already past the left prismatic part
                Float64 yParabolaEnd = h2;
 
                if (yParabolaEnd < yParabolaStart)
@@ -1217,7 +1217,7 @@ WBFL::Math::CompositeFunction* GetGirderProfile(ISuperstructureMember* pSSMbr, b
             {
                // create a line segment between parabolas
                Float64 taper_length = segment_length - std::accumulate(std::begin(variation_length), std::end(variation_length), 0.0);
-               Float64 slope = -(h4 - h3) / taper_length;
+               Float64 slope = (h4 - h3) / taper_length;
                Float64 b = h3 - slope*xParabolaEnd;
 
                WBFL::Math::LinearFunction middle_func(slope, b);
