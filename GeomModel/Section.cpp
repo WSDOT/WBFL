@@ -158,6 +158,11 @@ void Section::AddComponent(std::shared_ptr<Shape> shape, Float64 fgModE, Float64
    m_Components.emplace_back(shape, fgModE, fgDensity, bgModE, bgDensity, componentType);
 }
 
+IndexType Section::GetComponentCount() const
+{
+   return m_Components.size();
+}
+
 const SectionComponent& Section::GetComponent(IndexType idx) const
 {
    ValidateIndex(idx, m_Components);

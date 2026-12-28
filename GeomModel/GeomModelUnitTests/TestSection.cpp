@@ -48,6 +48,8 @@ namespace GeomModelUnitTests
          section.AddComponent(outerRect, 1.0, 1.0, 0.0, 0.0, SectionComponent::ComponentType::Structural);
          section.AddComponent(innerRect, 0.0, 0.0, 1.0, 1.0, SectionComponent::ComponentType::Structural);
 
+         Assert::AreEqual(IndexType(2), section.GetComponentCount());
+
          ElasticProperties props = section.GetElasticProperties();
          Assert::IsTrue(IsEqual(props.GetEA(), 40.0));
          Assert::IsTrue(IsEqual(props.GetEIxx(), 343.33333));

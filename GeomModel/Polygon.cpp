@@ -336,7 +336,7 @@ std::unique_ptr<Shape> Polygon::CreateClippedShape(const Rect2d& r) const
    else
       clip_top = CreateClone();
 
-   CHECK(clip_top != nullptr);
+   if (clip_top == nullptr) return nullptr; // the entire shape is clipped away
 
    // clip with right edge of clipping rectangle
    ClippedShape clip_right;
@@ -345,7 +345,7 @@ std::unique_ptr<Shape> Polygon::CreateClippedShape(const Rect2d& r) const
    else
       clip_right.swap(clip_top);
 
-   CHECK(clip_right != nullptr);
+   if (clip_right == nullptr) return nullptr; // the entire shape is clipped away
 
    // clip with bottom edge of clipping rectangle
    ClippedShape clip_bottom;
@@ -354,7 +354,7 @@ std::unique_ptr<Shape> Polygon::CreateClippedShape(const Rect2d& r) const
    else
       clip_bottom.swap(clip_right);
 
-   CHECK(clip_bottom != nullptr);
+   if (clip_bottom == nullptr) return nullptr; // the entire shape is clipped away
 
    // clip with left edge of clipping rectangle
    ClippedShape clip_left;

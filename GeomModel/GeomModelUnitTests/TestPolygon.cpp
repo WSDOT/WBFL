@@ -551,5 +551,30 @@ namespace GeomModelUnitTests
          Assert::IsTrue(IsEqual(below->GetProperties().GetArea(), 50.0));
          Assert::IsTrue(below->GetBoundingBox() == Rect2d(0, -5, 10, 0));
       }
+
+      // An L: 1 wide on the right and 1 high at the bottom. The rectangle is in the space the L leaves open.
+      // The bottom edge of the rectangle clips the last of the shape away, before the left edge has its turn.
+      TEST_METHOD(ClipWithARectangleBesideTheShape)
+      {
+         WBFL::Geometry::Polygon shape;
+         shape.AddPoints({ { 0, 0 }, { 0, 1 }, { 9, 1 }, { 9, 10 }, { 10, 10 }, { 10, 0 } });
+         Assert::IsNull(shape.CreateClippedShape(Rect2d(5, 5, 8, 8)).get());
+      }
+
+      // The same for an L with its open space at the bottom right. Here only the last edge clips the rest away.
+      TEST_METHOD(ClipWithARectangleBelowTheShape)
+      {
+         WBFL::Geometry::Polygon shape;
+         shape.AddPoints({ { 0, 0 }, { 0, 10 }, { 10, 10 }, { 10, 9 }, { 1, 9 }, { 1, 0 } });
+         Assert::IsNull(shape.CreateClippedShape(Rect2d(5, 5, 8, 8)).get());
+      }
+
+      // The lower part of this shape is a line without a width. A slice there has nothing in it.
+      TEST_METHOD(ClipWherePartOfTheShapeHasNoWidth)
+      {
+         WBFL::Geometry::Polygon shape;
+         shape.AddPoints({ { 4, 0 }, { 4, 8 }, { 0, 8 }, { 0, 3 }, { 4, 3 } });
+         Assert::IsNull(shape.CreateClippedShape(Rect2d(2, 1, 9, 2)).get());
+      }
 	};
 }

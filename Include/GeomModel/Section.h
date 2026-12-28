@@ -79,6 +79,7 @@ namespace WBFL
          void AddComponent(const Shape& shape, Float64 fgModE, Float64 fgDensity, Float64 bgModE, Float64 bgDensity, SectionComponent::ComponentType componentType);
          void AddComponent(std::shared_ptr<Shape> shape, Float64 fgModE, Float64 fgDensity, Float64 bgModE, Float64 bgDensity, SectionComponent::ComponentType componentType);
 
+         IndexType GetComponentCount() const;
          const SectionComponent& GetComponent(IndexType idx) const;
          SectionComponent& GetComponent(IndexType idx);
 
