@@ -30,6 +30,7 @@
 #include <EAF\EAFApp.h>
 #include <EAF\ComponentManager.h>
 #include <algorithm>
+#include <set>
 
 
 
@@ -117,8 +118,11 @@ BOOL CManagePluginsDlg::InitList()
    m_PluginStates.clear();
 
    auto components = WBFL::EAF::ComponentManager::GetInstance().GetComponents(m_CATID);
+   std::set<CLSID> listed;
    for (auto& component : components)
    {
+      if (!listed.insert(component.clsid).second) continue; // the plug-in managers ignore duplicates too
+
       int idx = m_PluginList.AddString(CString(component.name.c_str()));
       CString strCLSID(EAFStringFromCLSID(component.clsid).c_str());
 

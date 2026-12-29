@@ -23,11 +23,13 @@
 
 #include "stdafx.h"
 #include <System\Logger.h>
+#include <System\XStructuredLoad.h>
 #include <EAF\Broker.h>
 #include <EAF\Agent.h>
 #include <EAF\ComponentManager.h>
 #include <EAF\EAFUtilities.h>
 
+#include <algorithm>
 #include <mutex>
 #include <vector>
 
@@ -420,7 +422,21 @@ WBFL::EAF::Broker::LoadResult Broker::Load(WBFL::System::IStructuredLoad* pStrLo
          auto persist = std::dynamic_pointer_cast<IAgentPersist>(agent);
          if (persist)
          {
-            auto load_result = persist->Load(pStrLoad);
+            LoadResult load_result;
+            try
+            {
+               load_result = persist->Load(pStrLoad);
+            }
+            catch (WBFL::System::XStructuredLoad& e)
+            {
+               // Loaders that use the COM interfaces don't know where they are in the file. The reader is still at the unit with the problem.
+               const auto& context = e.GetContext();
+               if (std::none_of(context.begin(), context.end(), [](const auto& field) { return field.Name == _T("units"); }))
+               {
+                  for (const auto& field : WBFL::System::XStructuredLoad::GetLocation(pStrLoad)) e.AddContextField(field);
+               }
+               throw;
+            }
             if (max_result < load_result)
                max_result = load_result;
 
@@ -559,6 +575,14 @@ WBFL::System::DeferredDeleter& Broker::GetDeferredDeleter() noexcept
    return m_Deleter;
 }
 
+// Returns true if the broker has an agent with this CLSID. Agents are identified by it, so the broker has only one of each.
+// The key has the priority too, and an agent has that only after it is created.
+template <class A>
+static bool HasAgent(const A& agents, const CLSID& clsid)
+{
+   return std::any_of(agents.begin(), agents.end(), [&clsid](const auto& item) { return ::IsEqualCLSID(item.first.second, clsid); });
+}
+
 std::pair<bool, AgentErrors> Broker::LoadAgents(const CATID& catid, Agents& agents, bool bRequired)
 {
    CWinApp* pApp = AfxGetApp();
@@ -573,7 +597,11 @@ std::pair<bool, AgentErrors> Broker::LoadAgents(const CATID& catid, Agents& agen
       ::StringFromCLSID(component.clsid, &pszCLSID);
       CString strState = pApp->GetProfileString(_T("Extensions"), CString(pszCLSID), _T("Enabled"));
 
-      if (strState.CompareNoCase(_T("Enabled")) == 0)
+      if (HasAgent(m_Agents, component.clsid) || HasAgent(m_ExtensionAgents, component.clsid))
+      {
+         LogDuplicateComponent(component); // not an error, the agent is there
+      }
+      else if (strState.CompareNoCase(_T("Enabled")) == 0)
       {
          auto agent = WBFL::EAF::ComponentManager::GetInstance().CreateComponent<Agent>(component);
          if (agent)
@@ -583,16 +611,7 @@ std::pair<bool, AgentErrors> Broker::LoadAgents(const CATID& catid, Agents& agen
             if (priority)
                priority_index = priority->GetPriority();
 
-            auto result = agents.insert(std::make_pair(Key(priority_index, component.clsid), agent));
-            if (result.second == false)
-            {
-               std::_tostringstream os;
-               os << _T("Loading agent ") << agent->GetName() << _T(" multiple times");
-               WBFL::System::Logger::Error(os.str());
-               errors.push_back({ component, os.str() });
-
-               if (bRequired) return { false, errors };
-            }
+            agents.insert(std::make_pair(Key(priority_index, component.clsid), agent));
 
             if (!agent->SetBroker(std::dynamic_pointer_cast<Broker>(shared_from_this())))
             {
@@ -639,6 +658,12 @@ std::pair<bool, AgentError> Broker::LoadAgent(const CLSID& clsid, Agents& agents
 
    PRECONDITION(!m_bAgentsInitialized); // agents can't be loaded once InitAgents has run
 
+   if (HasAgent(m_Agents, clsid) || HasAgent(m_ExtensionAgents, clsid))
+   {
+      LogDuplicateComponent(WBFL::EAF::ComponentManager::GetInstance().GetComponent(clsid));
+      return { true,{ComponentInfo(),_T("")} }; // the agent is there
+   }
+
    LPOLESTR pszCLSID;
    ::StringFromCLSID(clsid, &pszCLSID);
    CString strState = pApp->GetProfileString(_T("Extensions"), CString(pszCLSID), _T("Enabled"));
@@ -654,15 +679,7 @@ std::pair<bool, AgentError> Broker::LoadAgent(const CLSID& clsid, Agents& agents
             priority_index = priority->GetPriority();
 
          const auto& component = WBFL::EAF::ComponentManager::GetInstance().GetComponent(clsid);
-         auto result = agents.insert(std::make_pair(Key(priority_index, clsid), agent));
-         if (result.second == false && bRequired)
-         {
-            std::_tostringstream os;
-            os << _T("Loading agent ") << agent->GetName() << _T(" multiple times");
-            WBFL::System::Logger::Error(os.str());
-
-            return { false, { component,os.str()} };
-         }
+         agents.insert(std::make_pair(Key(priority_index, clsid), agent));
 
          if (!agent->SetBroker(std::dynamic_pointer_cast<Broker>(shared_from_this())) && bRequired)
          {
@@ -704,6 +721,12 @@ std::pair<bool, AgentError> Broker::AddAgent(std::shared_ptr<Agent> agent, Agent
    component.name = agent->GetName();
    component.clsid = agent->GetCLSID();
 
+   if (HasAgent(m_Agents, component.clsid) || HasAgent(m_ExtensionAgents, component.clsid))
+   {
+      LogDuplicateComponent(component);
+      return { true, {component,_T("")} }; // the agent that was added first is used
+   }
+
    if (!agent->SetBroker(std::dynamic_pointer_cast<Broker>(shared_from_this())))
    {
       std::_tostringstream os;
@@ -725,14 +748,7 @@ std::pair<bool, AgentError> Broker::AddAgent(std::shared_ptr<Agent> agent, Agent
    if (priority)
       priority_index = priority->GetPriority();
 
-   auto result = agents.insert(std::make_pair(Key(priority_index, agent->GetCLSID()), agent));
-   if (result.second == false)
-   {
-      std::_tostringstream os;
-      os << _T("Loading agent ") << agent->GetName() << _T(" multiple times");
-      WBFL::System::Logger::Error(os.str());
-      return { false,{component,os.str()}};
-   }
+   agents.insert(std::make_pair(Key(priority_index, agent->GetCLSID()), agent));
 
    return { true, {component,_T("")} };
 }

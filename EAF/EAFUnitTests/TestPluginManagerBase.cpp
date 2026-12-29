@@ -36,13 +36,31 @@ namespace EAFUnitTests
 {
    namespace
    {
-      struct FakePlugin {};
       struct FakeParent {};
+      struct FakePlugin
+      {
+         int nInit = 0;
+         bool Init(FakeParent*) { nInit++; return true; }
+      };
    }
 
    TEST_CLASS(TestPluginManagerBase)
    {
    public:
+      TEST_METHOD(ADuplicatePluginIsIgnored)
+      {
+         const CLSID clsid = { 0x5d1c7a42, 0x0b7e, 0x4f0e, { 0x9a, 0x11, 0x3c, 0x52, 0x8e, 0x61, 0x7d, 0x04 } };
+         WBFL::EAF::PluginManagerBase<FakePlugin, FakeParent> mgr;
+         auto first = std::make_shared<FakePlugin>();
+         auto second = std::make_shared<FakePlugin>();
+         Assert::IsTrue(mgr.AddPlugin(clsid, first));
+         Assert::IsFalse(mgr.AddPlugin(clsid, second));
+         Assert::AreEqual((IndexType)1, mgr.GetPluginCount());
+         Assert::IsTrue(mgr.FindPlugin(clsid) == first);
+         Assert::AreEqual(1, first->nInit);
+         Assert::AreEqual(0, second->nInit);
+      }
+
       TEST_METHOD(GetPlugin_Empty_Precondition)
       {
          WBFL::EAF::PluginManagerBase<FakePlugin, FakeParent> mgr;

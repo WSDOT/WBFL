@@ -33,7 +33,10 @@ using namespace WBFL::EAF;
 
 Agent::~Agent()
 {
-   m_AgentChecker->bDestroyed = true;
+   // Every agent has a broker from the time it is added until the broker shuts down, and the broker unloads its agents before it is
+   // destroyed. The checker comes with the broker. Only an agent that was created during startup and never added has none, for example a
+   // duplicate that the broker ignored.
+   if (m_AgentChecker) m_AgentChecker->bDestroyed = true;
 }
 
 bool Agent::SetBroker(std::shared_ptr<Broker> broker)

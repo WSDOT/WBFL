@@ -937,7 +937,12 @@ void CEAFMainFrame::HideStartPage()
 {
    if (!m_bKeepStartPageOpen && m_pStartPageWnd)
    {
+      // The start page is an MDI child window. Windows lists those in the Window menu, also when they are hidden, so it has to be closed.
+      // ShowStartPage makes a new one when the document closes. It is closed with a posted message, because the user can have opened
+      // the document with a click in the start page, and a window can't be destroyed while it handles a click.
       m_pStartPageWnd->ShowWindow(SW_HIDE);
+      m_pStartPageWnd->PostMessage(WM_CLOSE);
+      m_pStartPageWnd = nullptr; // it deletes itself
    }
 }
 

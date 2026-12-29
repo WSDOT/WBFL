@@ -293,6 +293,29 @@ TEST_CLASS(TestBroker)
 			   Assert::IsTrue(ac.second->bDestroyed);
 			}
 		}
+
+		TEST_METHOD(ADuplicateAgentIsIgnored)
+		{
+			auto broker = std::make_shared<Broker>(std::make_shared<BrokerChecker>());
+			auto first = std::make_shared<Agent1>();
+			auto second = std::make_shared<Agent1>(); // as if another manifest lists the agent too
+			auto extension = std::make_shared<Agent1>();
+			Assert::IsTrue(broker->AddAgent(first).first);
+			Assert::IsTrue(broker->AddAgent(std::make_shared<Agent2>()).first);
+			Assert::IsTrue(broker->AddAgent(second).first); // the agent is there, so it isn't an error
+			Assert::IsTrue(broker->AddExtensionAgent(extension).first);
+			Assert::AreEqual((IndexType)2, broker->GetAgentCount());
+			Assert::AreEqual((IndexType)0, broker->GetExtensionAgentCount());
+
+			Assert::IsTrue(broker->InitAgents());
+			Assert::AreEqual(1, first->checks.nInitCalled);
+			for (const auto& duplicate : { second, extension })
+			{
+				Assert::AreEqual(0, duplicate->checks.nRegisterInterfacesCalled);
+				Assert::AreEqual(0, duplicate->checks.nInitCalled);
+			}
+			broker->ShutDown();
+		}
 	};
 
 	/// The broker of the open project, for code without a pointer to its broker. None of these tests has a window.

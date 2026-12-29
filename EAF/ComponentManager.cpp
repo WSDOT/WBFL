@@ -42,6 +42,11 @@ using namespace WBFL::EAF;
 
 std::unique_ptr<ComponentManager> ComponentManager::instance;
 
+void WBFL::EAF::LogDuplicateComponent(const ComponentInfo& component)
+{
+   WBFL_LOG(_T("EAF.Components"), Warning, _T("{} ({}) from {} is ignored, because it is loaded already"), component.name, EAFStringFromCLSID(component.clsid), component.dll);
+}
+
 ComponentManager& ComponentManager::GetInstance()
 {
    if (instance == nullptr)

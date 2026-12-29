@@ -72,6 +72,10 @@ namespace WBFL
          std::vector<CATID> categories; ///< Categories that this component belongs to, if any
       };
 
+      /// Logs that a component is ignored because one with the same CLSID is loaded already. The managers that load components call it.
+      /// It happens when two manifests list the same component. The one that was loaded first is used.
+      EAFFUNC void LogDuplicateComponent(const ComponentInfo& component);
+
       /// @brief Manages component records, component categories, and ComponentObject creation
       class EAFCLASS ComponentManager
       {

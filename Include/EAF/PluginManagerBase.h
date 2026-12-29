@@ -81,6 +81,7 @@ namespace WBFL
                }
                return true; // plug-in added and initialized successfully
             }
+            WBFL_LOG(_T("EAF.Components"), Warning, _T("Plug-in {} is ignored, because it is loaded already"), EAFStringFromCLSID(clsid));
             return false; // plug-in not added to container
          }
 
@@ -90,6 +91,12 @@ namespace WBFL
             auto components = ComponentManager::GetInstance().GetComponents(m_CATID);
             for (const auto& component : components)
             {
+               if (m_Plugins.contains(component.clsid))
+               {
+                  LogDuplicateComponent(component);
+                  continue;
+               }
+
                CString strCLSID(EAFStringFromCLSID(component.clsid).c_str());
                CString strState = pApp->GetProfileString(_T("Plugins"), strCLSID, _T("Enabled"));
                if (bAlwaysAttemptToLoad || strState.CompareNoCase(_T("Enabled")) == 0)

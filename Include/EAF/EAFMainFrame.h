@@ -92,11 +92,12 @@ public:
    /// @return TRUE if the start page is kept open, otherwise FALSE
    BOOL KeepStartPageOpen() const;
 
-   /// @brief Shows the start page. The first call creates the start page window by calling
-   /// CreateStartPage(); subsequent calls simply un-hide the existing window
+   /// @brief Shows the start page. If it isn't open, it is created with CreateStartPage()
    void ShowStartPage();
 
-   /// @brief Hides the start page window, unless KeepStartPageOpen() is set to TRUE
+   /// @brief Closes the start page window, unless KeepStartPageOpen() is set to TRUE. It disappears at once, and is destroyed when the
+   /// messages that were sent before are handled. A start page that opens a document must post a command for it, as for the File menu
+   /// (ID_FILE_OPEN, ID_FILE_MRU_FILE1), so that it isn't destroyed while it handles a click.
    void HideStartPage();
 
    UINT CreateToolBar(LPCTSTR lpszName, std::shared_ptr<WBFL::EAF::PluginCommandManager> pCmdMgr);
