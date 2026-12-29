@@ -180,16 +180,25 @@ Float64 PsStrand::GetFpj(const WBFL::Materials::PsStrand& strand,Float64 timeToX
       else
          K = log10(24.0*t)/k;
 
-      Float64 a,b,c; // coefficients for a quadratic equation
-      a = K / fpy;
-      b = -1*(1.0 + 0.55*K);
-      c = fbt;
+      // The stress before transfer is the jacking stress less the relaxation, fbt = fpj - K*(fpj/fpy - 0.55)*fpj.
+      // The relaxation depends on the jacking stress, so this is a quadratic equation, (K/fpy)*fpj^2 - (1 + 0.55K)*fpj + fbt = 0
+      if ( IsZero(K) )
+      {
+         // there isn't any relaxation. The equation is linear and has only one root
+         fpj = fbt;
+      }
+      else
+      {
+         WBFL::Math::QuadraticSolver solver(K/fpy, -1*(1.0 + 0.55*K), fbt);
+         auto roots = solver.Solve();
+         CHECK(roots.size() == 2);
+         CHECK(roots[0] < roots[1]);
 
-      WBFL::Math::QuadraticSolver solver(a,b,c);
-      auto roots = solver.Solve();
-      CHECK(roots.size() == 2);
-      CHECK(roots[0] < roots[1]);
-      fpj = roots[1]; // we want the larger value
+         // The smaller root is the jacking stress, a little more than fbt. The larger root also satisfies the equation, but it is
+         // many times the strength of the strand (6970 ksi for Grade 270 low relaxation strand at 24 hours)
+         fpj = roots[0];
+      }
+
       fpj = WBFL::Units::ConvertToSysUnits( fpj, WBFL::Units::Measure::MPa );
    }
 

@@ -112,6 +112,7 @@
     <ClCompile Include="TestConcreteUtil.cpp" />
     <ClCompile Include="TestCreepCoefficient.cpp" />
     <ClCompile Include="TestCreepCoefficient2005.cpp" />
+    <ClCompile Include="TestCreepShrinkageFactors.cpp" />
     <ClCompile Include="TestElasticShortening.cpp" />
     <ClCompile Include="TestILiveLoadDistributionFactor.cpp" />
     <ClCompile Include="TestLiveLoadDistributionFactorBase.cpp" />

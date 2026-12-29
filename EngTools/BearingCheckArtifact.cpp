@@ -265,14 +265,12 @@ bool BearingCheckArtifact::RequiredBearingEdgeToBottomFlangeEdgeDistCheck() cons
 
 bool BearingCheckArtifact::MaximumLiveLoadDeflectionMethodACheck() const
 {
-	bool check = m_results.InstantaneousLiveLoadDeflectionMethodA <= m_criteria.maxLLdef;
-	return check;
+	return !m_criteria.IsLiveLoadDeflectionExceeded(m_results.InstantaneousLiveLoadDeflectionMethodA);
 }
 
 bool BearingCheckArtifact::MaximumLiveLoadDeflectionMethodBCheck() const
 {
-	bool check = m_results.InstantaneousLiveLoadDeflectionMethodB <= m_criteria.maxLLdef;
-	return check;
+	return !m_criteria.IsLiveLoadDeflectionExceeded(m_results.InstantaneousLiveLoadDeflectionMethodB);
 }
 
 bool BearingCheckArtifact::MaximumTotalLoadCheck() const

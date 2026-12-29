@@ -66,6 +66,7 @@
 #include <Lrfd/MBEManager.h>
 #include <LRFD\CreepCoefficient.h>
 #include <LRFD\CreepCoefficient2005.h>
+#include <LRFD\CreepShrinkageFactors.h>
 #include <LRFD\PCIUHPCCreepCoefficient.h>
 #include <LRFD\UHPCCreepCoefficient.h>
 #include <LRFD\XCreepCoefficient.h>

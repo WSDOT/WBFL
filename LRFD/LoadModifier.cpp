@@ -32,10 +32,14 @@ using namespace WBFL::LRFD;
 Float64 LoadModifier::GetLoadModifier(LimitState ls,Optimization opt) const
 {
    Float64 n;
+
+   // LRFD 1.3.3, 1.3.4 and 1.3.5 give the ductility, redundancy and importance factors "for the strength limit state",
+   // which is Strength I through V. The factors are 1.0 "for all other limit states".
    if ( ls == LimitState::StrengthI   ||
         ls == LimitState::StrengthII  ||
         ls == LimitState::StrengthIII ||
-        ls == LimitState::StrengthIV )
+        ls == LimitState::StrengthIV  ||
+        ls == LimitState::StrengthV )
    {
       n = m_Ductility * m_Importance * m_Redundancy;
 

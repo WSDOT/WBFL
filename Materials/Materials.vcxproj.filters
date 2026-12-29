@@ -49,6 +49,9 @@
     <ClCompile Include="ConfinedConcreteModel.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="SpallingConcreteModel.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="..\Include\Materials\ACI209Concrete.h">
@@ -109,6 +112,9 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\Include\Materials\ConfinedConcreteModel.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Include\Materials\SpallingConcreteModel.h">
       <Filter>Header Files</Filter>
     </ClInclude>
   </ItemGroup>

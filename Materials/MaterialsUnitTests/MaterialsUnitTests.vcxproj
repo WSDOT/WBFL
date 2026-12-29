@@ -109,6 +109,7 @@
     <ClCompile Include="TestCEBFIPConcrete.cpp" />
     <ClCompile Include="TestConcreteBase.cpp" />
     <ClCompile Include="TestConfinedConcreteModel.cpp" />
+    <ClCompile Include="TestSpallingConcreteModel.cpp" />
     <ClCompile Include="TestLRFDPrestressModel.cpp" />
     <ClCompile Include="TestPCIUHPCModel.cpp" />
     <ClCompile Include="TestStrainRanges.cpp" />

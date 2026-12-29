@@ -29,6 +29,7 @@
 #include <System/Threads.h>
 
 #include <vector>
+#include <algorithm>
 #include <future>
 
 using namespace WBFL::EngTools;
@@ -86,7 +87,7 @@ std::unique_ptr<UniformFDMesh> FDMeshGenerator::CreateMesh(const WBFL::Geometry:
    auto [tlx,tly] = pntTopLeft.GetLocation();
 
    // The rows are generated in several threads. The threads don't have access to the mesh. The rows are added to the mesh when they are all done
-   std::vector<std::pair<IndexType, IndexType>> vRows(Ny);
+   std::vector<MeshRow> vRows(Ny);
    std::atomic<bool> bHalvesMatch{ true };
    auto generate_rows = [&](IndexType rowStart, IndexType rowEnd)
    {
@@ -122,9 +123,27 @@ std::unique_ptr<UniformFDMesh> FDMeshGenerator::CreateMesh(const WBFL::Geometry:
       return nullptr;
    }
 
-   for (const auto& [startElementIdx, nElements] : vRows)
+   FillEnclosedVoids(vRows, bSymmetric);
+
+   for (auto& row : vRows)
    {
-      mesh->AddElementRow(startElementIdx, nElements);
+      if (std::ranges::find(row, 1) == row.end())
+      {
+         // The row doesn't have any elements that meet the meshing criteria
+         // however, the row can't be empty. add one element
+         row.back() = 1;
+      }
+
+      std::vector<FDMeshRun> runs;
+      for (IndexType col = 0; col < Nx; col++)
+      {
+         if (!row[col]) continue;
+         if (col == 0 || !row[col - 1])
+            runs.push_back({ col, 1 });
+         else
+            runs.back().nElements++;
+      }
+      mesh->AddElementRow(runs);
    }
 
    return mesh;
@@ -137,43 +156,74 @@ bool FDMeshGenerator::IsRowSymmetric(IndexType row, IndexType Nx, Float64 dx, Fl
    tly -= 0.001 * dy;
 
    // The right half is generated from the right edge towards the axis of symmetry
-   auto [leftStartIdx, nLeft] = GenerateMeshRow(row, Nx, dx, dy, tlx, tly, shape);
-   auto [rightStartIdx, nRight] = GenerateMeshRow(row, Nx, -dx, dy, tlx + 2 * Nx * dx, tly, shape);
+   const auto left = GenerateMeshRow(row, Nx, dx, dy, tlx, tly, shape);
+   const auto right = GenerateMeshRow(row, Nx, -dx, dy, tlx + 2 * Nx * dx, tly, shape);
 
    // round off can also move a vertical edge by one element
-   auto is_same = [](IndexType a, IndexType b) {return Max(a, b) - Min(a, b) <= 1; };
-   return is_same(leftStartIdx, rightStartIdx) && is_same(leftStartIdx + nLeft, rightStartIdx + nRight);
+   for (IndexType col = 0; col < Nx; col++)
+   {
+      if (left[col] == right[col]) continue;
+
+      const bool bEdgeMoved = (0 < col && right[col - 1] == left[col]) || (col + 1 < Nx && right[col + 1] == left[col]);
+      if (!bEdgeMoved) return false;
+   }
+   return true;
 }
 
-std::pair<IndexType, IndexType> FDMeshGenerator::GenerateMeshRow(IndexType row, IndexType Nx, Float64 dx, Float64 dy, Float64 tlx, Float64 tly, const WBFL::Geometry::Shape* shape)
+FDMeshGenerator::MeshRow FDMeshGenerator::GenerateMeshRow(IndexType row, IndexType Nx, Float64 dx, Float64 dy, Float64 tlx, Float64 tly, const WBFL::Geometry::Shape* shape)
 {
-   Float64 cy = tly - row * dy - dy / 2;
+   const Float64 cy = tly - row * dy - dy / 2;
 
-   // Work left to right across the row until there is a grid point within the shape.
-   // Then work right to left across the row until there is a grid point within the shape.
-   // The indices of these row elements defines the range of mesh elements in the row
-   // This assumes there aren't interior voids in the shape
-
-   auto contains_element = [&](IndexType col) {return shape->PointInShape(WBFL::Geometry::Point2d(tlx + col * dx + dx / 2, cy)); };
-
-   IndexType startElementIdx = 0;
-   while (startElementIdx < Nx && !contains_element(startElementIdx))
+   MeshRow elements(Nx);
+   for (IndexType col = 0; col < Nx; col++)
    {
-      startElementIdx++;
+      elements[col] = shape->PointInShape(WBFL::Geometry::Point2d(tlx + col * dx + dx / 2, cy)) ? 1 : 0;
+   }
+   return elements;
+}
+
+void FDMeshGenerator::FillEnclosedVoids(std::vector<MeshRow>& rows, bool bSymmetric)
+{
+   const IndexType Ny = rows.size();
+   const IndexType Nx = rows.front().size();
+
+   // Start at the edges of the grid and go to every element outside the shape that can be reached. The right edge of a symmetric mesh is
+   // inside the shape's bounding box, so a void at the axis isn't open there.
+   constexpr char outside = 2;
+   std::vector<std::pair<IndexType, IndexType>> stack;
+   auto visit = [&](IndexType row, IndexType col)
+   {
+      if (rows[row][col] == 0)
+      {
+         rows[row][col] = outside;
+         stack.emplace_back(row, col);
+      }
+   };
+
+   for (IndexType row = 0; row < Ny; row++)
+   {
+      visit(row, 0);
+      if (!bSymmetric) visit(row, Nx - 1);
    }
 
-   if (startElementIdx == Nx)
+   for (IndexType col = 0; col < Nx; col++)
    {
-      // The row doesn't have any elements that meet the meshing criteria
-      // however, the row can't be empty. add one element
-      return { Nx - 1, 1 };
+      visit(0, col);
+      visit(Ny - 1, col);
    }
 
-   IndexType endElementIdx = Nx - 1;
-   while (!contains_element(endElementIdx))
+   while (!stack.empty())
    {
-      endElementIdx--;
+      const auto [row, col] = stack.back();
+      stack.pop_back();
+      if (0 < row) visit(row - 1, col);
+      if (row + 1 < Ny) visit(row + 1, col);
+      if (0 < col) visit(row, col - 1);
+      if (col + 1 < Nx) visit(row, col + 1);
    }
 
-   return { startElementIdx, endElementIdx - startElementIdx + 1 };
+   for (auto& row : rows)
+   {
+      for (auto& element : row) element = (element == outside ? 0 : 1);
+   }
 }

@@ -26,74 +26,36 @@
 #include <Lrfd\CreepCoefficient.h>
 #include <Lrfd\XCreepCoefficient.h>
 #include <Lrfd/BDSManager.h>
+#include <Lrfd\CreepShrinkageFactors.h>
 
 using namespace WBFL::LRFD;
 
 Float64 CreepCoefficient::ComputeKtd(Float64 t) const
 {
-    bool bSI = BDSManager::GetUnits() == BDSManager::Units::SI;
-
-    // Check volume to surface ratio
-    Float64 VS = m_V / m_S;
-    Float64 VSMax;
-    if (bSI)
-    {
-        VS = WBFL::Units::ConvertFromSysUnits(VS, WBFL::Units::Measure::Millimeter);
-        VSMax = 150.0; // millimeters
-    }
-    else
-    {
-        VS = WBFL::Units::ConvertFromSysUnits(VS, WBFL::Units::Measure::Inch);
-        VSMax = 6.0; // inches
-    }
-
-    VS = Min(VS, VSMax);
-
-    // Compute Kc
-    Float64 a, b, c;
-    Float64 x1, x2;
-    Float64 e = pow(10., 1. / log(10.));
-    if (bSI)
-    {
-        x1 = 0.0142;
-        x2 = -0.0213;
-    }
-    else
-    {
-        x1 = 0.36;
-        x2 = -0.54;
-    }
-
-    t = WBFL::Units::ConvertFromSysUnits(t, WBFL::Units::Measure::Day);
-
-    a = t / (26.0 * pow(e, x1 * VS) + t);
-    b = t / (45.0 + t);
-    c = 1.80 + 1.77 * pow(e, x2 * VS);
-
-    Float64 ktd = (a / b) * (c / 2.587);
-    return ktd; // this is really Kc
+    return CreepShrinkageFactors::CreepSizeFactorBefore2005(m_V / m_S, WBFL::Units::ConvertFromSysUnits(t, WBFL::Units::Measure::Day)); // this is really Kc
 }
 
 Float64 CreepCoefficient::GetCreepCoefficient(Float64 t, Float64 ti) const
 {
-    if (m_bUpdate)
+    if ( NeedsUpdate() )
         Update();
 
     Float64 tiAdjusted = GetAdjustedInitialAge(ti);
     tiAdjusted = WBFL::Units::ConvertFromSysUnits(tiAdjusted, WBFL::Units::Measure::Day);
 
-    Float64 kc = ComputeKtd(t);
-
-    t = WBFL::Units::ConvertFromSysUnits(t, WBFL::Units::Measure::Day); // do after calling ComputeKtd because it expects t in system units
+    t = WBFL::Units::ConvertFromSysUnits(t, WBFL::Units::Measure::Day);
 
     Float64 Ct;
-    if (t < tiAdjusted)
+    if (t <= tiAdjusted)
     {
         Ct = 0;
     }
     else
     {
-        Ct = 3.5 * kc * m_kf * (1.58 - m_H / 120.) * pow(tiAdjusted, -0.118) * (pow(t - tiAdjusted, 0.6) / (10.0 + pow(t - tiAdjusted, 0.6)));
+        // kc is for the time under load. Eq. C5.4.2.3.2-1 only has "t", which the article defines as the maturity of the concrete, but the
+        // commentary says that Figure 5.4.2.3.2-1 is based on that equation and the axis of the figure is "(t - ti) time under load (days)"
+        const Float64 kc = ComputeKtd(WBFL::Units::ConvertToSysUnits(t - tiAdjusted, WBFL::Units::Measure::Day));
+        Ct = 3.5 * kc * m_kf * CreepShrinkageFactors::CreepHumidityFactorBefore2005(m_H) * CreepShrinkageFactors::LoadingAgeFactor(tiAdjusted) * CreepShrinkageFactors::CreepTimeFactorBefore2005(t - tiAdjusted);
     }
 
     return Ct;
@@ -182,7 +144,7 @@ Float64 CreepCoefficient::GetCuringMethodTimeAdjustmentFactor() const
 
 Float64 CreepCoefficient::GetKf() const
 {
-   if ( m_bUpdate )
+   if ( NeedsUpdate() )
    {
       Update();
    }
@@ -198,18 +160,22 @@ Float64 CreepCoefficient::GetKtd(Float64 t) const
 
 Float64 CreepCoefficient::ComputeKf() const
 {
-    bool bSI = BDSManager::GetUnits() == BDSManager::Units::SI;
-    Float64 kf;
-    if (bSI)
-    {
-        kf = 62.0 / (42.0 + WBFL::Units::ConvertFromSysUnits(m_Fci, WBFL::Units::Measure::MPa));
-    }
-    else
-    {
-        kf = 1.0 / (0.67 + (WBFL::Units::ConvertFromSysUnits(m_Fci, WBFL::Units::Measure::KSI) / 9.0));
-    }
+    return CreepShrinkageFactors::StrengthFactorBefore2005(m_Fci);
+}
 
-    return kf;
+bool CreepCoefficient::NeedsUpdate() const
+{
+   // The factors depend on the specification too. BDSManager is global and can change without this object knowing it.
+   const auto edition = BDSManager::GetEdition();
+   const auto units = BDSManager::GetUnits();
+   if ( m_UpdateEdition != edition || m_UpdateUnits != units )
+   {
+      m_UpdateEdition = edition;
+      m_UpdateUnits = units;
+      m_bUpdate = true;
+   }
+
+   return m_bUpdate;
 }
 
 void CreepCoefficient::Update() const

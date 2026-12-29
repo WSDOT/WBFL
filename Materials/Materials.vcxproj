@@ -188,6 +188,7 @@
     <ClCompile Include="ACI209Concrete.cpp" />
     <ClCompile Include="CEBFIPConcrete.cpp" />
     <ClCompile Include="ConfinedConcreteModel.cpp" />
+    <ClCompile Include="SpallingConcreteModel.cpp" />
     <ClCompile Include="LRFDPrestressModel.cpp" />
     <ClCompile Include="PCIUHPCModel.cpp" />
     <ClCompile Include="PSPowerFormulaModel.cpp" />
@@ -210,6 +211,7 @@
     <ClInclude Include="..\Include\Materials\AutoLib.h" />
     <ClInclude Include="..\Include\Materials\CEBFIPConcrete.h" />
     <ClInclude Include="..\Include\Materials\ConfinedConcreteModel.h" />
+    <ClInclude Include="..\Include\Materials\SpallingConcreteModel.h" />
     <ClInclude Include="..\Include\Materials\LRFDPrestressModel.h" />
     <ClInclude Include="..\Include\Materials\PCIUHPCModel.h" />
     <ClInclude Include="..\Include\Materials\PSPowerFormulaModel.h" />

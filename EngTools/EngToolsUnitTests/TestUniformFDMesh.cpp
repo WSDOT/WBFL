@@ -188,6 +188,7 @@ namespace EngToolsUnitTests
 			Assert::IsTrue(mesh.GetElementBelow(1, 2) == mesh.GetElement(5));
 			Assert::IsNull(mesh.GetElementBelow(1, 1));
 			Assert::IsNull(mesh.GetElementBelow(2, 0)); // last row
+			Assert::IsNull(mesh.GetElementBelow(0, 9)); // the row doesn't have this element
 
 			Assert::IsNull(mesh.GetElement(6));
 			Assert::ExpectException<WBFL::System::XProgrammingError>([&]() {mesh.GetElementAbove(3, 0); });
@@ -224,5 +225,58 @@ namespace EngToolsUnitTests
 			Assert::IsTrue(log.text.find(_T("3 (")) != std::_tstring::npos);
 		}
 #endif
+
+		// row 0: 0 1 2 3 4 5 6
+		// row 1: 7 8 . 9 . 10 11
+		// row 2: 12 13 . . . 14 15
+		TEST_METHOD(RowsWithGaps)
+		{
+			using Range = std::tuple<IndexType, IndexType, IndexType>;
+			using Position = std::pair<IndexType, IndexType>;
+			using Corner = FDMeshElement::Corner;
+			UniformFDMesh mesh(1., 1.);
+			mesh.AddElementRow(0, 7);
+			mesh.AddElementRow({ {0, 2}, {3, 1}, {5, 2} });
+			mesh.AddElementRow({ {0, 2}, {5, 2} });
+
+			Assert::AreEqual((IndexType)16, mesh.GetElementCount());
+			Assert::AreEqual(16.0, mesh.GetMeshArea());
+			Assert::IsTrue(Position(7, 3) == mesh.GetGridSize());
+			Assert::AreEqual((IndexType)1, mesh.GetElementRunCount(0));
+			Assert::AreEqual((IndexType)3, mesh.GetElementRunCount(1));
+			Assert::IsTrue(Range(0, 0, 6) == mesh.GetElementRange(0));
+			Assert::IsTrue(Range(0, 7, 8) == mesh.GetElementRange(1, 0));
+			Assert::IsTrue(Range(3, 9, 9) == mesh.GetElementRange(1, 1));
+			Assert::IsTrue(Range(5, 10, 11) == mesh.GetElementRange(1, 2));
+			Assert::IsTrue(Range(5, 14, 15) == mesh.GetElementRange(2, 1));
+			Assert::IsTrue(Position(1, 3) == mesh.GetElementPosition(9));
+			Assert::IsTrue(Position(2, 6) == mesh.GetElementPosition(15));
+
+			Assert::IsTrue(mesh.GetElementAbove(1, 2) == mesh.GetElement(3));
+			Assert::IsTrue(mesh.GetElementAbove(1, 4) == mesh.GetElement(6));
+			Assert::IsNull(mesh.GetElementBelow(1, 2));
+			Assert::IsTrue(mesh.GetElementBelow(1, 3) == mesh.GetElement(14));
+			Assert::IsNull(mesh.GetElementBelow(0, 2)); // the gap
+
+			// only the nodes between the pairs of elements at the left and right are inside the shape
+			Assert::AreEqual((IndexType)4, mesh.GetInteriorNodeCount());
+			Assert::AreEqual((IndexType)2, mesh.GetMaxIntriorNodesPerRow());
+			Assert::AreEqual((IndexType)2, mesh.GetMaxNodeIndexDifference());
+			auto node = [&](IndexType elementIdx, Corner corner) { return mesh.GetElement(elementIdx)->Node[+corner]; };
+			Assert::AreEqual((IndexType)0, node(0, Corner::BottomRight));
+			Assert::AreEqual((IndexType)0, node(8, Corner::TopLeft));
+			Assert::AreEqual((IndexType)1, node(5, Corner::BottomRight));
+			Assert::AreEqual((IndexType)1, node(11, Corner::TopLeft));
+			Assert::AreEqual((IndexType)2, node(12, Corner::TopRight));
+			Assert::AreEqual((IndexType)3, node(10, Corner::BottomRight));
+			for (auto index : mesh.GetElement(9)->Node) Assert::AreEqual(INVALID_INDEX, index); // one element wide
+
+			Assert::ExpectException<WBFL::System::XProgrammingError>([&]() {mesh.GetElementRange(1); }); // it has gaps
+			Assert::ExpectException<WBFL::System::XProgrammingError>([&]() {mesh.GetElementRange(1, 3); });
+			Assert::ExpectException<WBFL::System::XProgrammingError>([&]() {mesh.GetElementRunCount(3); });
+			Assert::ExpectException<WBFL::System::XProgrammingError>([&]() {mesh.AddElementRow(std::vector<FDMeshRun>()); });
+			Assert::ExpectException<WBFL::System::XProgrammingError>([&]() {mesh.AddElementRow({ {0, 2}, {2, 1} }); }); // no gap
+			Assert::ExpectException<WBFL::System::XProgrammingError>([&]() {mesh.AddElementRow({ {3, 2}, {0, 1} }); }); // from right to left
+		}
 	};
 }

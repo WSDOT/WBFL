@@ -1230,11 +1230,11 @@ void BearingReporter::ReportBearingSpecificationCheckA(const WBFL::Units::Indire
 
 	if (deltaLLiACheck)
 	{
-		*pPara << symbol(RIGHT_SINGLE_ARROW) << length.SetValue(deltaLLiA) << _T(" ") << symbol(LTE) << _T(" ") << length.SetValue(criteria.maxLLdef) << _T(" ") << RPT_PASS;
+		*pPara << symbol(RIGHT_SINGLE_ARROW) << length.SetValue(deltaLLiA) << _T(" ") << symbol(LTE) << _T(" ") << length.SetValue(criteria.MaximumLiveLoadDeflection) << _T(" ") << RPT_PASS;
 	}
 	else
 	{
-		*pPara << symbol(RIGHT_SINGLE_ARROW) << length.SetValue(deltaLLiA) << _T(" > ") << length.SetValue(criteria.maxLLdef) << _T(" ") << RPT_FAIL;
+		*pPara << symbol(RIGHT_SINGLE_ARROW) << length.SetValue(deltaLLiA) << _T(" > ") << length.SetValue(criteria.MaximumLiveLoadDeflection) << _T(" ") << RPT_FAIL;
 	}
 
 }
@@ -2208,11 +2208,11 @@ void BearingReporter::ReportBearingSpecificationCheckB(const WBFL::Units::Indire
 
 	if (deltaLLiBCheck)
 	{
-		*pPara << symbol(RIGHT_SINGLE_ARROW) << length.SetValue(deltaLLiB) << _T(" ") << symbol(LTE) << _T(" ") << length.SetValue(criteria.maxLLdef) << _T(" ") << RPT_PASS;
+		*pPara << symbol(RIGHT_SINGLE_ARROW) << length.SetValue(deltaLLiB) << _T(" ") << symbol(LTE) << _T(" ") << length.SetValue(criteria.MaximumLiveLoadDeflection) << _T(" ") << RPT_PASS;
 	}
 	else
 	{
-		*pPara << symbol(RIGHT_SINGLE_ARROW) << length.SetValue(deltaLLiB) << _T(" > ") << length.SetValue(criteria.maxLLdef) << _T(" ") << RPT_FAIL;
+		*pPara << symbol(RIGHT_SINGLE_ARROW) << length.SetValue(deltaLLiB) << _T(" > ") << length.SetValue(criteria.MaximumLiveLoadDeflection) << _T(" ") << RPT_FAIL;
 	}
 
 	*pPara << rptNewLine << rptNewLine;

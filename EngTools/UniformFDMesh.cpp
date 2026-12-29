@@ -71,13 +71,27 @@ Float64 UniformFDMesh::GetMeshArea() const
 void UniformFDMesh::AddElements(IndexType gridRowIdx, IndexType gridRowStartIdx, IndexType nElements)
 {
    PRECONDITION_INDEX(gridRowIdx, m_vGridRows.size());
-   m_vGridRows[gridRowIdx] = GridRow(gridRowStartIdx, nElements);
+   m_vGridRows[gridRowIdx] = GridRow{ { gridRowStartIdx, nElements } };
    m_bIsDirty = true;
 }
 
 void UniformFDMesh::AddElementRow(IndexType gridRowStartIdx, IndexType nElements)
 {
-   m_vGridRows.emplace_back(gridRowStartIdx, nElements);
+   AddElementRow({ { gridRowStartIdx, nElements } });
+}
+
+void UniformFDMesh::AddElementRow(const std::vector<FDMeshRun>& runs)
+{
+   PRECONDITIONX(!runs.empty(), _T("a mesh row must have elements"));
+
+   GridRow row;
+   for (const auto& run : runs)
+   {
+      // runs without a gap between them would have a boundary where there isn't one
+      PRECONDITIONX((row.empty() || row.back().gridRowStartIdx + row.back().nElements < run.gridRowStartIdx), _T("the runs of a mesh row must be from left to right with gaps between them"));
+      row.push_back({ run.gridRowStartIdx, run.nElements });
+   }
+   m_vGridRows.push_back(std::move(row));
    m_bIsDirty = true;
 }
 
@@ -86,7 +100,19 @@ IndexType UniformFDMesh::GetElementRowCount() const
    return m_vGridRows.size();
 }
 
+IndexType UniformFDMesh::GetElementRunCount(IndexType gridRowIdx) const
+{
+   PRECONDITION_INDEX(gridRowIdx, m_vGridRows.size());
+   return m_vGridRows[gridRowIdx].size();
+}
+
 std::tuple<IndexType, IndexType, IndexType> UniformFDMesh::GetElementRange(IndexType gridRowIdx) const
+{
+   PRECONDITIONX(GetElementRunCount(gridRowIdx) == 1, _T("the mesh row has gaps, get the range of each of its runs"));
+   return GetElementRange(gridRowIdx, 0);
+}
+
+std::tuple<IndexType, IndexType, IndexType> UniformFDMesh::GetElementRange(IndexType gridRowIdx, IndexType runIdx) const
 {
    if (m_bIsDirty)
    {
@@ -94,8 +120,9 @@ std::tuple<IndexType, IndexType, IndexType> UniformFDMesh::GetElementRange(Index
    }
 
    PRECONDITION_INDEX(gridRowIdx, m_vGridRows.size());
-   const auto& gridRow(m_vGridRows[gridRowIdx]);
-   return { gridRow.gridRowStartIdx, gridRow.firstElementIdx, gridRow.firstElementIdx + gridRow.nElements - 1 };
+   PRECONDITION_INDEX(runIdx, m_vGridRows[gridRowIdx].size());
+   const auto& run(m_vGridRows[gridRowIdx][runIdx]);
+   return { run.gridRowStartIdx, run.firstElementIdx, run.firstElementIdx + run.nElements - 1 };
 }
 
 std::pair<IndexType, IndexType> UniformFDMesh::GetElementPosition(IndexType elementIdx) const
@@ -108,13 +135,14 @@ std::pair<IndexType, IndexType> UniformFDMesh::GetElementPosition(IndexType elem
    IndexType gridRowIdx = 0; // keep track of the rows
    for (const auto& gridRow : m_vGridRows)
    {
-      if (gridRow.ContainsElement(elementIdx))
+      for (const auto& run : gridRow)
       {
-         // element is contained in the row
-
-         IndexType d = elementIdx - gridRow.firstElementIdx; // element count from first element to current element
-         IndexType gridRowPositionIdx = gridRow.gridRowStartIdx + d; // position of the element from the start of the grid row
-         return { gridRowIdx, gridRowPositionIdx };
+         if (run.ContainsElement(elementIdx))
+         {
+            IndexType d = elementIdx - run.firstElementIdx; // element count from first element of the run to current element
+            IndexType gridRowPositionIdx = run.gridRowStartIdx + d; // position of the element from the start of the grid row
+            return { gridRowIdx, gridRowPositionIdx };
+         }
       }
 
       gridRowIdx++;
@@ -152,6 +180,16 @@ IndexType UniformFDMesh::GetMaxIntriorNodesPerRow() const
    return m_nMaxInteriorNodesPerRow;
 }
 
+IndexType UniformFDMesh::GetMaxNodeIndexDifference() const
+{
+   if (m_bIsDirty)
+   {
+      Update();
+   }
+
+   return m_nMaxNodeIndexDifference;
+}
+
 const FDMeshElement* UniformFDMesh::GetElement(IndexType elementIdx) const
 {
    if (m_bIsDirty)
@@ -170,7 +208,7 @@ const FDMeshElement* UniformFDMesh::GetElementAbove(IndexType gridRowIdx, IndexT
    }
 
    PRECONDITION_INDEX(gridRowIdx, m_vGridRows.size());
-   return gridRowIdx == 0 ? nullptr : FindElementInRow(gridRowIdx - 1, m_vGridRows[gridRowIdx].gridRowStartIdx + elementIdx);
+   return gridRowIdx == 0 ? nullptr : FindElementInRow(gridRowIdx - 1, GetGridElementIndex(gridRowIdx, elementIdx));
 }
 
 const FDMeshElement* UniformFDMesh::GetElementBelow(IndexType gridRowIdx, IndexType elementIdx) const
@@ -181,18 +219,34 @@ const FDMeshElement* UniformFDMesh::GetElementBelow(IndexType gridRowIdx, IndexT
    }
 
    PRECONDITION_INDEX(gridRowIdx, m_vGridRows.size());
-   return gridRowIdx + 1 == m_vGridRows.size() ? nullptr : FindElementInRow(gridRowIdx + 1, m_vGridRows[gridRowIdx].gridRowStartIdx + elementIdx);
+   return gridRowIdx + 1 == m_vGridRows.size() ? nullptr : FindElementInRow(gridRowIdx + 1, GetGridElementIndex(gridRowIdx, elementIdx));
 }
 
 const FDMeshElement* UniformFDMesh::FindElementInRow(IndexType gridRowIdx, IndexType gridElementIdx) const
 {
    // gridElementIdx is the index of the element counting from the left edge of the overall mesh
-   const auto& row = m_vGridRows[gridRowIdx];
-   if (gridElementIdx < row.gridRowStartIdx || row.gridRowStartIdx + row.nElements <= gridElementIdx)
+   for (const auto& run : m_vGridRows[gridRowIdx])
    {
-      return nullptr;
+      if (run.gridRowStartIdx <= gridElementIdx && gridElementIdx < run.gridRowStartIdx + run.nElements)
+      {
+         return &m_vElements[gridElementIdx - run.gridRowStartIdx + run.firstElementIdx];
+      }
    }
-   return &m_vElements[gridElementIdx - row.gridRowStartIdx + row.firstElementIdx];
+   return nullptr;
+}
+
+IndexType UniformFDMesh::GetGridElementIndex(IndexType gridRowIdx, IndexType elementIdx) const
+{
+   const auto& row = m_vGridRows[gridRowIdx];
+   for (const auto& run : row)
+   {
+      if (elementIdx < run.nElements)
+      {
+         return run.gridRowStartIdx + elementIdx;
+      }
+      elementIdx -= run.nElements;
+   }
+   return row.back().gridRowStartIdx + row.back().nElements + elementIdx; // to the right of the row
 }
 
 std::pair<IndexType,IndexType> UniformFDMesh::GetGridSize() const
@@ -208,7 +262,7 @@ std::pair<IndexType,IndexType> UniformFDMesh::GetGridSize() const
 void UniformFDMesh::Update() const
 {
    PRECONDITIONX(!m_vGridRows.empty(), _T("the mesh must have at least one row"));
-   const bool bAllRowsDefined = std::none_of(m_vGridRows.begin(), m_vGridRows.end(), [](const auto& row) {return row.gridRowStartIdx == INVALID_INDEX || row.nElements == INVALID_INDEX; });
+   const bool bAllRowsDefined = std::none_of(m_vGridRows.begin(), m_vGridRows.end(), [](const auto& row) {return row.empty(); });
    PRECONDITIONX(bAllRowsDefined, _T("every mesh row must be defined (AddElements or AddElementRow) before the mesh is used"));
 
    // number the elements, row by row
@@ -216,79 +270,85 @@ void UniformFDMesh::Update() const
    m_Nx = 0;
    for (auto& row : m_vGridRows)
    {
-      row.firstElementIdx = nElements;
-      nElements += row.nElements;
-      m_Nx = Max(m_Nx, row.gridRowStartIdx + row.nElements);
+      for (auto& run : row)
+      {
+         run.firstElementIdx = nElements;
+         nElements += run.nElements;
+         m_Nx = Max(m_Nx, run.gridRowStartIdx + run.nElements);
+      }
    }
 
    m_nMaxInteriorNodesPerRow = 0;
+   m_nMaxNodeIndexDifference = 0;
    m_vElements.clear();
    m_vElements.reserve(nElements); // pointers to the elements are used below so the vector can't be reallocated
-
-   auto iter = std::begin(m_vGridRows);
-   auto end = std::end(m_vGridRows);
 
    // create elements for the first row
    // by definition, the top left and top right nodes are boundary nodes
    // the bottom left node of the first element and the bottom right node of the last
-   // element are also boundary nodes. we'll deal with the interior nodes as we build the 
+   // element of a run are also boundary nodes. we'll deal with the interior nodes as we build the 
    // remaining element rows
-   const auto& firstElementRow(*iter++);
-   for (IndexType i = 0; i < firstElementRow.nElements; i++)
+   for (const auto& run : m_vGridRows.front())
    {
-      m_vElements.emplace_back(FDMeshElement());
+      m_vElements.resize(m_vElements.size() + run.nElements);
    }
 
    m_nInteriorNodes = 0; // interior node index
-   IndexType rowIdx = 1;
-   for (; iter != end; iter++, rowIdx++)
+   for (IndexType rowIdx = 1; rowIdx < m_vGridRows.size(); rowIdx++)
    {
-      const auto& elementRow(*iter);
       IndexType nInteriorNodesThisRow = 0;
-
-      // loop over all elements in row
-      // the bottom right corner of the last element is a boundary node, unless the mesh is symmetric
-      IndexType lastElementThisRowIdx = elementRow.nElements - 1;
-      for (IndexType i = 0; i < elementRow.nElements; i++)
+      for (const auto& run : m_vGridRows[rowIdx])
       {
-         IndexType elementIdxThisRow = i + elementRow.gridRowStartIdx;
-
-         m_vElements.emplace_back(FDMeshElement());
-         FDMeshElement* pElement = &m_vElements.back();
-
-         const FDMeshElement* pElementAbove = FindElementInRow(rowIdx - 1, elementIdxThisRow);
-
-         if (i != 0)
+         // loop over all elements in the run
+         // the bottom right corner of the last element is a boundary node, unless the mesh is symmetric and the element is at the axis
+         const IndexType lastElementThisRunIdx = run.nElements - 1;
+         for (IndexType i = 0; i < run.nElements; i++)
          {
-            const FDMeshElement* pPrevElement = &m_vElements[m_vElements.size() - 2];
-            pElement->Node[+FDMeshElement::Corner::TopLeft] = pPrevElement->Node[+FDMeshElement::Corner::TopRight];
+            const IndexType elementIdxThisRow = i + run.gridRowStartIdx;
+
+            m_vElements.emplace_back(FDMeshElement());
+            FDMeshElement* pElement = &m_vElements.back();
+
+            const FDMeshElement* pElementAbove = FindElementInRow(rowIdx - 1, elementIdxThisRow);
+
+            if (i != 0)
+            {
+               const FDMeshElement* pPrevElement = &m_vElements[m_vElements.size() - 2];
+               pElement->Node[+FDMeshElement::Corner::TopLeft] = pPrevElement->Node[+FDMeshElement::Corner::TopRight];
+               if (pElementAbove)
+               {
+                  // bottom left node of the element above this element shares this element's top left node
+                  (const_cast<FDMeshElement*>(pElementAbove))->Node[+FDMeshElement::Corner::BottomLeft] = pElement->Node[+FDMeshElement::Corner::TopLeft];
+               }
+            }
+
             if (pElementAbove)
             {
-               // bottom left node of the element above this element shares this element's top left node
-               (const_cast<FDMeshElement*>(pElementAbove))->Node[+FDMeshElement::Corner::BottomLeft] = pElement->Node[+FDMeshElement::Corner::TopLeft];
-            }
-         }
+               const FDMeshElement* pElementAboveRight = FindElementInRow(rowIdx - 1, elementIdxThisRow + 1);
+               if (
+                  // if this is not the last element in the run and there is an element above and to the right of this element, the right nodes aren't on a boundary
+                  (i != lastElementThisRunIdx && pElementAboveRight != nullptr)
+                  || // -OR-
+                  // if this is the last element in the run, and there is symmetry, and this element is in the last column of the grid, this is an "interior" node (on the symmetry axis)
+                  (i == lastElementThisRunIdx && m_bIsSymmetric && elementIdxThisRow == m_Nx - 1)
+                  )
+               {
+                  pElement->Node[+FDMeshElement::Corner::TopRight] = m_nInteriorNodes; // this is an interior node
 
-         if (pElementAbove)
-         {
-            const FDMeshElement* pElementAboveRight = FindElementInRow(rowIdx - 1, elementIdxThisRow + 1);
-            if (
-               // if this is not the last element in the row and there is an element above and to the right of this element, the right nodes aren't on a boundary
-               (i != lastElementThisRowIdx && pElementAboveRight != nullptr)
-               || // -OR-
-               // if this is the last element in the row, and there is symmetry, and this element is in the last column of the grid, this is an "interior" node (on the symmetry axis)
-               (i == lastElementThisRowIdx && m_bIsSymmetric && elementIdxThisRow == m_Nx-1)
-               )
-            {
-               pElement->Node[+FDMeshElement::Corner::TopRight] = m_nInteriorNodes; // this is an interior node
-               nInteriorNodesThisRow++;
-               m_nInteriorNodes++;
+                  // the element above has the same node, and the node above it
+                  const auto nodeAbove = pElementAbove->Node[+FDMeshElement::Corner::TopRight];
+                  if (nodeAbove != INVALID_INDEX)
+                     m_nMaxNodeIndexDifference = Max(m_nMaxNodeIndexDifference, m_nInteriorNodes - nodeAbove);
 
-               // bottom right node of the element above this element shares this element's top right node
-               (const_cast<FDMeshElement*>(pElementAbove))->Node[+FDMeshElement::Corner::BottomRight] = pElement->Node[+FDMeshElement::Corner::TopRight];
+                  nInteriorNodesThisRow++;
+                  m_nInteriorNodes++;
+
+                  // bottom right node of the element above this element shares this element's top right node
+                  (const_cast<FDMeshElement*>(pElementAbove))->Node[+FDMeshElement::Corner::BottomRight] = pElement->Node[+FDMeshElement::Corner::TopRight];
+               }
             }
-         }
-      } // next element in the row
+         } // next element in the run
+      } // next run
       m_nMaxInteriorNodesPerRow = Max(m_nMaxInteriorNodesPerRow, nInteriorNodesThisRow);
    } // next row
 
@@ -306,9 +366,10 @@ void UniformFDMesh::Dump(WBFL::Debug::LogContext& os) const
    for (const auto& row : m_vGridRows)
    {
       os << _T("[");
-      for (IndexType i = 0; i < row.nElements; i++)
+      const IndexType firstElementIdx = row.front().firstElementIdx, nElements = row.back().firstElementIdx + row.back().nElements - firstElementIdx;
+      for (IndexType i = 0; i < nElements; i++)
       {
-         IndexType elementIdx = row.firstElementIdx + i;
+         IndexType elementIdx = firstElementIdx + i;
          os << elementIdx << _T(" (");
          for (int j = 0; j < 4; j++)
          {

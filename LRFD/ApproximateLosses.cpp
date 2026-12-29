@@ -266,7 +266,9 @@ void ApproximateLosses::UpdateLongTermLosses() const
 
       if ( m_ConcreteType != WBFL::Materials::ConcreteType::Normal )
       {
-         losses += (is_si ? WBFL::Units::ConvertToSysUnits(35.,WBFL::Units::Measure::MPa) : WBFL::Units::ConvertToSysUnits(5.0,WBFL::Units::Measure::KSI));
+         // 5.9.5.3 - increase the losses for lightweight concrete by 5.0 ksi (35 MPa).
+         // losses is a number in ksi or MPa here. It is converted to system units below, so this value must not be converted.
+         losses += (is_si ? 35. : 5.0);
       }
 
       m_dfpLT = WBFL::Units::ConvertToSysUnits( losses, *p_unit );

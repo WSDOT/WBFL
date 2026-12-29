@@ -44,7 +44,19 @@ namespace WBFL
       };
       inline constexpr auto operator+(FDMeshElement::Corner c) noexcept { return std::underlying_type<FDMeshElement::Corner>::type(c); }
 
+      /// Elements that are next to each other in a row of a UniformFDMesh
+      struct FDMeshRun
+      {
+         IndexType gridRowStartIdx; ///< index within the grid row where the first element is located
+         IndexType nElements; ///< number of elements
+
+         bool operator==(const FDMeshRun& other) const = default;
+      };
+
       /// A finite difference mesh of uniformly sized mesh elements
+      ///
+      /// A row of elements can have gaps, for example between the legs of a double tee. The elements between two gaps are a run.
+      /// The elements are numbered row by row from left to right, without a number for the gaps.
       class ENGTOOLSCLASS UniformFDMesh
       {
       public:
@@ -67,6 +79,10 @@ namespace WBFL
             IndexType nElements/**< number of elements to add */
          );
 
+         /// Adds a new row of mesh elements, that can have gaps, at the bottom of the mesh
+         /// \param runs the elements from left to right. There must be at least one, and there must be a gap between them (precondition)
+         void AddElementRow(const std::vector<FDMeshRun>& runs);
+
          /// Adds a new row of mesh elements at the bottom of the mesh
          void AddElementRow(IndexType gridRowStartIdx, /**< index within the grid row where the first element is located */
             IndexType nElements/**< number of elements to add */
@@ -75,13 +91,19 @@ namespace WBFL
          IndexType GetElementRowCount() const; ///< Returns the number of element rows in the mesh
 
 
-         /// Gets the range of element indices in a row
+         /// Returns the number of runs of elements in a row. It is 1 if the row doesn't have gaps.
+         IndexType GetElementRunCount(IndexType gridRowIdx) const;
+
+         /// Gets the range of element indices in a row that doesn't have gaps (precondition)
          /// \param gridRowIdx grid row for which to get the element range
          /// \return GridRowStartIdx, FirstElementIdx, LastElementIdx
          /// GridRowStartIdx = index within the grid row where the first element is located
          /// FirstElementIdx = global index of the first element in the row
          /// LastElementIdx = global index of the last element in the row
          std::tuple<IndexType,IndexType,IndexType> GetElementRange(IndexType gridRowIdx) const;
+
+         /// Gets the range of element indices in one of the runs of a row. Returns the same as GetElementRange(gridRowIdx), for the run.
+         std::tuple<IndexType, IndexType, IndexType> GetElementRange(IndexType gridRowIdx, IndexType runIdx) const;
 
          /// @brief Gets the position of an element
          /// @param elementIdx 
@@ -91,6 +113,10 @@ namespace WBFL
          IndexType GetElementCount() const; ///< Returns the total number of elements in the mesh
          IndexType GetInteriorNodeCount() const; ///< Returns the number of interior nodes
          IndexType GetMaxIntriorNodesPerRow() const; ///< Returns the maximum number of interior nodes per row
+
+         /// Returns the greatest difference between the index of an interior node and the index of the interior node directly below it.
+         /// It can be more than GetMaxIntriorNodesPerRow() if the parts of the mesh above and below a row are on different sides.
+         IndexType GetMaxNodeIndexDifference() const;
 
          /// Returns the specified mesh element or nullptr if the mesh doesn't have this element
          const FDMeshElement* GetElement(IndexType elementIdx /**< global index of the desired element*/) const;
@@ -117,25 +143,26 @@ namespace WBFL
          Float64 m_Dx{ 0 }, m_Dy{ 0 }; // element dimensions
          bool m_bIsSymmetric{ false };
 
-         struct GridRow
+         struct ElementRun
          {
             IndexType gridRowStartIdx; // index in the grid row where the first element is located
-            IndexType firstElementIdx; // global index of the first element in this row (computed when the mesh is updated)
-            IndexType nElements; // number of elements in this row
+            IndexType nElements; // number of elements in this run
+            IndexType firstElementIdx{ INVALID_INDEX }; // global index of the first element in this run (computed when the mesh is updated)
 
-            inline GridRow() : gridRowStartIdx(INVALID_INDEX), firstElementIdx(INVALID_INDEX), nElements(INVALID_INDEX) {};
-            inline GridRow(IndexType start, IndexType n) : gridRowStartIdx(start), firstElementIdx(INVALID_INDEX), nElements(n) {};
             inline bool ContainsElement(IndexType elementIdx) const { return firstElementIdx <= elementIdx && elementIdx < (firstElementIdx + nElements); }
          };
+         using GridRow = std::vector<ElementRun>; // from left to right. It is empty until the row is defined
          mutable std::vector<GridRow> m_vGridRows;
          mutable std::vector<FDMeshElement> m_vElements;
          mutable IndexType m_Nx{ 0 }; // overall number of grid squares in a row. if the mesh is symmetric, its right hand edge is the axis of symmetry
-         mutable IndexType m_nMaxInteriorNodesPerRow{ 0 }; // maximum number of interior nodes in a row. bandwidth is equal to 2(max nodes per row)+1
+         mutable IndexType m_nMaxInteriorNodesPerRow{ 0 }; // maximum number of interior nodes in a row
+         mutable IndexType m_nMaxNodeIndexDifference{ 0 }; // maximum difference between the indices of nodes above each other
          mutable IndexType m_nInteriorNodes{ 0 }; // number of interior nodes (this is the number of degrees of freedom in the FD model)
 
          mutable bool m_bIsDirty{ true };
          void Update() const;
          const FDMeshElement* FindElementInRow(IndexType gridRowIdx, IndexType gridElementIdx) const;
+         IndexType GetGridElementIndex(IndexType gridRowIdx, IndexType elementIdx) const; // position in the grid row of an element that is counted from the first one in the row
       };
    };
 };

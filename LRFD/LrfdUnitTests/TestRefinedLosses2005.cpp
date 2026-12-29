@@ -10,7 +10,10 @@ namespace LrfdUnitTests
 	{
 	public:
 		
-      RefinedLosses2005 MakeLosses(RefinedLosses2005::RelaxationLossMethod relaxationMethod)
+      RefinedLosses2005 MakeLosses(RefinedLosses2005::RelaxationLossMethod relaxationMethod,
+         WBFL::Materials::PsStrand::Coating coatingPerm = WBFL::Materials::PsStrand::Coating::None,
+         WBFL::Materials::PsStrand::Coating coatingTemp = WBFL::Materials::PsStrand::Coating::None,
+         RefinedLosses2005::SectionPropertiesType sectionProperties = RefinedLosses2005::SectionPropertiesType::Gross)
       {
          std::shared_ptr<CreepCoefficient2005> pGirderCreep = std::make_shared<CreepCoefficient2005>();
          pGirderCreep->SetCuringMethod(CreepCoefficient2005::CuringMethod::Accelerated);
@@ -35,13 +38,13 @@ namespace LrfdUnitTests
 
          return RefinedLosses2005(19.5072, // location along girder where losses are computed
             39.0144,    // girder length
-            RefinedLosses2005::SectionPropertiesType::Gross,
+            sectionProperties,
             WBFL::Materials::PsStrand::Grade::Gr1860,
             WBFL::Materials::PsStrand::Type::LowRelaxation,
-            WBFL::Materials::PsStrand::Coating::None,
+            coatingPerm,
             WBFL::Materials::PsStrand::Grade::Gr1860,
             WBFL::Materials::PsStrand::Type::LowRelaxation,
-            WBFL::Materials::PsStrand::Coating::None,
+            coatingTemp,
             1396186227.0505831, // fpj permanent strands
             1396188385.8038988, // fpj of temporary strands
             0.0051799896399999995,  // area of permanent strand
@@ -201,6 +204,61 @@ namespace LrfdUnitTests
 
          CreepCoefficient2005 creep;
          Assert::ExpectException<XCreepCoefficient>([&]() { creep.GetCreepCoefficient(100, 1); });
+      }
+
+      // The relaxation loss of epoxy-coated strand is twice the loss of uncoated strand with the same stress. The coating also
+      // changes the relaxation before transfer, so the stress after transfer, fpt, isn't quite the same as with uncoated strand.
+      // For this reason the expected values are from the equation, LRFD 5.9.5.4.2c-1 with KL = 30, and the fpt of the same strand.
+      TEST_METHOD(EpoxyCoating_DoublesTheRelaxationAtHauling)
+      {
+         BDSAutoVersion av;
+         BDSManager::SetEdition(BDSManager::Edition::ThirdEditionWith2005Interims);
+         BDSManager::SetUnits(BDSManager::Units::US);
+
+         using Method = RefinedLosses2005::RelaxationLossMethod;
+         using Coating = WBFL::Materials::PsStrand::Coating;
+         const auto equation = [](Float64 fpt, Float64 fpy) { return fpt / 30 * (fpt / fpy - 0.55); };
+         const Float64 lumpSum = WBFL::Units::ConvertToSysUnits(1.2, WBFL::Units::Measure::KSI);
+         for (auto [coatingPerm, coatingTemp] : { std::pair(Coating::None, Coating::None), std::pair(Coating::None, Coating::GritEpoxy),
+                                                  std::pair(Coating::GritEpoxy, Coating::None), std::pair(Coating::GritEpoxy, Coating::GritEpoxy) })
+         {
+            const Float64 perm = (coatingPerm == Coating::None ? 1.0 : 2.0);
+            const Float64 temp = (coatingTemp == Coating::None ? 1.0 : 2.0);
+
+            auto loss = MakeLosses(Method::Simplified, coatingPerm, coatingTemp);
+            Assert::AreEqual(temp * equation(loss.GetTemporaryStrandFpt(), loss.GetFpyTemporary()), loss.TemporaryStrand_RelaxationLossAtShipping(), 1.0);
+            Assert::AreEqual(perm * equation(loss.GetPermanentStrandFpt(), loss.GetFpyPermanent()), loss.PermanentStrand_RelaxationLossAtShipping(), 1.0);
+
+            loss = MakeLosses(Method::LumpSum, coatingPerm, coatingTemp);
+            Assert::AreEqual(temp * lumpSum, loss.TemporaryStrand_RelaxationLossAtShipping(), 1.0);
+            Assert::AreEqual(perm * lumpSum, loss.PermanentStrand_RelaxationLossAtShipping(), 1.0);
+         }
+      }
+
+      // fpt is the stress in the strand immediately after transfer (LRFD 5.9.5.4.2c), so elastic shortening is subtracted for
+      // gross and transformed sections. The expected values are from LRFD 5.9.5.4.2c-1 with KL = 30.
+      TEST_METHOD(RelaxationAtHauling_ElasticShorteningIsSubtracted)
+      {
+         BDSAutoVersion av;
+         BDSManager::SetEdition(BDSManager::Edition::ThirdEditionWith2005Interims);
+         BDSManager::SetUnits(BDSManager::Units::US);
+
+         using Section = RefinedLosses2005::SectionPropertiesType;
+         using Coating = WBFL::Materials::PsStrand::Coating;
+         const auto equation = [](Float64 fpj, Float64 dfpR0, Float64 dfpES, Float64 fpy)
+         {
+            const Float64 fpt = fpj - dfpR0 - dfpES;
+            return fpt / 30 * (fpt / fpy - 0.55);
+         };
+         for (auto section : { Section::Gross, Section::Transformed })
+         {
+            const auto loss = MakeLosses(RefinedLosses2005::RelaxationLossMethod::Simplified, Coating::None, Coating::None, section);
+            Assert::IsTrue(0 < loss.PermanentStrand_ElasticShorteningLosses() && 0 < loss.TemporaryStrand_ElasticShorteningLosses());
+            Assert::AreEqual(equation(loss.GetFpjPermanent(), loss.PermanentStrand_RelaxationLossesBeforeTransfer(), loss.PermanentStrand_ElasticShorteningLosses(), loss.GetFpyPermanent()),
+               loss.PermanentStrand_RelaxationLossAtShipping(), 1.0);
+            Assert::AreEqual(equation(loss.GetFpjTemporary(), loss.TemporaryStrand_RelaxationLossesBeforeTransfer(), loss.TemporaryStrand_ElasticShorteningLosses(), loss.GetFpyTemporary()),
+               loss.TemporaryStrand_RelaxationLossAtShipping(), 1.0);
+         }
       }
 	};
 }

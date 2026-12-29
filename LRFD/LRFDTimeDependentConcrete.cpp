@@ -23,8 +23,10 @@
 
 #include <Lrfd\LrfdLib.h>
 #include <Lrfd\LRFDTimeDependentConcrete.h>
+#include <LRFD/ConcreteUtil.h>
 #include <Lrfd/BDSManager.h>
 #include <Lrfd\ConcreteUtil.h>
+#include <Lrfd\CreepShrinkageFactors.h>
 #include <LRFD\XCreepCoefficient.h>
 #include <System\XProgrammingError.h>
 
@@ -52,6 +54,7 @@ m_Beta(0.95),
 m_Fc28(0),
 m_Ec28(0),
 m_bUserEc(false),
+m_bInitialEc(false),
 m_bIsValid(false),
 m_Eshu(-0.48E-3),
 m_Cu(1.9),
@@ -118,7 +121,14 @@ Float64 LRFDTimeDependentConcrete::ComputeFc28(Float64 fc,Float64 age,Float64 a,
 
 Float64 LRFDTimeDependentConcrete::ComputeEc28(Float64 Ec,Float64 age,Float64 a,Float64 b)
 {
-   // solving ACI209 equation 2-2 for (Ec)28
+   // Input is a modulus, not a strength. AASHTO LRFD doesn't have an equation for the change of Ec with time, so ACI 209 is used.
+   //
+   //    ACI 209, strength:  f'c(t) = f'c28 * t/(a + b*t)
+   //    ACI 209, modulus:   Ec is proportional to f'c^0.5
+   //    therefore           Ec28 = Ec(t) * sqrt((a + b*t)/t)
+   //
+   // The exponent is 0.5 for all editions of the LRFD. It is intentionally not the 0.33 of the LRFD Ec equation (2015 interims and later).
+   // GetEc uses 0.5 too when it starts from this value. See the comments there.
    Float64 Ec28 = sqrt((WBFL::Units::ConvertFromSysUnits(a,WBFL::Units::Measure::Day) + b*age)/age)*Ec;
    return Ec28;
 }
@@ -159,6 +169,7 @@ bool LRFDTimeDependentConcrete::UserEc28() const
 
 void LRFDTimeDependentConcrete::SetEc28(Float64 Ec)
 {
+   m_bInitialEc = false;
    if ( !IsEqual(m_Ec28,Ec) )
    {
       m_Ec28 = Ec;
@@ -176,6 +187,7 @@ void LRFDTimeDependentConcrete::SetEc28(Float64 Ec,Float64 t)
    Float64 age = GetAge(t);
    CHECK(!IsZero(age));
    m_Ec28 = ComputeEc28(Ec,age,m_A,m_Beta);
+   m_bInitialEc = true;
    m_bIsValid = false;
 }
 
@@ -204,24 +216,54 @@ Float64 LRFDTimeDependentConcrete::GetEc(Float64 t) const
       return 0;
    }
 
+   // AASHTO LRFD gives Ec from f'c, but doesn't say how either of them changes with time. The change of strength with time is
+   // always that of ACI 209, f'c(t)/f'c28 = t/(a + b*t). How Ec follows from the strength depends on where the 28 day modulus came from:
+   //
+   // 1) Computed from f'c28, or given by the user as a 28 day value: use the LRFD equation. Ec is proportional to f'c^0.33
+   //    for the 2015 interims and later, and to f'c^0.5 before. For UHPC use the equation of the UHPC guide. It has f'c^0.33
+   //    and doesn't depend on the edition of the LRFD.
+   //
+   // 2) The user gave Ec at an early age (Eci) and SetEc28(Ec,t) found the 28 day value with ACI 209, where Ec is proportional
+   //    to f'c^0.5: use 0.5 here as well, for all editions. Going to 28 days with 0.5 and back with 0.33 doesn't return the
+   //    modulus that the user gave.
+   //
+   //    Example: a = 0.7 day, b = 0.98, Eci = 4877 ksi at 1 day. f'c(1)/f'c28 = 1/(0.7 + 0.98*1) = 0.595
+   //       Ec28 = 4877/0.595^0.5 = 6321 ksi
+   //       Ec(1 day) = 6321*0.595^0.5  = 4877 ksi, the given value
+   //       Ec(1 day) = 6321*0.595^0.33 = 5326 ksi, 9% too high
+   const bool bUseACI209 = m_bUserEc && m_bInitialEc;
+
    Float64 Ec;
-   if ( BDSManager::Edition::SeventhEditionWith2015Interims <= BDSManager::GetEdition() )
+   const bool bIsUHPC = GetType() == WBFL::Materials::ConcreteType::UHPC || GetType() == WBFL::Materials::ConcreteType::PCI_UHPC;
+   if ( !bUseACI209 && (bIsUHPC || BDSManager::Edition::SeventhEditionWith2015Interims <= BDSManager::GetEdition()) )
    {
-      Ec = m_Ec*pow(age/(m_Alpha + m_Beta*age),0.33);
+      Ec = GetModulus28()*pow(age/(m_Alpha + m_Beta*age),0.33);
    }
    else
    {
-      Ec = m_Ec*sqrt(age/(m_Alpha + m_Beta*age));
-   }
-
-   if ( BDSManager::Edition::ThirdEditionWith2005Interims <= BDSManager::GetEdition() )
-   {
-      Float64 k1, k2;
-      GetEcCorrectionFactors(&k1, &k2);
-      Ec *= k1*k2;
+      Ec = GetModulus28()*sqrt(age/(m_Alpha + m_Beta*age));
    }
 
    return Ec;
+}
+
+Float64 LRFDTimeDependentConcrete::GetModulus28() const
+{
+   Validate();
+   Float64 Ec28 = m_Ec;
+
+   // K1 and K2 are part of the LRFD equation that estimates Ec from the strength and unit weight (5.4.2.4-1, since the 2005 interims).
+   // K1 adjusts that estimate for the source of the aggregate and K2 makes it an upper or lower bound.
+   // A modulus that the user gave, at 28 days or at an early age, isn't an estimate. It is used as given.
+   // PGSuper does the same for LRFDConcrete, see CConcreteManager::CreateConcrete
+   if ( !m_bUserEc )
+   {
+      Float64 k1, k2;
+      GetEcCorrectionFactors(&k1, &k2);
+      Ec28 *= ConcreteUtil::GetEcCorrectionFactor(k1, k2);
+   }
+
+   return Ec28;
 }
 
 Float64 LRFDTimeDependentConcrete::GetFlexureFr(Float64 t) const
@@ -349,100 +391,25 @@ Float64 LRFDTimeDependentConcrete::GetRelativeHumidityFactorShrinkage() const
 
 Float64 LRFDTimeDependentConcrete::GetSizeFactorCreep(Float64 t,Float64 tla) const
 {
-   Validate();
-
-   Float64 ks;
    CHECK(0 < m_VS); // did you forget to set V/S ratio?
    if ( BDSManager::GetEdition() < BDSManager::Edition::ThirdEditionWith2005Interims )
    {
-      // LRFD 5.4.2.3.2-1
-      Float64 maturity = GetAge(t) - GetAge(tla);
-      Float64 a,b,c;
-      Float64 x1, x2;
-      Float64 vs;
-      if ( BDSManager::GetUnits() == BDSManager::Units::SI )
-      {
-         x1 = 0.0142;
-         x2 = -0.0213;
-         vs = WBFL::Units::ConvertFromSysUnits(m_VS,WBFL::Units::Measure::Millimeter);
-      }
-      else
-      {
-         x1 = 0.36;
-         x2 = -0.54;
-         vs = WBFL::Units::ConvertFromSysUnits(m_VS,WBFL::Units::Measure::Inch);
-      }
-
-      a = maturity/(26.0*exp(x1*vs)+maturity);
-      b = maturity/(45.0 + maturity);
-      c = 1.80 + 1.77*exp(x2*vs);
-
-      ks = (a/b)*(c/2.587);
-   }
-   else
-   {
-      // LRFD 2005 and later, size factor for creep and shrinkage are the same
-      ks = GetSizeFactorShrinkage(-99999); // doesn't rely on time for 2005 and later
+      return CreepShrinkageFactors::CreepSizeFactorBefore2005(m_VS,GetAge(t) - GetAge(tla));
    }
 
-   return ks;
+   // LRFD 2005 and later, size factor for creep and shrinkage are the same
+   return CreepShrinkageFactors::SizeFactor(m_VS);
 }
 
 Float64 LRFDTimeDependentConcrete::GetSizeFactorShrinkage(Float64 t) const
 {
-   Validate();
-
-   Float64 ks;
    CHECK(0 < m_VS); // did you forget to set V/S ratio?
    if ( BDSManager::GetEdition() < BDSManager::Edition::ThirdEditionWith2005Interims )
    {
-      // LRFD C5.4.2.3.3-1
-      Float64 maturity = t - (m_CureTime + m_TimeAtCasting);
-      if ( BDSManager::GetUnits() == BDSManager::Units::US )
-      {
-         Float64 vs = WBFL::Units::ConvertFromSysUnits(m_VS,WBFL::Units::Measure::Inch);
-         Float64 k1 = maturity/(26.0*exp(0.36*vs) + maturity);
-         Float64 k2 = maturity/(45.0 + maturity);
-         Float64 k3 = (1064 - 94*vs)/923;
-         ks = (k1/k2)*k3;
-      }
-      else
-      {
-         Float64 vs = WBFL::Units::ConvertFromSysUnits(m_VS,WBFL::Units::Measure::Millimeter);
-         Float64 k1 = maturity/(26.0*exp(0.0142*vs) + maturity);
-         Float64 k2 = maturity/(45.0 + maturity);
-         Float64 k3 = (1064 - 3.7*vs)/923;
-         ks = (k1/k2)*k3;
-      }
-   }
-   else
-   {
-      if ( BDSManager::GetUnits() == BDSManager::Units::SI )
-      {
-         Float64 vs = WBFL::Units::ConvertFromSysUnits(m_VS,WBFL::Units::Measure::Millimeter);
-         ks = 1.45 - 0.0051*vs; // LRFD 5.4.2.3.2-2
-      }
-      else
-      {
-         Float64 vs = WBFL::Units::ConvertFromSysUnits(m_VS,WBFL::Units::Measure::Inch);
-         ks = 1.45 - 0.13*vs; // LRFD 5.4.2.3.2-2
-      }
-
-      if ( BDSManager::GetEdition() == BDSManager::Edition::ThirdEditionWith2005Interims )
-      {
-         ks = Max(ks,1.0);
-      }
-      else if ( BDSManager::GetEdition() == BDSManager::Edition::ThirdEditionWith2006Interims )
-      {
-         ks = Max(ks,0.0);
-      }
-      else
-      {
-         ks = Max(ks,1.0);
-      }
+      return CreepShrinkageFactors::ShrinkageSizeFactorBefore2005(m_VS,t - (m_CureTime + m_TimeAtCasting));
    }
 
-   return ks;
+   return CreepShrinkageFactors::SizeFactor(m_VS); // doesn't rely on time for 2005 and later
 }
 
 Float64 LRFDTimeDependentConcrete::GetConcreteStrengthFactor() const
@@ -569,7 +536,8 @@ Float64 LRFDTimeDependentConcrete::GetFiberOrientationReductionFactor() const
 Float64 LRFDTimeDependentConcrete::GetElasticCompressiveStrainLimit() const
 {
    Float64 fc = GetFc28();
-   Float64 Ec = GetEc28();
+   // The modulus that is in use. GetEc28() is the value that was given. It can be zero, or a value that isn't used because Ec is estimated.
+   Float64 Ec = GetModulus28();
    Float64 ecp = -1.0 * m_alpha_u * fc / Ec;
    return ecp;
 }
@@ -592,12 +560,22 @@ Float64 LRFDTimeDependentConcrete::GetCompressiveStrainLimit(bool* pbIsExperimen
    }
 }
 
+void LRFDTimeDependentConcrete::OnChanged()
+{
+   m_bIsValid = false;
+}
+
 void LRFDTimeDependentConcrete::Validate() const
 {
-   if ( m_bIsValid )
+   // The cached values depend on the specification too. BDSManager is global and can change without this object knowing it.
+   const auto edition = BDSManager::GetEdition();
+   const auto units = BDSManager::GetUnits();
+   if ( m_bIsValid && m_ValidEdition == edition && m_ValidUnits == units )
    {
       return;
    }
+   m_ValidEdition = edition;
+   m_ValidUnits = units;
 
    m_Alpha = WBFL::Units::ConvertFromSysUnits(m_A,WBFL::Units::Measure::Day);
 
@@ -607,27 +585,25 @@ void LRFDTimeDependentConcrete::Validate() const
    }
    else
    {
-      m_Ec = ModE(m_Fc28,GetStrengthDensity());
+      // LRFD 5.4.2.4-1 for the edition and units of the specification. ConcreteUtil has the only copy of the equation, so all loss methods
+      // get the same Ec for the same concrete. The SI equation has a rounded constant: Ec is 0.6% more than with the US equation.
+      // For UHPC and PCI-UHPC it is Eq. 4.2.3-1 of the AASHTO UHPC Guide Specifications, Ec = 2500 K1 f'c^0.33. It doesn't have the unit
+      // weight. At 0.155 kcf the LRFD equation would give 15% more.
+      // Each part of the bridge has its own concrete object, so a UHPC joint between conventional girders gets the UHPC equation
+      // and the girders get the LRFD equation.
+      m_Ec = ConcreteUtil::ModE(GetType(),m_Fc28,GetStrengthDensity(),false /* ignore LRFD range checks */);
    }
 
    // Relative Humidity correction factors
    if ( BDSManager::GetEdition() < BDSManager::Edition::ThirdEditionWith2005Interims )
    {
-      m_khc = 1.58 - m_RelativeHumidity/120;
-      if ( m_RelativeHumidity < 80 )
-      {
-         m_khs = (140 - m_RelativeHumidity)/70;
-      }
-      else
-      {
-         m_khs = 3*(100 - m_RelativeHumidity)/70;
-      }
-      CHECK(0 <= m_khs);
+      m_khc = CreepShrinkageFactors::CreepHumidityFactorBefore2005(m_RelativeHumidity);
+      m_khs = CreepShrinkageFactors::ShrinkageHumidityFactorBefore2005(m_RelativeHumidity);
    }
    else
    {
-      m_khc = 1.56 - 0.008*m_RelativeHumidity; // LRFD 5.4.2.3.2-3
-      m_khs = 2.00 - 0.014*m_RelativeHumidity; // LRFD 5.4.2.3.3-2
+      m_khc = CreepShrinkageFactors::CreepHumidityFactor(m_RelativeHumidity);
+      m_khs = CreepShrinkageFactors::ShrinkageHumidityFactor(m_RelativeHumidity);
    }
 
    // Size correction factor
@@ -640,68 +616,23 @@ void LRFDTimeDependentConcrete::Validate() const
 
    if ( BDSManager::GetEdition() < BDSManager::Edition::ThirdEditionWith2005Interims )
    {
-      Float64 fc = GetFc(m_TimeAtCasting + 28);
-      if ( BDSManager::GetUnits() == BDSManager::Units::SI )
-      {
-         fc = WBFL::Units::ConvertFromSysUnits(fc, WBFL::Units::Measure::MPa);
-         m_kf = 62.0/(42 + fc);
-      }
-      else
-      {
-         fc = WBFL::Units::ConvertFromSysUnits(fc, WBFL::Units::Measure::KSI);
-         m_kf = 1/(0.67 + (fc/9.0));
-      }
+      m_kf = CreepShrinkageFactors::StrengthFactorBefore2005(GetFc(m_TimeAtCasting + 28));
    }
 }
 
-// Could be using WBFL::LRFD::ConcreteUtil::ModE, except that creates a circular
-// dependency between WBFLMaterial and WBFLLrfd. Neither will link
-// without the other first being linked.
-//
-// For now, the easiest solution is to have a localized ModE method here
-Float64 LRFDTimeDependentConcrete::ModE(Float64 fc,Float64 density) const
+Float64 LRFDTimeDependentConcrete::GetInitialStrength() const
 {
-   Float64 Fc;          // fc in spec units
-   Float64 Density;     // density in spec units
-   Float64 E;           // Modulus of elasticity in spec units
-   Float64 e;           // modulus of elasticity in System Units
-
-   // Convert input to required units
-   if ( BDSManager::Edition::SeventhEditionWith2015Interims <= BDSManager::GetEdition() )
-   {
-      Fc      = WBFL::Units::ConvertFromSysUnits( fc,      WBFL::Units::Measure::KSI         );
-      Density = WBFL::Units::ConvertFromSysUnits( density, WBFL::Units::Measure::KipPerFeet3 );
-
-      E = 120000.0 * Density*Density * pow( Fc, 0.33 );
-
-      // Convert output to system units.
-      e = WBFL::Units::ConvertToSysUnits( E, WBFL::Units::Measure::KSI );
-   }
-   else
-   {
-      Fc      = WBFL::Units::ConvertFromSysUnits( fc,      WBFL::Units::Measure::PSI         );
-      Density = WBFL::Units::ConvertFromSysUnits( density, WBFL::Units::Measure::LbmPerFeet3 );
-
-      // This is the same in LRFD and ACI 209
-      E = 33.0 * pow( Density, 1.5 ) * sqrt( Fc );
-
-      // Convert output to system units.
-      e = WBFL::Units::ConvertToSysUnits( E, WBFL::Units::Measure::PSI );
-   }
-
-   return e;
-}
-
-Float64 LRFDTimeDependentConcrete::ComputeConcreteStrengthFactor() const
-{
-   Float64 fci = GetFc(m_TimeAtCasting + m_CureTime);
-   fci = WBFL::Units::ConvertFromSysUnits(fci, WBFL::Units::Measure::KSI);
-   Float64 kf = 5.0 / (1.0 + fci);
-   return kf;
+   // LRFD 5.4.2.3.2: f'ci is the strength at the time of prestressing for pretensioned members and at the time of initial loading for
+   // nonprestressed members. Both are the age at initial loading. That isn't always the end of curing: a deck can be cured for 7 days and
+   // get its first load at 14 days. With f'c = 4 ksi (Type I cement, moist cured) f'ci is 3.52 ksi. The strength at the end of curing,
+   // 2.81 ksi, would give 19% more shrinkage.
+   return GetFc(m_TimeAtCasting + m_AgeAtInitialLoading);
 }
 
 std::unique_ptr<WBFL::Materials::ConcreteBaseShrinkageDetails> LRFDTimeDependentConcrete::GetFreeShrinkageStrainBefore2005(Float64 t) const
 {
+   Validate(); // m_khs is used before anything else validates
+
    std::unique_ptr<LRFDTimeDependentConcreteShrinkageDetails> pDetails(std::make_unique<LRFDTimeDependentConcreteShrinkageDetails>());
    InitializeShrinkageDetails(t,pDetails.get());
 
@@ -755,21 +686,9 @@ std::unique_ptr<WBFL::Materials::ConcreteBaseShrinkageDetails> LRFDTimeDependent
    }
 
 
-   //Float64 kf = ComputeConcreteStrengthFactor(m_AgeAtInitialLoading);
-   Float64 kf = ComputeConcreteStrengthFactor();
+   Float64 kf = CreepShrinkageFactors::StrengthFactor(GetInitialStrength());
 
-   Float64 ktd;
-   Float64 fci = GetFc(m_TimeAtCasting + m_AgeAtInitialLoading);
-   if ( BDSManager::GetUnits() == BDSManager::Units::SI )
-   {
-      fci = WBFL::Units::ConvertFromSysUnits(fci,WBFL::Units::Measure::MPa);
-      ktd = (shrinkage_time)/(61.0 - 0.58*fci + shrinkage_time);
-   }
-   else
-   {
-      fci = WBFL::Units::ConvertFromSysUnits(fci,WBFL::Units::Measure::KSI);
-      ktd = (shrinkage_time)/(61.0 - 4.0*fci + shrinkage_time);
-   }
+   Float64 ktd = CreepShrinkageFactors::TimeDevelopmentFactor(shrinkage_time,GetInitialStrength());
 
    Float64 ks = GetSizeFactorShrinkage(t);
 
@@ -805,16 +724,13 @@ std::unique_ptr<WBFL::Materials::ConcreteBaseShrinkageDetails> LRFDTimeDependent
       return pDetails;
    }
 
-   Float64 vs = WBFL::Units::ConvertFromSysUnits(m_VS,WBFL::Units::Measure::Inch);
-   Float64 ks = Max(1.0,1.45 - 0.13*vs);
+   Float64 ks = CreepShrinkageFactors::SizeFactor(m_VS);
 
-   Float64 khs = (2.0 - 0.014*m_RelativeHumidity);
+   Float64 khs = CreepShrinkageFactors::ShrinkageHumidityFactor(m_RelativeHumidity);
    
-   Float64 kf = ComputeConcreteStrengthFactor();
+   Float64 kf = CreepShrinkageFactors::StrengthFactor(GetInitialStrength());
 
-   Float64 fci = GetFc(m_TimeAtCasting + m_AgeAtInitialLoading);
-   fci = WBFL::Units::ConvertFromSysUnits(fci,WBFL::Units::Measure::KSI);
-   Float64 ktd = (shrinkage_time)/(12*(100.0 - 4.0*fci)/(fci + 20) + shrinkage_time);
+   Float64 ktd = CreepShrinkageFactors::TimeDevelopmentFactor(shrinkage_time,GetInitialStrength());
 
    Float64 k1, k2;
    GetShrinkageCorrectionFactors(&k1, &k2);
@@ -843,15 +759,12 @@ std::unique_ptr<WBFL::Materials::ConcreteBaseCreepDetails> LRFDTimeDependentConc
 
    Float64 kc = GetSizeFactorCreep(t,tla);
 
-   Float64 kla = pow(age_at_loading,-0.118);
-
-   Float64 tx = pow(maturity,0.6);
-   Float64 kt = tx/(10 + tx);
+   Float64 kla = CreepShrinkageFactors::LoadingAgeFactor(age_at_loading);
+   Float64 kt = CreepShrinkageFactors::CreepTimeFactorBefore2005(maturity);
 
    Float64 Y = 3.5*kc*m_kf*m_khc*kla*kt;
 
-   //pDetails->fci = GetFc(m_TimeAtCasting + 28);
-   pDetails->fci = GetFc(m_TimeAtCasting + m_CureTime);
+   pDetails->fci = GetFc(m_TimeAtCasting + 28); // before 2005 kf is for the strength at 28 days
    pDetails->kc = kc;
    pDetails->kf = m_kf;
    pDetails->Ct = Y;
@@ -874,31 +787,18 @@ std::unique_ptr<WBFL::Materials::ConcreteBaseCreepDetails> LRFDTimeDependentConc
       return pDetails;
    }
 
-   //Float64 kf = ComputeConcreteStrengthFactor(age_at_loading);
-   Float64 kf = ComputeConcreteStrengthFactor();
+   Float64 kf = CreepShrinkageFactors::StrengthFactor(GetInitialStrength());
 
-   //Float64 fci = GetFc(m_TimeAtCasting + age_at_loading);
-   Float64 fci = GetFc(m_TimeAtCasting + m_CureTime);
+   Float64 fci = GetInitialStrength();
    pDetails->fci = fci;
 
-   Float64 ktd;
-   if ( BDSManager::GetUnits() == BDSManager::Units::SI )
-   {
-      fci = WBFL::Units::ConvertFromSysUnits(fci, WBFL::Units::Measure::MPa);
-      ktd = (maturity)/(61.0 - 0.58*fci + maturity);
-   }
-   else
-   {
-      fci = WBFL::Units::ConvertFromSysUnits(fci, WBFL::Units::Measure::KSI);
-      ktd = (maturity)/(61.0 - 4.0*fci + maturity);
-   }
+   Float64 ktd = CreepShrinkageFactors::TimeDevelopmentFactor(maturity,fci);
 
-   
    Float64 ks = GetSizeFactorCreep(t,tla);
    Float64 ti = age_at_loading;
    Float64 k1, k2;
    GetCreepCorrectionFactors(&k1, &k2);
-   Float64 Y = k1*k2*m_Cu*ks*m_khc*kf*ktd*pow(ti,-0.118);
+   Float64 Y = k1*k2*m_Cu*ks*m_khc*kf*ktd*CreepShrinkageFactors::LoadingAgeFactor(ti);
 
    pDetails->kvs = ks;
    pDetails->khc = m_khc;
@@ -922,25 +822,21 @@ std::unique_ptr<WBFL::Materials::ConcreteBaseCreepDetails> LRFDTimeDependentConc
       return pDetails;
    }
 
-   Float64 vs = WBFL::Units::ConvertFromSysUnits(m_VS,WBFL::Units::Measure::Inch);
-   Float64 ks = Max(1.0,1.45 - 0.13*vs);
+   Float64 ks = CreepShrinkageFactors::SizeFactor(m_VS);
 
-   Float64 khc = (1.56 - 0.008*m_RelativeHumidity);
+   Float64 khc = CreepShrinkageFactors::CreepHumidityFactor(m_RelativeHumidity);
    
-   //Float64 kf = ComputeConcreteStrengthFactor(age_at_loading);
-   Float64 kf = ComputeConcreteStrengthFactor();
+   Float64 kf = CreepShrinkageFactors::StrengthFactor(GetInitialStrength());
 
-   //Float64 fci = GetFc(m_TimeAtCasting + age_at_loading);
-   Float64 fci = GetFc(m_TimeAtCasting + m_CureTime);
+   Float64 fci = GetInitialStrength();
    pDetails->fci = fci;
-   fci = WBFL::Units::ConvertFromSysUnits(fci,WBFL::Units::Measure::KSI);
 
-   Float64 ktd = (maturity)/(12*(100.0 - 4.0*fci)/(fci + 20) + maturity);
+   Float64 ktd = CreepShrinkageFactors::TimeDevelopmentFactor(maturity,fci);
 
    Float64 ti = age_at_loading;
    Float64 k1, k2;
    GetCreepCorrectionFactors(&k1, &k2);
-   Float64 Y = 1.9*k1*k2*ks*khc*kf*ktd*pow(ti,-0.118);
+   Float64 Y = 1.9*k1*k2*ks*khc*kf*ktd*CreepShrinkageFactors::LoadingAgeFactor(ti);
 
    pDetails->kvs = ks;
    pDetails->khc = m_khc;

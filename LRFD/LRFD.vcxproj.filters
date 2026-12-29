@@ -19,6 +19,9 @@
     <ClCompile Include="CreepCoefficient2005.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="CreepShrinkageFactors.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="ElasticShortening.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -157,6 +160,9 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\Include\LRFD\CreepCoefficient2005.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Include\LRFD\CreepShrinkageFactors.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\Include\LRFD\Details.h">

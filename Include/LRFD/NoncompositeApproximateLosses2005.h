@@ -127,16 +127,14 @@ namespace WBFL
          Float64 m_e;     // Eccenricity of prestress force
          Float64 m_eperm; // Eccentricity of permanent ps force
          Float64 m_Mdlg;  // Dead load moment of girder
-         Float64 m_K;
+         Float64 m_K;     // Coefficient for elastic shortening of post-tensioned members (N-1)/(2N)
          Float64 m_Eci;
          Float64 m_Fc;
          Float64 m_PPR;
-         Float64 m_Time;
+         Float64 m_Time{ 0.0 };
 
          Float64 m_Ep;
-         Float64 m_Fpu;
          Float64 m_Fpj;
-         Float64 m_Fpy;
 
          mutable Float64 m_Fcgp;
 

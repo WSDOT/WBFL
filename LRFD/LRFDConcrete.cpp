@@ -24,6 +24,7 @@
 #include <Lrfd\LrfdLib.h>
 #include <Lrfd\LRFDConcrete.h>
 #include <Lrfd/BDSManager.h>
+#include <Lrfd\CreepShrinkageFactors.h>
 
 using namespace WBFL::LRFD;
 
@@ -306,12 +307,8 @@ Float64 LRFDConcrete::GetEc(Float64 t) const
       }
    }
 
-   if ( BDSManager::GetEdition() < BDSManager::Edition::ThirdEditionWith2005Interims )
-   {
-      Float64 k1, k2;
-      GetEcCorrectionFactors(&k1, &k2);
-      Ec *= k1*k2;
-   }
+   // The initial and final concrete models have the final moduli. K1 and K2 are already in them when they apply, see
+   // ConcreteUtil::GetEcCorrectionFactor and PGSuper's CConcreteManager::CreateConcrete. Don't apply the factors again here.
 
    return Ec;
 }
@@ -432,37 +429,8 @@ std::unique_ptr<WBFL::Materials::ConcreteBaseShrinkageDetails> LRFDConcrete::Get
       return pDetails;
    }
 
-   Float64 ks = 1.0;
-   if ( BDSManager::GetUnits() == BDSManager::Units::SI )
-   {
-      Float64 vs = WBFL::Units::ConvertFromSysUnits(m_VS,WBFL::Units::Measure::Millimeter);
-      Float64 k1 = shrinkage_time/(26.0*exp(0.36*vs) + shrinkage_time);
-      Float64 k2 = shrinkage_time/(45.0 + shrinkage_time);
-      Float64 k3 = (1064 - 94*vs)/923;
-      ks = (k1/k2)*k3;
-   }
-   else
-   {
-      Float64 vs = WBFL::Units::ConvertFromSysUnits(m_VS,WBFL::Units::Measure::Inch);
-      Float64 k1 = shrinkage_time/(26.0*exp(0.0142*vs) + shrinkage_time);
-      Float64 k2 = shrinkage_time/(45.0 + shrinkage_time);
-      Float64 k3 = (1064 - 3.7*vs)/923;
-      ks = (k1/k2)*k3;
-   }
-
-   Float64 kh = 1.0;
-   if ( m_RelativeHumidity < 80.0 )
-   {
-      kh = (140. - m_RelativeHumidity)/70.;
-   }
-   else
-   {
-      kh = 3*(100.0 - m_RelativeHumidity)/70.;
-   }
-   if ( kh < 0 )
-   {
-      kh = 0;
-   }
+   Float64 ks = CreepShrinkageFactors::ShrinkageSizeFactorBefore2005(m_VS, shrinkage_time);
+   Float64 kh = CreepShrinkageFactors::ShrinkageHumidityFactorBefore2005(m_RelativeHumidity);
 
    Float64 K = (GetCuringType() == WBFL::Materials::CuringType::Moist ? 35.0 : 55.0);
    Float64 eshu = (GetCuringType() == WBFL::Materials::CuringType::Moist ? 0.51e-3 : 0.56e-3);
@@ -494,15 +462,13 @@ std::unique_ptr<WBFL::Materials::ConcreteBaseShrinkageDetails> LRFDConcrete::Get
       return pDetails;
    }
 
-   Float64 vs = WBFL::Units::ConvertFromSysUnits(m_VS,WBFL::Units::Measure::Inch);
-   Float64 ks = Max(1.0,1.45 - 0.13*vs);
+   Float64 ks = CreepShrinkageFactors::SizeFactor(m_VS);
 
-   Float64 khs = (2.0 - 0.014*m_RelativeHumidity);
+   Float64 khs = CreepShrinkageFactors::ShrinkageHumidityFactor(m_RelativeHumidity);
    
-   Float64 fc = WBFL::Units::ConvertFromSysUnits(m_InitialConcrete.GetFc(),WBFL::Units::Measure::KSI);
-   Float64 kf = 5.0/(1.0 + fc);
+   Float64 kf = CreepShrinkageFactors::StrengthFactor(m_InitialConcrete.GetFc());
 
-   Float64 ktd = (shrinkage_time)/(61.0 - 4.0*fc + shrinkage_time);
+   Float64 ktd = CreepShrinkageFactors::TimeDevelopmentFactor(shrinkage_time,m_InitialConcrete.GetFc());
 
    Float64 k1, k2;
    GetShrinkageCorrectionFactors(&k1, &k2);
@@ -536,15 +502,13 @@ std::unique_ptr<WBFL::Materials::ConcreteBaseShrinkageDetails> LRFDConcrete::Get
       return pDetails;
    }
 
-   Float64 vs = WBFL::Units::ConvertFromSysUnits(m_VS,WBFL::Units::Measure::Inch);
-   Float64 ks = Max(1.0,1.45 - 0.13*vs);
+   Float64 ks = CreepShrinkageFactors::SizeFactor(m_VS);
 
-   Float64 khs = (2.0 - 0.014*m_RelativeHumidity);
+   Float64 khs = CreepShrinkageFactors::ShrinkageHumidityFactor(m_RelativeHumidity);
    
-   Float64 fc = WBFL::Units::ConvertFromSysUnits(m_InitialConcrete.GetFc(),WBFL::Units::Measure::KSI);
-   Float64 kf = 5.0/(1.0 + fc);
+   Float64 kf = CreepShrinkageFactors::StrengthFactor(m_InitialConcrete.GetFc());
 
-   Float64 ktd = (shrinkage_time)/(12*(100.0 - 4.0*fc)/(fc + 20) + shrinkage_time);
+   Float64 ktd = CreepShrinkageFactors::TimeDevelopmentFactor(shrinkage_time,m_InitialConcrete.GetFc());
 
    Float64 k1, k2;
    GetShrinkageCorrectionFactors(&k1, &k2);
@@ -571,57 +535,13 @@ std::unique_ptr<WBFL::Materials::ConcreteBaseCreepDetails> LRFDConcrete::GetCree
       return pDetails;
    }
 
-   bool bSI = BDSManager::GetUnits() == BDSManager::Units::SI;
-   
-   // Check volume to surface ratio
-   Float64 vs, fc;
-   if ( bSI )
-   {
-      vs = WBFL::Units::ConvertFromSysUnits( m_VS, WBFL::Units::Measure::Millimeter );
-      fc = WBFL::Units::ConvertFromSysUnits( m_FinalConcrete.GetFc(), WBFL::Units::Measure::MPa);
-   }
-   else
-   {
-      vs = WBFL::Units::ConvertFromSysUnits( m_VS, WBFL::Units::Measure::Inch );
-      fc = WBFL::Units::ConvertFromSysUnits( m_FinalConcrete.GetFc(), WBFL::Units::Measure::KSI);
-   }
+   Float64 kf = CreepShrinkageFactors::StrengthFactorBefore2005(m_FinalConcrete.GetFc());
+   Float64 kc = CreepShrinkageFactors::CreepSizeFactorBefore2005(m_VS, maturity);
 
+   Float64 Y = 3.5*kc*kf*CreepShrinkageFactors::CreepHumidityFactorBefore2005(m_RelativeHumidity)
+      *CreepShrinkageFactors::LoadingAgeFactor(age_at_loading)*CreepShrinkageFactors::CreepTimeFactorBefore2005(maturity);
 
-   // Compute Kf
-   Float64 kf;
-   if ( bSI )
-   {
-      kf = 62.0 / ( 42.0 + fc );
-   }
-   else
-   {
-      kf = 1.0 / ( 0.67 + (fc/9.0) );
-   }
-
-   // Compute Kc
-   Float64 a,b,c;
-   Float64 x1, x2;
-   Float64 e = pow(10.,1./log(10.));
-   if ( bSI )
-   {
-      x1 = 0.0142;
-      x2 = -0.0213;
-   }
-   else
-   {
-      x1 = 0.36;
-      x2 = -0.54;
-   }
-
-   a = maturity/(26.0*pow(e,x1*vs)+maturity);
-   b = maturity/(45.0 + maturity);
-   c = 1.80 + 1.77*pow(e,x2*vs);
-
-   Float64 kc = (a/b)*(c/2.587);
-
-   Float64 Y = 3.5*kc*kf*(1.58 - m_RelativeHumidity/120.)*pow(age_at_loading,-0.118) * (  pow(maturity,0.6)/(10.0 + pow(maturity,0.6) ) );
-
-   pDetails->fci = fc;
+   pDetails->fci = m_FinalConcrete.GetFc(); // before 2005 kf is for the strength at 28 days
    pDetails->kc = kc;
    pDetails->kf = kf;
    pDetails->Ct = Y;
@@ -642,20 +562,18 @@ std::unique_ptr<WBFL::Materials::ConcreteBaseCreepDetails> LRFDConcrete::GetCree
       return pDetails;
    }
 
-   Float64 vs = WBFL::Units::ConvertFromSysUnits(m_VS,WBFL::Units::Measure::Inch);
-   Float64 ks = Max(1.0,1.45 - 0.13*vs);
+   Float64 ks = CreepShrinkageFactors::SizeFactor(m_VS);
 
-   Float64 khc = (1.56 - 0.008*m_RelativeHumidity);
+   Float64 khc = CreepShrinkageFactors::CreepHumidityFactor(m_RelativeHumidity);
    
-   Float64 fc = WBFL::Units::ConvertFromSysUnits(m_InitialConcrete.GetFc(),WBFL::Units::Measure::KSI);
-   Float64 kf = 5.0/(1.0 + fc);
+   Float64 kf = CreepShrinkageFactors::StrengthFactor(m_InitialConcrete.GetFc());
 
-   Float64 ktd = (maturity)/(61.0 - 4.0*fc + maturity);
+   Float64 ktd = CreepShrinkageFactors::TimeDevelopmentFactor(maturity,m_InitialConcrete.GetFc());
 
    Float64 ti = age_at_loading;
    Float64 k1, k2;
    GetCreepCorrectionFactors(&k1, &k2);
-   Float64 Y = 1.9*k1*k2*ks*khc*kf*ktd*pow(ti,-0.118);
+   Float64 Y = 1.9*k1*k2*ks*khc*kf*ktd*CreepShrinkageFactors::LoadingAgeFactor(ti);
 
    pDetails->fci = m_InitialConcrete.GetFc();
    pDetails->kvs = ks;
@@ -680,22 +598,20 @@ std::unique_ptr<WBFL::Materials::ConcreteBaseCreepDetails> LRFDConcrete::GetCree
       return pDetails;
    }
 
-   Float64 vs = WBFL::Units::ConvertFromSysUnits(m_VS,WBFL::Units::Measure::Inch);
-   Float64 ks = Max(1.0,1.45 - 0.13*vs);
+   Float64 ks = CreepShrinkageFactors::SizeFactor(m_VS);
 
-   Float64 khc = (1.56 - 0.008*m_RelativeHumidity);
+   Float64 khc = CreepShrinkageFactors::CreepHumidityFactor(m_RelativeHumidity);
    
-   Float64 fc = WBFL::Units::ConvertFromSysUnits(m_InitialConcrete.GetFc(),WBFL::Units::Measure::KSI);
-   Float64 kf = 5.0/(1.0 + fc);
+   Float64 kf = CreepShrinkageFactors::StrengthFactor(m_InitialConcrete.GetFc());
 
-   Float64 ktd = (maturity)/(12*(100.0 - 4.0*fc)/(fc + 20) + maturity);
+   Float64 ktd = CreepShrinkageFactors::TimeDevelopmentFactor(maturity,m_InitialConcrete.GetFc());
 
    Float64 ti = age_at_loading;
    Float64 k1, k2;
    GetCreepCorrectionFactors(&k1, &k2);
-   Float64 Y = 1.9*k1*k2*ks*khc*kf*ktd*pow(ti,-0.118);
+   Float64 Y = 1.9*k1*k2*ks*khc*kf*ktd*CreepShrinkageFactors::LoadingAgeFactor(ti);
 
-   pDetails->fci = fc;
+   pDetails->fci = m_InitialConcrete.GetFc();
    pDetails->kvs = ks;
    pDetails->khc = khc;
    pDetails->kf = kf;

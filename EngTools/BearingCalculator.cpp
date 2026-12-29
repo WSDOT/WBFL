@@ -98,6 +98,11 @@ Float64 BearingCalculator::GetInstantaneousLiveLoadDeflectionMethodB(const Beari
 	return deltaLL;
 }
 
+Float64 BearingCalculator::GetInstantaneousLiveLoadDeflection(const Bearing& brg, const BearingLoads& brg_loads, const WBFL::LRFD::BDSManager::Edition& spec, BearingAnalysisMethod method) const
+{
+	return method == BearingAnalysisMethod::MethodA ? GetInstantaneousLiveLoadDeflectionMethodA(brg, brg_loads, spec) : GetInstantaneousLiveLoadDeflectionMethodB(brg, brg_loads, spec);
+}
+
 Float64 BearingCalculator::GetTotalLoadStress(const Bearing& brg, const BearingLoads& brg_loads) const
 {
 	Float64 TL = brg_loads.GetTotalLoad();

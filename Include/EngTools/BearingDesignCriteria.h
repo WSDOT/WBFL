@@ -69,9 +69,15 @@ namespace WBFL
             Float64 MaximumBearingEdgeToGirderEdgeDistance = WBFL::Units::ConvertToSysUnits(9.0, WBFL::Units::Measure::Inch);
             bool bRequiredBearingEdgeToGirderEdgeDistance = false;
             Float64 RequiredBearingEdgeToGirderEdgeDistance = WBFL::Units::ConvertToSysUnits(1.0, WBFL::Units::Measure::Inch);
+            /// Limit of the instantaneous live load deflection. LRFD 14.7.5.3.6 suggests 0.125 in and says that some joints need less, so it is a project criterion.
             Float64 MaximumLiveLoadDeflection = WBFL::Units::ConvertToSysUnits(0.125, WBFL::Units::Measure::Inch);
             bool bMaximumTotalLoad = false;
             Float64 MaximumTotalLoad = WBFL::Units::ConvertToSysUnits(800.0, WBFL::Units::Measure::Kip);
+
+            /// @return true if the deflection is more than MaximumLiveLoadDeflection. Use the deflection of the selected AnalysisMethod.
+            bool IsLiveLoadDeflectionExceeded(Float64 deflection) const { return MaximumLiveLoadDeflection < deflection; }
+            /// @return true if there is a limit for the total load (bMaximumTotalLoad) and the load is more than that
+            bool IsTotalLoadExceeded(Float64 totalLoad) const { return bMaximumTotalLoad && MaximumTotalLoad < totalLoad; }
 
         };
 
@@ -98,7 +104,6 @@ namespace WBFL
             Float64 MaximumAllowableStressMethodA = WBFL::Units::ConvertToSysUnits(1.25, WBFL::Units::Measure::KSI);
             Float64 MaximumStaticAxialShearStrain = 3.0;
             Float64 MaximumCombinedShearStrain = 5.0;
-            Float64 maxLLdef{ WBFL::Units::ConvertToSysUnits(0.125, WBFL::Units::Measure::Inch) }; ///< Maximum Live Load Deflection
 
 
 

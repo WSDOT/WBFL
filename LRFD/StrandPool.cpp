@@ -132,6 +132,8 @@ ms_SIStrand.insert( std::make_pair(hash(grade,type,coating,size), std::make_shar
 
 StrandPool::StrandPool()
 { 
+   // The yield strength is 0.90fpu for low relaxation strand and 0.85fpu for stress relieved strand, LRFD Table 5.4.4.1-1.
+   // Every US strand has an SI strand with the same grade, type, coating and size.
    for ( int i = 0; i < 2; i++ )
    {
       WBFL::Materials::PsStrand::Coating coating = (i == 0 ? WBFL::Materials::PsStrand::Coating::None : WBFL::Materials::PsStrand::Coating::GritEpoxy);
@@ -196,11 +198,11 @@ StrandPool::StrandPool()
       NEW_SI_STRAND( "Grade 1725 Low Relaxation 12.70mm", WBFL::Materials::PsStrand::Grade::Gr1725, WBFL::Materials::PsStrand::Type::LowRelaxation, coating, WBFL::Materials::PsStrand::Size::D1270, 1725., 0.90*1725., 197000., 12.70,  92.90 );
       NEW_SI_STRAND( "Grade 1725 Low Relaxation 1/2\" Special (13.20mm)", WBFL::Materials::PsStrand::Grade::Gr1725, WBFL::Materials::PsStrand::Type::LowRelaxation, coating, WBFL::Materials::PsStrand::Size::D1320, 1725., 0.90*1725., 197000., 13.20, 107.70 );
       NEW_SI_STRAND( "Grade 1725 Low Relaxation 15.24mm", WBFL::Materials::PsStrand::Grade::Gr1725, WBFL::Materials::PsStrand::Type::LowRelaxation, coating, WBFL::Materials::PsStrand::Size::D1524, 1725., 0.90*1725., 197000., 15.24, 139.35 );
-      NEW_SI_STRAND( "Grade 1725 Low Relaxation 15.75mm", WBFL::Materials::PsStrand::Grade::Gr1725, WBFL::Materials::PsStrand::Type::LowRelaxation, coating, WBFL::Materials::PsStrand::Size::D1575, 1725., 0.85*1725., 197000., 15.75, 154.84 );
+      NEW_SI_STRAND( "Grade 1725 Low Relaxation 15.75mm", WBFL::Materials::PsStrand::Grade::Gr1725, WBFL::Materials::PsStrand::Type::LowRelaxation, coating, WBFL::Materials::PsStrand::Size::D1575, 1725., 0.90*1725., 197000., 15.75, 154.84 );
       NEW_SI_STRAND( "Grade 1725 Low Relaxation 17.78mm", WBFL::Materials::PsStrand::Grade::Gr1725, WBFL::Materials::PsStrand::Type::LowRelaxation, coating, WBFL::Materials::PsStrand::Size::D1778, 1725., 0.90*1725., 197000., 17.78, 189.68 );
 
       NEW_SI_STRAND( "Grade 1860 Stress Relieved 9.53mm",  WBFL::Materials::PsStrand::Grade::Gr1860, WBFL::Materials::PsStrand::Type::StressRelieved, coating, WBFL::Materials::PsStrand::Size::D953,  1860., 0.85*1860., 197000., 9.53,   54.84 );
-      NEW_SI_STRAND( "Grade 1860 Stress Relieved 11.11mm", WBFL::Materials::PsStrand::Grade::Gr1860, WBFL::Materials::PsStrand::Type::StressRelieved, coating, WBFL::Materials::PsStrand::Size::D1111, 1860., 0.85*1860., 197000., 1.111,  74.19 );
+      NEW_SI_STRAND( "Grade 1860 Stress Relieved 11.11mm", WBFL::Materials::PsStrand::Grade::Gr1860, WBFL::Materials::PsStrand::Type::StressRelieved, coating, WBFL::Materials::PsStrand::Size::D1111, 1860., 0.85*1860., 197000., 11.11,  74.19 );
       NEW_SI_STRAND( "Grade 1860 Stress Relieved 12.70mm", WBFL::Materials::PsStrand::Grade::Gr1860, WBFL::Materials::PsStrand::Type::StressRelieved, coating, WBFL::Materials::PsStrand::Size::D1270, 1860., 0.85*1860., 197000., 12.70,  98.71 );
       NEW_SI_STRAND( "Grade 1860 Stress Relieved 1/2\" Special (13.20mm)", WBFL::Materials::PsStrand::Grade::Gr1860, WBFL::Materials::PsStrand::Type::StressRelieved, coating, WBFL::Materials::PsStrand::Size::D1320, 1860., 0.85*1860., 197000., 13.20, 107.70 );
       NEW_SI_STRAND( "Grade 1860 Stress Relieved 15.24mm", WBFL::Materials::PsStrand::Grade::Gr1860, WBFL::Materials::PsStrand::Type::StressRelieved, coating, WBFL::Materials::PsStrand::Size::D1524, 1860., 0.85*1860., 197000., 15.24, 140.00 );
@@ -212,7 +214,7 @@ StrandPool::StrandPool()
       NEW_SI_STRAND( "Grade 1860 Low Relaxation 12.70mm", WBFL::Materials::PsStrand::Grade::Gr1860, WBFL::Materials::PsStrand::Type::LowRelaxation, coating, WBFL::Materials::PsStrand::Size::D1270, 1860., 0.90*1860., 197000.,  12.70,  98.71 );
       NEW_SI_STRAND( "Grade 1860 Low Relaxation 1/2\" Special (13.20mm)", WBFL::Materials::PsStrand::Grade::Gr1860, WBFL::Materials::PsStrand::Type::LowRelaxation, coating, WBFL::Materials::PsStrand::Size::D1320, 1860., 0.90*1860., 197000.,  13.20, 107.70 );
       NEW_SI_STRAND( "Grade 1860 Low Relaxation 15.24mm", WBFL::Materials::PsStrand::Grade::Gr1860, WBFL::Materials::PsStrand::Type::LowRelaxation, coating, WBFL::Materials::PsStrand::Size::D1524, 1860., 0.90*1860., 197000.,  15.24, 140.00 );
-      NEW_SI_STRAND( "Grade 1860 Low Relaxation 15.75mm", WBFL::Materials::PsStrand::Grade::Gr1860, WBFL::Materials::PsStrand::Type::LowRelaxation, coating, WBFL::Materials::PsStrand::Size::D1575, 1860., 0.85*1860., 197000.,  15.75, 154.84 );
+      NEW_SI_STRAND( "Grade 1860 Low Relaxation 15.75mm", WBFL::Materials::PsStrand::Grade::Gr1860, WBFL::Materials::PsStrand::Type::LowRelaxation, coating, WBFL::Materials::PsStrand::Size::D1575, 1860., 0.90*1860., 197000.,  15.75, 154.84 );
       NEW_SI_STRAND( "Grade 1860 Low Relaxation 17.78mm", WBFL::Materials::PsStrand::Grade::Gr1860, WBFL::Materials::PsStrand::Type::LowRelaxation, coating, WBFL::Materials::PsStrand::Size::D1778, 1860., 0.90*1860., 197000.,  17.78,  189.68 );
 
       //NEW_SI_STRAND("Grade 2070 Low Relaxation 9.53mm", WBFL::Materials::PsStrand::Grade::Gr2070, WBFL::Materials::PsStrand::Type::LowRelaxation, coating, WBFL::Materials::PsStrand::Size::D953, 2070., 0.90*2070., 197000., 9.53, 54.84);
@@ -220,7 +222,7 @@ StrandPool::StrandPool()
       //NEW_SI_STRAND("Grade 2070 Low Relaxation 12.70mm", WBFL::Materials::PsStrand::Grade::Gr2070, WBFL::Materials::PsStrand::Type::LowRelaxation, coating, WBFL::Materials::PsStrand::Size::D1270, 2070., 0.90*2070., 197000., 12.70, 98.71);
       //NEW_SI_STRAND("Grade 2070 Low Relaxation 1/2\" Special (13.20mm)", WBFL::Materials::PsStrand::Grade::Gr2070, WBFL::Materials::PsStrand::Type::LowRelaxation, coating, WBFL::Materials::PsStrand::Size::D1320, 2070., 0.90*2070., 197000., 13.20, 107.70);
       NEW_SI_STRAND("Grade 2070 Low Relaxation 15.24mm", WBFL::Materials::PsStrand::Grade::Gr2070, WBFL::Materials::PsStrand::Type::LowRelaxation, coating, WBFL::Materials::PsStrand::Size::D1524, 2070., 0.90*2070., 197000., 15.24, 140.00);
-      //NEW_SI_STRAND("Grade 2070 Low Relaxation 15.75mm", WBFL::Materials::PsStrand::Grade::Gr2070, WBFL::Materials::PsStrand::Type::LowRelaxation, coating, WBFL::Materials::PsStrand::Size::D1575, 2070., 0.85*2070., 197000., 15.75, 154.84);
+      //NEW_SI_STRAND("Grade 2070 Low Relaxation 15.75mm", WBFL::Materials::PsStrand::Grade::Gr2070, WBFL::Materials::PsStrand::Type::LowRelaxation, coating, WBFL::Materials::PsStrand::Size::D1575, 2070., 0.90*2070., 197000., 15.75, 154.84);
       //NEW_SI_STRAND("Grade 2070 Low Relaxation 17.78mm", WBFL::Materials::PsStrand::Grade::Gr2070, WBFL::Materials::PsStrand::Type::LowRelaxation, coating, WBFL::Materials::PsStrand::Size::D1778, 2070., 0.90*2070., 197000., 17.78, 189.68);
    }
 }

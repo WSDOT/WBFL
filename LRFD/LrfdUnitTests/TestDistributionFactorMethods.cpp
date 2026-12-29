@@ -1,5 +1,6 @@
 #include "pch.h"
 #include "CppUnitTest.h"
+#include <System/ExpectThrow.h>
 
 using namespace Microsoft::VisualStudio::CppUnitTestFramework;
 using namespace WBFL::LRFD;
@@ -229,6 +230,27 @@ namespace LrfdUnitTests
          Assert::AreEqual(1.0, g.m, 1.0e-6);
       }
 
+      // The fatigue load is a single truck, LRFD 3.6.1.4.3b. There isn't a fatigue factor for two or more loaded lanes.
+      TEST_METHOD(FatigueWithTwoOrMoreLanes_Precondition)
+      {
+         using WBFL::System::ExpectThrow;
+         using WBFL::System::XProgrammingError;
+         const auto df = Bridge().AEKIJ();
+         for (auto ls : { LimitState::FatigueI, LimitState::FatigueII })
+         {
+            for (auto loc : { Int, Ext })
+            {
+               ExpectThrow<XProgrammingError>([&] { df.MomentDFEx(loc, Two, ls); });
+               ExpectThrow<XProgrammingError>([&] { df.ShearDFEx(loc, Two, ls); });
+               ExpectThrow<XProgrammingError>([&] { df.ReactionDFEx(loc, Two, ls); });
+
+               Assert::IsTrue(0 < df.MomentDF(loc, One, ls));
+               Assert::IsTrue(0 < df.ShearDF(loc, One, ls));
+               Assert::IsTrue(0 < df.ReactionDF(loc, One, ls));
+            }
+         }
+      }
+
       TEST_METHOD(MultiplePresenceFactorOfTheResult)
       {
          Bridge b;
@@ -425,6 +447,46 @@ namespace LrfdUnitTests
          }
       }
 
+      // The 1994 and 1996 tables have a maximum spacing of 11.5 ft and nothing for larger spacings. The lever rule came with the 1997 interims.
+      TEST_METHOD(TypeBC_MaximumSpacingBefore1997)
+      {
+         // S = 14 ft, wheel lines at the girder, 6 ft on one side, 4 ft and 10 ft on the other side
+         const Float64 lever1 = 1.2 * (1 + 8. / 14) / 2;
+         const Float64 lever2 = 1.0 * (1 + 8. / 14 + 10. / 14 + 4. / 14) / 2;
+
+         Bridge b;
+         b.S = 14;
+         for (auto edition : { BDSManager::Edition::FirstEdition1994, BDSManager::Edition::FirstEditionWith1996Interims })
+         {
+            BDSManager::SetEdition(edition);
+            b.action = Action::Enforce;
+            CheckNotApplicable(Reason::Spacing, b.BC(), Int);
+            CheckNotApplicable(Reason::Spacing, b.BC(), Ext);
+
+            b.action = Action::IgnoreUseLeverRule;
+            Check(lever1, DFMethod::LeverRule, M(b.BC(), Int, One));
+            Check(lever2, DFMethod::LeverRule, M(b.BC(), Int, Two));
+            Check(lever1, DFMethod::LeverRule, V(b.BC(), Int, One));
+            Check(lever2, DFMethod::LeverRule, V(b.BC(), Int, Two));
+
+            b.action = Action::Ignore;
+            Check(b.BC_M1(), DFMethod::SpecEqn, M(b.BC(), Int, One));
+            Check(b.BC_M2(), DFMethod::SpecEqn, M(b.BC(), Int, Two));
+            Check(lever2, DFMethod::LeverRule, V(b.BC(), Int, Two)); // the range is never ignored for shear
+
+            // 11.5 ft is in the range
+            Bridge b2;
+            b2.S = 11.5;
+            Check(b2.BC_M2(), DFMethod::SpecEqn, M(b2.BC(), Int, Two));
+            Check(b2.BC_V2(), DFMethod::SpecEqn, V(b2.BC(), Int, Two));
+         }
+
+         // "Use Lever Rule" since the 1997 interims
+         BDSManager::SetEdition(BDSManager::Edition::FirstEditionWith1997Interims);
+         b.action = Action::Enforce;
+         Check(lever2, DFMethod::LeverRule, M(b.BC(), Int, Two));
+      }
+
       TEST_METHOD(TypeBC_LeverRule)
       {
          Bridge b;
@@ -585,6 +647,43 @@ namespace LrfdUnitTests
          Check(v * 0.6, { DFMethod::LeverRule, DFMethod::ShearSkewCorrection }, V(b.GF<LldfTypeG>(), Int, One));
          Check(v * ExtLever(4, 1, true, 2), { DFMethod::LeverRule, DFMethod::ShearSkewCorrection }, V(b.GF<LldfTypeG>(), Ext, One));
          Check(v * ExtLever(4, 1, false, 2), { DFMethod::LeverRule, DFMethod::ShearSkewCorrection }, V(b.GF<LldfTypeG>(), Ext, Two));
+      }
+
+      // The S/D equation is for any number of loaded lanes, the lever rule isn't
+      TEST_METHOD(TypeG_InteriorMomentLeverRule_DependsOnNumberOfLanes)
+      {
+         Bridge b = AdjacentBeams();
+         b.action = Action::IgnoreUseLeverRule;
+         b.Nb = 3; // out of range, at least 4 are required
+         b.b = 48;
+
+         // S = 4 ft: one wheel line on the girder. The closest wheel line of the second truck is 4 ft away, at the next girder.
+         // The library uses the largest result of one lane up to all lanes. One lane controls up to a spacing of 5 ft.
+         Check(1.2 * 0.5, DFMethod::LeverRule, M(b.GF<LldfTypeG>(), Int, One));
+         Check(1.2 * 0.5, DFMethod::LeverRule, M(b.GF<LldfTypeG>(), Int, Two));
+
+         // S = 6 ft: the second truck adds (6-4)/6 of a wheel line
+         b.S = 6;
+         Check(1.2 * 0.5, DFMethod::LeverRule, M(b.GF<LldfTypeG>(), Int, One));
+         Check(1.0 * 0.5 * (1 + 2. / 6.), DFMethod::LeverRule, M(b.GF<LldfTypeG>(), Int, Two));
+      }
+
+      // I is out of range for the shear equation and the skew is out of range for the moment equation.
+      // The exterior girder uses its own lever rule, not the lever rule of the interior girder.
+      TEST_METHOD(TypeG_ExteriorShearLeverRule_WhenNoEquationIsApplicable)
+      {
+         Bridge b = AdjacentBeams();
+         b.action = Action::IgnoreUseLeverRule;
+         b.I = 700000; b.J = 700000;
+         b.Skew(50);
+
+         for (Float64 overhang : { 1.0, 3.0 })
+         {
+            b.leftOverhang = b.rightOverhang = overhang;
+            const Float64 v = b.FG_ShearSkew();
+            Check(v * ExtLever(4, overhang, true, 2), { DFMethod::LeverRule, DFMethod::ShearSkewCorrection }, V(b.GF<LldfTypeG>(), Ext, One));
+            Check(v * ExtLever(4, overhang, false, 2), { DFMethod::LeverRule, DFMethod::ShearSkewCorrection }, V(b.GF<LldfTypeG>(), Ext, Two));
+         }
       }
 
       TEST_METHOD(TypeF_RangeOfApplicability)

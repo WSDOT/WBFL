@@ -84,27 +84,27 @@ namespace LrfdUnitTests
          loss.SetStrandType(WBFL::Materials::PsStrand::Type::StressRelieved);
 
          loss.SetLevel(NoncompositeApproximateLosses2005::Level::Average);
-         Assert::AreEqual(104526410.09122445, loss.ElasticShorteningLosses(), 0.00001);
-         Assert::AreEqual(54598993.515202068, loss.RelaxationLossesAtXfer(), 0.00001);
-         Assert::AreEqual(54598993.515202068, loss.ImmediatelyBeforeXferLosses(), 0.00001);
-         Assert::AreEqual(159125403.60642651, loss.ImmediatelyAfterXferLosses(), 0.00001);
+         Assert::AreEqual(103474217.41441727, loss.ElasticShorteningLosses(), 0.1);
+         Assert::AreEqual(64045214.07111965, loss.RelaxationLossesAtXfer(), 0.1);
+         Assert::AreEqual(64045214.07111965, loss.ImmediatelyBeforeXferLosses(), 0.1);
+         Assert::AreEqual(167519431.48553693, loss.ImmediatelyAfterXferLosses(), 0.1);
          Assert::AreEqual(157200466.28427601, loss.ApproxLosses(), 0.00001);
-         Assert::AreEqual(207127882.86029837, loss.FinalLosses(), 0.00001);
-         Assert::AreEqual(17663499.200022046, loss.GetFcgp(), 0.00001);
-         Assert::AreEqual(1675426022.2403100, loss.GetFpy(), 0.00001);
-         Assert::AreEqual(-6407962.2494997690, loss.GetP(), 0.00001);
+         Assert::AreEqual(196629469.6275736, loss.FinalLosses(), 0.1);
+         Assert::AreEqual(17485693.375744406, loss.GetFcgp(), 0.1);
+         Assert::AreEqual(1582346798.782515, loss.GetFpy(), 0.1);
+         Assert::AreEqual(-6364481.272038938, loss.GetP(), 0.1);
          Assert::AreEqual(196500582855.34500, loss.GetEp(), 0.00001);
 
          loss.SetLevel(NoncompositeApproximateLosses2005::Level::UpperBound);
-         Assert::AreEqual(104526410.09122445, loss.ElasticShorteningLosses(), 0.00001);
-         Assert::AreEqual(54598993.515202068, loss.RelaxationLossesAtXfer(), 0.00001);
-         Assert::AreEqual(54598993.515202068, loss.ImmediatelyBeforeXferLosses(), 0.00001);
-         Assert::AreEqual(159125403.60642651, loss.ImmediatelyAfterXferLosses(), 0.00001);
+         Assert::AreEqual(103474217.41441727, loss.ElasticShorteningLosses(), 0.1);
+         Assert::AreEqual(64045214.07111965, loss.RelaxationLossesAtXfer(), 0.1);
+         Assert::AreEqual(64045214.07111965, loss.ImmediatelyBeforeXferLosses(), 0.1);
+         Assert::AreEqual(167519431.48553693, loss.ImmediatelyAfterXferLosses(), 0.1);
          Assert::AreEqual(170989980.87061602, loss.ApproxLosses(), 0.00001);
-         Assert::AreEqual(220917397.44663838, loss.FinalLosses(), 0.00001);
-         Assert::AreEqual(17663499.200022046, loss.GetFcgp(), 0.00001);
-         Assert::AreEqual(1675426022.2403100, loss.GetFpy(), 0.00001);
-         Assert::AreEqual(-6407962.2494997690, loss.GetP(), 0.00001);
+         Assert::AreEqual(210418984.21391362, loss.FinalLosses(), 0.1);
+         Assert::AreEqual(17485693.375744406, loss.GetFcgp(), 0.1);
+         Assert::AreEqual(1582346798.782515, loss.GetFpy(), 0.1);
+         Assert::AreEqual(-6364481.272038938, loss.GetP(), 0.1);
          Assert::AreEqual(196500582855.34500, loss.GetEp(), 0.00001);
 
 
@@ -148,27 +148,27 @@ namespace LrfdUnitTests
          loss.SetStrandType(WBFL::Materials::PsStrand::Type::StressRelieved);
 
          loss.SetLevel(NoncompositeApproximateLosses2005::Level::Average);
-         Assert::AreEqual(104526410.09122445, loss.ElasticShorteningLosses(), 0.00001);
-         Assert::AreEqual(54598993.515202068, loss.RelaxationLossesAtXfer(), 0.00001);
-         Assert::AreEqual(54598993.515202068, loss.ImmediatelyBeforeXferLosses(), 0.00001);
-         Assert::AreEqual(159125403.60642651, loss.ImmediatelyAfterXferLosses(), 0.00001);
+         Assert::AreEqual(103474217.41441727, loss.ElasticShorteningLosses(), 0.1);
+         Assert::AreEqual(64045214.07111965, loss.RelaxationLossesAtXfer(), 0.1);
+         Assert::AreEqual(64045214.07111965, loss.ImmediatelyBeforeXferLosses(), 0.1);
+         Assert::AreEqual(167519431.48553693, loss.ImmediatelyAfterXferLosses(), 0.1);
          Assert::AreEqual(266827107.24567905, loss.ApproxLosses(), 0.00001);
-         Assert::AreEqual(316754523.82170147, loss.FinalLosses(), 0.00001);
-         Assert::AreEqual(17663499.200022046, loss.GetFcgp(), 0.00001);
-         Assert::AreEqual(1675426022.2403100, loss.GetFpy(), 0.00001);
-         Assert::AreEqual(-6407962.2494997690, loss.GetP(), 0.00001);
+         Assert::AreEqual(306256110.5889767, loss.FinalLosses(), 0.1);
+         Assert::AreEqual(17485693.375744406, loss.GetFcgp(), 0.1);
+         Assert::AreEqual(1582346798.782515, loss.GetFpy(), 0.1);
+         Assert::AreEqual(-6364481.272038938, loss.GetP(), 0.1);
          Assert::AreEqual(196500582855.34500, loss.GetEp(), 0.00001);
 
          loss.SetLevel(NoncompositeApproximateLosses2005::Level::UpperBound);
-         Assert::AreEqual(104526410.09122445, loss.ElasticShorteningLosses(), 0.00001);
-         Assert::AreEqual(54598993.515202068, loss.RelaxationLossesAtXfer(), 0.00001);
-         Assert::AreEqual(54598993.515202068, loss.ImmediatelyBeforeXferLosses(), 0.00001);
-         Assert::AreEqual(159125403.60642651, loss.ImmediatelyAfterXferLosses(), 0.00001);
+         Assert::AreEqual(103474217.41441727, loss.ElasticShorteningLosses(), 0.1);
+         Assert::AreEqual(64045214.07111965, loss.RelaxationLossesAtXfer(), 0.1);
+         Assert::AreEqual(64045214.07111965, loss.ImmediatelyBeforeXferLosses(), 0.1);
+         Assert::AreEqual(167519431.48553693, loss.ImmediatelyAfterXferLosses(), 0.1);
          Assert::AreEqual(308195651.00469905, loss.ApproxLosses(), 0.00001);
-         Assert::AreEqual(358123067.58072144, loss.FinalLosses(), 0.00001);
-         Assert::AreEqual(17663499.200022046, loss.GetFcgp(), 0.00001);
-         Assert::AreEqual(1675426022.2403100, loss.GetFpy(), 0.00001);
-         Assert::AreEqual(-6407962.2494997690, loss.GetP(), 0.00001);
+         Assert::AreEqual(347624654.34799665, loss.FinalLosses(), 0.1);
+         Assert::AreEqual(17485693.375744406, loss.GetFcgp(), 0.1);
+         Assert::AreEqual(1582346798.782515, loss.GetFpy(), 0.1);
+         Assert::AreEqual(-6364481.272038938, loss.GetP(), 0.1);
          Assert::AreEqual(196500582855.34500, loss.GetEp(), 0.00001);
       }
 
@@ -207,27 +207,27 @@ namespace LrfdUnitTests
          loss.SetStrandType(WBFL::Materials::PsStrand::Type::StressRelieved);
 
          loss.SetLevel(NoncompositeApproximateLosses2005::Level::Average);
-         Assert::AreEqual(104526410.09122445, loss.ElasticShorteningLosses(), 0.00001);
-         Assert::AreEqual(54598993.515202068, loss.RelaxationLossesAtXfer(), 0.00001);
-         Assert::AreEqual(54598993.515202068, loss.ImmediatelyBeforeXferLosses(), 0.00001);
-         Assert::AreEqual(159125403.60642651, loss.ImmediatelyAfterXferLosses(), 0.00001);
+         Assert::AreEqual(103474217.41441727, loss.ElasticShorteningLosses(), 0.1);
+         Assert::AreEqual(64045214.07111965, loss.RelaxationLossesAtXfer(), 0.1);
+         Assert::AreEqual(64045214.07111965, loss.ImmediatelyBeforeXferLosses(), 0.1);
+         Assert::AreEqual(167519431.48553693, loss.ImmediatelyAfterXferLosses(), 0.1);
          Assert::AreEqual(266827107.24567905, loss.ApproxLosses(), 0.00001);
-         Assert::AreEqual(316754523.82170147, loss.FinalLosses(), 0.00001);
-         Assert::AreEqual(17663499.200022046, loss.GetFcgp(), 0.00001);
-         Assert::AreEqual(1675426022.2403100, loss.GetFpy(), 0.00001);
-         Assert::AreEqual(-6407962.2494997690, loss.GetP(), 0.00001);
+         Assert::AreEqual(306256110.5889767, loss.FinalLosses(), 0.1);
+         Assert::AreEqual(17485693.375744406, loss.GetFcgp(), 0.1);
+         Assert::AreEqual(1582346798.782515, loss.GetFpy(), 0.1);
+         Assert::AreEqual(-6364481.272038938, loss.GetP(), 0.1);
          Assert::AreEqual(196500582855.34500, loss.GetEp(), 0.00001);
 
          loss.SetLevel(NoncompositeApproximateLosses2005::Level::UpperBound);
-         Assert::AreEqual(104526410.09122445, loss.ElasticShorteningLosses(), 0.00001);
-         Assert::AreEqual(54598993.515202068, loss.RelaxationLossesAtXfer(), 0.00001);
-         Assert::AreEqual(54598993.515202068, loss.ImmediatelyBeforeXferLosses(), 0.00001);
-         Assert::AreEqual(159125403.60642651, loss.ImmediatelyAfterXferLosses(), 0.00001);
+         Assert::AreEqual(103474217.41441727, loss.ElasticShorteningLosses(), 0.1);
+         Assert::AreEqual(64045214.07111965, loss.RelaxationLossesAtXfer(), 0.1);
+         Assert::AreEqual(64045214.07111965, loss.ImmediatelyBeforeXferLosses(), 0.1);
+         Assert::AreEqual(167519431.48553693, loss.ImmediatelyAfterXferLosses(), 0.1);
          Assert::AreEqual(308195651.00469905, loss.ApproxLosses(), 0.00001);
-         Assert::AreEqual(358123067.58072144, loss.FinalLosses(), 0.00001);
-         Assert::AreEqual(17663499.200022046, loss.GetFcgp(), 0.00001);
-         Assert::AreEqual(1675426022.2403100, loss.GetFpy(), 0.00001);
-         Assert::AreEqual(-6407962.2494997690, loss.GetP(), 0.00001);
+         Assert::AreEqual(347624654.34799665, loss.FinalLosses(), 0.1);
+         Assert::AreEqual(17485693.375744406, loss.GetFcgp(), 0.1);
+         Assert::AreEqual(1582346798.782515, loss.GetFpy(), 0.1);
+         Assert::AreEqual(-6364481.272038938, loss.GetP(), 0.1);
          Assert::AreEqual(196500582855.34500, loss.GetEp(), 0.00001);
       }
 
@@ -266,27 +266,27 @@ namespace LrfdUnitTests
          loss.SetStrandType(WBFL::Materials::PsStrand::Type::StressRelieved);
 
          loss.SetLevel(NoncompositeApproximateLosses2005::Level::Average);
-         Assert::AreEqual(104526410.09122445, loss.ElasticShorteningLosses(), 0.00001);
-         Assert::AreEqual(54598993.515202068, loss.RelaxationLossesAtXfer(), 0.00001);
-         Assert::AreEqual(54598993.515202068, loss.ImmediatelyBeforeXferLosses(), 0.00001);
-         Assert::AreEqual(159125403.60642651, loss.ImmediatelyAfterXferLosses(), 0.00001);
+         Assert::AreEqual(103474217.41441727, loss.ElasticShorteningLosses(), 0.1);
+         Assert::AreEqual(64045214.07111965, loss.RelaxationLossesAtXfer(), 0.1);
+         Assert::AreEqual(64045214.07111965, loss.ImmediatelyBeforeXferLosses(), 0.1);
+         Assert::AreEqual(167519431.48553693, loss.ImmediatelyAfterXferLosses(), 0.1);
          Assert::AreEqual(266827107.24567905, loss.ApproxLosses(), 0.00001);
-         Assert::AreEqual(316754523.82170147, loss.FinalLosses(), 0.00001);
-         Assert::AreEqual(17663499.200022046, loss.GetFcgp(), 0.00001);
-         Assert::AreEqual(1675426022.2403100, loss.GetFpy(), 0.00001);
-         Assert::AreEqual(-6407962.2494997690, loss.GetP(), 0.00001);
+         Assert::AreEqual(306256110.5889767, loss.FinalLosses(), 0.1);
+         Assert::AreEqual(17485693.375744406, loss.GetFcgp(), 0.1);
+         Assert::AreEqual(1582346798.782515, loss.GetFpy(), 0.1);
+         Assert::AreEqual(-6364481.272038938, loss.GetP(), 0.1);
          Assert::AreEqual(196500582855.34500, loss.GetEp(), 0.00001);
 
          loss.SetLevel(NoncompositeApproximateLosses2005::Level::UpperBound);
-         Assert::AreEqual(104526410.09122445, loss.ElasticShorteningLosses(), 0.00001);
-         Assert::AreEqual(54598993.515202068, loss.RelaxationLossesAtXfer(), 0.00001);
-         Assert::AreEqual(54598993.515202068, loss.ImmediatelyBeforeXferLosses(), 0.00001);
-         Assert::AreEqual(159125403.60642651, loss.ImmediatelyAfterXferLosses(), 0.00001);
+         Assert::AreEqual(103474217.41441727, loss.ElasticShorteningLosses(), 0.1);
+         Assert::AreEqual(64045214.07111965, loss.RelaxationLossesAtXfer(), 0.1);
+         Assert::AreEqual(64045214.07111965, loss.ImmediatelyBeforeXferLosses(), 0.1);
+         Assert::AreEqual(167519431.48553693, loss.ImmediatelyAfterXferLosses(), 0.1);
          Assert::AreEqual(308195651.00469905, loss.ApproxLosses(), 0.00001);
-         Assert::AreEqual(358123067.58072144, loss.FinalLosses(), 0.00001);
-         Assert::AreEqual(17663499.200022046, loss.GetFcgp(), 0.00001);
-         Assert::AreEqual(1675426022.2403100, loss.GetFpy(), 0.00001);
-         Assert::AreEqual(-6407962.2494997690, loss.GetP(), 0.00001);
+         Assert::AreEqual(347624654.34799665, loss.FinalLosses(), 0.1);
+         Assert::AreEqual(17485693.375744406, loss.GetFcgp(), 0.1);
+         Assert::AreEqual(1582346798.782515, loss.GetFpy(), 0.1);
+         Assert::AreEqual(-6364481.272038938, loss.GetP(), 0.1);
          Assert::AreEqual(196500582855.34500, loss.GetEp(), 0.00001);
       }
 
@@ -325,27 +325,27 @@ namespace LrfdUnitTests
          loss.SetStrandType(WBFL::Materials::PsStrand::Type::StressRelieved);
 
          loss.SetLevel(NoncompositeApproximateLosses2005::Level::Average);
-         Assert::AreEqual(104526410.09122445, loss.ElasticShorteningLosses(), 0.00001);
-         Assert::AreEqual(54598993.515202068, loss.RelaxationLossesAtXfer(), 0.00001);
-         Assert::AreEqual(54598993.515202068, loss.ImmediatelyBeforeXferLosses(), 0.00001);
-         Assert::AreEqual(159125403.60642651, loss.ImmediatelyAfterXferLosses(), 0.00001);
+         Assert::AreEqual(103474217.41441727, loss.ElasticShorteningLosses(), 0.1);
+         Assert::AreEqual(64045214.07111965, loss.RelaxationLossesAtXfer(), 0.1);
+         Assert::AreEqual(64045214.07111965, loss.ImmediatelyBeforeXferLosses(), 0.1);
+         Assert::AreEqual(167519431.48553693, loss.ImmediatelyAfterXferLosses(), 0.1);
          Assert::AreEqual(266827107.24567905, loss.ApproxLosses(), 0.00001);
-         Assert::AreEqual(316754523.82170147, loss.FinalLosses(), 0.00001);
-         Assert::AreEqual(17663499.200022046, loss.GetFcgp(), 0.00001);
-         Assert::AreEqual(1675426022.2403100, loss.GetFpy(), 0.00001);
-         Assert::AreEqual(-6407962.2494997690, loss.GetP(), 0.00001);
+         Assert::AreEqual(306256110.5889767, loss.FinalLosses(), 0.1);
+         Assert::AreEqual(17485693.375744406, loss.GetFcgp(), 0.1);
+         Assert::AreEqual(1582346798.782515, loss.GetFpy(), 0.1);
+         Assert::AreEqual(-6364481.272038938, loss.GetP(), 0.1);
          Assert::AreEqual(196500582855.34500, loss.GetEp(), 0.00001);
 
          loss.SetLevel(NoncompositeApproximateLosses2005::Level::UpperBound);
-         Assert::AreEqual(104526410.09122445, loss.ElasticShorteningLosses(), 0.00001);
-         Assert::AreEqual(54598993.515202068, loss.RelaxationLossesAtXfer(), 0.00001);
-         Assert::AreEqual(54598993.515202068, loss.ImmediatelyBeforeXferLosses(), 0.00001);
-         Assert::AreEqual(159125403.60642651, loss.ImmediatelyAfterXferLosses(), 0.00001);
+         Assert::AreEqual(103474217.41441727, loss.ElasticShorteningLosses(), 0.1);
+         Assert::AreEqual(64045214.07111965, loss.RelaxationLossesAtXfer(), 0.1);
+         Assert::AreEqual(64045214.07111965, loss.ImmediatelyBeforeXferLosses(), 0.1);
+         Assert::AreEqual(167519431.48553693, loss.ImmediatelyAfterXferLosses(), 0.1);
          Assert::AreEqual(308195651.00469905, loss.ApproxLosses(), 0.00001);
-         Assert::AreEqual(358123067.58072144, loss.FinalLosses(), 0.00001);
-         Assert::AreEqual(17663499.200022046, loss.GetFcgp(), 0.00001);
-         Assert::AreEqual(1675426022.2403100, loss.GetFpy(), 0.00001);
-         Assert::AreEqual(-6407962.2494997690, loss.GetP(), 0.00001);
+         Assert::AreEqual(347624654.34799665, loss.FinalLosses(), 0.1);
+         Assert::AreEqual(17485693.375744406, loss.GetFcgp(), 0.1);
+         Assert::AreEqual(1582346798.782515, loss.GetFpy(), 0.1);
+         Assert::AreEqual(-6364481.272038938, loss.GetP(), 0.1);
          Assert::AreEqual(196500582855.34500, loss.GetEp(), 0.00001);
       }
 
@@ -384,28 +384,49 @@ namespace LrfdUnitTests
          loss.SetStrandType(WBFL::Materials::PsStrand::Type::StressRelieved);
 
          loss.SetLevel(NoncompositeApproximateLosses2005::Level::Average);
-         Assert::AreEqual(104526410.09122445, loss.ElasticShorteningLosses(), 0.00001);
-         Assert::AreEqual(54598993.515202068, loss.RelaxationLossesAtXfer(), 0.00001);
-         Assert::AreEqual(54598993.515202068, loss.ImmediatelyBeforeXferLosses(), 0.00001);
-         Assert::AreEqual(159125403.60642651, loss.ImmediatelyAfterXferLosses(), 0.00001);
+         Assert::AreEqual(103474217.41441727, loss.ElasticShorteningLosses(), 0.1);
+         Assert::AreEqual(64045214.07111965, loss.RelaxationLossesAtXfer(), 0.1);
+         Assert::AreEqual(64045214.07111965, loss.ImmediatelyBeforeXferLosses(), 0.1);
+         Assert::AreEqual(167519431.48553693, loss.ImmediatelyAfterXferLosses(), 0.1);
          Assert::AreEqual(205463767.33646601, loss.ApproxLosses(), 0.00001);
-         Assert::AreEqual(255391183.91248837, loss.FinalLosses(), 0.00001);
-         Assert::AreEqual(17663499.200022046, loss.GetFcgp(), 0.00001);
-         Assert::AreEqual(1675426022.2403100, loss.GetFpy(), 0.00001);
-         Assert::AreEqual(-6407962.2494997690, loss.GetP(), 0.00001);
+         Assert::AreEqual(244892770.67976362, loss.FinalLosses(), 0.1);
+         Assert::AreEqual(17485693.375744406, loss.GetFcgp(), 0.1);
+         Assert::AreEqual(1582346798.782515, loss.GetFpy(), 0.1);
+         Assert::AreEqual(-6364481.272038938, loss.GetP(), 0.1);
          Assert::AreEqual(196500582855.34500, loss.GetEp(), 0.00001);
 
          loss.SetLevel(NoncompositeApproximateLosses2005::Level::UpperBound);
-         Assert::AreEqual(104526410.09122445, loss.ElasticShorteningLosses(), 0.00001);
-         Assert::AreEqual(54598993.515202068, loss.RelaxationLossesAtXfer(), 0.00001);
-         Assert::AreEqual(54598993.515202068, loss.ImmediatelyBeforeXferLosses(), 0.00001);
-         Assert::AreEqual(159125403.60642651, loss.ImmediatelyAfterXferLosses(), 0.00001);
+         Assert::AreEqual(103474217.41441727, loss.ElasticShorteningLosses(), 0.1);
+         Assert::AreEqual(64045214.07111965, loss.RelaxationLossesAtXfer(), 0.1);
+         Assert::AreEqual(64045214.07111965, loss.ImmediatelyBeforeXferLosses(), 0.1);
+         Assert::AreEqual(167519431.48553693, loss.ImmediatelyAfterXferLosses(), 0.1);
          Assert::AreEqual(226148039.21597600, loss.ApproxLosses(), 0.00001);
-         Assert::AreEqual(276075455.79199839, loss.FinalLosses(), 0.00001);
-         Assert::AreEqual(17663499.200022046, loss.GetFcgp(), 0.00001);
-         Assert::AreEqual(1675426022.2403100, loss.GetFpy(), 0.00001);
-         Assert::AreEqual(-6407962.2494997690, loss.GetP(), 0.00001);
+         Assert::AreEqual(265577042.55927363, loss.FinalLosses(), 0.1);
+         Assert::AreEqual(17485693.375744406, loss.GetFcgp(), 0.1);
+         Assert::AreEqual(1582346798.782515, loss.GetFpy(), 0.1);
+         Assert::AreEqual(-6364481.272038938, loss.GetP(), 0.1);
          Assert::AreEqual(196500582855.34500, loss.GetEp(), 0.00001);
+      }
+
+      // K = (N-1)/2N is the coefficient for the elastic shortening of post-tensioned members, LRFD 5.9.5.2.3b
+      TEST_METHOD(ElasticShortening_UsesTheCoefficientForPostTensionedMembers)
+      {
+         BDSAutoVersion av;
+         BDSManager::SetEdition(BDSManager::Edition::ThirdEditionWith2005Interims);
+         auto loss = GetLossModel(WBFL::Materials::PsStrand::Grade::Gr1860, WBFL::Materials::PsStrand::Type::LowRelaxation, NoncompositeApproximateLosses2005::BeamType::BoxBeam, NoncompositeApproximateLosses2005::Level::Average);
+         loss.SetK(0.5);
+         Assert::AreEqual(57760743.816141754, loss.ElasticShorteningLosses(), 0.1); // fES = K(Ep/Eci)fcgp, solved for fES
+      }
+
+      // The object is created in memory that isn't zero, so a value that isn't initialized is found every time
+      TEST_METHOD(DefaultObject_TimeToTransferIsInitialized)
+      {
+         alignas(NoncompositeApproximateLosses2005) unsigned char memory[sizeof(NoncompositeApproximateLosses2005)];
+         memset(memory, 0x55, sizeof(memory));
+         auto* loss = new (memory) NoncompositeApproximateLosses2005;
+         const Float64 time = loss->GetTimeToXfer();
+         loss->~NoncompositeApproximateLosses2005();
+         Assert::AreEqual(0.0, time);
       }
    };
 }

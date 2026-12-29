@@ -125,89 +125,6 @@ void Rebar::GetMaxStirrupSpacing(Float64* sUnderLimit, Float64* sOverLimit)
    }
 }
 
-Float64 Rebar::GetTensileDevelopmentLength(const WBFL::Materials::Rebar& rebar, Float64 fc)
-{
-   PRECONDITION(BDSManager::GetEdition() < BDSManager::Edition::SeventhEditionWith2015Interims);
-   PRECONDITION(0 < fc);
-
-   Float64 dl=0.0;
-
-   Float64 ab = rebar.GetNominalArea();
-   Float64 db = rebar.GetNominalDimension();
-   Float64 fy = rebar.GetYieldStrength();
-
-   // get size
-   WBFL::Materials::Rebar::Size size = rebar.GetSize();
-
-   // Equations taken from 5.11.2.1.1
-   if (BDSManager::GetUnits() == BDSManager::Units::SI)
-   {
-      Float64 ab_u = WBFL::Units::ConvertFromSysUnits(ab,WBFL::Units::Measure::Millimeter2);
-      Float64 db_u = WBFL::Units::ConvertFromSysUnits(db,WBFL::Units::Measure::Millimeter);
-      Float64 fy_u = WBFL::Units::ConvertFromSysUnits(fy,WBFL::Units::Measure::MPa);
-      Float64 fc_u = WBFL::Units::ConvertFromSysUnits(fc,WBFL::Units::Measure::MPa);
-
-      Float64 dl_u = 0;
-
-      if (size==WBFL::Materials::Rebar::Size::bs3 || size==WBFL::Materials::Rebar::Size::bs4 || size==WBFL::Materials::Rebar::Size::bs5  || size==WBFL::Materials::Rebar::Size::bs6 || size==WBFL::Materials::Rebar::Size::bs7 ||
-          size==WBFL::Materials::Rebar::Size::bs8 || size==WBFL::Materials::Rebar::Size::bs9 || size==WBFL::Materials::Rebar::Size::bs10 || size==WBFL::Materials::Rebar::Size::bs11)
-      {
-         dl_u = 0.02*ab_u*fy_u / sqrt(fc_u);
-         dl_u = max(dl_u, 0.06 * db_u * fy_u);
-      }
-      else if (size==WBFL::Materials::Rebar::Size::bs14)
-      {
-         dl_u = 25 * fy_u / sqrt(fc_u);
-      }
-      else if (size==WBFL::Materials::Rebar::Size::bs18)
-      {
-         dl_u = 34 * fy_u / sqrt(fc_u);
-      }
-      else
-      {
-         CHECK(false); // an unknown bar snuck in.
-      }
-
-      dl_u = max(dl_u, 305);
-
-      dl = ConvertToSysUnits(dl_u,WBFL::Units::Measure::Millimeter);
-   }
-   else
-   {
-      Float64 ab_u = WBFL::Units::ConvertFromSysUnits(ab,WBFL::Units::Measure::Inch2);
-      Float64 db_u = WBFL::Units::ConvertFromSysUnits(db,WBFL::Units::Measure::Inch);
-      Float64 fy_u = WBFL::Units::ConvertFromSysUnits(fy,WBFL::Units::Measure::KSI);
-      Float64 fc_u = WBFL::Units::ConvertFromSysUnits(fc,WBFL::Units::Measure::KSI);
-
-      Float64 dl_u = 0;
-
-      if (size==WBFL::Materials::Rebar::Size::bs3 || size==WBFL::Materials::Rebar::Size::bs4 || size==WBFL::Materials::Rebar::Size::bs5  || size==WBFL::Materials::Rebar::Size::bs6 || size==WBFL::Materials::Rebar::Size::bs7 ||
-          size==WBFL::Materials::Rebar::Size::bs8 || size==WBFL::Materials::Rebar::Size::bs9 || size==WBFL::Materials::Rebar::Size::bs10 || size==WBFL::Materials::Rebar::Size::bs11)
-      {
-         dl_u = 1.25*ab_u*fy_u / sqrt(fc_u);
-         dl_u = max(dl_u, 0.4 * db_u * fy_u);
-      }
-      else if (size==WBFL::Materials::Rebar::Size::bs14)
-      {
-         dl_u = 2.7*fy_u / sqrt(fc_u);
-      }
-      else if (size==WBFL::Materials::Rebar::Size::bs18)
-      {
-         dl_u = 3.5*fy_u / sqrt(fc_u);
-      }
-      else
-      {
-         CHECK(false); // an unknown bar snuck in.
-      }
-
-      dl_u = max(dl_u, 12.0);
-
-      dl = ConvertToSysUnits(dl_u,WBFL::Units::Measure::Inch);
-   }
-
-   return dl;
-}
-
 bool Rebar::IsValidHook(WBFL::Materials::Rebar::Size size,Usage usage,Hook hook)
 {
    if (hook == Hook::hookNone)
@@ -362,7 +279,7 @@ REBARDEVLENGTHDETAILS Rebar::GetRebarDevelopmentLengthDetails(WBFL::Materials::R
          if (type == WBFL::Materials::ConcreteType::UHPC)
             details.lambdaLw = 1.0; // GS 1.10.8.2.1
          else
-            details.lambdaLw = ConcreteUtil::ComputeConcreteDensityModificationFactor(type, density, isFct, Fct, fc);
+            details.lambdaLw = ConcreteUtil::ComputeConcreteDensityModificationFactor(type, density, isFct, Fct, details.fc); // system units. The local variable fc is in ksi
       }
       else
       {
@@ -389,8 +306,11 @@ REBARDEVLENGTHDETAILS Rebar::GetRebarDevelopmentLengthDetails(WBFL::Materials::R
          details.ldb1 = WBFL::Units::ConvertToSysUnits(details.ldb1, WBFL::Units::Measure::Inch);
          ldb_min = 0.0; // no minimum requirement
       }
-      else if (type == WBFL::Materials::ConcreteType::UHPC && size <= WBFL::Materials::Rebar::Size::bs8 && 14.0 < fc)
+      else if (type == WBFL::Materials::ConcreteType::UHPC && size <= WBFL::Materials::Rebar::Size::bs8 && ::IsGE(14.0, fc, 0.001))
       {
+         // UHPC GS 10.8.2.1 (GS 1.10.8.2.1), No. 8 bars and smaller with a minimum f'ci of 14.0 ksi. 14.0 ksi is included and it is a common
+         // value, the tolerance is for round off when the strength is converted to ksi.
+         // This also requires a cover of at least 2db. The cover isn't known here, it is assumed to be adequate.
          fy = Min(fy, 100.0); // fy cannot be taken greater than 100 ksi
          Float64 Nd = (fy <= 75.0 ? 10.0 : 12.0);
          details.ldb1 = Nd * db;
@@ -402,8 +322,7 @@ REBARDEVLENGTHDETAILS Rebar::GetRebarDevelopmentLengthDetails(WBFL::Materials::R
          if (type == WBFL::Materials::ConcreteType::UHPC)
          {
             // GS 1.10.8.2.1 - f'c shall not be taken greater than 15 ksi in LRFD Eq. 5.10.8.2.1a-2
-            Float64 fc_max = WBFL::Units::ConvertToSysUnits(15.0, WBFL::Units::Measure::KSI);
-            fc = Min(fc, fc_max);
+            fc = Min(fc, 15.0); // the local variable fc is in ksi
          }
 
          if (BDSManager::Edition::TenthEdition2024 <= BDSManager::GetEdition())
@@ -472,9 +391,16 @@ REBARDEVLENGTHDETAILS Rebar::GetRebarDevelopmentLengthDetails(WBFL::Materials::R
       {
          details.factor = rl_cf;
       }
-      else 
+      else if (BDSManager::Edition::SeventhEditionWith2016Interims <= BDSManager::GetEdition())
       {
-         details.factor = rl_cf / details.lambdaLw;// Eqn 5.11.2.1.1-1 was modified in LRFD 2016... using lambdaLw for lambda in the equation
+         // Eqn 5.11.2.1.1-1 was modified in LRFD 2016. lambdaLw is lambda, the concrete density modification factor. It isn't more
+         // than 1.0 for lightweight concrete and the development length is divided by it.
+         details.factor = rl_cf / details.lambdaLw;
+      }
+      else
+      {
+         // LRFD 2015 only. lambdaLw is the lightweight concrete factor of 1.3 and the development length is multiplied by it.
+         details.factor = rl_cf * details.lambdaLw;
       }
    }
    else
@@ -547,45 +473,50 @@ REBARDEVLENGTHDETAILS Rebar::GetRebarDevelopmentLengthDetails(WBFL::Materials::R
             details.ldb2 = WBFL::Units::ConvertToSysUnits(details.ldb2,WBFL::Units::Measure::Millimeter);
          }
 
-         Float64 ldb_min = WBFL::Units::ConvertToSysUnits(12.0,WBFL::Units::Measure::Millimeter);
+         Float64 ldb_min = WBFL::Units::ConvertToSysUnits(300.0,WBFL::Units::Measure::Millimeter); // 12 in. in the US edition
 
          details.ldb = Max(details.ldb1,details.ldb2,ldb_min);
       }
 
-      // Compute and apply factor for LWC
-      if (type == WBFL::Materials::ConcreteType::Normal)
-      {
-         details.factor = 1.0;
-      }
-      else
+      // Modification factors that increase the development length, LRFD 5.11.2.1.2
+      // The factors that decrease the length (5.11.2.1.3) aren't used, which is conservative.
+
+      // Lightweight concrete
+      details.lambdaLw = 1.0;
+      if (type != WBFL::Materials::ConcreteType::Normal)
       {
          if (isFct)
          {
-            // compute factor
+            // This factor can't be less than 1.0. Lightweight concrete never has a shorter development length than normal weight concrete.
             Float64 fck  = WBFL::Units::ConvertFromSysUnits(fc,WBFL::Units::Measure::KSI);
             Float64 fctk = WBFL::Units::ConvertFromSysUnits(Fct,WBFL::Units::Measure::KSI);
-
-            details.factor = 0.22 * sqrt(fck) / fctk;
-            details.factor = Min(details.factor, 1.0);
+            details.lambdaLw = Max(0.22 * sqrt(fck) / fctk, 1.0);
+         }
+         else if (type == WBFL::Materials::ConcreteType::AllLightweight)
+         {
+            details.lambdaLw = 1.3;
+         }
+         else if (type == WBFL::Materials::ConcreteType::SandLightweight)
+         {
+            details.lambdaLw = 1.2;
          }
          else
          {
-            // fct not specified
-            if (type == WBFL::Materials::ConcreteType::AllLightweight)
-            {
-               details.factor = 1.3;
-            }
-            else if (type == WBFL::Materials::ConcreteType::SandLightweight)
-            {
-               details.factor = 1.2;
-            }
-            else
-            {
-               CHECK(false); // new type?
-               details.factor = 1.0;
-            }
+            CHECK(false); // new type?
          }
       }
+
+      // Top bars, more than 12 in (300 mm) of fresh concrete is cast below the reinforcement. This was changed to 1.3 in 2015
+      const Float64 topBarLimit = (BDSManager::GetUnits() == BDSManager::Units::US ? WBFL::Units::ConvertToSysUnits(12.0, WBFL::Units::Measure::Inch) : WBFL::Units::ConvertToSysUnits(300.0, WBFL::Units::Measure::Millimeter));
+      details.lambdaRl = (topBarLimit < distFromBottom ? 1.4 : 1.0);
+
+      // Epoxy coated bars
+      details.lambdaCf = (bEpoxyCoated ? (bMeetsCoverRequirements ? 1.2 : 1.5) : 1.0);
+
+      // The product of the factors for top bars and epoxy coated bars need not be more than 1.7. The lightweight factor isn't part of the limit
+      const Float64 rl_cf = details.lambdaRl * details.lambdaCf;
+      details.bRlCfLimit = (1.7 < rl_cf);
+      details.factor = Min(rl_cf, 1.7) * details.lambdaLw;
    }
 
    details.ld = details.ldb * details.factor;

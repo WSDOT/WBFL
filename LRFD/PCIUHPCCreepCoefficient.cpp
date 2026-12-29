@@ -24,6 +24,7 @@
 
 #include <Lrfd\LrfdLib.h>
 #include <Lrfd\PCIUHPCCreepCoefficient.h>
+#include <Lrfd\CreepShrinkageFactors.h>
 
 using namespace WBFL::LRFD;
 
@@ -49,8 +50,5 @@ Float64 PCIUHPCCreepCoefficient::ComputeKf() const
 
 Float64 PCIUHPCCreepCoefficient::ComputeKtd(Float64 t) const
 {
-   t = WBFL::Units::ConvertFromSysUnits(t, WBFL::Units::Measure::Day);
-   Float64 fc = WBFL::Units::ConvertFromSysUnits(m_Fci, WBFL::Units::Measure::KSI);
-   Float64 ktd = t / (12 * (100. - 4. * fc) / (fc + 20.) + t);
-   return ktd;
+   return CreepShrinkageFactors::TimeDevelopmentFactor2015(WBFL::Units::ConvertFromSysUnits(t, WBFL::Units::Measure::Day), m_Fci);
 }

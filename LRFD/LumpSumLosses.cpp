@@ -84,12 +84,13 @@ Float64 LumpSumLosses::PermanentStrand_AtShipping() const
 
 Float64 LumpSumLosses::PermanentStrand_AfterTemporaryStrandInstallation() const
 {
+   // Lump sum losses are input for each stage. Use the loss of the stage when the temporary strands are installed.
    if (m_TempStrandUsage == Losses::TempStrandUsage::Pretensioned || m_TempStrandUsage == Losses::TempStrandUsage::PTBeforeLifting)
-      return PermanentStrand_AfterTransfer();
-   else if (m_TempStrandUsage == Losses::TempStrandUsage::PTBeforeLifting)
-      return PermanentStrand_AtLifting();
+      return PermanentStrand_AfterTransfer(); // installed before the girder is lifted, the last known loss is after transfer
+   else if (m_TempStrandUsage == Losses::TempStrandUsage::PTAfterLifting)
+      return PermanentStrand_AtLifting(); // installed right after lifting, long before the losses at shipping have developed
    else
-      return PermanentStrand_AtShipping();
+      return PermanentStrand_AtShipping(); // installed immediately before shipping
 }
 
 Float64 LumpSumLosses::PermanentStrand_BeforeTemporaryStrandRemoval() const

@@ -118,6 +118,12 @@ namespace LrfdUnitTests
 
 			Float64 fc = WBFL::Units::ConvertToSysUnits(7.5, WBFL::Units::Measure::KSI);
 
+			// normal weight concrete, not a top bar, not epoxy coated. All factors are 1.0
+			auto development_length = [fc](const WBFL::Materials::Rebar* bar)
+			{
+				return Rebar::GetRebarDevelopmentLengthDetails(bar->GetSize(), bar->GetNominalArea(), bar->GetNominalDimension(), bar->GetYieldStrength(), WBFL::Materials::ConcreteType::Normal, fc, false, 0.0, 0.0, 0.0, false, true).ld;
+			};
+
 			auto rebar_pool = RebarPool::GetInstance();
 
 			std::vector<const WBFL::Materials::Rebar*> bars;
@@ -156,14 +162,14 @@ namespace LrfdUnitTests
 			auto results_iter = us_results.begin();
 			for (; bar_iter != bar_end; bar_iter++, results_iter++)
 			{
-				Assert::AreEqual(*results_iter, Rebar::GetTensileDevelopmentLength(*(*bar_iter), fc), 0.00001);
+				Assert::AreEqual(*results_iter, development_length(*bar_iter), 0.00001);
 			}
 
 
 			BDSManager::SetUnits(BDSManager::Units::SI);
 			std::vector<Float64> si_results
 			{
-				0.30499999999999999,
+				0.300, // the minimum, LRFD SI 5.11.2.1.1
 				0.31522830344373237,
 				0.39403537930466553,
 				0.47284245516559859,
@@ -182,7 +188,7 @@ namespace LrfdUnitTests
 			results_iter = si_results.begin();
 			for (; bar_iter != bar_end; bar_iter++, results_iter++)
 			{
-				Assert::AreEqual(*results_iter, Rebar::GetTensileDevelopmentLength(*(*bar_iter), fc), 0.00001);
+				Assert::AreEqual(*results_iter, development_length(*bar_iter), 0.00001);
 			}
 		}
 
@@ -430,6 +436,140 @@ namespace LrfdUnitTests
 			Assert::AreEqual(0.0, details.ldb2);
 			Assert::AreEqual(13.942740046326076, details.ldb);
 			Assert::AreEqual(18.125562060223899, details.ld);
+		}
+
+		// #5 Grade 60 bar, f'c = 5 ksi. The basic development length is 0.4(db)(fy) = 0.4(0.625)(60) = 15 in
+		REBARDEVLENGTHDETAILS GetNo5BarBefore2015(WBFL::Materials::ConcreteType type, Float64 fct, Float64 distFromBottom, bool bEpoxy, bool bMeetsCover)
+		{
+			const Float64 in = WBFL::Units::ConvertToSysUnits(1.0, WBFL::Units::Measure::Inch);
+			const Float64 ksi = WBFL::Units::ConvertToSysUnits(1.0, WBFL::Units::Measure::KSI);
+			auto details = Rebar::GetRebarDevelopmentLengthDetails(WBFL::Materials::Rebar::Size::bs5, 0.31 * in * in, 0.625 * in, 60 * ksi, type, 5 * ksi, 0.0 < fct, fct * ksi, 0.0, distFromBottom * in, bEpoxy, bMeetsCover);
+			Assert::AreEqual(15.0, details.ldb / in, 1e-6);
+			Assert::AreEqual(15.0 * details.factor, details.ld / in, 1e-6);
+			return details;
+		}
+
+		// LRFD 2005 5.11.2.1.2, 0.22sqrt(f'c)/fct >= 1.0
+		TEST_METHOD(DevelopmentLengthBefore2015_LightweightConcrete)
+		{
+			using WBFL::Materials::ConcreteType;
+			BDSAutoVersion av;
+			BDSManager::SetEdition(BDSManager::Edition::ThirdEditionWith2005Interims);
+			BDSManager::SetUnits(BDSManager::Units::US);
+			for (auto type : { ConcreteType::SandLightweight, ConcreteType::AllLightweight })
+			{
+				Assert::AreEqual(0.22 * sqrt(5.0) / 0.40, GetNo5BarBefore2015(type, 0.40, 0, false, true).factor, 1e-6);
+				Assert::AreEqual(1.0, GetNo5BarBefore2015(type, 0.55, 0, false, true).factor, 1e-6); // never reduces the length
+			}
+			Assert::AreEqual(1.2, GetNo5BarBefore2015(ConcreteType::SandLightweight, 0, 0, false, true).factor, 1e-6);
+			Assert::AreEqual(1.3, GetNo5BarBefore2015(ConcreteType::AllLightweight, 0, 0, false, true).factor, 1e-6);
+		}
+
+		// LRFD 2005 5.11.2.1.2, 1.4 for top bars, 1.5 or 1.2 for epoxy coated bars, the product is not more than 1.7
+		TEST_METHOD(DevelopmentLengthBefore2015_TopBarsAndEpoxyCoatedBars)
+		{
+			using WBFL::Materials::ConcreteType;
+			BDSAutoVersion av;
+			BDSManager::SetEdition(BDSManager::Edition::ThirdEditionWith2005Interims);
+			BDSManager::SetUnits(BDSManager::Units::US);
+			auto factor = [&](Float64 dist, bool bEpoxy, bool bMeetsCover) {return GetNo5BarBefore2015(ConcreteType::Normal, 0, dist, bEpoxy, bMeetsCover).factor; };
+			Assert::AreEqual(1.0, factor(0, false, true), 1e-6);
+			Assert::AreEqual(1.0, factor(12, false, true), 1e-6); // must be more than 12 in
+			Assert::AreEqual(1.4, factor(12.1, false, true), 1e-6);
+			Assert::AreEqual(1.2, factor(0, true, true), 1e-6);
+			Assert::AreEqual(1.5, factor(0, true, false), 1e-6);
+			Assert::AreEqual(1.4 * 1.2, factor(20, true, true), 1e-6);
+			Assert::AreEqual(1.7, factor(20, true, false), 1e-6); // 1.4*1.5 = 2.1
+
+			auto details = GetNo5BarBefore2015(ConcreteType::AllLightweight, 0, 20, true, false);
+			Assert::IsTrue(details.bRlCfLimit);
+			Assert::AreEqual(1.4, details.lambdaRl);
+			Assert::AreEqual(1.5, details.lambdaCf);
+			Assert::AreEqual(1.3, details.lambdaLw);
+			Assert::AreEqual(1.7 * 1.3, details.factor, 1e-6); // the limit doesn't include the lightweight factor
+			Assert::IsFalse(GetNo5BarBefore2015(ConcreteType::Normal, 0, 20, true, true).bRlCfLimit);
+		}
+
+		// LRFD 2015 5.11.2.1.1 and 5.11.2.1.2. The basic development length is multiplied by 1.3 for lightweight concrete, fct isn't used
+		TEST_METHOD(DevelopmentLength2015_LightweightConcrete)
+		{
+			using WBFL::Materials::ConcreteType;
+			const Float64 in = WBFL::Units::ConvertToSysUnits(1.0, WBFL::Units::Measure::Inch);
+			const Float64 ksi = WBFL::Units::ConvertToSysUnits(1.0, WBFL::Units::Measure::KSI);
+			BDSAutoVersion av;
+			BDSManager::SetEdition(BDSManager::Edition::SeventhEditionWith2015Interims);
+			for (auto [type, factor] : { std::make_pair(ConcreteType::Normal, 1.0), std::make_pair(ConcreteType::SandLightweight, 1.3), std::make_pair(ConcreteType::AllLightweight, 1.3) })
+			{
+				for (bool bHasFct : { false, true })
+				{
+					auto details = Rebar::GetRebarDevelopmentLengthDetails(WBFL::Materials::Rebar::Size::bs5, 0.31 * in * in, 0.625 * in, 60 * ksi, type, 5 * ksi, bHasFct, 0.4 * ksi, 0.0, 0.0, false, true);
+					Assert::AreEqual(factor, details.lambdaLw);
+					Assert::AreEqual(factor, details.factor, 1e-10);
+					Assert::AreEqual(2.4 * 0.625 * 60 / sqrt(5.0) * factor, details.ld / in, 1e-6);
+
+					// combined with the factor for top bars
+					details = Rebar::GetRebarDevelopmentLengthDetails(WBFL::Materials::Rebar::Size::bs5, 0.31 * in * in, 0.625 * in, 60 * ksi, type, 5 * ksi, bHasFct, 0.4 * ksi, 0.0, 20 * in, false, true);
+					Assert::AreEqual(1.3 * factor, details.factor, 1e-10);
+				}
+			}
+		}
+
+		// LRFD 2016 5.4.2.8, lambda = 4.7fct/sqrt(f'c) <= 1.0
+		TEST_METHOD(DevelopmentLengthSince2016_LightweightConcreteWithSplittingStrength)
+		{
+			using WBFL::Materials::ConcreteType;
+			const Float64 in = WBFL::Units::ConvertToSysUnits(1.0, WBFL::Units::Measure::Inch);
+			const Float64 ksi = WBFL::Units::ConvertToSysUnits(1.0, WBFL::Units::Measure::KSI);
+			auto compute = [&](Float64 fct)
+			{
+				return Rebar::GetRebarDevelopmentLengthDetails(WBFL::Materials::Rebar::Size::bs5, 0.31 * in * in, 0.625 * in, 60 * ksi, ConcreteType::SandLightweight, 5 * ksi, true, fct * ksi, 0.0, 0.0, false, true);
+			};
+			const Float64 lambda = 4.7 * 0.4 / sqrt(5.0); // 0.841
+
+			BDSAutoVersion av;
+			for (auto edition : { BDSManager::Edition::SeventhEditionWith2016Interims, BDSManager::Edition::NinthEdition2020 })
+			{
+				BDSManager::SetEdition(edition);
+				Assert::AreEqual(lambda, compute(0.4).lambdaLw, 1e-6);
+				Assert::AreEqual(2.4 * 0.625 * 60 / sqrt(5.0) / lambda, compute(0.4).ld / in, 1e-5);
+				Assert::AreEqual(1.0, compute(0.6).lambdaLw, 1e-6); // not more than 1.0
+			}
+
+			// lambda is in the equation for the basic development length, LRFD 2024 5.10.8.2.1a-2
+			BDSManager::SetEdition(BDSManager::Edition::TenthEdition2024);
+			Assert::AreEqual(lambda, compute(0.4).lambdaLw, 1e-6);
+			Assert::AreEqual(0.17 * 0.625 * pow(60 / (1.97 * lambda * pow(5.0, 0.25)), 2), compute(0.4).ld / in, 1e-5);
+		}
+
+		// UHPC GS 10.8.2.1
+		TEST_METHOD(DevelopmentLength_UHPC)
+		{
+			using Size = WBFL::Materials::Rebar::Size;
+			const Float64 in = WBFL::Units::ConvertToSysUnits(1.0, WBFL::Units::Measure::Inch);
+			const Float64 ksi = WBFL::Units::ConvertToSysUnits(1.0, WBFL::Units::Measure::KSI);
+			auto ld = [&](Size size, Float64 Ab, Float64 db, Float64 fy, Float64 fc)
+			{
+				return Rebar::GetRebarDevelopmentLengthDetails(size, Ab * in * in, db * in, fy * ksi, WBFL::Materials::ConcreteType::UHPC, fc * ksi, false, 0.0, 0.0, 20 * in, false, true).ld / in;
+			};
+
+			BDSAutoVersion av;
+			BDSManager::SetEdition(BDSManager::Edition::NinthEdition2020);
+
+			// No. 8 bars and smaller with a minimum concrete strength of 14 ksi
+			for (Float64 fc : { 14.0, 14.1, 22.0 })
+			{
+				Assert::AreEqual(10 * 0.625, ld(Size::bs5, 0.31, 0.625, 60, fc), 1e-6);
+				Assert::AreEqual(10 * 0.625, ld(Size::bs5, 0.31, 0.625, 75, fc), 1e-6);
+				Assert::AreEqual(12 * 1.0, ld(Size::bs8, 0.79, 1.0, 100, fc), 1e-6);
+			}
+
+			// all other cases use the LRFD equation, f'c is not more than 15 ksi
+			Assert::AreEqual(2.4 * 0.625 * 60 / sqrt(13.9), ld(Size::bs5, 0.31, 0.625, 60, 13.9), 1e-5);
+			Assert::AreEqual(2.4 * 1.128 * 60 / sqrt(14.5), ld(Size::bs9, 1.0, 1.128, 60, 14.5), 1e-5);
+			Assert::AreEqual(2.4 * 1.128 * 60 / sqrt(15.0), ld(Size::bs9, 1.0, 1.128, 60, 22.0), 1e-5);
+
+			BDSManager::SetEdition(BDSManager::Edition::TenthEdition2024);
+			Assert::AreEqual(0.17 * 1.128 * pow(60 / (1.97 * pow(15.0, 0.25)), 2), ld(Size::bs9, 1.0, 1.128, 60, 22.0), 1e-5);
 		}
 	};
 }

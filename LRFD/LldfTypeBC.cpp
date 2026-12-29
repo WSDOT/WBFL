@@ -104,6 +104,15 @@ bool LldfTypeBC::InteriorMomentEquationRule(bool bSISpec, bool doThrow) const
    if ( m_Savg<=smin-1.0e-05)
       return NotApplicable(doThrow, XRangeOfApplicability::Reason::Spacing, _T("Beam spacing is out of range (too small). See Table 4.6.2.2.2b-1"), _T(__FILE__), __LINE__);
 
+   // The maximum spacing is 11.5 ft in the 1994 and 1996 tables, and the tables don't have a method for larger spacings.
+   // "Use Lever Rule" for larger spacings came with the 1997 interims, see SpacingTriggersLeverRule, so there isn't a maximum since then.
+   if ( BDSManager::GetEdition() < BDSManager::Edition::FirstEditionWith1997Interims )
+   {
+      Float64 smax = WBFL::Units::ConvertToSysUnits( bSISpec ? 3500. : 11.5, bSISpec ? WBFL::Units::Measure::Millimeter : WBFL::Units::Measure::Feet);
+      if ( smax+1.0e-05 < m_Savg )
+         return NotApplicable(doThrow, XRangeOfApplicability::Reason::Spacing, _T("Beam spacing is out of range (too large). See Table 4.6.2.2.2b-1"), _T(__FILE__), __LINE__);
+   }
+
    Float64 lmin = WBFL::Units::ConvertToSysUnits( bSISpec ? 6000. : 20., bSISpec ? WBFL::Units::Measure::Millimeter : WBFL::Units::Measure::Feet);
    Float64 lmax = WBFL::Units::ConvertToSysUnits( bSISpec ? 43000. : 140., bSISpec ? WBFL::Units::Measure::Millimeter : WBFL::Units::Measure::Feet);
    if ( !InRange( lmin, m_L, lmax ) )

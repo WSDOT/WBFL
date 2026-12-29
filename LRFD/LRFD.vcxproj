@@ -193,6 +193,7 @@
     <ClCompile Include="ConcreteUtil.cpp" />
     <ClCompile Include="CreepCoefficient.cpp" />
     <ClCompile Include="CreepCoefficient2005.cpp" />
+    <ClCompile Include="CreepShrinkageFactors.cpp" />
     <ClCompile Include="ElasticShortening.cpp" />
     <ClCompile Include="UHPCCreepCoefficient.cpp" />
     <ClCompile Include="UHPCLosses.cpp" />
@@ -244,6 +245,7 @@
     <ClInclude Include="..\Include\LRFD\ConcreteUtil.h" />
     <ClInclude Include="..\Include\LRFD\CreepCoefficient.h" />
     <ClInclude Include="..\Include\LRFD\CreepCoefficient2005.h" />
+    <ClInclude Include="..\Include\LRFD\CreepShrinkageFactors.h" />
     <ClInclude Include="..\Include\LRFD\Details.h" />
     <ClInclude Include="..\Include\LRFD\ElasticShortening.h" />
     <ClInclude Include="..\Include\LRFD\UHPCCreepCoefficient.h" />

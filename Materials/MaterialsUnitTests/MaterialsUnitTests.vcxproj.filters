@@ -36,6 +36,9 @@
     <ClCompile Include="TestConfinedConcreteModel.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="TestSpallingConcreteModel.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="TestLRFDPrestressModel.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>

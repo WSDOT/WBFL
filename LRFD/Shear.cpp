@@ -169,6 +169,7 @@ static const BT gs_Data_97_interims[gs_vfc_count][gs_ex_count] =
 /* 0.250 */ {{28.0,2.36}, {28.5,2.36}, {29.0,2.32}, {30.0,2.30}, {31.0,2.28}, {32.0,2.01}, {33.0,1.64}, {34.0,1.52}, {35.5,1.40}, {38.5,1.30}, {41.5,1.25}}
 };
 
+// The printed tables of the 2000 interims and of the 3rd Edition 2004 have theta = 32.3 for v/f'c = 0.225 and a strain of 0.50e-3
 static const BT gs_Data_2000_interims[gs_vfc_count_2000][gs_ex_count_2000] = 
 {            // -0.20       -0.10         -0.05        0.0         0.125         0.25        0.50        0.75          1.00          1.50          2.00
 /* 0.075 */ {{22.3,6.32}, {20.4,4.75}, {21.0,4.10}, {21.8,3.75}, {24.3,3.24}, {26.6,2.94}, {30.5,2.59}, {33.7,2.38}, {36.4,2.23}, {40.8,1.95}, {43.9,1.67}},
@@ -177,7 +178,7 @@ static const BT gs_Data_2000_interims[gs_vfc_count_2000][gs_ex_count_2000] =
 /* 0.150 */ {{21.6,2.88}, {23.3,2.79}, {24.2,2.78}, {25.0,2.72}, {26.9,2.60}, {28.8,2.52}, {32.1,2.36}, {34.9,2.21}, {37.3,2.08}, {40.5,1.82}, {42.8,1.61}},
 /* 0.175 */ {{23.2,2.73}, {24.7,2.66}, {25.5,2.65}, {26.2,2.60}, {28.0,2.52}, {29.7,2.44}, {32.7,2.28}, {35.2,2.14}, {36.8,1.96}, {39.7,1.71}, {42.2,1.54}},
 /* 0.200 */ {{24.7,2.63}, {26.1,2.59}, {26.7,2.52}, {27.4,2.51}, {29.0,2.43}, {30.6,2.37}, {32.8,2.14}, {34.5,1.94}, {36.1,1.79}, {39.2,1.61}, {41.7,1.47}},
-/* 0.225 */ {{26.1,2.53}, {27.3,2.45}, {27.9,2.42}, {28.5,2.40}, {30.0,2.34}, {30.8,2.14}, {32.2,1.86}, {34.0,1.73}, {35.7,1.64}, {38.8,1.51}, {41.4,1.39}},
+/* 0.225 */ {{26.1,2.53}, {27.3,2.45}, {27.9,2.42}, {28.5,2.40}, {30.0,2.34}, {30.8,2.14}, {32.3,1.86}, {34.0,1.73}, {35.7,1.64}, {38.8,1.51}, {41.4,1.39}},
 /* 0.250 */ {{27.5,2.39}, {28.6,2.39}, {29.1,2.33}, {29.7,2.33}, {30.6,2.12}, {31.3,1.93}, {32.8,1.70}, {34.3,1.58}, {35.8,1.50}, {38.6,1.38}, {41.2,1.29}}
 };
 
@@ -189,7 +190,7 @@ static const BT gs_Data_2003_interims[gs_vfc_count_2003][gs_ex_count_2003] =
 /* 0.150 */ {{21.6,2.88}, {23.3,2.79}, {24.2,2.78}, {25.0,2.72}, {26.9,2.60}, {28.8,2.52}, {32.1,2.36}, {34.9,2.21}, {37.3,2.08}},
 /* 0.175 */ {{23.2,2.73}, {24.7,2.66}, {25.5,2.65}, {26.2,2.60}, {28.0,2.52}, {29.7,2.44}, {32.7,2.28}, {35.2,2.14}, {36.8,1.96}},
 /* 0.200 */ {{24.7,2.63}, {26.1,2.59}, {26.7,2.52}, {27.4,2.51}, {29.0,2.43}, {30.6,2.37}, {32.8,2.14}, {34.5,1.94}, {36.1,1.79}},
-/* 0.225 */ {{26.1,2.53}, {27.3,2.45}, {27.9,2.42}, {28.5,2.40}, {30.0,2.34}, {30.8,2.14}, {32.2,1.86}, {34.0,1.73}, {35.7,1.64}},
+/* 0.225 */ {{26.1,2.53}, {27.3,2.45}, {27.9,2.42}, {28.5,2.40}, {30.0,2.34}, {30.8,2.14}, {32.3,1.86}, {34.0,1.73}, {35.7,1.64}},
 /* 0.250 */ {{27.5,2.39}, {28.6,2.39}, {29.1,2.33}, {29.7,2.33}, {30.6,2.12}, {31.3,1.93}, {32.8,1.70}, {34.3,1.58}, {35.8,1.50}}
 };
 
@@ -203,6 +204,9 @@ BT get_beta_theta(Int16 row,Int16 col)
    else if ( BDSManager::Edition::FirstEditionWith1997Interims <= version && // 1997 - 1999
              version < BDSManager::Edition::SecondEditionWith2000Interims )
    {
+      // The printed table of the 2nd Edition 1998 has beta = 2.44 for v/f'c = 0.225 and a strain of -0.15e-3.
+      // The 1997 interims and the editions before them have 2.38. The other values are the same.
+      if (BDSManager::Edition::SecondEdition1998 <= version && gs_vfc[row] == 0.225 && gs_ex[col] == -0.15e-3) return BT{ 27.0, 2.44 };
       return gs_Data_97_interims[row][col];
    }
    else if ( BDSManager::Edition::SecondEditionWith2000Interims <= version && version <= BDSManager::Edition::SecondEditionWith2002Interims )
@@ -790,7 +794,8 @@ void compute_theta_and_beta3_tbl1(ShearData* pData, bool bWSDOT)
    // The computed strain is less than the strain limit in the left most column. The solution is column 0
    if ( col < 0 )
    {
-      col = 0; 
+      col = 0;
+      pData->ex = ex_last; // the loop ended without recording the strain
    }
 
    CHECK(0 <= col && col < get_ex_count());
@@ -842,6 +847,12 @@ void compute_theta_and_beta3_tbl2(ShearData* pData, bool bWSDOT)
    Float64 ag  = pData->ag;
 
    Int16 eqn = 2;
+
+   // The shear stress isn't used to select a row of table 2, but it is needed by others.
+   // Strut and tie analysis is required at the critical section if v/f'c is more than 0.18, LRFD 5.8.3.2
+   const Float64 v = (Vu - phi*Vp)/(phi*bv*dv);
+   pData->vu = v;
+   pData->vufc = v/fc;
 
    // Setup problem
    // 5.8.3.4.2-5
@@ -979,7 +990,8 @@ void compute_theta_and_beta3_tbl2(ShearData* pData, bool bWSDOT)
    // The computed strain is less than the strain limit in the left most column. The solution is column 0
    if ( col < 0 )
    {
-      col = 0; 
+      col = 0;
+      pData->ex = ex_last; // the loop ended without recording the strain
    }
 
    CHECK(0 <= col && col < get_ex_count_mtr());
@@ -1215,7 +1227,8 @@ void compute_theta_and_beta4(ShearData* pData)
       // The computed strain is less than the strain limit in the left most column. The solution is column 0
       if ( col < 0 )
       {
-         col = 0; 
+         col = 0;
+         pData->ex = ex_last; // the loop ended without recording the strain
       }
 
       CHECK(0 <= col && col < get_ex_count_mtr());
@@ -1515,14 +1528,19 @@ void get_col_index(Float64 ex,Int16* pc1,Int16* pc2)
    *pc2 = -1;
 
    // Find the column index
-   for ( Int16 i = 0; i < get_ex_count()-1; i++ )
+   // The tolerance is only for round off at the ends of the table. Don't use it to select the column. The strains in the table
+   // are about 0.0001 and the tolerance is 0.00001, so a strain that is a little more than a value in the table would be
+   // extrapolated from the columns to the left instead of interpolated between the columns on both sides of it.
+   const Int16 last = get_ex_count()-1;
+   if ( IsLE(get_ex(0),ex) && IsLE(ex,get_ex(last)) )
    {
-      if ( InRange(get_ex(i),ex,get_ex(i+1) ) )
+      Int16 i = 0;
+      while ( i < last-1 && get_ex(i+1) < ex )
       {
-         *pc1 = i;
-         *pc2 = i+1;
-         break;
+         i++;
       }
+      *pc1 = i;
+      *pc2 = i+1;
    }
 
    // Column indexes should not be the same

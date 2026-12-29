@@ -1,6 +1,8 @@
 #include "pch.h"
 #include "CppUnitTest.h"
 #include <GeomModel/Circle.h>
+#include <GeomModel/CompositeShape.h>
+#include <GeomModel/ShapeProperties.h>
 #include <GeomModel/Rectangle.h>
 #include <GeomModel/Polygon.h>
 #include <GeomModel/Vector2d.h>
@@ -150,6 +152,85 @@ namespace EngToolsUnitTests
 			}
 			auto solution = PrandtlMembraneSolver::Solve(&shape, 0.5, 0.5);
 			Assert::IsTrue(solution.GetFiniteDifferenceMesh()->HasSymmetry());
+		}
+
+		static WBFL::Geometry::Polygon MakePolygon(const std::vector<std::pair<Float64, Float64>>& points, bool bTurn = false)
+		{
+			WBFL::Geometry::Polygon shape;
+			for (const auto& [x, y] : points)
+			{
+				if (bTurn) shape.AddPoint(-y, x); else shape.AddPoint(x, y);
+			}
+			return shape;
+		}
+
+		// A slab with three legs has gaps between the legs. Turned a quarter it is an E, and every row of its mesh is in one piece. Turning doesn't change J.
+		TEST_METHOD(GapsBetweenLegs)
+		{
+			const std::vector<std::pair<Float64, Float64>> points{ {-10,6}, {10,6}, {10,-6}, {7,-6}, {7,3}, {1.5,3}, {1.5,-6}, {-1.5,-6}, {-1.5,3}, {-7,3}, {-7,-6}, {-10,-6} };
+			const auto comb = MakePolygon(points), E = MakePolygon(points, true);
+			const Float64 area = 20*3 + 3*3*9;
+
+			const auto expected = PrandtlMembraneSolver::Solve(&E, 0.25, 0.25);
+			Assert::AreEqual(area, expected.GetFiniteDifferenceMesh()->GetMeshArea(), 1e-6);
+			for (bool bIgnoreSymmetry : { false, true })
+			{
+				const auto solution = PrandtlMembraneSolver::Solve(&comb, 0.25, 0.25, bIgnoreSymmetry);
+				Assert::AreEqual(!bIgnoreSymmetry, solution.GetFiniteDifferenceMesh()->HasSymmetry());
+				Assert::AreEqual(area, solution.GetFiniteDifferenceMesh()->GetMeshArea(), 1e-6);
+				Assert::AreEqual(1.0, solution.GetJ()/expected.GetJ(), 1e-6);
+				Assert::AreEqual(1.0, solution.GetTmaxPerUnitTorque()/expected.GetTmaxPerUnitTorque(), 1e-6);
+			}
+
+			// thin rectangles: 3 legs and the slab, each with J = b*t^3/3 less the ends. The legs and the slab make each other stiffer where they meet.
+			Assert::AreEqual(1.0, expected.GetJ() / ((20 + 3*9) * 27 / 3.), 0.1);
+		}
+
+		// The gaps are only on one side of the axis, so half of the shape isn't enough
+		TEST_METHOD(GapOnOneSide_FullMesh)
+		{
+			const std::vector<std::pair<Float64, Float64>> points{ {-10,6}, {10,6}, {10,-6}, {-10,-6}, {-10,-3}, {-4,-3}, {-4,3}, {-10,3} };
+			const std::vector<std::pair<Float64, Float64>> slot{ {-10,6}, {10,6}, {10,-6}, {4,-6}, {4,3}, {2,3}, {2,-6}, {-10,-6} };
+			for (const auto& p : { points, slot })
+			{
+				const auto shape = MakePolygon(p), turned = MakePolygon(p, true);
+				const auto a = PrandtlMembraneSolver::Solve(&shape, 0.25, 0.25), b = PrandtlMembraneSolver::Solve(&turned, 0.25, 0.25, true);
+				Assert::IsFalse(a.GetFiniteDifferenceMesh()->HasSymmetry());
+				Assert::AreEqual(shape.GetProperties().GetArea(), a.GetFiniteDifferenceMesh()->GetMeshArea(), 1e-6);
+				Assert::AreEqual(1.0, a.GetJ()/b.GetJ(), 1e-6);
+			}
+		}
+
+		// The membrane isn't zero around an enclosed void, so the void can't be left out like a gap. It is part of the shape.
+		TEST_METHOD(EnclosedVoid_IsFilled)
+		{
+			WBFL::Geometry::CompositeShape tube;
+			tube.AddShape(WBFL::Geometry::Rectangle(WBFL::Geometry::Point2d(0, 0), 10., 20.));
+			tube.AddShape(WBFL::Geometry::Rectangle(WBFL::Geometry::Point2d(0, 0), 4., 12.), WBFL::Geometry::CompositeShape::ShapeType::Void);
+			WBFL::Geometry::Rectangle solid(WBFL::Geometry::Point2d(0, 0), 10., 20.);
+			for (bool bIgnoreSymmetry : { false, true })
+			{
+				const auto a = PrandtlMembraneSolver::Solve(&tube, 0.25, 0.25, bIgnoreSymmetry), b = PrandtlMembraneSolver::Solve(&solid, 0.25, 0.25, bIgnoreSymmetry);
+				Assert::AreEqual(200., a.GetFiniteDifferenceMesh()->GetMeshArea(), 1e-6);
+				Assert::AreEqual(b.GetJ(), a.GetJ());
+			}
+		}
+
+		// The rows of the flanges are on different sides of the web. The equations of a node next to the web are farther apart than the nodes in the longest row.
+		TEST_METHOD(ZShape)
+		{
+			const std::vector<std::pair<Float64, Float64>> points{ {-10,6}, {1.5,6}, {1.5,-3}, {10,-3}, {10,-6}, {-1.5,-6}, {-1.5,3}, {-10,3} };
+			const std::vector<std::pair<Float64, Float64>> step{ {-10,3}, {1,3}, {1,0}, {10,0}, {10,-3}, {-1,-3}, {-1,0}, {-10,0} };
+			// One row of elements joins the two parts. The matrix of the equations was too narrow for this shape.
+			const std::vector<std::pair<Float64, Float64>> strip{ {-1,3}, {10,3}, {10,-0.25}, {1,-0.25}, {1,-3}, {-10,-3}, {-10,0}, {-1,0} };
+			auto mirror = [](auto p) { for (auto& [x, y] : p) x = -x; return p; };
+			for (const auto& p : { points, step, strip, mirror(points), mirror(step), mirror(strip) })
+			{
+				const auto Z = MakePolygon(p), N = MakePolygon(p, true);
+				const auto a = PrandtlMembraneSolver::Solve(&Z, 0.25, 0.25), b = PrandtlMembraneSolver::Solve(&N, 0.25, 0.25);
+				Assert::AreEqual(Z.GetProperties().GetArea(), a.GetFiniteDifferenceMesh()->GetMeshArea(), 1e-6);
+				Assert::AreEqual(1.0, a.GetJ()/b.GetJ(), 1e-6);
+			}
 		}
 
 		TEST_METHOD(Threads_SameSolution)

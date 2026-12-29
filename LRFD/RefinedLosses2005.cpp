@@ -27,6 +27,7 @@
 #include <Lrfd/BDSManager.h>
 #include <Lrfd\XPsLosses.h>
 #include <System\XProgrammingError.h>
+#include <Lrfd\CreepShrinkageFactors.h>
 
 using namespace WBFL::LRFD;
 
@@ -776,7 +777,7 @@ void RefinedLosses2005::UpdateLongTermLosses() const
 
 Float64 RefinedLosses2005::GetShrinkageHumidityFactor_Girder() const
 {
-   return 2.0 - 0.014 * m_H;
+   return CreepShrinkageFactors::ShrinkageHumidityFactor(m_H);
 }
 
 Float64 RefinedLosses2005::GetShrinkageHumidityFactor_Deck() const
@@ -929,11 +930,12 @@ void RefinedLosses2005::UpdateHaulingLosses() const
    Float64 ti = WBFL::Units::ConvertFromSysUnits(m_ti,WBFL::Units::Measure::Day); // need ti in days for creep calculations
 
    Float64 fpj = IsZero(m_ApsTemp) ? 0 : m_FpjTemp;
-   Float64 fpt = fpj - m_dfpR0[TEMPORARY_STRAND];
-   if ( m_SectionProperties == SectionPropertiesType::Gross )
-   {
-      fpt -= m_dfpES[TEMPORARY_STRAND];
-   }
+   // fpt is the stress in the strand immediately after transfer (LRFD 5.9.5.4.2c, 5.9.3.4.2c). Elastic shortening is subtracted for gross
+   // and transformed sections. The rule not to include elastic losses with transformed sections (LRFD C5.9.5.2.3a, C5.9.3.2.3a) is for the
+   // prestressing force applied to the section to find concrete stresses. The same commentary says that the effective prestress in the
+   // strand is the jacking stress minus the elastic and time-dependent losses.
+   // Relaxation before deck placement and the values in PGSuper's report, GetTemporaryStrandFpt and GetPermanentStrandFpt, use the same fpt.
+   Float64 fpt = fpj - m_dfpR0[TEMPORARY_STRAND] - m_dfpES[TEMPORARY_STRAND];
 
    switch(m_RelaxationMethod)
    {
@@ -961,15 +963,13 @@ void RefinedLosses2005::UpdateHaulingLosses() const
    {
       // See PCI Guidelines for the use of epoxy-coated strand
       // PCI Journal July-August 1993. Section 5.3
+      // Epoxy-coated strand has twice the relaxation loss of uncoated strand. Apply this once for each type of strand:
+      // the permanent strands are done below, after their relaxation is computed.
       m_dfpR1H[TEMPORARY_STRAND] *= 2;
    }
 
    fpj = IsZero(m_ApsPerm) ? 0 : m_FpjPerm;
-   fpt = fpj - m_dfpR0[PERMANENT_STRAND];
-   if ( m_SectionProperties == SectionPropertiesType::Gross )
-   {
-      fpt -= m_dfpES[PERMANENT_STRAND];
-   }
+   fpt = fpj - m_dfpR0[PERMANENT_STRAND] - m_dfpES[PERMANENT_STRAND];
 
    switch(m_RelaxationMethod)
    {
@@ -998,13 +998,6 @@ void RefinedLosses2005::UpdateHaulingLosses() const
       // See PCI Guidelines for the use of epoxy-coated strand
       // PCI Journal July-August 1993. Section 5.3
       m_dfpR1H[PERMANENT_STRAND] *= 2;
-   }
-
-   if ( m_CoatingTemp != WBFL::Materials::PsStrand::Coating::None )
-   {
-      // See PCI Guidelines for the use of epoxy-coated strand
-      // PCI Journal July-August 1993. Section 5.3
-      m_dfpR1H[TEMPORARY_STRAND] *= 2;
    }
 
    // Total time dependent losses at shipping

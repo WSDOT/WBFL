@@ -39,6 +39,9 @@
     <ClCompile Include="TestCreepCoefficient2005.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="TestCreepShrinkageFactors.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="TestElasticShortening.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>

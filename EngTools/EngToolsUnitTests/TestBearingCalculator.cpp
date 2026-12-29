@@ -375,6 +375,78 @@ namespace EngToolsUnitTests
 
 		};
 
+      // A 9 x 24 in bearing with 5 in of elastomer. Method A uses the average shear modulus and Method B the minimum one,
+      // so with the usual range of 0.080 to 0.175 ksi they are on different sides of the suggested limit of 0.125 in (LRFD 14.7.5.3.6).
+      static void CreateFlexibleBearing(Bearing& brg, BearingLoads& loads)
+      {
+         using namespace WBFL::Units;
+         brg.SetLength(ConvertToSysUnits(9, Measure::Inch));
+         brg.SetWidth(ConvertToSysUnits(24, Measure::Inch));
+         brg.SetIntermediateLayerThickness(ConvertToSysUnits(0.5, Measure::Inch));
+         brg.SetNumIntLayers(9);
+         brg.SetCoverThickness(ConvertToSysUnits(0.25, Measure::Inch));
+         brg.SetSteelShimThickness(ConvertToSysUnits(0.0747, Measure::Inch));
+         brg.SetShearModulusMinimum(ConvertToSysUnits(0.080, Measure::KSI));
+         brg.SetShearModulusMaximum(ConvertToSysUnits(0.175, Measure::KSI));
+         brg.SetYieldStrength(ConvertToSysUnits(36, Measure::KSI));
+         brg.SetFatigueThreshold(ConvertToSysUnits(24, Measure::KSI));
+         loads.SetDeadLoad(ConvertToSysUnits(100, Measure::Kip));
+         loads.SetLiveLoad(ConvertToSysUnits(100, Measure::Kip));
+      }
+
+      // The checks used 0.125 in, whatever the limit of the project was
+      TEST_METHOD(LiveLoadDeflection_LimitOfTheProject)
+      {
+         Bearing brg;
+         BearingLoads loads;
+         CreateFlexibleBearing(brg, loads);
+         const auto spec = WBFL::LRFD::BDSManager::Edition::TenthEdition2024;
+
+         // the deflections are 0.088 in and 0.141 in
+         auto check = [&](Float64 limit, bool bMethodA, bool bMethodB)
+         {
+            BearingProjectCriteria project;
+            project.MaximumLiveLoadDeflection = WBFL::Units::ConvertToSysUnits(limit, WBFL::Units::Measure::Inch);
+            const auto artifact = BearingCalculator().CheckBearing(brg, loads, BearingDesignCriteria(brg, loads, spec, project));
+            Assert::AreEqual(bMethodA, artifact.MaximumLiveLoadDeflectionMethodACheck());
+            Assert::AreEqual(bMethodB, artifact.MaximumLiveLoadDeflectionMethodBCheck());
+         };
+         check(0.0625, false, false);
+         check(0.125, true, false);
+         check(0.1875, true, true);
+      }
+
+      TEST_METHOD(LiveLoadDeflection_SelectedMethod)
+      {
+         Bearing brg;
+         BearingLoads loads;
+         CreateFlexibleBearing(brg, loads);
+         const auto spec = WBFL::LRFD::BDSManager::Edition::TenthEdition2024;
+
+         // S = 216/(2*0.5*(9 + 24)) = 6.545, d = P*hrt/(A*4.8*G*S^2)
+         const Float64 inch = WBFL::Units::ConvertToSysUnits(1.0, WBFL::Units::Measure::Inch);
+         const Float64 a = BearingCalculator().GetInstantaneousLiveLoadDeflection(brg, loads, spec, BearingAnalysisMethod::MethodA);
+         const Float64 b = BearingCalculator().GetInstantaneousLiveLoadDeflection(brg, loads, spec, BearingAnalysisMethod::MethodB);
+         Assert::AreEqual(0.08828, a / inch, 0.00001);
+         Assert::AreEqual(0.14070, b / inch, 0.00001);
+
+         const BearingProjectCriteria project;
+         Assert::IsFalse(project.IsLiveLoadDeflectionExceeded(a));
+         Assert::IsTrue(project.IsLiveLoadDeflectionExceeded(b));
+         Assert::IsFalse(project.IsLiveLoadDeflectionExceeded(project.MaximumLiveLoadDeflection));
+      }
+
+      TEST_METHOD(TotalLoad_LimitIsOptional)
+      {
+         BearingProjectCriteria project;
+         project.MaximumTotalLoad = 1000;
+         project.bMaximumTotalLoad = false;
+         Assert::IsFalse(project.IsTotalLoadExceeded(1001));
+         project.bMaximumTotalLoad = true;
+         Assert::IsTrue(project.IsTotalLoadExceeded(1001));
+         Assert::IsFalse(project.IsTotalLoadExceeded(1000));
+      }
+
 		//TO DO: add stability failure when applicable
 
         

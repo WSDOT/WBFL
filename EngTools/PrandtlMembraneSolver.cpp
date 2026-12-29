@@ -78,7 +78,11 @@ PrandtlMembraneSolution PrandtlMembraneSolver::Solve(const WBFL::Geometry::Shape
 
    IndexType nInteriorNodes = mesh->GetInteriorNodeCount();
    PRECONDITIONX(0 < nInteriorNodes, _T("the mesh elements are too large for the shape"));
-   IndexType bw = 2 * mesh->GetMaxIntriorNodesPerRow() + 1;
+
+   // The equation of a node has the nodes beside, above and below it. The nodes are numbered row by row, so the difference between the
+   // indices is about the number of nodes in a row. It can be more if the parts of the shape above and below a thin strip are on different sides.
+   IndexType half_band_width = Max(mesh->GetMaxIntriorNodesPerRow(), mesh->GetMaxNodeIndexDifference());
+   IndexType bw = 2 * half_band_width + 1;
    WBFL::Math::UnsymmetricBandedMatrix matrix(nInteriorNodes, bw);
    BuildMatrix(mesh, matrix);
 
@@ -173,59 +177,55 @@ void BuildMatrixRow(IndexType startMeshRowIdx, IndexType endMeshRowIdx, const st
 
    for (IndexType meshRowIdx = startMeshRowIdx; meshRowIdx <= endMeshRowIdx; meshRowIdx++)
    {
-      auto [gridRowStartIdx, startElementIdx, endElementIdx] = mesh->GetElementRange(meshRowIdx);
-      if (bIsSymmetric)
+      IndexType elementIdxThisRow = 0;
+      const auto nRuns = mesh->GetElementRunCount(meshRowIdx);
+      for (IndexType runIdx = 0; runIdx < nRuns; runIdx++)
       {
-         // the loop below doesn't cover the last element in the row because, for full grids
-         // the right hand side of the last elements in a row are boundary nodes.
-         // for meshes with a vertical axis of symmetry, the right hand side of the last
-         // elements aren't boundaries. the loop must cover these elements so add one
-         // to the end element
-         endElementIdx++;
-      }
-
-
-      for (IndexType elementIdx = startElementIdx; elementIdx < endElementIdx; elementIdx++, gridRowStartIdx++)
-      {
-         const auto* pElement = mesh->GetElement(elementIdx);
-
-         if (pElement->Node[+FDMeshElement::Corner::BottomRight] != INVALID_INDEX)
+         // The right hand side of the last element of a run is on the boundary, so it doesn't have an equation,
+         // unless the element is at the axis of a symmetric mesh
+         auto [gridRowStartIdx, startElementIdx, endElementIdx] = mesh->GetElementRange(meshRowIdx, runIdx);
+         for (IndexType elementIdx = startElementIdx; elementIdx <= endElementIdx; elementIdx++, gridRowStartIdx++, elementIdxThisRow++)
          {
-            matrix.SetCoefficient(pElement->Node[+FDMeshElement::Corner::BottomRight], pElement->Node[+FDMeshElement::Corner::BottomRight], K0);
+            const auto* pElement = mesh->GetElement(elementIdx);
 
-            const auto* pBelowElement = mesh->GetElementBelow(meshRowIdx, elementIdx - startElementIdx);
-            if (pBelowElement && pBelowElement->Node[+FDMeshElement::Corner::BottomRight] != INVALID_INDEX)
+            if (pElement->Node[+FDMeshElement::Corner::BottomRight] != INVALID_INDEX)
             {
-               matrix.SetCoefficient(pElement->Node[+FDMeshElement::Corner::BottomRight], pBelowElement->Node[+FDMeshElement::Corner::BottomRight], K13);
-            }
+               matrix.SetCoefficient(pElement->Node[+FDMeshElement::Corner::BottomRight], pElement->Node[+FDMeshElement::Corner::BottomRight], K0);
 
-            if (pElement->Node[+FDMeshElement::Corner::BottomLeft] != INVALID_INDEX)
-            {
-               if (bIsSymmetric && gridRowStartIdx == symmetryIdx)
+               const auto* pBelowElement = mesh->GetElementBelow(meshRowIdx, elementIdxThisRow);
+               if (pBelowElement && pBelowElement->Node[+FDMeshElement::Corner::BottomRight] != INVALID_INDEX)
                {
-                  matrix.SetCoefficient(pElement->Node[+FDMeshElement::Corner::BottomRight], pElement->Node[+FDMeshElement::Corner::BottomLeft], K24_Sym);
+                  matrix.SetCoefficient(pElement->Node[+FDMeshElement::Corner::BottomRight], pBelowElement->Node[+FDMeshElement::Corner::BottomRight], K13);
                }
-               else
+
+               if (pElement->Node[+FDMeshElement::Corner::BottomLeft] != INVALID_INDEX)
                {
-                  matrix.SetCoefficient(pElement->Node[+FDMeshElement::Corner::BottomRight], pElement->Node[+FDMeshElement::Corner::BottomLeft], K24);
+                  if (bIsSymmetric && gridRowStartIdx == symmetryIdx)
+                  {
+                     matrix.SetCoefficient(pElement->Node[+FDMeshElement::Corner::BottomRight], pElement->Node[+FDMeshElement::Corner::BottomLeft], K24_Sym);
+                  }
+                  else
+                  {
+                     matrix.SetCoefficient(pElement->Node[+FDMeshElement::Corner::BottomRight], pElement->Node[+FDMeshElement::Corner::BottomLeft], K24);
+                  }
                }
-            }
 
-            if (pElement->Node[+FDMeshElement::Corner::TopRight] != INVALID_INDEX)
-            {
-               matrix.SetCoefficient(pElement->Node[+FDMeshElement::Corner::BottomRight], pElement->Node[+FDMeshElement::Corner::TopRight], K13);
-            }
-
-            if (!bIsSymmetric || gridRowStartIdx != symmetryIdx)
-            {
-               const auto* pNextElement = mesh->GetElement(elementIdx + 1);
-               if (pNextElement->Node[+FDMeshElement::Corner::BottomRight] != INVALID_INDEX)
+               if (pElement->Node[+FDMeshElement::Corner::TopRight] != INVALID_INDEX)
                {
-                  matrix.SetCoefficient(pElement->Node[+FDMeshElement::Corner::BottomRight], pNextElement->Node[+FDMeshElement::Corner::BottomRight], K24);
+                  matrix.SetCoefficient(pElement->Node[+FDMeshElement::Corner::BottomRight], pElement->Node[+FDMeshElement::Corner::TopRight], K13);
                }
-            }
 
-            matrix.SetC(pElement->Node[+FDMeshElement::Corner::BottomRight], Dy2);
+               if (!bIsSymmetric || gridRowStartIdx != symmetryIdx)
+               {
+                  const auto* pNextElement = mesh->GetElement(elementIdx + 1);
+                  if (pNextElement->Node[+FDMeshElement::Corner::BottomRight] != INVALID_INDEX)
+                  {
+                     matrix.SetCoefficient(pElement->Node[+FDMeshElement::Corner::BottomRight], pNextElement->Node[+FDMeshElement::Corner::BottomRight], K24);
+                  }
+               }
+
+               matrix.SetC(pElement->Node[+FDMeshElement::Corner::BottomRight], Dy2);
+            }
          }
       }
    }

@@ -31,6 +31,14 @@
 
 using namespace WBFL::LRFD;
 
+// The fatigue load is one design truck, regardless of the number of design lanes (LRFD 3.6.1.1.2), and "the distribution factor
+// for one traffic lane shall be used" (LRFD 3.6.1.4.3b). A fatigue factor for two or more loaded lanes doesn't exist.
+static void CheckFatigueLanes(ILiveLoadDistributionFactor::NumLoadedLanes numLanes, LimitState ls)
+{
+   const bool bFatigue = (ls == LimitState::FatigueI || ls == LimitState::FatigueII);
+   PRECONDITIONX(!bFatigue || numLanes == ILiveLoadDistributionFactor::NumLoadedLanes::One, _T("the fatigue load is a single truck, use one loaded lane, see LRFD 3.6.1.4.3b"));
+}
+
 // Local function for negating multiple presence factors. 
 // Used to compute fatigue factor from strength
 static void NegateMpf(ILiveLoadDistributionFactor::DFResult& g)
@@ -527,6 +535,8 @@ Float64 LiveLoadDistributionFactorBase::ReactionDF(Location loc,NumLoadedLanes n
 
 ILiveLoadDistributionFactor::DFResult LiveLoadDistributionFactorBase::MomentDFEx(Location loc,NumLoadedLanes numLanes,LimitState ls) const
 {
+   CheckFatigueLanes(numLanes, ls);
+
    CheckRangeOfApplicability(loc);
 
    ILiveLoadDistributionFactor::DFResult g;
@@ -583,8 +593,7 @@ ILiveLoadDistributionFactor::DFResult LiveLoadDistributionFactorBase::MomentDFEx
 
                      case LimitState::FatigueI:
                      case LimitState::FatigueII:
-                           // throw an exception
-                           break;
+                           break; // not possible, see CheckFatigueLanes
                       }
                    break;
               }
@@ -640,8 +649,7 @@ ILiveLoadDistributionFactor::DFResult LiveLoadDistributionFactorBase::MomentDFEx
 
                      case LimitState::FatigueI:
                      case LimitState::FatigueII:
-                           // throw an exception
-                           break;
+                           break; // not possible, see CheckFatigueLanes
                       }
                    break;
               }
@@ -653,6 +661,8 @@ ILiveLoadDistributionFactor::DFResult LiveLoadDistributionFactorBase::MomentDFEx
 
 ILiveLoadDistributionFactor::DFResult LiveLoadDistributionFactorBase::ShearDFEx(Location loc,NumLoadedLanes numLanes,LimitState ls) const
 {
+   CheckFatigueLanes(numLanes, ls);
+
    CheckRangeOfApplicability(loc);
 
    ILiveLoadDistributionFactor::DFResult g;
@@ -709,8 +719,7 @@ ILiveLoadDistributionFactor::DFResult LiveLoadDistributionFactorBase::ShearDFEx(
 
                      case LimitState::FatigueI:
                      case LimitState::FatigueII:
-                           // throw an exception
-                           break;
+                           break; // not possible, see CheckFatigueLanes
                       }
                    break;
               }
@@ -766,8 +775,7 @@ ILiveLoadDistributionFactor::DFResult LiveLoadDistributionFactorBase::ShearDFEx(
 
                      case LimitState::FatigueI:
                      case LimitState::FatigueII:
-                           // throw an exception
-                           break;
+                           break; // not possible, see CheckFatigueLanes
                       }
                    break;
               }
@@ -779,6 +787,8 @@ ILiveLoadDistributionFactor::DFResult LiveLoadDistributionFactorBase::ShearDFEx(
 
 ILiveLoadDistributionFactor::DFResult LiveLoadDistributionFactorBase::ReactionDFEx(Location loc,NumLoadedLanes numLanes,LimitState ls) const
 {
+   CheckFatigueLanes(numLanes, ls);
+
    CheckRangeOfApplicability(loc);
 
    ILiveLoadDistributionFactor::DFResult g;
@@ -835,8 +845,7 @@ ILiveLoadDistributionFactor::DFResult LiveLoadDistributionFactorBase::ReactionDF
 
                      case LimitState::FatigueI:
                      case LimitState::FatigueII:
-                           // throw an exception
-                           break;
+                           break; // not possible, see CheckFatigueLanes
                       }
                    break;
               }
@@ -892,8 +901,7 @@ ILiveLoadDistributionFactor::DFResult LiveLoadDistributionFactorBase::ReactionDF
 
                      case LimitState::FatigueI:
                      case LimitState::FatigueII:
-                           // throw an exception
-                           break;
+                           break; // not possible, see CheckFatigueLanes
                       }
                    break;
               }

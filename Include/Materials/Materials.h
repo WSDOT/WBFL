@@ -38,6 +38,7 @@
 #include <Materials/Rebar.h>
 #include <Materials/StressStrainModel.h>
 #include <Materials/ConfinedConcreteModel.h>
+#include <Materials/SpallingConcreteModel.h>
 #include <Materials/UnconfinedConcreteModel.h>
 #include <Materials/UHPCModel.h>
 #include <Materials/PCIUHPCModel.h>

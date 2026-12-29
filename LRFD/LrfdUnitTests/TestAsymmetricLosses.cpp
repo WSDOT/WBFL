@@ -433,8 +433,9 @@ namespace LrfdUnitTests
          Float64 fptAvg = PptMax / aps - (N - 1) * loss->GetDeltaFpt() / 2;
          AssertClose(ReferenceStress(s, ApsTemp * fptAvg, eTemp, ePerm), loss->GetFcgpp());
 
-         // removing the temporary strands releases the force they carry just before removal
-         Float64 Ptr = ApsTemp * (FpjTemp - loss->FrictionLoss() - loss->AnchorSetLoss() - loss->GetDeltaFpt());
+         // removing the temporary strands releases the force they carry just before removal. The strands are removed all
+         // together, so this is the force with the average loss from tensioning them one at a time.
+         Float64 Ptr = ApsTemp * (FpjTemp - loss->FrictionLoss() - loss->AnchorSetLoss() - (N - 1) * loss->GetDeltaFpt() / 2);
          AssertClose(-ReferenceStress(s, Ptr, eTemp, ePerm), loss->GetFptr());
       }
 
@@ -561,6 +562,93 @@ namespace LrfdUnitTests
 
          AssertClose(AutogenousShrinkage * Ep * K(ePerm), loss->PermanentStrand_AutogenousShrinkage());
          AssertClose(AutogenousShrinkage * Ep * K(eTemp), loss->TemporaryStrand_AutogenousShrinkage());
+      }
+
+      // Temporary strands are tensioned one at a time. Each strand causes a loss, dfpt, in the strands that are already tensioned:
+      // the first of N strands loses (N-1)*dfpt and the last loses nothing. The average is (N-1)/2*dfpt (LRFD 5.9.5.2.3b-1)
+      TEST_METHOD(PostTensionedTemporaryStrands_AverageLossFromTensioningOneStrandAtATime)
+      {
+         BDSAutoVersion av;
+         BDSManager::SetEdition(BDSManager::Edition::ThirdEditionWith2005Interims);
+         BDSManager::SetUnits(BDSManager::Units::US);
+
+         for (auto usage : { Losses::TempStrandUsage::PTBeforeShipping, Losses::TempStrandUsage::PTBeforeLifting, Losses::TempStrandUsage::PTAfterLifting })
+         {
+            for (int N : { 1, 4 })
+            {
+               auto loss = CreateRefinedLosses2005(usage);
+               loss->SetApsTemporary(N * aps);
+               const Float64 average = (N - 1) * loss->GetDeltaFpt() / 2;
+               Assert::IsTrue(0 < loss->GetDeltaFpt());
+               Assert::AreEqual(average, loss->GetDeltaFptAvg(), 1.0);
+               Assert::AreEqual(loss->GetFptMax() - average, loss->GetFptAvg(), 1.0);
+
+               // force of all the strands immediately before they are removed
+               const Float64 dfpH = (usage == Losses::TempStrandUsage::PTBeforeShipping ? 0.0 : loss->TemporaryStrand_TimeDependentLossesAtShipping());
+               Assert::AreEqual(N * aps * (FpjTemp - loss->FrictionLoss() - loss->AnchorSetLoss() - average - dfpH), loss->GetPtr(), 0.1);
+            }
+         }
+      }
+
+      TEST_METHOD(WobbleCoefficient_DefaultIsPerFoot)
+      {
+         RefinedLosses2005 loss;
+         AssertClose(WBFL::Units::ConvertToSysUnits(0.0002, WBFL::Units::Measure::PerFeet), loss.GetWobbleFrictionCoefficient());
+      }
+
+      // Without anchor set there isn't an anchor set zone. At the start of the girder the friction loss is zero too.
+      TEST_METHOD(PostTensionedTemporaryStrands_NoAnchorSet)
+      {
+         BDSAutoVersion av;
+         BDSManager::SetEdition(BDSManager::Edition::ThirdEditionWith2005Interims);
+         BDSManager::SetUnits(BDSManager::Units::US);
+
+         auto loss = CreateRefinedLosses2005(Losses::TempStrandUsage::PTBeforeShipping);
+         loss->SetAnchorSet(0.0);
+         loss->SetLocation(0.0);
+         Assert::AreEqual(0.0, loss->AnchorSetZone());
+         Assert::AreEqual(0.0, loss->TotalAnchorSetLoss());
+         Assert::AreEqual(0.0, loss->AnchorSetLoss());
+         Assert::AreEqual(0.0, loss->FrictionLoss());
+         AssertClose(FpjTemp, loss->GetFptMax());
+
+         // away from the start, only friction. fpj(1 - e^-Kx)
+         loss->SetLocation(19.5072);
+         const Float64 friction = FpjTemp * (1 - exp(-0.00065616797900200005 * 19.5072));
+         AssertClose(friction, loss->FrictionLoss());
+         Assert::AreEqual(0.0, loss->AnchorSetLoss());
+      }
+
+      // Without friction the anchor set loss is the same over the full length of the girder, Ep(anchor set)/Lg
+      TEST_METHOD(PostTensionedTemporaryStrands_NoFriction)
+      {
+         BDSAutoVersion av;
+         BDSManager::SetEdition(BDSManager::Edition::ThirdEditionWith2005Interims);
+         BDSManager::SetUnits(BDSManager::Units::US);
+
+         for (auto anchorSet : { 0.0095250000000000005, 0.0 })
+         {
+            auto loss = CreateRefinedLosses2005(Losses::TempStrandUsage::PTBeforeShipping);
+            loss->SetWobbleFrictionCoefficient(0.0);
+            loss->SetAnchorSet(anchorSet);
+            const Float64 Lg = 39.0144;
+            for (auto x : { 0.0, Lg / 2, Lg })
+            {
+               loss->SetLocation(x);
+               const Float64 expected = loss->GetEp() * anchorSet / Lg;
+               Assert::AreEqual(0.0, loss->FrictionLoss());
+               AssertClose(expected, loss->AnchorSetLoss());
+               AssertClose(FpjTemp - expected, loss->GetFptMax());
+               Assert::AreEqual(0.0 < anchorSet ? Lg : 0.0, loss->AnchorSetZone());
+            }
+         }
+      }
+
+      TEST_METHOD(DeckEccentricity_IsStored)
+      {
+         auto loss = CreateRefinedLosses2005(Losses::TempStrandUsage::Pretensioned);
+         loss->SetDeckEccentricity(-0.5);
+         Assert::AreEqual(-0.5, loss->GetDeckEccentricity());
       }
    };
 }

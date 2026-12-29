@@ -23,6 +23,7 @@
 
 #pragma once
 
+#include <LRFD/BDSManager.h>
 #include <Lrfd\LrfdExp.h>
 #include <Lrfd\LRFDConcreteBase.h>
 
@@ -88,7 +89,9 @@ namespace WBFL
 
          // Sets the 28 day secant modulus by compute what it needs to be
          // based on the current values of alpha and beta for the given
-         // value of Ec and the time that the modulus occurs
+         // value of Ec and the time that the modulus occurs.
+         // The ACI 209 relationship is used, Ec is proportional to the square root of f'c. If this value is used (see UserEc28)
+         // GetEc uses the same relationship, for all editions of the specifications, so Ec is the given value at the given time.
          void SetEc28(Float64 Ec,Float64 t);
 
          // Computes what the 28 day strength needs to be for a concrete strength
@@ -179,24 +182,29 @@ namespace WBFL
          virtual Float64 GetElasticCompressiveStrainLimit() const override;
          virtual Float64 GetCompressiveStrainLimit(bool* pbIsExperimental = nullptr) const override;
 
+      protected:
+         /// The humidity, type or another property of the base class changed, the cached values aren't good any more
+         virtual void OnChanged() override;
+
       private:
          Float64 m_Eshu; // ultimate shrinkage strain
          Float64 m_Cu;   // ultimate creep coefficient
          Float64 m_Fc28;
          Float64 m_Ec28;
          Float64 m_A; // in system units
-         mutable Float64 m_Alpha; // convert to days
+         mutable Float64 m_Alpha = 0; // convert to days
          Float64 m_Beta; // unitless
          bool m_bUserEc;
+         bool m_bInitialEc; // m_Ec28 was found from a modulus at an earlier age
 
          Float64 m_ShearFrCoefficient;
          Float64 m_FlexureFrCoefficient;
 
-         mutable Float64 m_Ec; // this is the validated Ec28 (could be user input or could be computed)
+         mutable Float64 m_Ec = 0; // this is the validated Ec28 (could be user input or could be computed)
 
-         mutable Float64 m_khs; // relative humidity factor for shrinkage
-         mutable Float64 m_khc; // relative humidity factor for creep
-         mutable Float64 m_kf;  // concrete strength factor (only valid for pre-2005 LRFD)
+         mutable Float64 m_khs = 0; // relative humidity factor for shrinkage
+         mutable Float64 m_khc = 0; // relative humidity factor for creep
+         mutable Float64 m_kf = 0;  // concrete strength factor (only valid for pre-2005 LRFD)
 
          // PCI UHPC parameters
          Float64 m_ffc; // first crack tensile strength
@@ -214,12 +222,19 @@ namespace WBFL
          Float64 m_gamma_u;
          bool m_bExperimental_ecu;
 
+         // The cached values (Ec, khs, khc, kf) are for this edition and these units of the specification
          mutable bool m_bIsValid;
+         mutable BDSManager::Edition m_ValidEdition = BDSManager::Edition::FirstEdition1994;
+         mutable BDSManager::Units m_ValidUnits = BDSManager::Units::US;
          void Validate() const;
 
-         Float64 ModE(Float64 fc,Float64 density) const;
+         /// Modulus of elasticity at 28 days that the concrete uses: the given value, or the estimate with K1 and K2.
+         /// This isn't GetEc28(), which returns what was given even if it isn't used.
+         Float64 GetModulus28() const;
 
-         Float64 ComputeConcreteStrengthFactor() const;
+
+         /// f'ci for the creep and shrinkage factors since 2005, the strength at initial loading
+         Float64 GetInitialStrength() const;
 
          std::unique_ptr<WBFL::Materials::ConcreteBaseShrinkageDetails> GetFreeShrinkageStrainBefore2005(Float64 t) const;
          std::unique_ptr<WBFL::Materials::ConcreteBaseShrinkageDetails> GetFreeShrinkageStrain2005(Float64 t) const;

@@ -24,6 +24,8 @@
 
 #pragma once
 
+#include <LRFD\BDSManager.h>
+
 #include <LRFD\LrfdExp.h>
 
 namespace WBFL
@@ -66,6 +68,8 @@ namespace WBFL
          Float64 GetCuringMethodTimeAdjustmentFactor() const;
 
          Float64 GetKf() const;
+         /// @brief Returns the time development factor, ktd. Before the 2005 interims this is the size factor kc.
+         /// @param t time under load (t - ti), not the age of the concrete
          virtual Float64 GetKtd(Float64 t) const;
 
       protected:
@@ -79,6 +83,11 @@ namespace WBFL
          mutable Float64 m_kc = 0;
          mutable Float64 m_kf = 0;
          mutable bool m_bUpdate = true; // True if a parameter has been changed and an update is required
+         mutable BDSManager::Edition m_UpdateEdition = BDSManager::GetEdition(); // the factors are for this edition and these units
+         mutable BDSManager::Units m_UpdateUnits = BDSManager::GetUnits();
+
+         /// True if a parameter, the edition or the units of the specification changed since the last update
+         bool NeedsUpdate() const;
 
          virtual void Update() const;
          virtual Float64 ComputeKf() const;

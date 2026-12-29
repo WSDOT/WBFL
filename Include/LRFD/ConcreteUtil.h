@@ -60,6 +60,17 @@ namespace WBFL
          /// If density is out of range, a XModE exception is thrown.
          static Float64 ModE(WBFL::Materials::ConcreteType type,Float64 fc,Float64 density,bool bCheckRange = true);
 
+         /// @brief Returns true if the specification has the aggregate correction factors K1 and K2. They came into LRFD 5.4.2.4 with
+         /// the 2005 interims (3rd Edition), together with the creep and shrinkage equations of NCHRP Report 496. For earlier
+         /// editions a program must not apply them, and should show the user that they aren't used.
+         static bool HasAggregateCorrectionFactors();
+
+         /// @brief Returns the factor for the modulus of elasticity computed with ModE: K1*K2, or 1.0 for editions before the 2005 interims.
+         /// ModE doesn't include this factor. Don't use it for a modulus of elasticity that the user gave.
+         /// @param K1 Correction factor for the source of the aggregate
+         /// @param K2 Factor for an upper or lower bound
+         static Float64 GetEcCorrectionFactor(Float64 K1, Float64 K2);
+
          /// @brief Computes the concrete strength from the modulus of elasticity based on LRFD Equation 5.2.4.2-1
          static Float64 FcFromEc(WBFL::Materials::ConcreteType type, Float64 ec,Float64 density);
 

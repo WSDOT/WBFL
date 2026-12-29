@@ -120,10 +120,10 @@ namespace LrfdUnitTests
 				BDSManager::SetEdition(BDSManager::Edition::ThirdEdition2004);
 				Assert::AreEqual(0.0, concrete.GetFreeShrinkageStrain(0), 0.00001);
 				Assert::AreEqual(0.0, concrete.GetFreeShrinkageStrain(1), 0.00001);
-				Assert::AreEqual(-0.00025227462944248081, concrete.GetFreeShrinkageStrain(10), 0.00001);
-				Assert::AreEqual(-0.00047885039311730153, concrete.GetFreeShrinkageStrain(28), 0.00001);
-				Assert::AreEqual(-0.00061586148454004404, concrete.GetFreeShrinkageStrain(56), 0.00001);
-				Assert::AreEqual(-0.00068595311232926926, concrete.GetFreeShrinkageStrain(90), 0.00001);
+				Assert::AreEqual(-0.00006366200387868, concrete.GetFreeShrinkageStrain(10), 0.00001);
+				Assert::AreEqual(-0.00015330435508805, concrete.GetFreeShrinkageStrain(28), 0.00001);
+				Assert::AreEqual(-0.00024174830330436, concrete.GetFreeShrinkageStrain(56), 0.00001);
+				Assert::AreEqual(-0.00030886349645305, concrete.GetFreeShrinkageStrain(90), 0.00001);
 
 				Assert::AreEqual(0.0, concrete.GetCreepCoefficient(0, 0), 0.00001);
 				Assert::AreEqual(0.0, concrete.GetCreepCoefficient(1, 1), 0.00001);
@@ -179,6 +179,167 @@ namespace LrfdUnitTests
 			Assert::AreEqual(0.7, concrete.GetFlexureFr(91), 0.00001);
 			Assert::AreEqual(-0.00040373831775700935, concrete.GetFreeShrinkageStrain(91), 0.00001);
 			Assert::AreEqual(1.3761682242990654, concrete.GetCreepCoefficient(91, 1), 0.00001);
+		}
+
+		// LRFD 2004, 5.4.2.3.3 and C5.4.2.3.3-1: steam cured for 1 day, 70% humidity, V/S = 3 in, dried for 90 days.
+		// The equation is written once with constants for inches and once for millimeters.
+		TEST_METHOD(ShrinkageBefore2005_SizeFactor_UsesTheConstantsOfItsUnits)
+		{
+			BDSAutoVersion av;
+			BDSManager::SetEdition(BDSManager::Edition::ThirdEdition2004);
+			LRFDConcrete concrete;
+			concrete.SetTimeAtCasting(0.);
+			concrete.SetCuringType(CuringType::Steam);
+			concrete.SetCureTime(1.);
+			concrete.SetRelativeHumidity(70);
+			concrete.SetVSRatio(WBFL::Units::ConvertToSysUnits(3.0, WBFL::Units::Measure::Inch));
+
+			BDSManager::SetUnits(BDSManager::Units::US);
+			Assert::AreEqual(-238.7e-6, concrete.GetFreeShrinkageStrain(91.), 0.1e-6);
+			BDSManager::SetUnits(BDSManager::Units::SI);
+			Assert::AreEqual(-238.5e-6, concrete.GetFreeShrinkageStrain(91.), 0.1e-6);
+		}
+
+		// kf, LRFD 5.4.2.3.2. f'ci = 6 ksi = 41.369 MPa
+		TEST_METHOD(StrengthFactor_IsTheEquationOfTheUnits)
+		{
+			BDSAutoVersion av;
+			BDSManager::SetEdition(BDSManager::Edition::ThirdEditionWith2005Interims);
+			const Float64 ksi = WBFL::Units::ConvertToSysUnits(1.0, WBFL::Units::Measure::KSI);
+			const Float64 density = WBFL::Units::ConvertToSysUnits(0.150, WBFL::Units::Measure::KipPerFeet3);
+			const SimpleConcrete initial(_T("Initial"), 6 * ksi, density, density, 4500 * ksi, 0.6 * ksi, 0.6 * ksi);
+			const SimpleConcrete final(_T("Final"), 8 * ksi, density, density, 5000 * ksi, 0.7 * ksi, 0.7 * ksi);
+			LRFDConcrete concrete;
+			concrete.SetConcreteModels(initial, final);
+			concrete.SetStartTime(0.);
+			concrete.SetStepTime(28.);
+			concrete.SetTimeAtCasting(0.);
+			concrete.SetAgeAtInitialLoading(1.);
+			concrete.SetCuringType(CuringType::Steam);
+			concrete.SetCureTime(1.);
+			concrete.SetRelativeHumidity(70);
+			concrete.SetVSRatio(WBFL::Units::ConvertToSysUnits(3.0, WBFL::Units::Measure::Inch));
+			for (const auto& [units, kf] : { std::pair(BDSManager::Units::US, 5. / 7.), std::pair(BDSManager::Units::SI, 35 / 48.369) })
+			{
+				BDSManager::SetUnits(units);
+				auto shrinkage = concrete.GetFreeShrinkageStrainDetails(28.0);
+				Assert::AreEqual(kf, static_cast<LRFDConcreteShrinkageDetails*>(shrinkage.get())->kf, 0.00001);
+				auto creep = concrete.GetCreepCoefficientDetails(28.0, 1.0);
+				Assert::AreEqual(kf, static_cast<LRFDConcreteCreepDetails*>(creep.get())->kf, 0.00001);
+			}
+		}
+
+		// LRFD 5.4.2.3.2-2, 1.45 - 0.13(V/S) = 0.93 for V/S = 4 in. The lower limit is 0.0 in the 2006 interims, 1.0 before and after
+		TEST_METHOD(SizeFactor_HasTheLowerLimitOfTheEdition)
+		{
+			BDSAutoVersion av;
+			const Float64 ksi = WBFL::Units::ConvertToSysUnits(1.0, WBFL::Units::Measure::KSI);
+			const Float64 density = WBFL::Units::ConvertToSysUnits(0.150, WBFL::Units::Measure::KipPerFeet3);
+			const SimpleConcrete initial(_T("Initial"), 6 * ksi, density, density, 4500 * ksi, 0.6 * ksi, 0.6 * ksi);
+			const SimpleConcrete final(_T("Final"), 8 * ksi, density, density, 5000 * ksi, 0.7 * ksi, 0.7 * ksi);
+			LRFDConcrete concrete;
+			concrete.SetConcreteModels(initial, final);
+			concrete.SetStartTime(0.);
+			concrete.SetStepTime(28.);
+			concrete.SetTimeAtCasting(0.);
+			concrete.SetAgeAtInitialLoading(1.);
+			concrete.SetCuringType(CuringType::Steam);
+			concrete.SetCureTime(1.);
+			concrete.SetRelativeHumidity(70);
+			concrete.SetVSRatio(WBFL::Units::ConvertToSysUnits(4.0, WBFL::Units::Measure::Inch));
+			for (const auto& [edition, ks] : { std::pair(BDSManager::Edition::ThirdEditionWith2005Interims, 1.0),
+				std::pair(BDSManager::Edition::ThirdEditionWith2006Interims, 0.93), std::pair(BDSManager::Edition::FourthEdition2007, 1.0) })
+			{
+				BDSManager::SetEdition(edition);
+				BDSManager::SetUnits(BDSManager::Units::US);
+				auto shrinkage = concrete.GetFreeShrinkageStrainDetails(28.0);
+				Assert::AreEqual(ks, static_cast<LRFDConcreteShrinkageDetails*>(shrinkage.get())->kvs, 1.0e-10);
+				auto creep = concrete.GetCreepCoefficientDetails(28.0, 1.0);
+				Assert::AreEqual(ks, static_cast<LRFDConcreteCreepDetails*>(creep.get())->kvs, 1.0e-10);
+			}
+		}
+
+		// LRFD 5.4.2.3.2-2 and -5 of the SI edition with the 2006 interims. V/S = 3 in = 76.2 mm, f'ci = 6 ksi = 41.36854 MPa
+		TEST_METHOD(SizeAndTimeFactors_AreTheEquationsOfTheUnits)
+		{
+			BDSAutoVersion av;
+			BDSManager::SetEdition(BDSManager::Edition::ThirdEditionWith2006Interims);
+			const Float64 ksi = WBFL::Units::ConvertToSysUnits(1.0, WBFL::Units::Measure::KSI);
+			const Float64 density = WBFL::Units::ConvertToSysUnits(0.150, WBFL::Units::Measure::KipPerFeet3);
+			const SimpleConcrete initial(_T("Initial"), 6 * ksi, density, density, 4500 * ksi, 0.6 * ksi, 0.6 * ksi);
+			const SimpleConcrete final(_T("Final"), 8 * ksi, density, density, 5000 * ksi, 0.7 * ksi, 0.7 * ksi);
+			LRFDConcrete concrete;
+			concrete.SetConcreteModels(initial, final);
+			concrete.SetStartTime(0.);
+			concrete.SetStepTime(28.);
+			concrete.SetTimeAtCasting(0.);
+			concrete.SetAgeAtInitialLoading(1.);
+			concrete.SetCuringType(CuringType::Steam);
+			concrete.SetCureTime(1.);
+			concrete.SetRelativeHumidity(70);
+			concrete.SetVSRatio(WBFL::Units::ConvertToSysUnits(3.0, WBFL::Units::Measure::Inch));
+			struct Case { BDSManager::Units units; Float64 ks; Float64 ktd; };
+			for (const auto& c : { Case{BDSManager::Units::US, 1.45 - 0.13 * 3, 28 / (61. - 4 * 6 + 28)}, Case{BDSManager::Units::SI, 1.45 - 0.0051 * 76.2, 28 / (61 - 0.58 * 41.36854 + 28)} })
+			{
+				BDSManager::SetUnits(c.units);
+				auto shrinkage = concrete.GetFreeShrinkageStrainDetails(29.0);
+				Assert::AreEqual(c.ks, static_cast<LRFDConcreteShrinkageDetails*>(shrinkage.get())->kvs, 1.0e-6);
+				Assert::AreEqual(c.ktd, static_cast<LRFDConcreteShrinkageDetails*>(shrinkage.get())->ktd, 1.0e-6);
+				auto creep = concrete.GetCreepCoefficientDetails(29.0, 1.0);
+				Assert::AreEqual(c.ks, static_cast<LRFDConcreteCreepDetails*>(creep.get())->kvs, 1.0e-6);
+				Assert::AreEqual(c.ktd, static_cast<LRFDConcreteCreepDetails*>(creep.get())->ktd, 1.0e-6);
+			}
+		}
+
+		// The strength in the details is in system units for every edition and both units of the specification.
+		// Before 2005 it is f'c at 28 days, later it is f'ci.
+		TEST_METHOD(CreepDetails_StrengthIsInSystemUnits)
+		{
+			BDSAutoVersion av;
+			const Float64 ksi = WBFL::Units::ConvertToSysUnits(1.0, WBFL::Units::Measure::KSI);
+			const Float64 density = WBFL::Units::ConvertToSysUnits(0.150, WBFL::Units::Measure::KipPerFeet3);
+			const SimpleConcrete initial(_T("Initial"), 6 * ksi, density, density, 4500 * ksi, 0.6 * ksi, 0.6 * ksi);
+			const SimpleConcrete final(_T("Final"), 8 * ksi, density, density, 5000 * ksi, 0.7 * ksi, 0.7 * ksi);
+			LRFDConcrete concrete;
+			concrete.SetConcreteModels(initial, final);
+			concrete.SetStartTime(0.);
+			concrete.SetStepTime(28.);
+			concrete.SetTimeAtCasting(0.);
+			concrete.SetAgeAtInitialLoading(1.);
+			concrete.SetCuringType(CuringType::Steam);
+			concrete.SetCureTime(1.);
+			concrete.SetRelativeHumidity(70);
+			concrete.SetVSRatio(WBFL::Units::ConvertToSysUnits(3.0, WBFL::Units::Measure::Inch));
+			struct Case { BDSManager::Edition edition; BDSManager::Units units; Float64 fc; };
+			for (const auto& c : { Case{BDSManager::Edition::ThirdEdition2004, BDSManager::Units::US, 8.}, Case{BDSManager::Edition::ThirdEdition2004, BDSManager::Units::SI, 8.},
+				Case{BDSManager::Edition::FourthEdition2007, BDSManager::Units::US, 6.}, Case{BDSManager::Edition::NinthEdition2020, BDSManager::Units::US, 6.} })
+			{
+				BDSManager::SetEdition(c.edition);
+				BDSManager::SetUnits(c.units);
+				auto creep = concrete.GetCreepCoefficientDetails(29.0, 1.0);
+				Assert::AreEqual(c.fc, static_cast<LRFDConcreteCreepDetails*>(creep.get())->fci / ksi, 1.0e-6);
+			}
+		}
+
+		// K1 and K2 came into LRFD 5.4.2.4 with the 2005 interims. The caller gives the final moduli of this model with the
+		// factors already in them when they apply, so GetEc returns the given moduli for every edition.
+		TEST_METHOD(ModulusOfElasticity_IsNotAdjustedForK1K2)
+		{
+			BDSAutoVersion av;
+			const Float64 ksi = WBFL::Units::ConvertToSysUnits(1.0, WBFL::Units::Measure::KSI);
+			const Float64 density = WBFL::Units::ConvertToSysUnits(0.150, WBFL::Units::Measure::KipPerFeet3);
+			LRFDConcrete concrete;
+			concrete.SetConcreteModels(SimpleConcrete(_T("Initial"), 6 * ksi, density, density, 4500 * ksi, 0.6 * ksi, 0.6 * ksi),
+				SimpleConcrete(_T("Final"), 8 * ksi, density, density, 5000 * ksi, 0.7 * ksi, 0.7 * ksi));
+			concrete.SetStartTime(0.);
+			concrete.SetStepTime(28.);
+			concrete.SetEcCorrectionFactors(0.9, 0.8);
+			for (auto edition : { BDSManager::Edition::ThirdEdition2004, BDSManager::Edition::ThirdEditionWith2005Interims, BDSManager::Edition::NinthEdition2020 })
+			{
+				BDSManager::SetEdition(edition);
+				Assert::AreEqual(4500., concrete.GetEc(1.0) / ksi, 1.0e-6);
+				Assert::AreEqual(5000., concrete.GetEc(30.0) / ksi, 1.0e-6);
+			}
 		}
 	};
 }

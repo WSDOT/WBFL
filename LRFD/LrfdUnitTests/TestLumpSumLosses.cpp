@@ -59,7 +59,7 @@ namespace LrfdUnitTests
          Assert::AreEqual(0.5, loss.PermanentStrand_AfterTemporaryStrandInstallation(), 0.00001);
 
          loss.SetTempStrandUsage(Losses::TempStrandUsage::PTAfterLifting);
-         Assert::AreEqual(1.5, loss.PermanentStrand_AfterTemporaryStrandInstallation(), 0.00001);
+         Assert::AreEqual(1.0, loss.PermanentStrand_AfterTemporaryStrandInstallation(), 0.00001); // loss at lifting
 
          loss.SetTempStrandUsage(Losses::TempStrandUsage::PTBeforeShipping);
          Assert::AreEqual(1.5, loss.PermanentStrand_AfterTemporaryStrandInstallation(), 0.00001);

@@ -255,7 +255,17 @@ ILiveLoadDistributionFactor::DFResult LldfTypeG::GetMomentDF_Int_1_Strength() co
 
 ILiveLoadDistributionFactor::DFResult LldfTypeG::GetMomentDF_Int_2_Strength() const
 {
-   return GetMomentDF_Int_1_Strength();
+   // LRFD Table 4.6.2.2.2b-1, the S/D equation is "regardless of number of loaded lanes"
+   ILiveLoadDistributionFactor::DFResult g = GetMomentDF_Int_1_Strength();
+
+   if ( g.ControllingMethod.IsSet(DFMethod::LeverRule) )
+   {
+      // The lever rule depends on the number of loaded lanes, replace the one lane result
+      g.LeverRuleData = DistributeByLeverRuleEx(Location::IntGirder, NumLoadedLanes::TwoOrMore, true);
+      g.mg = g.LeverRuleData.mg * g.SkewCorrectionFactor;
+   }
+
+   return g;
 }
 
 ILiveLoadDistributionFactor::DFResult LldfTypeG::GetMomentDF_Ext_1_Strength() const
@@ -472,34 +482,34 @@ ILiveLoadDistributionFactor::DFResult LldfTypeG::GetShearDF_Ext_1_Strength() con
    
    bool bSISpec = ( BDSManager::GetUnits() == BDSManager::Units::SI );
 
-   if ( ExteriorShearEquationRule(bSISpec) )
+   const bool bUseInterior = ExteriorShearEquationRule(bSISpec);
+   if ( bUseInterior )
    {
       g = GetShearDF_Int_1_Strength(); // will use the moment LLDF if I and J rule is violated
+   }
 
-      if (g.ControllingMethod.IsSet(DFMethod::SpecEqn))
-      {
-         // only apply e factor to equation method
-         bool bSISpec = ( BDSManager::GetUnits() == BDSManager::Units::SI );
-         Float64 de_raw = m_Side == DfSide::LeftSide ? m_LeftDe : m_RightDe;
-         Float64 de = WBFL::Units::ConvertFromSysUnits(de_raw,bSISpec?WBFL::Units::Measure::Millimeter:WBFL::Units::Measure::Feet);
-         Float64 K = (bSISpec ? 6100 : 20);
+   // LRFD Table 4.6.2.2.3b-1, g = e*g_interior. The e factor adjusts the equations for the position of the exterior girder.
+   if ( bUseInterior && g.ControllingMethod.IsSet(DFMethod::SpecEqn) )
+   {
+      // only apply e factor to equation method
+      Float64 de_raw = m_Side == DfSide::LeftSide ? m_LeftDe : m_RightDe;
+      Float64 de = WBFL::Units::ConvertFromSysUnits(de_raw,bSISpec?WBFL::Units::Measure::Millimeter:WBFL::Units::Measure::Feet);
+      Float64 K = (bSISpec ? 6100 : 20);
 
-         Float64 e = 1.25 + de/K;
-         if ( e < 1 )
-            e = 1.0;
+      Float64 e = 1.25 + de/K;
+      if ( e < 1 )
+         e = 1.0;
 
-         g.ControllingMethod.Set(DFMethod::EOverride);
-         g.EqnData.e = e;
-         g.mg *= e;
-      }
-      else
-      {
-         CHECK(0); // should always be using equation unless rules are screwed up.
-      }
+      g.ControllingMethod.Set(DFMethod::EOverride);
+      g.EqnData.e = e;
+      g.mg *= e;
    }
    else
    {
-      // default to lever rule
+      // The equations aren't applicable, use the lever rule. If the moment LLDF was needed above and its equation isn't
+      // applicable either, g is the lever rule for the interior girder. The lever rule accounts for the position of
+      // the girder so start over with the exterior girder.
+      g = ILiveLoadDistributionFactor::DFResult();
       g.ControllingMethod = DFMethod::LeverRule;
       g.LeverRuleData = DistributeByLeverRuleEx(Location::ExtGirder, NumLoadedLanes::One, true);
       g.mg = g.LeverRuleData.mg;
@@ -522,55 +532,55 @@ ILiveLoadDistributionFactor::DFResult LldfTypeG::GetShearDF_Ext_2_Strength() con
    
    bool bSISpec = ( BDSManager::GetUnits() == BDSManager::Units::SI );
 
-   if ( ExteriorShearEquationRule(bSISpec) )
+   const bool bUseInterior = ExteriorShearEquationRule(bSISpec);
+   if ( bUseInterior )
    {
       g = GetShearDF_Int_2_Strength(); // will use the moment LLDF if I and J rule is violated
+   }
 
-      if (g.ControllingMethod.IsSet(DFMethod::SpecEqn))
-      {
-         // only use e factor for equation methods
-         bool bSISpec = ( BDSManager::GetUnits() == BDSManager::Units::SI );
+   // LRFD Table 4.6.2.2.3b-1, g = e*g_interior. The e factor adjusts the equations for the position of the exterior girder.
+   if ( bUseInterior && g.ControllingMethod.IsSet(DFMethod::SpecEqn) )
+   {
+      // only use e factor for equation methods
 
-         Float64 de_raw = m_Side == DfSide::LeftSide ? m_LeftDe : m_RightDe;
-         Float64 de = WBFL::Units::ConvertFromSysUnits(de_raw,bSISpec?WBFL::Units::Measure::Millimeter:WBFL::Units::Measure::Feet);
+      Float64 de_raw = m_Side == DfSide::LeftSide ? m_LeftDe : m_RightDe;
+      Float64 de = WBFL::Units::ConvertFromSysUnits(de_raw,bSISpec?WBFL::Units::Measure::Millimeter:WBFL::Units::Measure::Feet);
 
-         Float64 b  = WBFL::Units::ConvertFromSysUnits(m_b, bSISpec?WBFL::Units::Measure::Millimeter:WBFL::Units::Measure::Inch);
+      Float64 b  = WBFL::Units::ConvertFromSysUnits(m_b, bSISpec?WBFL::Units::Measure::Millimeter:WBFL::Units::Measure::Inch);
 
-         Float64 K1 = (bSISpec ?  1200 : 48);
-         Float64 K2 = (bSISpec ?     1 : 12);
-         Float64 K3 = (bSISpec ?   610 :  2);
-         Float64 K4 = (bSISpec ? 12200 : 40);
+      Float64 K1 = (bSISpec ?  1200 : 48);
+      Float64 K2 = (bSISpec ?     1 : 12);
+      Float64 K3 = (bSISpec ?   610 :  2);
+      Float64 K4 = (bSISpec ? 12200 : 40);
 
-         Float64 K5 = K1/b;
-         if ( 1 < K5 )
-            K5 = 1.0;
+      Float64 K5 = K1/b;
+      if ( 1 < K5 )
+         K5 = 1.0;
 
-         Float64 K6 = (de + b/K2 - K3)/K4;
+      Float64 K6 = (de + b/K2 - K3)/K4;
 
-         if ( K6 < 0 )
-            K6 = 0; // This isn't in AASHTO, but we don't want to take the square root of a negative number
+      if ( K6 < 0 )
+         K6 = 0; // This isn't in AASHTO, but we don't want to take the square root of a negative number
 
-         Float64 e = 1 + pow(K6,0.5);
+      Float64 e = 1 + pow(K6,0.5);
 
-         if ( e < 1 )
-            e = 1.0;
+      if ( e < 1 )
+         e = 1.0;
 
-         // HACK: put 48/b factor in e, although it's not technically part in spec
-         g.EqnData.K = K5; // Need for reporting, this is awful, but don't see any better hacks
-         e *= K5;
+      // HACK: put 48/b factor in e, although it's not technically part in spec
+      g.EqnData.K = K5; // Need for reporting, this is awful, but don't see any better hacks
+      e *= K5;
 
-         g.EqnData.e = e;
-         g.mg *= e;
-         g.ControllingMethod.Set(DFMethod::EOverride);
-      }
-      else
-      {
-         CHECK(0); // rules messed up?
-      }
+      g.EqnData.e = e;
+      g.mg *= e;
+      g.ControllingMethod.Set(DFMethod::EOverride);
    }
    else
    {
-      // default to lever rule
+      // The equations aren't applicable, use the lever rule. If the moment LLDF was needed above and its equation isn't
+      // applicable either, g is the lever rule for the interior girder. The lever rule accounts for the position of
+      // the girder so start over with the exterior girder.
+      g = ILiveLoadDistributionFactor::DFResult();
       g.ControllingMethod = DFMethod::LeverRule;
       g.LeverRuleData = DistributeByLeverRuleEx(Location::ExtGirder, NumLoadedLanes::TwoOrMore, true);
       g.mg = g.LeverRuleData.mg;

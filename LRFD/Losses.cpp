@@ -208,7 +208,7 @@ Losses::Losses()
    m_Lg = 0;
 
    m_AnchorSet = 0;
-   m_WobbleCoefficient = 0.0002;
+   m_WobbleCoefficient = WBFL::Units::ConvertToSysUnits(0.0002, WBFL::Units::Measure::PerFeet); // 0.0002 is per foot
    m_FrictionCoefficient = 0.25;
    m_AngleChange = 0.0;
 
@@ -1290,12 +1290,20 @@ void Losses::UpdatePostTensionLosses() const
       m_dfpFT = m_FpjTemp*(1 - exp(-(K*lg + m_AngleChange*m_FrictionCoefficient)));
 
       // anchor set loss
-      m_La = sqrt(m_Ep*m_AnchorSet*m_Lg/m_dfpFT);
+      // The anchor set or the friction can be zero. Don't divide by zero for the length of the anchor set zone.
+      const bool bIsAnchorSet = !IsZero(m_AnchorSet);
+      const bool bIsFriction = 0 < m_dfpFT;
+      if ( !bIsAnchorSet )
+         m_La = 0; // there isn't an anchor set zone
+      else if ( bIsFriction )
+         m_La = sqrt(m_Ep*m_AnchorSet*m_Lg/m_dfpFT);
+      else
+         m_La = m_Lg; // without friction to hold the strand, the anchor set loss is over the full length of the girder
 
       m_dfpAT = -99999;
 
       // strand stress at dead end and max stress over length of girder
-      if ( m_La <= m_Lg )
+      if ( !bIsAnchorSet || (bIsFriction && m_La <= m_Lg) )
       {
          // case 1
          // seating zone length is less than girder length
@@ -1312,7 +1320,7 @@ void Losses::UpdatePostTensionLosses() const
          // determine effect of one pt-strand on the permanent strands
          if ( m_X <= m_La )
          {
-            m_fptMax = m_fpL + m_dfpAT*m_X/(2*m_La);
+            m_fptMax = m_fpL + m_X*m_dfpFT/m_Lg; // slope is the same as the friction loss, dfpAT/(2La) = dfpFT/Lg. La can be zero
          }
          else
          {
@@ -1322,7 +1330,7 @@ void Losses::UpdatePostTensionLosses() const
       else
       {
          // case 2
-         // seating zone length is greater than girder length
+         // seating zone length is greater than girder length, or there isn't any friction
          m_dfpAT = (m_AnchorSet*m_Ep + m_dfpFT*m_Lg)/m_Lg;
 
          // strand stress at live end
@@ -1368,7 +1376,12 @@ void Losses::UpdatePostTensionLosses() const
       }
 
       Float64 N = m_ApsTemp/m_aps;
-      m_dfptAvg = (m_dfpt + (N-1)*m_dfpt)/2;
+
+      // Average loss in the temporary strands because they are tensioned one at a time. Each strand shortens the girder and causes the
+      // loss m_dfpt in the strands that are already tensioned. The first of N strands loses (N-1)*m_dfpt and the last loses nothing.
+      // This is the (N-1)/2N of LRFD 5.9.5.2.3b-1 (5.9.3.2.3b-1), where the loss is for the stress from all N strands, N*m_dfpt.
+      // All the strands of a segment are tensioned in one analysis interval, so this sequence is considered only here.
+      m_dfptAvg = (N-1)*m_dfpt/2;
 
       // stress in the last pt strand to be jacked
       m_fptMin = m_fptMax - (N-1)*m_dfpt;
@@ -1415,15 +1428,17 @@ void Losses::UpdateTemporaryStrandRemovalEffect() const
    }
    else if ( m_TempStrandUsage == TempStrandUsage::PTBeforeShipping )
    {
+      // The strands are removed all together. m_Ptr is the force in all the strands, so the average loss from tensioning
+      // them one at a time is used, not the loss from tensioning one strand
       f = fpj - m_dfpF
               - m_dfpA
-              - m_dfpt;
+              - m_dfptAvg;
    }
    else
    {
       f = fpj - m_dfpF
               - m_dfpA
-              - m_dfpt
+              - m_dfptAvg
               - TemporaryStrand_TimeDependentLossesAtShipping();
    }
 

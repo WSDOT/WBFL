@@ -122,5 +122,38 @@ namespace LrfdUnitTests
             }
          }
       }
+
+      // Checks every strand in the US and SI lists. The two lists have the same strands so a mistake in one of them is found by the comparison.
+      TEST_METHOD(AllStrands_PropertiesAreConsistent)
+      {
+         using PsStrand = WBFL::Materials::PsStrand;
+         const auto* pool = StrandPool::GetInstance();
+         int nStrands = 0;
+         for (auto grade : { PsStrand::Grade::Gr1725, PsStrand::Grade::Gr1860, PsStrand::Grade::Gr2070 })
+         for (auto type : { PsStrand::Type::LowRelaxation, PsStrand::Type::StressRelieved })
+         for (auto coating : { PsStrand::Coating::None, PsStrand::Coating::GritEpoxy })
+         for (auto size : { PsStrand::Size::D635, PsStrand::Size::D794, PsStrand::Size::D953, PsStrand::Size::D1111, PsStrand::Size::D1270, PsStrand::Size::D1320, PsStrand::Size::D1524, PsStrand::Size::D1575, PsStrand::Size::D1778 })
+         {
+            const auto key = pool->GetStrandKey(grade, type, coating, size);
+            const auto* us = pool->FindStrand(key, BDSManager::Units::US);
+            const auto* si = pool->FindStrand(key, BDSManager::Units::SI);
+            Assert::AreEqual(us == nullptr, si == nullptr);
+            if (us == nullptr) continue;
+            nStrands++;
+
+            // LRFD Table 5.4.4.1-1, fpy is 90% of fpu for low relaxation strand and 85% for stress relieved strand
+            const Float64 ratio = (type == PsStrand::Type::LowRelaxation ? 0.90 : 0.85);
+            for (const auto* strand : { us, si })
+            {
+               Assert::AreEqual(ratio, strand->GetYieldStrength() / strand->GetUltimateStrength(), 1e-6, strand->GetName().c_str());
+            }
+
+            // the SI values are rounded
+            Assert::AreEqual(1.0, si->GetNominalDiameter() / us->GetNominalDiameter(), 0.002, si->GetName().c_str());
+            Assert::AreEqual(1.0, si->GetNominalArea() / us->GetNominalArea(), 0.002, si->GetName().c_str());
+            Assert::AreEqual(1.0, si->GetUltimateStrength() / us->GetUltimateStrength(), 0.002, si->GetName().c_str());
+         }
+         Assert::AreEqual(2 * (2 * 9 + 2 * 7 + 1), nStrands);
+      }
 	};
 }

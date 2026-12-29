@@ -159,5 +159,27 @@ namespace LrfdUnitTests
          Assert::AreEqual(1.0, lm.GetLoadModifier(LimitState::FatigueI, Optimization::Max));
          Assert::AreEqual(0.9604, lm.GetLoadModifier(LimitState::StrengthI, Optimization::Max), 0.0001);
       }
+
+      // LRFD 1.3.3, 1.3.4 and 1.3.5 give the factors for the strength limit state. They are 1.0 for all other limit states.
+      TEST_METHOD(AppliesToEveryStrengthLimitState)
+      {
+         BDSAutoVersion av;
+         BDSManager::SetEdition(BDSManager::Edition::NinthEdition2020);
+
+         LoadModifier lm;
+         lm.SetImportanceFactor(LoadModifier::Level::High, 1.05);
+
+         for (auto ls : { LimitState::StrengthI, LimitState::StrengthII, LimitState::StrengthIII, LimitState::StrengthIV, LimitState::StrengthV })
+         {
+            Assert::AreEqual(1.05, lm.GetLoadModifier(ls, Optimization::Max), 0.0001);
+            Assert::AreEqual(1.0 / 1.05, lm.GetLoadModifier(ls, Optimization::Min), 0.0001);
+         }
+
+         for (auto ls : { LimitState::ExtremeEventI, LimitState::ExtremeEventII_IC, LimitState::ExtremeEventII_CV, LimitState::ExtremeEventII_CT, LimitState::ServiceI, LimitState::ServiceIA, LimitState::ServiceII, LimitState::ServiceIII, LimitState::FatigueI, LimitState::FatigueII })
+         {
+            Assert::AreEqual(1.0, lm.GetLoadModifier(ls, Optimization::Max));
+            Assert::AreEqual(1.0, lm.GetLoadModifier(ls, Optimization::Min));
+         }
+      }
 	};
 }

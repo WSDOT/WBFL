@@ -72,6 +72,9 @@ namespace WBFL
             /// @return Method B Instantaneous Live Load Deflection 
             Float64 GetInstantaneousLiveLoadDeflectionMethodB(const Bearing& brg, const BearingLoads& loads,
                 const WBFL::LRFD::BDSManager::Edition& spec) const;
+            /// @return Instantaneous Live Load Deflection of the given method. Method A uses the average shear modulus, Method B the minimum.
+            Float64 GetInstantaneousLiveLoadDeflection(const Bearing& brg, const BearingLoads& loads,
+                const WBFL::LRFD::BDSManager::Edition& spec, BearingAnalysisMethod method) const;
             /// @return Total Load Stress
             Float64 GetTotalLoadStress(const Bearing&, const BearingLoads&) const;
             /// @return Live load Stress

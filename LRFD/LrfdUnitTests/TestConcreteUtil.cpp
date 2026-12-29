@@ -225,6 +225,18 @@ namespace LrfdUnitTests
          Assert::AreEqual(5.0, ConcreteUtil::FcFromEc(ConcreteType::SandLightweight, 4903.4837886254563, density), 0.0001);
       }
 
+      // K1 is in LRFD 5.4.2.4 since the 2005 interims. It isn't in the 3rd Edition 2004
+      TEST_METHOD(EcCorrectionFactor_AppliesSinceThe2005Interims)
+      {
+         BDSAutoVersion av;
+         BDSManager::SetEdition(BDSManager::Edition::ThirdEdition2004);
+         Assert::IsFalse(ConcreteUtil::HasAggregateCorrectionFactors());
+         Assert::AreEqual(1.0, ConcreteUtil::GetEcCorrectionFactor(0.9, 0.8));
+         BDSManager::SetEdition(BDSManager::Edition::ThirdEditionWith2005Interims);
+         Assert::IsTrue(ConcreteUtil::HasAggregateCorrectionFactors());
+         Assert::AreEqual(0.72, ConcreteUtil::GetEcCorrectionFactor(0.9, 0.8), 1.0e-12);
+      }
+
       TEST_METHOD(ModulusOfElasticity_UHPC)
       {
          // want to work in KSI
@@ -478,10 +490,10 @@ namespace LrfdUnitTests
          Assert::AreEqual(1.8, k2, 0.0001);
 
          ConcreteUtil::InterfaceShearParameters(true, ConcreteType::UHPC, ConcreteType::UHPC, &c, &u, &k1, &k2);
-         Assert::AreEqual(0.5, c, 0.0001);
+         Assert::AreEqual(0.24, c, 0.0001); // UHPC GS 7.4.4 Case 3, 0.25 in flutes
          Assert::AreEqual(1.0, u);
          Assert::AreEqual(99999999., k1);
-         Assert::AreEqual(1.8, k2, 0.0001);
+         Assert::AreEqual(1.2, k2, 0.0001);
 
          ConcreteUtil::InterfaceShearParameters(false, ConcreteType::UHPC, ConcreteType::Normal, &c, &u, &k1, &k2);
          Assert::AreEqual(0.025, c, 0.0001);
@@ -494,6 +506,29 @@ namespace LrfdUnitTests
          Assert::AreEqual(0.6, u);
          Assert::AreEqual(99999999., k1);
          Assert::AreEqual(0.8, k2, 0.0001);
+      }
+
+      // UHPC GS 7.4.4 Case 5 and 6
+      TEST_METHOD(InterfaceShearParameters_UHPCDeckOnConventionalGirder)
+      {
+         const Float64 ksi = WBFL::Units::ConvertToSysUnits(1.0, WBFL::Units::Measure::KSI);
+         BDSAutoVersion av;
+         BDSManager::SetEdition(BDSManager::Edition::NinthEdition2020);
+         for (auto girder : { ConcreteType::Normal, ConcreteType::SandLightweight })
+         {
+            Float64 c, u, k1, k2;
+            ConcreteUtil::InterfaceShearParameters(true, girder, ConcreteType::UHPC, &c, &u, &k1, &k2);
+            Assert::AreEqual(0.24, c / ksi, 0.0001);
+            Assert::AreEqual(1.0, u);
+            Assert::AreEqual(99999999., k1);
+            Assert::AreEqual(1.8, k2 / ksi, 0.0001);
+
+            ConcreteUtil::InterfaceShearParameters(false, girder, ConcreteType::UHPC, &c, &u, &k1, &k2);
+            Assert::AreEqual(0.075, c / ksi, 0.0001);
+            Assert::AreEqual(0.6, u);
+            Assert::AreEqual(99999999., k1);
+            Assert::AreEqual(0.8, k2 / ksi, 0.0001);
+         }
       }
 
       TEST_METHOD(InterfaceShearResistance)
@@ -790,6 +825,35 @@ namespace LrfdUnitTests
          BDSManager::SetEdition(BDSManager::Edition::SeventhEditionWith2016Interims);
          Assert::IsTrue(ConcreteType::SandLightweight == ConcreteUtil::GetTypeFromTypeName(_T("AllLightweight")));
          Assert::IsTrue(ConcreteType::SandLightweight == ConcreteUtil::GetTypeFromTypeName(_T("SandLightweight")));
+      }
+
+      // LRFD 2006 5.8.4.2: lambda = 1.00 for normal weight, 0.85 for sand-lightweight, 0.75 for all other lightweight concrete
+      TEST_METHOD(InterfaceShearParameters_LightweightFactorsBefore2007)
+      {
+         using ConcreteType = WBFL::Materials::ConcreteType;
+         BDSAutoVersion av;
+         BDSManager::SetEdition(BDSManager::Edition::ThirdEditionWith2006Interims);
+         for (auto [girder, deck, lambda] : {
+            std::make_tuple(ConcreteType::Normal, ConcreteType::Normal, 1.0),
+            std::make_tuple(ConcreteType::Normal, ConcreteType::SandLightweight, 0.85),
+            std::make_tuple(ConcreteType::SandLightweight, ConcreteType::Normal, 0.85),
+            std::make_tuple(ConcreteType::Normal, ConcreteType::AllLightweight, 0.75),
+            std::make_tuple(ConcreteType::AllLightweight, ConcreteType::SandLightweight, 0.75),
+            std::make_tuple(ConcreteType::Normal, ConcreteType::UHPC, 1.0), // not in these editions
+            std::make_tuple(ConcreteType::Normal, ConcreteType::PCI_UHPC, 1.0) })
+         {
+            Float64 c, u, K1, K2;
+            ConcreteUtil::InterfaceShearParameters(true, girder, deck, &c, &u, &K1, &K2);
+            Assert::AreEqual(1.0 * lambda, u, 1e-10);
+            ConcreteUtil::InterfaceShearParameters(false, girder, deck, &c, &u, &K1, &K2);
+            Assert::AreEqual(0.6 * lambda, u, 1e-10);
+         }
+
+         // the factor isn't used since 2007
+         BDSManager::SetEdition(BDSManager::Edition::FourthEdition2007);
+         Float64 c, u, K1, K2;
+         ConcreteUtil::InterfaceShearParameters(true, ConcreteType::AllLightweight, ConcreteType::AllLightweight, &c, &u, &K1, &K2);
+         Assert::AreEqual(1.0, u, 1e-10);
       }
    };
 }

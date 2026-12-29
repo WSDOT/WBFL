@@ -11,7 +11,7 @@ namespace LrfdUnitTests
 	{
 	public:
 		
-      ApproximateLosses CreateTestObject(ApproximateLosses::BeamType beamType)
+      ApproximateLosses CreateTestObject(ApproximateLosses::BeamType beamType, ConcreteType concreteType = ConcreteType::Normal)
       {
          ApproximateLosses loss(beamType,
             -0.50, // 50% loss at shipping
@@ -39,7 +39,7 @@ namespace LrfdUnitTests
             0.25000000000000000, // friction
             0, // angle change
 
-            ConcreteType::Normal,
+            concreteType,
             41368543.759020001,   // 28 day strength of girder concrete
             35852736.609413415,  // Release strength
             27579029.172680002, // FcSlab
@@ -422,6 +422,21 @@ namespace LrfdUnitTests
          Assert::AreEqual(0., loss.TemporaryStrand_AfterDeckPlacement(), 0.00001);
          Assert::AreEqual(0., loss.TemporaryStrand_AfterSIDL(), 0.00001);
          Assert::AreEqual(0., loss.TemporaryStrand_Final(), 0.00001);
+      }
+
+      // LRFD 2004 5.9.5.3: "For members made from structural lightweight concrete, the values specified in Table 1 shall be increased by 5.0 ksi" (35 MPa)
+      TEST_METHOD(LightweightConcrete_LossesAreIncreased)
+      {
+         BDSAutoVersion av;
+         BDSManager::SetEdition(BDSManager::Edition::ThirdEdition2004);
+         for (auto [units, increase] : { std::make_pair(BDSManager::Units::US, WBFL::Units::ConvertToSysUnits(5.0, WBFL::Units::Measure::KSI)),
+                                         std::make_pair(BDSManager::Units::SI, WBFL::Units::ConvertToSysUnits(35.0, WBFL::Units::Measure::MPa)) })
+         {
+            BDSManager::SetUnits(units);
+            auto normal = CreateTestObject(ApproximateLosses::BeamType::IBeam);
+            auto lightweight = CreateTestObject(ApproximateLosses::BeamType::IBeam, ConcreteType::AllLightweight);
+            Assert::AreEqual(normal.TimeDependentLosses() + increase, lightweight.TimeDependentLosses(), 1.0);
+         }
       }
    };
 }

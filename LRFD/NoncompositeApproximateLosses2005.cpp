@@ -41,9 +41,7 @@ NoncompositeApproximateLosses2005::NoncompositeApproximateLosses2005()
    m_Type  = WBFL::Materials::PsStrand::Type::LowRelaxation;
    m_Eci   = WBFL::Units::ConvertToSysUnits(  25000, WBFL::Units::Measure::MPa );
    m_Ep    = PsStrand::GetModE();
-   m_Fpu   = PsStrand::GetUltimateStrength( m_Grade );
-   m_Fpj   = 0.80*m_Fpu;
-   m_Fpy   = PsStrand::GetYieldStrength( m_Grade, m_Type );
+   m_Fpj   = 0.80*PsStrand::GetUltimateStrength( m_Grade );
    m_Aps   = WBFL::Units::ConvertToSysUnits( 1, WBFL::Units::Measure::Millimeter2 );
    m_Ag    = WBFL::Units::ConvertToSysUnits( 1, WBFL::Units::Measure::Millimeter2 );
    m_Ig    = WBFL::Units::ConvertToSysUnits( 1, WBFL::Units::Measure::Millimeter4 );
@@ -83,8 +81,6 @@ NoncompositeApproximateLosses2005::NoncompositeApproximateLosses2005(WBFL::Mater
    m_Fpj   = fpj;
    m_Eci   = Eci;
    m_Ep    = PsStrand::GetModE();
-   m_Fpu   = PsStrand::GetUltimateStrength( m_Grade );
-   m_Fpy   = PsStrand::GetYieldStrength( m_Grade, m_Type );
    m_Time  = t;
    m_Ag    = Ag;
    m_Ig    = Ig;
@@ -156,10 +152,9 @@ Float64 NoncompositeApproximateLosses2005::GetFcgp() const
 
 Float64 NoncompositeApproximateLosses2005::GetFpy() const
 {
-   if ( m_IsDirty )
-      UpdateLosses();
-
-   return m_Fpy;
+   // Not stored in a data member. SetStrandType and SetStrandGrade change the strand after the object is created
+   // and a stored value would be for the old strand.
+   return PsStrand::GetYieldStrength( m_Grade, m_Type );
 }
 
 Float64 NoncompositeApproximateLosses2005::GetP() const
@@ -186,7 +181,7 @@ void NoncompositeApproximateLosses2005::Init()
 
 void NoncompositeApproximateLosses2005::UpdateLosses() const
 {
-   if ( !IsZero( m_Fpj ) && !(0.5*m_Fpu < m_Fpj) )
+   if ( !IsZero( m_Fpj ) && !(0.5*PsStrand::GetUltimateStrength( m_Grade ) < m_Fpj) )
       WBFL_THROW(XPsLosses, fpjOutOfRange);
 
    bool is_si = (BDSManager::GetUnits() == BDSManager::Units::SI);
@@ -212,7 +207,7 @@ void NoncompositeApproximateLosses2005::UpdateInitialLosses() const
    if ( t_days*24. < 1 )
       m_dfR1 = 0; // log10(<1) = < 0... t_days < 1/24 is less than one hour
    else
-      m_dfR1 = (log10(24.*t_days)/A) * (m_Fpj/m_Fpy - 0.55) * m_Fpj;
+      m_dfR1 = (log10(24.*t_days)/A) * (m_Fpj/GetFpy() - 0.55) * m_Fpj;
 
    // Elastic shortening
    ElasticShortening es(m_Fpj,
@@ -229,7 +224,7 @@ void NoncompositeApproximateLosses2005::UpdateInitialLosses() const
                             WBFL::Geometry::Point2d(0,m_eperm),
                             WBFL::Geometry::Point2d(0,0),
                             m_Mdlg,
-                            1.0,
+                            m_K, // 1.0 for pretensioned members, (N-1)/(2N) for post-tensioned members
                             m_Eci,
                             m_Ep,
                             ElasticShortening::FcgpComputationMethod::Iterative);

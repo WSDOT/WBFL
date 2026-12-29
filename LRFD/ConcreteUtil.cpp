@@ -177,6 +177,16 @@ Float64 ConcreteUtil::ModE(WBFL::Materials::ConcreteType type,Float64 fc,Float64
    return e;
 }
 
+bool ConcreteUtil::HasAggregateCorrectionFactors()
+{
+   return BDSManager::Edition::ThirdEditionWith2005Interims <= BDSManager::GetEdition();
+}
+
+Float64 ConcreteUtil::GetEcCorrectionFactor(Float64 K1, Float64 K2)
+{
+   return HasAggregateCorrectionFactors() ? K1*K2 : 1.0;
+}
+
 Float64 ConcreteUtil::FcFromEc(WBFL::Materials::ConcreteType type, Float64 ec,Float64 density)
 {
    Float64 fc;          // fc in system units
@@ -400,23 +410,34 @@ void ConcreteUtil::InterfaceShearParameters(bool isRoughened, WBFL::Materials::C
    }
    else if (girderConcType == WBFL::Materials::ConcreteType::UHPC)
    {
-      // GS 1.7.4.4
+      // UHPC GS 7.4.4 (GS 1.7.4.4). "Roughened" is a 0.25 in amplitude. A UHPC surface can't be roughened like conventional
+      // concrete, it must be cast with 0.25 in flutes, UHPC GS C7.4.4.
       if (deckConcType == WBFL::Materials::ConcreteType::UHPC)
       {
-         // UHPC deck on UHPC girder, Case 3 and 4
-         *pC = WBFL::Units::ConvertToSysUnits(isRoughened ? 0.5 : 0.025, WBFL::Units::Measure::KSI);
+         // UHPC deck on UHPC girder, Case 3 (flutes) and Case 4 (smooth)
+         // Case 2 (c = 0.5 ksi, K = 1.8 ksi) isn't used. It is for 0.50 in keys and there isn't any input for keys.
+         *pC = WBFL::Units::ConvertToSysUnits(isRoughened ? 0.24 : 0.025, WBFL::Units::Measure::KSI);
          *pU = (isRoughened ? 1.0 : 0.6);
          *pK1 = 99999999; // want this value super high so K1*f'c*Acf never controls
-         *pK2 = WBFL::Units::ConvertToSysUnits(isRoughened ? 1.8 : 0.8, WBFL::Units::Measure::KSI);
+         *pK2 = WBFL::Units::ConvertToSysUnits(isRoughened ? 1.2 : 0.8, WBFL::Units::Measure::KSI);
       }
       else
       {
-         // conventional deck concrete on UHPC girder, PCI SDG Table 7.4.3-1 Case 7 and 8
+         // conventional deck concrete on UHPC girder, Case 7 (flutes) and Case 8 (smooth)
          *pC = WBFL::Units::ConvertToSysUnits(isRoughened ? 0.24 : 0.025, WBFL::Units::Measure::KSI);
          *pU = (isRoughened ? 1.0 : 0.6);
          *pK1 = 99999999; // want this value super high so K1*f'c*Acf never controls
          *pK2 = WBFL::Units::ConvertToSysUnits(isRoughened ? 1.8 : 0.8, WBFL::Units::Measure::KSI);
       }
+   }
+   else if (deckConcType == WBFL::Materials::ConcreteType::UHPC)
+   {
+      // UHPC deck on conventional concrete girder, UHPC GS 7.4.4 Case 5 (roughened) and Case 6 (not roughened)
+      // These aren't the AASHTO LRFD values for a conventional deck on a conventional girder, which has c = 0.28 ksi.
+      *pC = WBFL::Units::ConvertToSysUnits(isRoughened ? 0.24 : 0.075, WBFL::Units::Measure::KSI);
+      *pU = (isRoughened ? 1.0 : 0.6);
+      *pK1 = 99999999; // want this value super high so K1*f'c*Acf never controls. The guide only has the limit K
+      *pK2 = WBFL::Units::ConvertToSysUnits(isRoughened ? 1.8 : 0.8, WBFL::Units::Measure::KSI);
    }
    else
    {
@@ -459,8 +480,18 @@ void ConcreteUtil::InterfaceShearParameters(bool isRoughened, WBFL::Materials::C
 
       if (BDSManager::GetEdition() <= BDSManager::Edition::ThirdEditionWith2006Interims)
       {
-         std::array<Float64, 4> Lambda{ 1.0, 0.85, 0.75, 1.0 };
-         Float64 lambda = min(Lambda[+girderConcType], Lambda[+deckConcType]);
+         // Lightweight factor, LRFD 5.8.4.2. It was removed in 2007, when K2 became less for lightweight concrete.
+         // Selected by name because the order of the concrete types isn't the order in the specification.
+         auto lightweight_factor = [](WBFL::Materials::ConcreteType type)
+         {
+            switch (type)
+            {
+            case WBFL::Materials::ConcreteType::SandLightweight: return 0.85;
+            case WBFL::Materials::ConcreteType::AllLightweight:  return 0.75;
+            default: return 1.0; // normal weight. UHPC isn't in these editions, it isn't reduced
+            }
+         };
+         Float64 lambda = Min(lightweight_factor(girderConcType), lightweight_factor(deckConcType));
          *pU *= lambda;
       }
 

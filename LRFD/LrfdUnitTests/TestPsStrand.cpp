@@ -101,30 +101,30 @@ namespace LrfdUnitTests
          const auto* pStrand = pPool->GetStrand(WBFL::Materials::PsStrand::Grade::Gr1725, WBFL::Materials::PsStrand::Type::StressRelieved, WBFL::Materials::PsStrand::Coating::None, WBFL::Materials::PsStrand::Size::D1270);
          Pjack = PsStrand::GetPjack(*pStrand, nStrands, xferTime);
          Pjack = WBFL::Units::ConvertFromSysUnits(Pjack, WBFL::Units::Measure::Kilonewton);
-         Assert::AreEqual(9446.32, Pjack, 0.01);
+         Assert::AreEqual(1171.98, Pjack, 0.01);
          auto fpj = WBFL::Units::ConvertToSysUnits(Pjack, WBFL::Units::Measure::Kilonewton) / (nStrands * pStrand->GetNominalArea());
-         Assert::AreEqual(15.509351883900017, PsStrand::GetDevLength(*pStrand, 0.95 * fpj, 0.85 * fpj, WBFL::Units::ConvertToSysUnits(48., WBFL::Units::Measure::Inch), true));
-         Assert::AreEqual(12.407481507120016, PsStrand::GetDevLength(*pStrand, 0.95 * fpj, 0.85 * fpj, WBFL::Units::ConvertToSysUnits(48., WBFL::Units::Measure::Inch), false));
-         Assert::AreEqual(15.509351883900017, PsStrand::GetDevLength(*pStrand, 0.95 * fpj, 0.85 * fpj, WBFL::Units::ConvertToSysUnits(12., WBFL::Units::Measure::Inch), true));
-         Assert::AreEqual(12.407481507120016, PsStrand::GetDevLength(*pStrand, 0.95 * fpj, 0.85 * fpj, WBFL::Units::ConvertToSysUnits(12., WBFL::Units::Measure::Inch), false));
+         Assert::AreEqual(1.924200, PsStrand::GetDevLength(*pStrand, 0.95 * fpj, 0.85 * fpj, WBFL::Units::ConvertToSysUnits(48., WBFL::Units::Measure::Inch), true), 0.0001);
+         Assert::AreEqual(1.539360, PsStrand::GetDevLength(*pStrand, 0.95 * fpj, 0.85 * fpj, WBFL::Units::ConvertToSysUnits(48., WBFL::Units::Measure::Inch), false), 0.0001);
+         Assert::AreEqual(1.924200, PsStrand::GetDevLength(*pStrand, 0.95 * fpj, 0.85 * fpj, WBFL::Units::ConvertToSysUnits(12., WBFL::Units::Measure::Inch), true), 0.0001);
+         Assert::AreEqual(1.539360, PsStrand::GetDevLength(*pStrand, 0.95 * fpj, 0.85 * fpj, WBFL::Units::ConvertToSysUnits(12., WBFL::Units::Measure::Inch), false), 0.0001);
 
          // Grade 1725 LR
          pStrand = pPool->GetStrand(WBFL::Materials::PsStrand::Grade::Gr1725, WBFL::Materials::PsStrand::Type::LowRelaxation, WBFL::Materials::PsStrand::Coating::None, WBFL::Materials::PsStrand::Size::D1270);
          Pjack = PsStrand::GetPjack(*pStrand, nStrands, xferTime);
          Pjack = WBFL::Units::ConvertFromSysUnits(Pjack, WBFL::Units::Measure::Kilonewton);
-         Assert::AreEqual(41377.73, Pjack, 0.01);
+         Assert::AreEqual(1214.12, Pjack, 0.01);
 
          // Grade 1860 SR
          pStrand = pPool->GetStrand(WBFL::Materials::PsStrand::Grade::Gr1860, WBFL::Materials::PsStrand::Type::StressRelieved, WBFL::Materials::PsStrand::Coating::None, WBFL::Materials::PsStrand::Size::D1270);
          Pjack = PsStrand::GetPjack(*pStrand, nStrands, xferTime);
          Pjack = WBFL::Units::ConvertFromSysUnits(Pjack, WBFL::Units::Measure::Kilonewton);
-         Assert::AreEqual(10822.61, Pjack, 0.01);
+         Assert::AreEqual(1342.72, Pjack, 0.01);
 
          // Grade 1860 LR
          pStrand = pPool->GetStrand(WBFL::Materials::PsStrand::Grade::Gr1860, WBFL::Materials::PsStrand::Type::LowRelaxation, WBFL::Materials::PsStrand::Coating::None, WBFL::Materials::PsStrand::Size::D1270);
          Pjack = PsStrand::GetPjack(*pStrand, nStrands, xferTime);
          Pjack = WBFL::Units::ConvertFromSysUnits(Pjack, WBFL::Units::Measure::Kilonewton);
-         Assert::AreEqual(47406.29, Pjack, 0.01);
+         Assert::AreEqual(1391.01, Pjack, 0.01);
 
 
          Assert::AreEqual(0.75, PsStrand::GetStressLimit(WBFL::Materials::PsStrand::Grade::Gr1860, WBFL::Materials::PsStrand::Type::LowRelaxation, PsStrand::Stage::BeforeTransfer) / PsStrand::GetUltimateStrength(WBFL::Materials::PsStrand::Grade::Gr1860));
@@ -133,6 +133,34 @@ namespace LrfdUnitTests
          Assert::AreEqual(0.80, PsStrand::GetStressLimit(WBFL::Materials::PsStrand::Grade::Gr1860, WBFL::Materials::PsStrand::Type::StressRelieved, PsStrand::Stage::AfterAllLosses) / PsStrand::GetYieldStrength(WBFL::Materials::PsStrand::Grade::Gr1860, WBFL::Materials::PsStrand::Type::StressRelieved));
          Assert::ExpectException<XCodeVersion>([&]() {PsStrand::GetStressLimit(WBFL::Materials::PsStrand::Grade::Gr1860, WBFL::Materials::PsStrand::Type::LowRelaxation, PsStrand::Stage::Jacking); });
          Assert::ExpectException<XCodeVersion>([&]() {PsStrand::GetStressLimit(WBFL::Materials::PsStrand::Grade::Gr1860, WBFL::Materials::PsStrand::Type::LowRelaxation, PsStrand::Stage::AfterTransfer); });
+      }
+
+      // The limit in these editions is the stress immediately before transfer, fbt. The jacking stress is that limit
+      // plus the relaxation before transfer, log(24t)/k*(fpj/fpy - 0.55)*fpj (LRFD 2004 5.9.5.4.4b)
+      TEST_METHOD(JackingStress_LessRelaxation_IsTheLimitBeforeTransfer)
+      {
+         BDSAutoVersion auto_ver;
+         BDSManager::SetEdition(BDSManager::Edition::ThirdEdition2004);
+         const StrandPool* pPool = StrandPool::GetInstance();
+         for (auto type : { WBFL::Materials::PsStrand::Type::LowRelaxation, WBFL::Materials::PsStrand::Type::StressRelieved })
+         {
+            const bool bLowRelaxation = (type == WBFL::Materials::PsStrand::Type::LowRelaxation);
+            const auto* pStrand = pPool->GetStrand(WBFL::Materials::PsStrand::Grade::Gr1860, type, WBFL::Materials::PsStrand::Coating::None, WBFL::Materials::PsStrand::Size::D1270);
+            const Float64 fpy = pStrand->GetYieldStrength();
+            const Float64 fbt = (bLowRelaxation ? 0.75 : 0.70) * pStrand->GetUltimateStrength();
+            for (auto hours : { 18.0, 24.0, 72.0 })
+            {
+               const Float64 fpj = PsStrand::GetFpj(*pStrand, WBFL::Units::ConvertToSysUnits(hours, WBFL::Units::Measure::Hour));
+               Assert::IsTrue(fbt < fpj && fpj < pStrand->GetUltimateStrength());
+               Assert::AreEqual(fbt, fpj - log10(hours) / (bLowRelaxation ? 40.0 : 10.0) * (fpj / fpy - 0.55) * fpj, 1.0);
+            }
+
+            // there isn't any relaxation in the first hour
+            for (auto hours : { 0.0, 0.5, 1.0 })
+            {
+               Assert::AreEqual(fbt, PsStrand::GetFpj(*pStrand, WBFL::Units::ConvertToSysUnits(hours, WBFL::Units::Measure::Hour)), 1.0);
+            }
+         }
       }
 	};
 }

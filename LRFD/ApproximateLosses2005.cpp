@@ -377,35 +377,23 @@ void ApproximateLosses2005::UpdateLongTermLosses() const
       bool is_si = (BDSManager::GetUnits() == BDSManager::Units::SI);
       Float64 fpj = (m_ApsPerm*m_FpjPerm+m_ApsTemp*m_FpjTemp)/(m_ApsPerm+m_ApsTemp);
       Float64 dfpR0 = (m_ApsTemp*m_dfpR0[TEMPORARY_STRAND] + m_ApsPerm*m_dfpR0[PERMANENT_STRAND])/(m_ApsPerm+m_ApsTemp);
-      if ( is_si )
-      {
-         fpj = WBFL::Units::ConvertFromSysUnits( fpj,WBFL::Units::Measure::MPa);
-         Float64 delta_fpR = WBFL::Units::ConvertFromSysUnits(PermanentStrand_RelaxationLossesAtXfer(),WBFL::Units::Measure::MPa);
-         Float64 fpi = fpj - WBFL::Units::ConvertFromSysUnits(dfpR0,WBFL::Units::Measure::MPa);
-         _ASSERTE(0 <= fpi);
 
-         // Ag in this empirical equation is the gross area of the girder, even when the elastic effects are computed with transformed section properties
-         m_dfpLT = 10.*fpi*m_ApsPerm/m_AgGross*gamma_H*gamma_ST + 83.*gamma_H*gamma_ST + delta_fpR;
-         m_dfpLT = WBFL::Units::ConvertToSysUnits( m_dfpLT, WBFL::Units::Measure::MPa );
+      // The equations are the same in US and SI units, only the shrinkage constants are different
+      const auto& unit = (is_si ? WBFL::Units::Measure::MPa : WBFL::Units::Measure::KSI);
+      const Float64 fpi = WBFL::Units::ConvertFromSysUnits(fpj - dfpR0, unit);
+      const Float64 delta_fpR = WBFL::Units::ConvertFromSysUnits(PermanentStrand_RelaxationLossesAtXfer(), unit);
+      CHECK(0 <= fpi);
 
-         m_dfpTH = 3.*fpi*m_ApsPerm/m_AgGross*gamma_H*gamma_ST + 21*gamma_H*gamma_ST + delta_fpR/4;
-         m_dfpTH = WBFL::Units::ConvertToSysUnits( m_dfpTH, WBFL::Units::Measure::MPa );
-      }
-      else
-      {
-         fpj = WBFL::Units::ConvertFromSysUnits( fpj ,WBFL::Units::Measure::KSI);
-         Float64 delta_fpR = WBFL::Units::ConvertFromSysUnits(PermanentStrand_RelaxationLossesAtXfer(),WBFL::Units::Measure::KSI);
+      // Long-term losses, LRFD 5.9.5.3-1 (5.9.3.3-1)
+      // Ag in this empirical equation is the gross area of the girder, even when the elastic effects are computed with transformed section properties
+      m_dfpLT = 10.*fpi*m_ApsPerm/m_AgGross*gamma_H*gamma_ST + (is_si ? 83. : 12.)*gamma_H*gamma_ST + delta_fpR;
+      m_dfpLT = WBFL::Units::ConvertToSysUnits( m_dfpLT, unit );
 
-         Float64 fpi = fpj - WBFL::Units::ConvertFromSysUnits(dfpR0,WBFL::Units::Measure::KSI);
-         _ASSERTE(0 <= fpi);
-
-         // Ag in this empirical equation is the gross area of the girder, even when the elastic effects are computed with transformed section properties
-         m_dfpLT = 10.*fpi*m_ApsPerm/m_AgGross*gamma_H*gamma_ST + 12.*gamma_H*gamma_ST + delta_fpR;
-         m_dfpLT = WBFL::Units::ConvertToSysUnits( m_dfpLT, WBFL::Units::Measure::KSI );
-
-         m_dfpTH = 3.*fpi*(m_ApsPerm+m_ApsTemp)/m_AgGross*gamma_H*gamma_ST + 3*gamma_H*gamma_ST + delta_fpR/4;
-         m_dfpTH = WBFL::Units::ConvertToSysUnits( m_dfpTH, WBFL::Units::Measure::KSI );
-      }
+      // Losses at hauling. LRFD gives only the long-term losses. The source of these factors isn't known.
+      // The temporary strands are in the girder at hauling, so the concrete creeps under the force of the permanent and the
+      // temporary strands. The long-term losses, above, have only the permanent strands because the temporary strands are removed.
+      m_dfpTH = 3.*fpi*(m_ApsPerm+m_ApsTemp)/m_AgGross*gamma_H*gamma_ST + (is_si ? 21. : 3.)*gamma_H*gamma_ST + delta_fpR/4;
+      m_dfpTH = WBFL::Units::ConvertToSysUnits( m_dfpTH, unit );
 
       // Elastic gain due to deck placement
       Float64 D = m_Ixx*m_Iyy - m_Ixy*m_Ixy;

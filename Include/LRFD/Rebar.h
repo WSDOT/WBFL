@@ -87,11 +87,6 @@ namespace WBFL
          static void GetMaxStirrupSpacing(Float64* sUnderLimit, Float64* sOverLimit);
 
          //------------------------------------------------------------------------
-         // Returns max development length of a rebar in tension per 5.11.2.1.1
-         // modification factors are not applied
-         static Float64 GetTensileDevelopmentLength(const WBFL::Materials::Rebar& rebar, Float64 fc);
-
-         //------------------------------------------------------------------------
          // True if LRFD 5.10.2.1 and 5.10.2.2 define this hook for the bar size and usage. A bar without a hook is always valid.
          static bool IsValidHook(WBFL::Materials::Rebar::Size size,Usage usage,Hook hook);
 

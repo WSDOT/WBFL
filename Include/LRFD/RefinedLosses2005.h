@@ -311,7 +311,7 @@ namespace WBFL
          mutable std::array<Float64, 2> m_dfpTH;
       };
 
-      inline void RefinedLosses2005::SetDeckEccentricity(Float64 e) { m_ed; m_IsDirty = true; }
+      inline void RefinedLosses2005::SetDeckEccentricity(Float64 e) { m_ed = e; m_IsDirty = true; }
       inline Float64 RefinedLosses2005::GetDeckEccentricity() const { return m_ed; }
       inline void RefinedLosses2005::SetAd(Float64 Ad) { m_Ad = Ad; m_IsDirty = true; }
       inline Float64 RefinedLosses2005::GetAd() const { return m_Ad; }

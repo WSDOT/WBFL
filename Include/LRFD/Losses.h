@@ -353,7 +353,7 @@ namespace WBFL
          Float64 GetPptAvg() const;
 
          //------------------------------------------------------------------------
-         // Average effect of pt sequence on PT strands
+         // Average loss in the temporary PT strands because they are tensioned one at a time, (N-1)/2*DeltaFpt
          Float64 GetDeltaFptAvg() const;
 
          //------------------------------------------------------------------------

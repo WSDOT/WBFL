@@ -26,12 +26,13 @@
 #include <Lrfd\CreepCoefficient2005.h>
 #include <Lrfd\XCreepCoefficient.h>
 #include <Lrfd/BDSManager.h>
+#include <Lrfd\CreepShrinkageFactors.h>
 
 using namespace WBFL::LRFD;
 
 Float64 CreepCoefficient2005::GetCreepCoefficient(Float64 t, Float64 ti) const
 {
-    if (m_bUpdate)
+    if ( NeedsUpdate() )
         Update();
 
     ti = GetAdjustedInitialAge(ti);
@@ -48,15 +49,16 @@ Float64 CreepCoefficient2005::GetAdjustedInitialAge(Float64 ti) const
    Float64 tiAdjusted = ti;
    if (BDSManager::GetEdition() < BDSManager::Edition::FourthEdition2007 && m_CuringMethod == CuringMethod::Normal)
    {
-      // NCHRP 496...
+      // NCHRP Report 496, Equation 52 (page 25): kla = ti^-0.118
       // ti = age of concrete, in days, when load is initially applied
       // for accelerated curing, or the age minus 6 days for moist (normal) curing
+      // (LRFD 5.4.2.3.2: one day of accelerated curing may be taken as equal to seven days of normal curing)
+      //
+      // The minimum of one day is engineering judgment. It isn't in NCHRP 496 or in the LRFD specification. The report's standard
+      // condition for moist curing is loading at 7 days, an adjusted age of one day, where kla = 1.0. For loading before 7 days the
+      // adjusted age would be less than one day and kla would grow without limit: it is infinite at 6 days.
       Float64 one_day = WBFL::Units::ConvertToSysUnits(1.0, WBFL::Units::Measure::Day);
-      tiAdjusted -= (m_CuringMethodTimeAdjustmentFactor-one_day);
-      if ( tiAdjusted < 0 )
-      {
-         tiAdjusted = one_day;
-      }
+      tiAdjusted = Max(tiAdjusted - (m_CuringMethodTimeAdjustmentFactor - one_day), one_day);
    }
 
    return tiAdjusted;
@@ -85,7 +87,7 @@ Float64 CreepCoefficient2005::GetK2() const
 
 Float64 CreepCoefficient2005::GetKvs() const
 {
-   if ( m_bUpdate )
+   if ( NeedsUpdate() )
       Update();
 
    return m_kvs;
@@ -93,7 +95,7 @@ Float64 CreepCoefficient2005::GetKvs() const
 
 Float64 CreepCoefficient2005::GetKhc() const
 {
-   if ( m_bUpdate )
+   if ( NeedsUpdate() )
       Update();
 
    return m_khc;
@@ -106,8 +108,7 @@ Float64 CreepCoefficient2005::GetKtd(Float64 t) const
 
 Float64 CreepCoefficient2005::GetKl(Float64 ti) const
 {
-   ti = WBFL::Units::ConvertFromSysUnits(ti, WBFL::Units::Measure::Day);
-   return pow(ti, -0.118);
+   return CreepShrinkageFactors::LoadingAgeFactor(WBFL::Units::ConvertFromSysUnits(ti, WBFL::Units::Measure::Day));
 }
 
 Float64 CreepCoefficient2005::GetUltimateCreep() const
@@ -117,79 +118,25 @@ Float64 CreepCoefficient2005::GetUltimateCreep() const
 
 Float64 CreepCoefficient2005::ComputeKvs() const
 {
-   bool bSI = BDSManager::GetUnits() == BDSManager::Units::SI;
-
-   // Check volume to surface ratio
    // Sometimes, V and S are zero... like in the case of a noncomposite girder and the
-   // creep due to slab shrinkage is being computer... don't divide by zero
+   // creep due to slab shrinkage is being computed... don't divide by zero
    Float64 VS = (m_S == 0 ? 0 : m_V / m_S);
-
-   // kvs_limit is 1.0 in 2005, changed to 0.0 in 2006, changed back to 1.0 in 2007
-   Float64 kvs_limit = (BDSManager::GetEdition() == BDSManager::Edition::ThirdEditionWith2006Interims ? 0.0 : 1.0);
-
-   Float64 kvs;
-   if (bSI)
-   {
-      kvs = Max(kvs_limit, 1.45 - 0.0051 * WBFL::Units::ConvertFromSysUnits(VS, WBFL::Units::Measure::Millimeter));
-      CHECK(BDSManager::GetEdition() < BDSManager::Edition::SeventhEditionWith2015Interims);
-   }
-   else
-   {
-      kvs = Max(kvs_limit, 1.45 - 0.13 * WBFL::Units::ConvertFromSysUnits(VS, WBFL::Units::Measure::Inch));
-   }
-
-   return kvs;
+   return CreepShrinkageFactors::SizeFactor(VS);
 }
 
 Float64 CreepCoefficient2005::ComputeKhc() const
 {
-   return 1.56 - 0.008 * m_H;
+   return CreepShrinkageFactors::CreepHumidityFactor(m_H);
 }
 
 Float64 CreepCoefficient2005::ComputeKf() const
 {
-   Float64 kf;
-   bool bSI = BDSManager::GetUnits() == BDSManager::Units::SI;
-   if (bSI)
-   {
-      kf = 35.0 / (7.0 + WBFL::Units::ConvertFromSysUnits(m_Fci, WBFL::Units::Measure::MPa));
-      CHECK(BDSManager::GetEdition() < BDSManager::Edition::SeventhEditionWith2015Interims);
-   }
-   else
-   {
-      kf = 5.0 / (1.0 + WBFL::Units::ConvertFromSysUnits(m_Fci, WBFL::Units::Measure::KSI));
-   }
-
-   return kf;
+   return CreepShrinkageFactors::StrengthFactor(m_Fci);
 }
 
 Float64 CreepCoefficient2005::ComputeKtd(Float64 t) const
 {
-   bool bSI = BDSManager::GetUnits() == BDSManager::Units::SI;
-
-   t = WBFL::Units::ConvertFromSysUnits(t, WBFL::Units::Measure::Day);
-
-   Float64 ktd;
-   if (bSI)
-   {
-      ktd = t / (61. - 0.58 * WBFL::Units::ConvertFromSysUnits(m_Fci, WBFL::Units::Measure::MPa) + t);
-      CHECK(BDSManager::GetEdition() < BDSManager::Edition::SeventhEditionWith2015Interims);
-   }
-   else
-   {
-      if (BDSManager::GetEdition() < BDSManager::Edition::SeventhEditionWith2015Interims)
-      {
-         ktd = t / (61. - 4. * WBFL::Units::ConvertFromSysUnits(m_Fci, WBFL::Units::Measure::KSI) + t);
-      }
-      else
-      {
-         // ktd equation changed in LRFD 2015
-         Float64 fc = WBFL::Units::ConvertFromSysUnits(m_Fci, WBFL::Units::Measure::KSI);
-         ktd = t / (12 * (100. - 4. * fc) / (fc + 20.) + t);
-      }
-   }
-
-   return ktd;
+   return CreepShrinkageFactors::TimeDevelopmentFactor(WBFL::Units::ConvertFromSysUnits(t, WBFL::Units::Measure::Day), m_Fci);
 }
 
 void CreepCoefficient2005::Update() const
