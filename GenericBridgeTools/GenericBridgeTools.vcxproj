@@ -220,13 +220,11 @@
     </ProjectReference>
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="AlternativeTensileStressCalculator.cpp" />
     <ClCompile Include="BridgeDeckRebarLayout.cpp" />
     <ClCompile Include="BridgeGeometryTool.cpp" />
     <ClCompile Include="EffectiveFlangeWidthDetails.cpp" />
     <ClCompile Include="EffectiveFlangeWidthTool.cpp" />
     <ClCompile Include="FlexRebarLayoutItem.cpp" />
-    <ClCompile Include="GeneralSectionDetailsTable.cpp" />
     <ClCompile Include="GenericBridgeTools.cpp" />
     <ClCompile Include="Helpers.cpp" />
     <ClCompile Include="PrecastGirder.cpp" />
@@ -266,9 +264,7 @@
     <Midl Include="..\Include\WBFLGenericBridgeTools.idl" />
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="..\Include\WBFLGenericBridgeTools\AlternativeTensileStressCalculator.h" />
     <ClInclude Include="..\Include\WBFLGenericBridgeTools\AutoLib.h" />
-    <ClInclude Include="..\Include\WBFLGenericBridgeTools\GeneralSectionDetailsTable.h" />
     <ClInclude Include="..\Include\WBFLGenericBridgeTools\WBFLGenericBridgeToolsExp.h" />
     <ClInclude Include="BridgeDeckRebarLayout.h" />
     <ClInclude Include="BridgeGeometryTool.h" />
@@ -286,7 +282,6 @@
     <ClInclude Include="StrandGridModel.h" />
     <ClInclude Include="StrandModelBase.h" />
     <ClInclude Include="StrandPointModel.h" />
-    <ClInclude Include="TensionStressModel.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">

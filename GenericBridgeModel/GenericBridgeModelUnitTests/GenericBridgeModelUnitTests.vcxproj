@@ -102,11 +102,13 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="TestHaunchDepthFunction.cpp" />
+    <ClCompile Include="TestLongitudinalJointModel.cpp" />
     <ClCompile Include="TestGirderRebarRow.cpp" />
     <ClCompile Include="TestStrandGrid.cpp" />
     <ClCompile Include="TestGirderStrands.cpp" />
     <ClCompile Include="TestBridge.cpp" />
     <ClCompile Include="TestHarpedStrandMover.cpp" />
+    <ClCompile Include="TestSectionJoints.cpp" />
     <ClCompile Include="TestRailingSystem.cpp" />
     <ClCompile Include="TestSectionDimensions.cpp" />
     <ClCompile Include="TestSectionModels.cpp" />
@@ -119,6 +121,7 @@
     <ClCompile Include="TestMaterial.cpp" />
     <ClCompile Include="TestGirderSections.cpp" />
     <ClCompile Include="TestRebarLayout.cpp" />
+    <ClCompile Include="TestAlternativeTensileStress.cpp" />
     <ClCompile Include="TestReinforcingSteel.cpp" />
     <ClCompile Include="pch.cpp">
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Create</PrecompiledHeader>

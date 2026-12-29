@@ -3,21 +3,19 @@
   <ItemGroup>
     <Filter Include="Source Files">
       <UniqueIdentifier>{5B0E4C6D-7A9F-4E21-8D33-1F6A2B90C7E4}</UniqueIdentifier>
-      <Extensions>cpp;c;cc;cxx;def;odl;idl;hpj;bat;asm;asmx</Extensions>
     </Filter>
     <Filter Include="Header Files">
       <UniqueIdentifier>{C48D17A2-6E5B-4F9C-A0D1-7B3E95F2684A}</UniqueIdentifier>
-      <Extensions>h;hh;hpp;hxx;hm;inl;inc;ipp;xsd</Extensions>
     </Filter>
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="pch.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
     <ClCompile Include="Guids.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="ModuleInitialize.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="pch.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="TestBridgeGeometryTool.cpp">
@@ -26,36 +24,37 @@
     <ClCompile Include="TestCastingRegions.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="TestDeckRebar.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="TestEffectiveFlangeWidthTool.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="TestPrecastGirder.cpp">
+    <ClCompile Include="TestHelpers.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="TestNativeStrandGrid.cpp">
-      <Filter>Source Files</Filter>
     <ClCompile Include="TestLongitudinalJoints.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="TestNativePlanGeometry.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="TestNativeStrandGrid.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="TestPrecastGirder.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="TestSectionCutTool.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="TestStrandGridModel.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="TestStrandPattern.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="TestHelpers.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="TestDeckRebar.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
     <ClCompile Include="TestSuperstructureMember.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="TestStrandGridModel.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
   </ItemGroup>

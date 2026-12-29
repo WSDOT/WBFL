@@ -61,6 +61,9 @@ public:
    static HRESULT CreateAlignment(std::shared_ptr<WBFL::COGO::Alignment> alignment, IAlignment** ppAlignment);
    static std::shared_ptr<WBFL::COGO::Alignment> GetInnerAlignment(IAlignment* pAlignment);
 
+   /// @brief The framing geometry of a bridge. Lines and factories that are added later are in it too.
+   static std::shared_ptr<const WBFL::COGO::BridgeFramingGeometry> GetInnerBridgeGeometry(IBridgeGeometry* pBridgeGeometry);
+
    static HRESULT CreateSurface(std::shared_ptr<WBFL::COGO::Surface> surface, ISurface** ppSurface);
    static std::shared_ptr<WBFL::COGO::Surface> GetInnerSurface(ISurface* pSurface);
 

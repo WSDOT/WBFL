@@ -96,8 +96,36 @@ namespace WBFL
          Float64 GetDepthBelowVoids() const override;
       };
 
-      /// @brief A slab with exterior voids that differ from the interior ones (WBFL::Geometry::VoidedSlab2)
-      class GENERICBRIDGEMODELCLASS VoidedSlabSection2 : public GirderSectionOf<VoidedSlabSection2, WBFL::Geometry::VoidedSlab2, VoidedSlabSectionBase>, public FillableSection
+      /// @brief Base for slabs with exterior voids that differ from the interior ones. The voids can have any shape.
+      class GENERICBRIDGEMODELCLASS MixedVoidSlabSectionBase : public VoidedSlabSectionBase
+      {
+      public:
+         LeftRight GetTopWidth() const override;
+         Float64 GetWebLocation(WebIndexType webIdx) const override;
+         Float64 GetWebSpacing(SpacingIndexType spaceIdx) const override;
+         std::vector<WebSection> GetWebSections() const override;
+
+      protected:
+         using VoidedSlabSectionBase::VoidedSlabSectionBase;
+
+         /// @brief Horizontal dimensions of the voids
+         struct VoidLayout
+         {
+            Float64 SlabWidth;
+            Float64 ShearKeyWidth;
+            Float64 ExteriorWidth; ///< width of an exterior void
+            Float64 InteriorWidth; ///< width of an interior void
+            Float64 ExteriorSpacing; ///< from the center of an exterior void to the next one
+            Float64 InteriorSpacing; ///< between the centers of interior voids
+         };
+         virtual VoidLayout GetVoidLayout() const = 0;
+
+         Webs GetWebs() const override;
+         Float64 GetProjectedWebWidth(WebIndexType webIdx) const override;
+      };
+
+      /// @brief A slab with round exterior voids that differ from the interior ones (WBFL::Geometry::VoidedSlab2)
+      class GENERICBRIDGEMODELCLASS VoidedSlabSection2 : public GirderSectionOf<VoidedSlabSection2, WBFL::Geometry::VoidedSlab2, MixedVoidSlabSectionBase>, public FillableSection
       {
       public:
          explicit VoidedSlabSection2(const WBFL::Geometry::VoidedSlab2& beam);
@@ -106,17 +134,12 @@ namespace WBFL
          IndexType GetVoidCount() const override;
          std::unique_ptr<WBFL::Geometry::Shape> CreateVoidShape(IndexType voidIdx) const override;
          Float64 GetNominalHeight() const override;
-         LeftRight GetTopWidth() const override;
          Float64 GetMinTopFlangeThickness() const override;
          Float64 GetMinBottomFlangeThickness() const override;
-         Float64 GetWebLocation(WebIndexType webIdx) const override;
-         Float64 GetWebSpacing(SpacingIndexType spaceIdx) const override;
-         std::vector<WebSection> GetWebSections() const override;
          bool RemoveSacrificialDepth(Float64 depth) override;
 
       protected:
-         Webs GetWebs() const override;
-         Float64 GetProjectedWebWidth(WebIndexType webIdx) const override;
+         VoidLayout GetVoidLayout() const override;
          Float64 GetDepthBelowVoids() const override;
       };
    }; // GenericBridge

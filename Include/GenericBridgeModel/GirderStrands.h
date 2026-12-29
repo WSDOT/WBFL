@@ -145,7 +145,7 @@ namespace WBFL
 
          const Debonded& GetDebonded(StrandType type, StrandIndexType strandIdx) const;
 
-         /// @brief Returns true if a strand is bonded at a location. It isn't right where its debonding ends.
+         /// @brief Returns true if a strand is bonded at a location. It is bonded right where its debonding ends.
          bool IsBonded(StrandType type, StrandIndexType strandIdx, Float64 Xs) const;
 
          /// @brief The strands that are bonded at a location

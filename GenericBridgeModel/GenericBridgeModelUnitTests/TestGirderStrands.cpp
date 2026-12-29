@@ -189,13 +189,15 @@ namespace GenericBridgeModelUnitTests
          Assert::IsTrue(strands.IsBonded(StrandType::Straight, 0, 0.0));
       }
 
-      TEST_METHOD(StrandIsNotBondedWhereItsDebondingEnds)
+      TEST_METHOD(StrandIsBondedWhereItsDebondingEnds)
       {
          const auto segment = Segment();
          const auto strands = Debonded(segment);
-         Assert::IsFalse(strands.IsBonded(StrandType::Straight, 0, 10.0));
+         Assert::IsFalse(strands.IsBonded(StrandType::Straight, 0, 9.9));
+         Assert::IsTrue(strands.IsBonded(StrandType::Straight, 0, 10.0)); // its debonding ends here
          Assert::IsTrue(strands.IsBonded(StrandType::Straight, 0, 10.1));
-         Assert::IsFalse(strands.IsBonded(StrandType::Straight, 0, 80.0));
+         Assert::IsTrue(strands.IsBonded(StrandType::Straight, 0, 80.0));
+         Assert::IsFalse(strands.IsBonded(StrandType::Straight, 0, 80.1));
          Assert::IsTrue(strands.IsBonded(StrandType::Straight, 2, 0.0));
       }
 

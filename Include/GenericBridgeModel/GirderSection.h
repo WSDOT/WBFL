@@ -36,6 +36,9 @@ namespace WBFL
 {
    namespace GenericBridge
    {
+      /// @brief A side of the bridge, looking ahead on station
+      enum class BridgeSide { Left, Right };
+
       /// @brief A left and a right part of a width. Both are positive, measured from the nominal centerline of the girder.
       struct LeftRight
       {
@@ -273,6 +276,12 @@ namespace WBFL
 
          virtual std::shared_ptr<const WBFL::Geometry::Polygon> GetLeftJoint() const = 0;
          virtual std::shared_ptr<const WBFL::Geometry::Polygon> GetRightJoint() const = 0;
+
+         /// @brief The points of the edge of the top flange that a joint is cast against, from top to bottom
+         virtual std::vector<WBFL::Geometry::Point2d> GetJointEdge(BridgeSide side) const = 0;
+
+         /// @brief True if there is room for concrete in the keyway when the girder touches the next one
+         virtual bool IsKeywayOpen() const = 0;
       };
 
       /// @brief A section that knows the corners of its flanges

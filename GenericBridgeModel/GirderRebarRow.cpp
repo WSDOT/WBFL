@@ -40,6 +40,11 @@ Point2d GirderRebarRow::OnGetAnchorPoint(Float64 distFromStart) const
    return Point2d(0.0, m_Distance - section->GetShape().GetBoundingBox().Height());
 }
 
+GirderRebarRow::Face GirderRebarRow::GetFace() const
+{
+   return m_Face;
+}
+
 std::vector<Point2d> GirderRebarRow::GetProfile() const
 {
    constexpr int nParts = 20; // the depth, precamber, and flange can be parabolas

@@ -510,6 +510,23 @@ namespace GeomModelUnitTests
          Assert::IsFalse(bottom.PointInShape(Point2d(5, -53)));
       }
 
+      // Every side of this polygon is seen under a very small angle. The angles were taken as zero, so points inside weren't in the shape.
+      // The fillets of girders have such short sides.
+      TEST_METHOD(PointInShape_ManyShortSides)
+      {
+         WBFL::Geometry::Polygon circle;
+         constexpr int n = 2000;
+         for (int i = 0; i < n; i++) circle.AddPoint(3 + 10 * cos(2 * M_PI * i / n), -2 + 10 * sin(2 * M_PI * i / n));
+         for (Float64 r : { 0., 2., 5., 9., 9.9 })
+         {
+            for (Float64 angle : { 0.3, 1.7, 3.1, 5.2 }) Assert::IsTrue(circle.PointInShape(Point2d(3 + r * cos(angle), -2 + r * sin(angle))));
+         }
+         for (Float64 r : { 10.1, 11., 20., 500. })
+         {
+            for (Float64 angle : { 0.3, 1.7, 3.1, 5.2 }) Assert::IsFalse(circle.PointInShape(Point2d(3 + r * cos(angle), -2 + r * sin(angle))));
+         }
+      }
+
       TEST_METHOD(FewPoints)
       {
          auto hook = std::make_shared<Point2d>(0, 0);

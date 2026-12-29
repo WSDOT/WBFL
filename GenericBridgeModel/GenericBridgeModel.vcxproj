@@ -204,6 +204,7 @@
     <ClCompile Include="BridgeDeck.cpp" />
     <ClCompile Include="Material.cpp" />
     <ClCompile Include="RebarLayout.cpp" />
+    <ClCompile Include="AlternativeTensileStress.cpp" />
     <ClCompile Include="GirderSection.cpp" />
     <ClCompile Include="FlangedGirderSections.cpp" />
     <ClCompile Include="UGirderSections.cpp" />
@@ -216,8 +217,10 @@
     <ClCompile Include="DeckSurface.cpp" />
     <ClCompile Include="EffectiveFlangeWidth.cpp" />
     <ClCompile Include="BridgePlanGeometry.cpp" />
+    <ClCompile Include="LongitudinalJointModel.cpp" />
     <ClCompile Include="Bridge.cpp" />
     <ClCompile Include="VoidedSlabSections.cpp" />
+    <ClCompile Include="SectionJoints.cpp" />
     <ClCompile Include="ReinforcingSteel.cpp" />
     <ClCompile Include="main.cpp">
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Create</PrecompiledHeader>
@@ -247,6 +250,7 @@
     <ClInclude Include="..\Include\GenericBridgeModel\XGenericBridge.h" />
     <ClInclude Include="..\Include\GenericBridgeModel\Material.h" />
     <ClInclude Include="..\Include\GenericBridgeModel\RebarLayout.h" />
+    <ClInclude Include="..\Include\GenericBridgeModel\AlternativeTensileStress.h" />
     <ClInclude Include="..\Include\GenericBridgeModel\GirderSection.h" />
     <ClInclude Include="..\Include\GenericBridgeModel\FlangedGirderSections.h" />
     <ClInclude Include="..\Include\GenericBridgeModel\UGirderSections.h" />
@@ -259,10 +263,13 @@
     <ClInclude Include="..\Include\GenericBridgeModel\DeckSurface.h" />
     <ClInclude Include="..\Include\GenericBridgeModel\EffectiveFlangeWidth.h" />
     <ClInclude Include="..\Include\GenericBridgeModel\BridgePlanGeometry.h" />
+    <ClInclude Include="..\Include\GenericBridgeModel\LongitudinalJointModel.h" />
     <ClInclude Include="..\Include\GenericBridgeModel\Bridge.h" />
     <ClInclude Include="..\Include\GenericBridgeModel\BridgeDeck.h" />
     <ClInclude Include="..\Include\GenericBridgeModel\VoidedSlabSections.h" />
+    <ClInclude Include="..\Include\GenericBridgeModel\SectionJoints.h" />
     <ClInclude Include="..\Include\GenericBridgeModel\ReinforcingSteel.h" />
+    <ClInclude Include="TensionStressModel.h" />
     <ClInclude Include="resource.h" />
   </ItemGroup>
   <ItemGroup>
@@ -272,6 +279,12 @@
     <ResourceCompile Include="GenericBridgeModel.rc" />
   </ItemGroup>
   <ItemGroup>
+    <ProjectReference Include="..\RCSection\RCSection.vcxproj">
+      <Project>{9fa6f6bb-4833-4e42-a8fb-2d7af8e937da}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\LRFD\LRFD.vcxproj">
+      <Project>{262ce7a1-072b-4578-b45c-75546fa4c384}</Project>
+    </ProjectReference>
     <ProjectReference Include="..\CoordGeom\CoordGeom.vcxproj">
       <Project>{7ea2e3a4-a83a-412c-831a-057e9ec9e73c}</Project>
     </ProjectReference>

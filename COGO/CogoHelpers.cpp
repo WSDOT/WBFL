@@ -36,6 +36,7 @@
 #include "CubicSpline.h"
 #include "Path.h"
 #include "Alignment.h"
+#include "BridgeGeometry.h"
 #include "Profile.h"
 #include "Surface.h"
 #include "SurfaceTemplate.h"
@@ -543,6 +544,12 @@ std::shared_ptr<WBFL::COGO::Alignment> cogoUtil::GetInnerAlignment(IAlignment* p
    CAlignment* alignment = dynamic_cast<CAlignment*>(pAlignment);
    ATLASSERT(alignment);
    return alignment->GetAlignment();
+}
+
+std::shared_ptr<const WBFL::COGO::BridgeFramingGeometry> cogoUtil::GetInnerBridgeGeometry(IBridgeGeometry* pBridgeGeometry)
+{
+   auto* pInner = dynamic_cast<CBridgeGeometry*>(pBridgeGeometry);
+   return pInner ? pInner->m_Bridge : nullptr;
 }
 
 HRESULT cogoUtil::CreateSurface(std::shared_ptr<WBFL::COGO::Surface> surface, ISurface** ppSurface)

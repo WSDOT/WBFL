@@ -28,6 +28,11 @@
 #include <GenericBridgeModel/GenericBridgeModel.h>
 #include <CoordGeom/AlignmentOffsetLayoutLineFactory.h>
 #include <CoordGeom/PathSegment.h>
+#include <CoordGeom/Profile.h>
+#include <CoordGeom/ProfileSegment.h>
+#include <CoordGeom/Surface.h>
+#include <CoordGeom/SurfaceTemplate.h>
+#include <CoordGeom/SurfaceTemplateSegment.h>
 #include <CoordGeom/SimpleDeckBoundaryFactory.h>
 #include <CoordGeom/SingleGirderLineFactory.h>
 #include <CoordGeom/SinglePierLineFactory.h>
@@ -42,6 +47,23 @@ namespace GenericBridgeModelUnitTests
       using namespace WBFL::GenericBridge;
       namespace COGO = WBFL::COGO;
       using AddRoadway = std::function<void(COGO::BridgeFramingGeometry&, COGO::Alignment&)>;
+
+      // Level, 100 above the datum
+      inline void LevelRoadway(COGO::BridgeFramingGeometry& geometry, COGO::Alignment& alignment)
+      {
+         auto profile = COGO::Profile::Create();
+         alignment.AddProfile(0, profile);
+         profile->AddProfileElement(COGO::ProfileSegment::Create(COGO::ProfilePoint(0.0, 100.0), COGO::ProfilePoint(100.0, 100.0)));
+         auto surface = COGO::Surface::Create();
+         profile->AddSurface(0, surface);
+         surface->SetSurfaceTemplateSegmentCount(2);
+         surface->SetAlignmentPoint(1);
+         surface->SetProfileGradePoint(1);
+         auto roadway = surface->CreateSurfaceTemplate(0.0);
+         for (IndexType i = 0; i < 2; i++) roadway->UpdateSegmentParameters(i, 50.0, 0.0, COGO::SurfaceTemplateSegment::SlopeType::Horizontal);
+         geometry.SetProfileID(0);
+         geometry.SetSurfaceID(0);
+      }
 
       inline std::shared_ptr<COGO::BridgeFramingGeometry> CreateGeometry(Float64 leftEdge, const AddRoadway& addRoadway)
       {

@@ -140,6 +140,7 @@ namespace WBFL
          HookType LeftHook;
          HookType RightHook;
          std::shared_ptr<const Rebar> Rebar;
+         std::shared_ptr<const RebarRow> Row; ///< the row of the bar
       };
 
       /// @brief The bars in a cross section

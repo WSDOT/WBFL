@@ -33,12 +33,17 @@ namespace WBFL
    namespace GenericBridge
    {
       /// @brief A wider web at a pier under the segment
-      struct WebThickening
+      struct GENERICBRIDGEMODELCLASS WebThickening
       {
          Float64 PierLocation; ///< from the start of the segment
          Float64 Width; ///< total width of the web at the pier
          Float64 Length; ///< the web has this width up to this distance on both sides of the pier
          Float64 TransitionLength; ///< beyond the length. The width changes linearly to zero there, and has an effect while it is more than the width of the web.
+
+         /// @brief Width of the web because of the thickening. Zero where there isn't any.
+         /// @param Xs location, from the start of the segment
+         /// @param bias the side of a sudden change to look at
+         Float64 GetWidth(Float64 Xs, SectionBias bias) const;
       };
 
       /// @brief A segment of a spliced girder. Its depth can vary, it can have end blocks and a wider web at a pier, and closure joints beside it.
@@ -83,7 +88,6 @@ namespace WBFL
          std::shared_ptr<const Material> m_StartClosureMaterial;
          std::shared_ptr<const Material> m_EndClosureMaterial;
 
-         Float64 GetThickenedWebWidth(Float64 Xs, SectionBias bias) const; ///< zero away from the pier
       };
 
       /// @brief Volume and surface area of the closure joint between two segments. The area doesn't include the faces against the segments.

@@ -112,6 +112,10 @@ namespace WBFL
          /// @brief The girder, in its place. If the bridge doesn't have a deck, the top wears away.
          std::unique_ptr<WBFL::GenericBridge::GirderSection> CreateGirder(const Cut& cut) const;
 
+         /// @brief The girder as it is in a stage, in its place
+         /// @return nullptr if the top is worn and this type of girder can only be clipped. Then there is only the shape in the section.
+         std::unique_ptr<WBFL::GenericBridge::GirderSection> CreateGirder(const Cut& cut, StageIndexType stageIdx) const;
+
          /// @brief The section of the girder without the deck
          WBFL::Geometry::Section CreateGirderSection(const Cut& cut, StageIndexType stageIdx, SectionProperties properties) const;
 
@@ -140,6 +144,7 @@ namespace WBFL
          std::shared_ptr<const FlangeWidthRule> m_Rule;
 
          const WBFL::GenericBridge::GirderSegment& GetSegment(const Cut& cut) const;
+         Float64 GetWornDepth(StageIndexType stageIdx) const;
       };
    }; // GenericBridgeTools
 }; // WBFL

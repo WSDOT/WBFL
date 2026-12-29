@@ -185,6 +185,21 @@ namespace GenericBridgeModelUnitTests
          Assert::AreEqual(2.0, pier.ConvertCrossBeamToPier(14.0), 1.0e-9);
       }
 
+      // The COM pier remembered the distance between the curb line and the cross beam
+      TEST_METHOD(CurbLineToCrossBeam_FollowsLaterChanges)
+      {
+         auto pier = CreatePier();
+         const auto getDistance = [&] { return pier.ConvertPierToCrossBeam(pier.ConvertCurbLineToPier(0.0)); };
+         Assert::AreEqual(-8.0, getDistance(), 1.0e-9); // the curb line is at -20 and the cross beam starts at -12
+
+         pier.SetCurbLineOffset({ -25.0, 20.0 });
+         Assert::AreEqual(-13.0, getDistance(), 1.0e-9);
+
+         const auto column = Column::FromHeight(20.0);
+         pier.SetColumnLayout(ColumnLayout({ column, column, column }, TransverseLayout({ 12.0, 14.0 }, 1, 2.0), { 4.0, 5.0 }));
+         Assert::AreEqual(-11.0, getDistance(), 1.0e-9); // the first column moved 2 to the left
+      }
+
       TEST_METHOD(LocationsAreFromTheBottomCornerOfATaperedEnd)
       {
          const auto pier = CreatePier({ 1.0, 2.0 });

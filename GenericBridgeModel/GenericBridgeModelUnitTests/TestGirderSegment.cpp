@@ -256,6 +256,14 @@ namespace GenericBridgeModelUnitTests
          Assert::AreEqual(-50.0, profile->GetBoundingBox().Bottom(), 1.0e-9);
       }
 
+      TEST_METHOD(PrecamberOfASegmentThatIsNotModeled)
+      {
+         Assert::AreEqual(0.0, GirderSegment::GetPrecamber(0.0, 20.0, 0.1), 1e-12);
+         Assert::AreEqual(0.075, GirderSegment::GetPrecamber(5.0, 20.0, 0.1), 1e-12);
+         Assert::AreEqual(0.1, GirderSegment::GetPrecamber(10.0, 20.0, 0.1), 1e-12);
+         WBFL::System::ExpectThrow<WBFL::System::XProgrammingError>([] { GirderSegment::GetPrecamber(0.0, 0.0, 0.1); });
+      }
+
       TEST_METHOD(Haunch)
       {
          PrismaticSegment segment(Layout, IShaped(), Concrete());

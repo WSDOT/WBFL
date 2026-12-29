@@ -56,7 +56,7 @@ namespace WBFL
 
          const std::vector<WBFL::Geometry::Point2d>& GetPoints() const;
 
-         /// @brief The number of strands that fit at a grid point, 1 or 2
+         /// @brief The number of strands at a full grid point, 1 or 2
          StrandIndexType GetMaxStrandCount(GridIndexType gridIdx) const;
 
          /// @brief The number of strands that fit in the grid
@@ -98,7 +98,8 @@ namespace WBFL
          };
 
          /// @param grid the grid
-         /// @param fill the strands at the grid points. There can't be more than fit.
+         /// @param fill the strands at the grid points. A grid point has at most two strands. If there are two at the center of the girder,
+         /// they are bundled and have the same location.
          /// @param adjustment how the strands are moved
          FilledStrandGrid(const StrandGrid& grid, const StrandFill& fill, const StrandAdjustment& adjustment = {});
 

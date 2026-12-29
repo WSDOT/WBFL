@@ -106,6 +106,7 @@ namespace WBFL
          void SetPrecamber(Float64 precamber); ///< at the middle of the segment, positive upwards
          Float64 GetPrecamber() const;
          Float64 GetPrecamber(Float64 Xs) const;
+         static Float64 GetPrecamber(Float64 Xs, Float64 length, Float64 precamber); ///< for a segment that isn't modeled
          /// @}
 
          /// @name Haunch between the girder and the deck

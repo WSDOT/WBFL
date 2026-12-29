@@ -25,6 +25,7 @@
 #pragma once
 
 #include <GenericBridgeModel/GirderSection.h>
+#include <GenericBridgeModel/SectionJoints.h>
 #include <GeomModel/FlangedBeam.h>
 #include <GeomModel/PrecastBeam.h>
 #include <GeomModel/NUBeam.h>
@@ -107,6 +108,8 @@ namespace WBFL
          void SetJoints(std::shared_ptr<const WBFL::Geometry::Polygon> left, std::shared_ptr<const WBFL::Geometry::Polygon> right) override;
          std::shared_ptr<const WBFL::Geometry::Polygon> GetLeftJoint() const override;
          std::shared_ptr<const WBFL::Geometry::Polygon> GetRightJoint() const override;
+         std::vector<WBFL::Geometry::Point2d> GetJointEdge(BridgeSide side) const override; ///< the corners of the flange
+         bool IsKeywayOpen() const override; ///< false, there isn't a keyway
 
          std::vector<WBFL::Geometry::Point2d> GetMatingSurfaceProfile(MatingSurfaceIndexType surfaceIdx, bool girderOnly) const override;
          Float64 GetMatingSurfaceWidth(MatingSurfaceIndexType surfaceIdx, bool girderOnly) const override;
@@ -125,7 +128,7 @@ namespace WBFL
          using SingleWebSection::SingleWebSection;
 
       private:
-         std::shared_ptr<const WBFL::Geometry::Polygon> m_LeftJoint, m_RightJoint;
+         SectionJoints m_Joints;
       };
 
       /// @brief A decked bulb tee with straight fillets. Its overhangs can differ and its top flange can be crowned (WBFL::Geometry::BulbTee).
@@ -179,6 +182,8 @@ namespace WBFL
       public:
          explicit PCIDeckedBulbTeeSection(const WBFL::Geometry::PCIDeckedIBeam& beam);
 
+         std::vector<WBFL::Geometry::Point2d> GetJointEdge(BridgeSide side) const override; ///< includes the keyway and the lip below it
+         bool IsKeywayOpen() const override;
          WBFL::Geometry::Point2d GetWorkPoint() const override;
          LeftRight GetTopWidth() const override;
          Float64 GetTopFlangeThickness(FlangeIndexType flangeIdx) const override;

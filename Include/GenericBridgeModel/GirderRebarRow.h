@@ -47,6 +47,8 @@ namespace WBFL
          /// @param bars the bars. The anchor point is at the center of the girder.
          GirderRebarRow(const GirderSegment& segment, Float64 start, Float64 end, Face face, Float64 distance, const Bars& bars);
 
+         Face GetFace() const;
+
          /// @brief The elevation of the bars, in the elevation view of the segment
          std::vector<WBFL::Geometry::Point2d> GetProfile() const override;
 

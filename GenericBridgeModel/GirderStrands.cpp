@@ -200,8 +200,7 @@ const GirderStrands::Debonded& GirderStrands::GetDebonded(StrandType type, Stran
 bool GirderStrands::IsBonded(StrandType type, StrandIndexType strandIdx, Float64 Xs) const
 {
    const auto& debonded = GetDebonded(type, strandIdx);
-   if (!::IsZero(debonded.Start) && ::IsLE(Xs, debonded.Start)) return false;
-   return ::IsZero(debonded.End) || !::IsLE(m_Segment->GetLength() - Xs, debonded.End);
+   return !::IsLT(Xs, debonded.Start) && !::IsLT(m_Segment->GetLength() - Xs, debonded.End);
 }
 
 std::vector<StrandIndexType> GirderStrands::GetBondedStrands(StrandType type, Float64 Xs) const

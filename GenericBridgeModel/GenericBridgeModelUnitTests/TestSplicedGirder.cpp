@@ -250,5 +250,21 @@ namespace GenericBridgeModelUnitTests
          SplicedGirderSegment constant(VoidedSlabSection(slab), Concrete(), Constant(), 0);
          ExpectThrow<XProgrammingError>([&] { constant.SetWebThickening(WebThickening{ 50.0, 12.0, 5.0, 0.0 }); });
       }
+
+      TEST_METHOD(WidthOfAThickenedWeb)
+      {
+         const WebThickening tapered{ 10.0, 0.4, 2.0, 1.0 };
+         Assert::AreEqual(0.4, tapered.GetWidth(10.0, SectionBias::Left), 1e-12);
+         Assert::AreEqual(0.4, tapered.GetWidth(8.0, SectionBias::Left), 1e-12);
+         Assert::AreEqual(0.1, tapered.GetWidth(12.75, SectionBias::Left), 1e-12);
+         Assert::AreEqual(0.0, tapered.GetWidth(13.5, SectionBias::Left), 1e-12);
+
+         // the width changes suddenly
+         const WebThickening sudden{ 10.0, 0.4, 2.0, 0.0 };
+         Assert::AreEqual(0.0, sudden.GetWidth(8.0, SectionBias::Left), 1e-12);
+         Assert::AreEqual(0.4, sudden.GetWidth(8.0, SectionBias::Right), 1e-12);
+         Assert::AreEqual(0.4, sudden.GetWidth(12.0, SectionBias::Left), 1e-12);
+         Assert::AreEqual(0.0, sudden.GetWidth(12.0, SectionBias::Right), 1e-12);
+      }
    };
 }

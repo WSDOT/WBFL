@@ -122,12 +122,12 @@ const std::vector<std::shared_ptr<const RebarRow>>& RebarLayout::GetRows() const
 
 namespace
 {
-   void AddBars(const RebarRow& row, Float64 location, RebarSection& section)
+   void AddBars(const std::shared_ptr<const RebarRow>& row, Float64 location, RebarSection& section)
    {
-      const auto& bars = row.GetBars();
+      const auto& bars = row->GetBars();
       for (IndexType barIdx = 0; barIdx < bars.Count; barIdx++)
       {
-         section.push_back({ row.GetBarLocation(location, barIdx), location - row.GetStart(), row.GetEnd() - location, bars.LeftHook, bars.RightHook, bars.Rebar });
+         section.push_back({ row->GetBarLocation(location, barIdx), location - row->GetStart(), row->GetEnd() - location, bars.LeftHook, bars.RightHook, bars.Rebar, row });
       }
    }
 }
@@ -138,7 +138,7 @@ RebarSection RebarLayout::CreateSection(Float64 location, StageIndexType stageId
    for (const auto& row : m_Rows)
    {
       if (row->ContainsLocation(location) && row->GetBars().Rebar->IsInstalled(stageIdx))
-         AddBars(*row, location, section);
+         AddBars(row, location, section);
    }
    return section;
 }
@@ -149,7 +149,7 @@ RebarSection RebarLayout::CreateSection(Float64 location) const
    for (const auto& row : m_Rows)
    {
       if (row->ContainsLocation(location))
-         AddBars(*row, location, section);
+         AddBars(row, location, section);
    }
    return section;
 }

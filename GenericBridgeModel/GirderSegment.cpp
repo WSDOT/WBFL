@@ -178,8 +178,14 @@ Float64 GirderSegment::GetPrecamber() const
 
 Float64 GirderSegment::GetPrecamber(Float64 Xs) const
 {
-   const Float64 fraction = Xs / GetLength();
-   return 4 * m_Precamber * fraction * (1 - fraction);
+   return GetPrecamber(Xs, GetLength(), m_Precamber);
+}
+
+Float64 GirderSegment::GetPrecamber(Float64 Xs, Float64 length, Float64 precamber)
+{
+   PRECONDITION(0.0 < length);
+   const Float64 fraction = Xs / length;
+   return 4 * precamber * fraction * (1 - fraction);
 }
 
 void GirderSegment::SetHaunchDepthFunction(std::shared_ptr<const HaunchDepthFunction> function)

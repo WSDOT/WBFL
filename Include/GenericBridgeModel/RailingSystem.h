@@ -24,6 +24,7 @@
 
 #pragma once
 
+#include <GenericBridgeModel/GirderSection.h>
 #include <GenericBridgeModel/GenericBridgeModelExp.h>
 #include <GenericBridgeModel/Material.h>
 #include <GeomModel/CompositeShape.h>
@@ -35,9 +36,6 @@ namespace WBFL
 {
    namespace GenericBridge
    {
-      /// @brief A side of the bridge, looking ahead on station
-      enum class BridgeSide { Left, Right };
-
       /// @brief A traffic barrier or a railing
       ///
       /// Its shape is for the side of the bridge it is on. X = 0 is the edge of the deck, and Y = 0 is the top of the deck there.

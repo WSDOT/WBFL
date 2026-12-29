@@ -52,6 +52,9 @@ namespace WBFL
          /// @param run how far a strand moves to the right when it moves up by 1. 0 for a vertical web.
          void AddRegion(std::shared_ptr<const WBFL::Geometry::Shape> shape, Float64 run = 0.0);
 
+         /// @brief The shapes of the regions, for drawing them
+         std::vector<std::shared_ptr<const WBFL::Geometry::Shape>> GetRegionShapes() const;
+
          /// @brief Returns true if a point is in one of the regions
          bool Contains(const WBFL::Geometry::Point2d& point) const;
 

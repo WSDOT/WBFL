@@ -12,54 +12,70 @@
     <ClCompile Include="pch.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="TestHaunchDepthFunction.cpp">
+    <ClCompile Include="TestAlternativeTensileStress.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="TestBridge.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="TestBridgePlanGeometry.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="TestGirderRebarRow.cpp">
       <Filter>Source Files</Filter>
-    <ClCompile Include="TestStrandGrid.cpp">
-      <Filter>Source Files</Filter>
-    <ClCompile Include="TestGirderStrands.cpp">
-      <Filter>Source Files</Filter>
-    <ClCompile Include="TestBridge.cpp">
-      <Filter>Source Files</Filter>
-    <ClCompile Include="TestHarpedStrandMover.cpp">
-      <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="TestRailingSystem.cpp">
-      <Filter>Source Files</Filter>
-    <ClCompile Include="TestSectionDimensions.cpp">
-      <Filter>Source Files</Filter>
-    <ClCompile Include="TestSectionModels.cpp">
-      <Filter>Source Files</Filter>
-    <ClCompile Include="TestBridgePlanGeometry.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="TestSuperstructureMember.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="TestSplicedGirder.cpp">
+    <ClCompile Include="TestGirderSections.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="TestGirderSegment.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="TestTendon.cpp">
+    <ClCompile Include="TestGirderStrands.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="TestPier.cpp">
+    <ClCompile Include="TestHarpedStrandMover.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="TestHaunchDepthFunction.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="TestLongitudinalJointModel.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="TestMaterial.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="TestReinforcingSteel.cpp">
+    <ClCompile Include="TestPier.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="TestRailingSystem.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="TestRebarLayout.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="TestGirderSections.cpp">
+    <ClCompile Include="TestReinforcingSteel.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="TestSectionDimensions.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="TestSectionJoints.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="TestSectionModels.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="TestSplicedGirder.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="TestStrandGrid.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="TestSuperstructureMember.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="TestTendon.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
   </ItemGroup>

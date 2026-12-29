@@ -80,7 +80,7 @@ FilledStrandGrid::FilledStrandGrid(const StrandGrid& grid, const StrandFill& fil
    for (GridIndexType gridIdx = 0; gridIdx < points.size(); gridIdx++)
    {
       const auto nStrands = m_Fill[gridIdx];
-      PRECONDITIONX(nStrands <= m_Grid.GetMaxStrandCount(gridIdx), _T("more strands than fit at a grid point"));
+      PRECONDITIONX(nStrands <= 2, _T("more strands than a grid point can have")); // strands that are bundled at the center of the girder are both at X = 0
       if (nStrands == 0) continue;
 
       const Float64 elevation = points[gridIdx].Y();

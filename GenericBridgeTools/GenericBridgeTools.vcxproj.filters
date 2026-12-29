@@ -37,9 +37,6 @@
     <ClCompile Include="StrandGrid.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="AlternativeTensileStressCalculator.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
     <ClCompile Include="StrandGridModel.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -47,9 +44,6 @@
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="StrandPointModel.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="GeneralSectionDetailsTable.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
   </ItemGroup>
@@ -90,9 +84,6 @@
     <ClInclude Include="StrandGrid.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\Include\WBFLGenericBridgeTools\AlternativeTensileStressCalculator.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
     <ClInclude Include="..\Include\WBFLGenericBridgeTools\AutoLib.h">
       <Filter>Header Files</Filter>
     </ClInclude>
@@ -109,12 +100,6 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="StrandPointModel.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
-    <ClInclude Include="TensionStressModel.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Include\WBFLGenericBridgeTools\GeneralSectionDetailsTable.h">
       <Filter>Header Files</Filter>
     </ClInclude>
   </ItemGroup>

@@ -370,90 +370,51 @@ std::vector<Rect2d> NUGirderSection::GetWebWidthProjectionsForDebonding() const
 
 //////////////////////////////////////////////////////////////////////
 
-namespace
-{
-   constexpr IndexType JointTopLeft = 0;
-
-   IndexType GetJointTopRight(const std::vector<Point2d>& points)
-   {
-      const bool closed = points.back() == points.front();
-      return points.size() - (closed ? 2 : 1);
-   }
-
-   bool HasJointCorners(const std::shared_ptr<const WBFL::Geometry::Polygon>& joint)
-   {
-      return joint == nullptr || 4 <= joint->GetPolyPoints().size();
-   }
-
-   std::shared_ptr<const WBFL::Geometry::Polygon> CreateOffsetJoint(const std::shared_ptr<const WBFL::Geometry::Polygon>& joint, Float64 dx, Float64 dy)
-   {
-      if (joint == nullptr) return nullptr;
-      auto offsetJoint = std::make_shared<WBFL::Geometry::Polygon>(*joint);
-      offsetJoint->Offset(dx, dy);
-      return offsetJoint;
-   }
-
-   std::shared_ptr<const WBFL::Geometry::Polygon> CreateRotatedJoint(const std::shared_ptr<const WBFL::Geometry::Polygon>& joint, const Point2d& center, Float64 angle)
-   {
-      if (joint == nullptr) return nullptr;
-      auto rotatedJoint = std::make_shared<WBFL::Geometry::Polygon>(*joint);
-      rotatedJoint->Rotate(center, angle);
-      return rotatedJoint;
-   }
-
-   std::shared_ptr<const WBFL::Geometry::Polygon> CreateLoweredJoint(const std::shared_ptr<const WBFL::Geometry::Polygon>& joint, Float64 depth)
-   {
-      if (joint == nullptr) return nullptr;
-      auto points = joint->GetPolyPoints();
-      auto loweredJoint = std::make_shared<WBFL::Geometry::Polygon>();
-      for (IndexType i = 0; i < points.size(); i++)
-      {
-         const bool top = i == JointTopLeft || GetJointTopRight(points) <= i; // and the point that closes the polygon, if there is one
-         loweredJoint->AddPoint(points[i].X(), points[i].Y() - (top ? depth : 0.0));
-      }
-      return loweredJoint;
-   }
-}
-
 void DeckedBulbTeeSectionBase::Offset(Float64 dx, Float64 dy)
 {
    __super::Offset(dx, dy);
-   m_LeftJoint = CreateOffsetJoint(m_LeftJoint, dx, dy);
-   m_RightJoint = CreateOffsetJoint(m_RightJoint, dx, dy);
+   m_Joints.Offset(dx, dy);
 }
 
 void DeckedBulbTeeSectionBase::Rotate(const Point2d& center, Float64 angle)
 {
    __super::Rotate(center, angle);
-   m_LeftJoint = CreateRotatedJoint(m_LeftJoint, center, angle);
-   m_RightJoint = CreateRotatedJoint(m_RightJoint, center, angle);
+   m_Joints.Rotate(center, angle);
 }
 
 void DeckedBulbTeeSectionBase::SetJoints(std::shared_ptr<const WBFL::Geometry::Polygon> left, std::shared_ptr<const WBFL::Geometry::Polygon> right)
 {
-   PRECONDITION(HasJointCorners(left));
-   PRECONDITION(HasJointCorners(right));
-   m_LeftJoint = std::move(left);
-   m_RightJoint = std::move(right);
+   m_Joints = SectionJoints(std::move(left), std::move(right));
 }
 
 std::shared_ptr<const WBFL::Geometry::Polygon> DeckedBulbTeeSectionBase::GetLeftJoint() const
 {
-   return m_LeftJoint;
+   return m_Joints.GetLeft();
 }
 
 std::shared_ptr<const WBFL::Geometry::Polygon> DeckedBulbTeeSectionBase::GetRightJoint() const
 {
-   return m_RightJoint;
+   return m_Joints.GetRight();
+}
+
+std::vector<Point2d> DeckedBulbTeeSectionBase::GetJointEdge(BridgeSide side) const
+{
+   const auto points = GetTopFlangePoints();
+   if (side == BridgeSide::Left) return { points.LeftTop, points.LeftBottom };
+   return { points.RightTop, points.RightBottom };
+}
+
+bool DeckedBulbTeeSectionBase::IsKeywayOpen() const
+{
+   return false;
 }
 
 std::vector<Point2d> DeckedBulbTeeSectionBase::GetMatingSurfaceProfile(MatingSurfaceIndexType surfaceIdx, bool girderOnly) const
 {
    PRECONDITION_INDEX(surfaceIdx, 1);
    const auto points = GetTopFlangePoints();
-   return { !girderOnly && m_LeftJoint ? m_LeftJoint->GetPoint(JointTopLeft) : points.LeftTop,
-      points.Center,
-      !girderOnly && m_RightJoint ? m_RightJoint->GetPoint(GetJointTopRight(m_RightJoint->GetPolyPoints())) : points.RightTop };
+   if (girderOnly) return { points.LeftTop, points.Center, points.RightTop };
+   return { m_Joints.GetLeftEdge().value_or(points.LeftTop), points.Center, m_Joints.GetRightEdge().value_or(points.RightTop) };
 }
 
 Float64 DeckedBulbTeeSectionBase::GetMatingSurfaceWidth(MatingSurfaceIndexType surfaceIdx, bool girderOnly) const
@@ -466,8 +427,7 @@ bool DeckedBulbTeeSectionBase::RemoveSacrificialDepth(Float64 depth)
 {
    PRECONDITION(0.0 <= depth);
    AddTopFlangeThickening(-depth);
-   m_LeftJoint = CreateLoweredJoint(m_LeftJoint, depth);
-   m_RightJoint = CreateLoweredJoint(m_RightJoint, depth);
+   m_Joints.LowerTop(depth);
    return true;
 }
 
@@ -705,6 +665,23 @@ std::vector<Rect2d> PCIDeckedBulbTeeSection::GetWebWidthProjectionsForDebonding(
    const auto& beam = GetBeam();
    const auto T = beam.GetT();
    return { Rect2d(-T / 2, -beam.GetH(), T / 2, -beam.GetH() + beam.GetD8() + GetCurveHeight(beam.GetW6(), T, beam.GetD8() - beam.GetD9(), beam.GetR2())) };
+}
+
+std::vector<Point2d> PCIDeckedBulbTeeSection::GetJointEdge(BridgeSide side) const
+{
+   const auto corners = __super::GetJointEdge(side);
+   const auto& top = corners.front();
+   const auto& keyway = corners.back(); // its upper corner
+   const auto& beam = GetBeam();
+   const Float64 xLip = keyway.X() + (side == BridgeSide::Left ? -1 : 1) * beam.GetW5();
+   const Float64 yBottom = top.Y() - beam.GetD1();
+   const Float64 yLip = yBottom + beam.GetD5();
+   return { top, { top.X(), top.Y() - beam.GetD2() }, keyway, { keyway.X(), yLip + beam.GetD4() }, { xLip, yLip }, { xLip, yBottom } };
+}
+
+bool PCIDeckedBulbTeeSection::IsKeywayOpen() const
+{
+   return IsLT(GetBeam().GetW4(), GetBeam().GetW5()); // the upper part of the flange is behind the lip
 }
 
 FlangePoints::TopFlange PCIDeckedBulbTeeSection::GetTopFlangePoints() const

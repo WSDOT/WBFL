@@ -40,6 +40,15 @@ namespace
    }
 }
 
+Float64 WebThickening::GetWidth(Float64 Xs, SectionBias bias) const
+{
+   const Float64 distance = fabs(Xs - PierLocation);
+   const bool isTowardPier = bias == (Xs < PierLocation ? SectionBias::Right : SectionBias::Left);
+   if (IsLT(distance, Length) || (IsEqual(distance, Length) && (isTowardPier || !IsZero(TransitionLength)))) return Width;
+   if (IsZero(TransitionLength) || Length + TransitionLength < distance) return 0.0;
+   return Width * (1.0 - (distance - Length) / TransitionLength);
+}
+
 SplicedGirderSegment::SplicedGirderSegment(const GirderSection& section, std::shared_ptr<const Material> material, std::shared_ptr<const SplicedGirderProfile> profile, SegmentIndexType segIdx, const EndBlocks& endBlocks) :
    GirderSegment(GetSegmentLayout(profile, segIdx), section, std::move(material)), m_Profile(std::move(profile)), m_SegmentIndex(segIdx), m_EndBlocks(endBlocks)
 {
@@ -107,16 +116,6 @@ Section SplicedGirderSegment::CreateSection(StageIndexType stageIdx, Float64 Xs,
    return section;
 }
 
-Float64 SplicedGirderSegment::GetThickenedWebWidth(Float64 Xs, SectionBias bias) const
-{
-   const auto& [pier, width, length, transitionLength] = *m_WebThickening;
-   const Float64 distance = fabs(Xs - pier);
-   const bool isTowardPier = bias == (Xs < pier ? SectionBias::Right : SectionBias::Left);
-   if (IsLT(distance, length) || (IsEqual(distance, length) && (isTowardPier || !IsZero(transitionLength)))) return width;
-   if (IsZero(transitionLength) || length + transitionLength < distance) return 0.0;
-   return width * (1.0 - (distance - length) / transitionLength);
-}
-
 std::unique_ptr<GirderSection> SplicedGirderSegment::OnCreateGirderSection(Float64 Xs, SectionBias bias) const
 {
    auto section = GetBaseSection().CreateClone();
@@ -126,7 +125,7 @@ std::unique_ptr<GirderSection> SplicedGirderSegment::OnCreateGirderSection(Float
       web->WidenWeb(m_EndBlocks.GetWebWidth(Xs, bias, GetLength(), web->GetWebWidth()));
       if (m_WebThickening)
       {
-         const Float64 width = GetThickenedWebWidth(Xs, bias);
+         const Float64 width = m_WebThickening->GetWidth(Xs, bias);
          web->WidenWeb({ width, width });
       }
    }

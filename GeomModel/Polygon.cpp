@@ -757,7 +757,6 @@ bool Polygon::PointInShape_Private(const Point2d& point) const
          // Form cross product of the vectors to determine
          // the sign of the angular segment
          Float64 cp = ax * by - ay * bx;
-         Float64 sign = cp < 0 ? -1 : 1;
 
          // Test for vanishing cross product in case the test point is on the boundary.
          //
@@ -779,26 +778,9 @@ bool Polygon::PointInShape_Private(const Point2d& point) const
             }
          }
 
-         // Compute dot product of two vectors for purpose of obtaining
-         // the actual angle subtended by the boundary increment.
-         Float64  dot = ax * bx + ay * by;
-         Float64  A2 = ax * ax + ay * ay;
-         Float64  B2 = bx * bx + by * by;
-         Float64  prod = A2 * B2;
-
-         // Compute angle
-         Float64  angle = 0;
-         if (!IsZero(prod), 1.0e-16)
-         {
-            Float64 x = dot / sqrt(prod);
-            if (IsZero(x - 1.0))
-               x = 1.0;
-
-            angle = acos(x);
-         }
-
-         // Add angle to running sum
-         sum += sign * angle;
+         // The angle subtended by the boundary segment, with the sign of the cross product.
+         // Don't get it from the cosine: the cosine of a small angle is almost 1, so the angle is lost. Fillets have many segments with small angles.
+         sum += atan2(cp, ax * bx + ay * by);
       }
 
       // loop termination test - need to go one more iteration if loop is not closed

@@ -29,6 +29,7 @@
 #include <GenericBridgeModel/HaunchDepthFunction.h>
 #include <GenericBridgeModel/Material.h>
 #include <GenericBridgeModel/RebarLayout.h>
+#include <GenericBridgeModel/AlternativeTensileStress.h>
 #include <GenericBridgeModel/GirderSection.h>
 #include <GenericBridgeModel/FlangedGirderSections.h>
 #include <GenericBridgeModel/UGirderSections.h>
@@ -38,6 +39,7 @@
 #include <GenericBridgeModel/Tendon.h>
 #include <GenericBridgeModel/VaryingSegments.h>
 #include <GenericBridgeModel/SectionCutTool.h>
+#include <GenericBridgeModel/SectionJoints.h>
 #include <GenericBridgeModel/SplicedGirderSegment.h>
 #include <GenericBridgeModel/GirderStrands.h>
 #include <GenericBridgeModel/HarpedStrandMover.h>
@@ -55,6 +57,7 @@
 #include <GenericBridgeModel/DeckShapeModel.h>
 #include <GenericBridgeModel/DeckSurface.h>
 #include <GenericBridgeModel/GirderSectionModel.h>
+#include <GenericBridgeModel/LongitudinalJointModel.h>
 #include <GenericBridgeModel/EffectiveFlangeWidth.h>
 #include <GenericBridgeModel/XGenericBridge.h>
 #include <GenericBridgeModel/ReinforcingSteel.h>

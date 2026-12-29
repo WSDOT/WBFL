@@ -129,6 +129,16 @@ Float64 BridgePlanGeometry::GetSegmentOffset(GirderIDType memberID, SegmentIndex
    return cos(direction) * (origin.Y() - start.Y()) - sin(direction) * (origin.X() - start.X());
 }
 
+Float64 BridgePlanGeometry::GetPlanAngle(GirderIDType memberID, SegmentIndexType segIdx) const
+{
+   Float64 angle = 0.0;
+   for (SegmentIndexType i = 1; i <= segIdx; i++)
+   {
+      angle += m_Bridge->GetGirderLine(memberID, i - 1)->GetDirection().AngleBetween(m_Bridge->GetGirderLine(memberID, i)->GetDirection()).GetValue();
+   }
+   return angle;
+}
+
 std::optional<Point2d> BridgePlanGeometry::FindSegmentPoint(GirderIDType memberID, SegmentIndexType segIdx, const Station& station, const OptionalDirection& direction, bool isExtended) const
 {
    const auto cut = CreateCut(station, direction);
@@ -203,7 +213,7 @@ Float64 BridgePlanGeometry::GetDeckOverhang(Side side, GirderIDType memberID, co
    return GetOverhang(side, *girderLine, crossing->Point, edge);
 }
 
-std::optional<Float64> BridgePlanGeometry::GetGirderSpacing(GirderIDType memberID, const Location& location, GirderIDType otherID) const
+std::optional<BridgePlanGeometry::GirderBeside> BridgePlanGeometry::FindGirderBeside(GirderIDType memberID, const Location& location, GirderIDType otherID) const
 {
    const auto point = m_Bridge->LocatePoint(memberID, location.Segment, location.Xs);
    const Float64 normal = m_Bridge->GetGirderLine(memberID, location.Segment)->GetDirection().GetValue() + PI_OVER_2;
@@ -216,9 +226,19 @@ std::optional<Float64> BridgePlanGeometry::GetGirderSpacing(GirderIDType memberI
       // the first and the last segment continue past the ends of the girder
       const bool isAfterStart = segIdx == 0 || ::IsLE(0.0, crossing->Distance);
       const bool isBeforeEnd = segIdx == nSegments - 1 || ::IsLE(crossing->Distance, girderLine->GetLayoutLength());
-      if (isAfterStart && isBeforeEnd) return point.Distance(crossing->Point);
+      if (!isAfterStart || !isBeforeEnd) continue;
+      const auto start = girderLine->GetEndPoint(EndType::Start);
+      const Float64 direction = girderLine->GetDirection().GetValue();
+      const Float64 Xs = (crossing->Point.X() - start.X()) * cos(direction) + (crossing->Point.Y() - start.Y()) * sin(direction);
+      return GirderBeside{ { segIdx, Xs }, point.Distance(crossing->Point) };
    }
    return std::nullopt; // coverage: only if every segment of the other girder is square to this one
+}
+
+std::optional<Float64> BridgePlanGeometry::GetGirderSpacing(GirderIDType memberID, const Location& location, GirderIDType otherID) const
+{
+   const auto beside = FindGirderBeside(memberID, location, otherID);
+   return beside ? std::optional(beside->Distance) : std::nullopt;
 }
 
 LeftRight BridgePlanGeometry::GetTributaryWidth(GirderIDType memberID, const Location& location) const

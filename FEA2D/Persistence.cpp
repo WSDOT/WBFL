@@ -524,7 +524,7 @@ namespace
    }
 }
 
-// ── Model::Save / Model::Load ───────────────────────────────────────────
+// -- Model::Save / Model::Load -------------------------------------------
 
 void Model::Save(IStructuredSave* psave) const
 {

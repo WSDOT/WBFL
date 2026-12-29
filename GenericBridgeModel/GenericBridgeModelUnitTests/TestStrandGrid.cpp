@@ -93,9 +93,20 @@ namespace GenericBridgeModelUnitTests
          Assert::AreEqual(size_t(4), strands.GetFill().size());
       }
 
+      TEST_METHOD(BundledStrandsAreBothAtTheCenter)
+      {
+         const FilledStrandGrid filled(StrandGrid({ { 0.0, 3.0 } }), { 2 });
+         Assert::AreEqual((size_t)2, filled.GetStrands().size());
+         for (const auto& strand : filled.GetStrands())
+         {
+            Assert::AreEqual(0.0, strand.X());
+            Assert::AreEqual(3.0, strand.Y());
+         }
+      }
+
       TEST_METHOD(MoreStrandsThanFitAreRefused)
       {
-         ExpectThrow<XProgrammingError>([] { FilledStrandGrid(Grid(), { 0, 0, 2 }); });
+         ExpectThrow<XProgrammingError>([] { FilledStrandGrid(Grid(), { 0, 3 }); });
          ExpectThrow<XProgrammingError>([] { FilledStrandGrid(Grid(), { 0, 0, 0, 0, 1 }); });
       }
 

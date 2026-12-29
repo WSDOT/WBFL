@@ -27,6 +27,7 @@
 #include <GenericBridgeModel/DeckSurface.h>
 #include <GenericBridgeModel/EffectiveFlangeWidth.h>
 #include <GenericBridgeModel/GirderSectionModel.h>
+#include <GenericBridgeModel/LongitudinalJointModel.h>
 #include <GeomModel/Circle.h>
 #include <GeomModel/GenericShape.h>
 #include <GeomModel/Rectangle.h>
@@ -134,6 +135,13 @@ namespace
       point.Offset(centerOfTop - centerOfGirder, 0.0);
       return point;
    }
+
+   // The strands, bars and tendons are located across the girder from its work point, and down from its highest point. The work point of
+   // a girder with a sloped top flange is lower than that.
+   Point2d GetReinforcementOrigin(const GirderSection& girder)
+   {
+      return { girder.GetWorkPoint().X(), girder.GetShape().GetBoundingBox().Top() };
+   }
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -164,26 +172,50 @@ const GirderSegment& GirderSectionModel::GetSegment(const Cut& cut) const
 std::unique_ptr<GirderSection> GirderSectionModel::CreateGirder(const Cut& cut) const
 {
    auto girder = GetSegment(cut).CreateGirderSection(cut.At.Xs, cut.Bias);
-   const Point2d to = cut.Coordinates == SectionCoordinates::Bridge ? DeckSurface(*m_Bridge).LocateTopOfGirder(cut.MemberID, cut.At) : Point2d(0, 0);
-   const auto from = girder->GetWorkPoint();
-   girder->Offset(to.X() - from.X(), to.Y() - from.Y());
+   auto move_to = [&girder](const Point2d& to)
+   {
+      const auto from = girder->GetWorkPoint();
+      girder->Offset(to.X() - from.X(), to.Y() - from.Y());
+   };
+
+   // the joints depend on where the girders beside this one are
+   const LongitudinalJointModel joints(*m_Bridge);
+   const bool hasJoints = joints.HasJoints(cut.MemberID, cut.At.Segment);
+   if (hasJoints || cut.Coordinates == SectionCoordinates::Bridge) move_to(DeckSurface(*m_Bridge).LocateTopOfGirder(cut.MemberID, cut.At));
+   if (hasJoints) joints.AddJoints(cut.MemberID, cut.At, *girder);
+   if (cut.Coordinates == SectionCoordinates::Girder) move_to({ 0, 0 });
    return girder;
+}
+
+std::unique_ptr<GirderSection> GirderSectionModel::CreateGirder(const Cut& cut, StageIndexType stageIdx) const
+{
+   auto girder = CreateGirder(cut);
+   const Float64 wornDepth = GetWornDepth(stageIdx);
+   if (!IsZero(wornDepth) && !girder->RemoveSacrificialDepth(wornDepth)) return nullptr;
+   return girder;
+}
+
+// The depth that is worn off the top of the girders. Without a deck, the top of the girder is the roadway.
+Float64 GirderSectionModel::GetWornDepth(StageIndexType stageIdx) const
+{
+   const auto& sacrificialDepth = m_Bridge->GetSacrificialDepth();
+   const bool isWorn = m_Bridge->GetDeck() == nullptr && sacrificialDepth.Stage != INVALID_INDEX && sacrificialDepth.Stage <= stageIdx;
+   return isWorn ? sacrificialDepth.Depth : 0.0;
 }
 
 Section GirderSectionModel::CreateGirderSection(const Cut& cut, StageIndexType stageIdx, SectionProperties properties) const
 {
    const auto& segment = GetSegment(cut);
    auto girder = CreateGirder(cut);
-   const auto origin = girder->GetWorkPoint();
+   const auto origin = GetReinforcementOrigin(*girder);
 
-   // without a deck, the top of the girder is the roadway
-   const auto& sacrificialDepth = m_Bridge->GetSacrificialDepth();
-   const bool isWorn = m_Bridge->GetDeck() == nullptr && !IsZero(sacrificialDepth.Depth) && sacrificialDepth.Stage != INVALID_INDEX && sacrificialDepth.Stage <= stageIdx;
-   const bool isRemoved = isWorn && girder->RemoveSacrificialDepth(sacrificialDepth.Depth);
+   const Float64 wornDepth = GetWornDepth(stageIdx);
+   const bool isWorn = !IsZero(wornDepth);
+   const bool isRemoved = isWorn && girder->RemoveSacrificialDepth(wornDepth);
    auto section = segment.CreateSection(stageIdx, cut.At.Xs, *girder);
    if (isWorn && !isRemoved)
    {
-      const Float64 top = origin.Y() - sacrificialDepth.Depth;
+      const Float64 top = origin.Y() - wornDepth;
       const WBFL::Geometry::Line2d line(Point2d(origin.X(), top), Point2d(origin.X() + 1.0, top));
       std::shared_ptr<Shape> shape = girder->GetShape().CreateClippedShape(line, WBFL::Geometry::Line2d::Side::Left);
       PRECONDITIONX(shape != nullptr, _T("the sacrificial depth is more than the height of the girder"));

@@ -76,6 +76,9 @@ namespace WBFL
          /// @brief The shortest distance from the alignment at a station to the line through a segment. Negative if the segment is to the left.
          Float64 GetSegmentOffset(GirderIDType memberID, SegmentIndexType segIdx, const WBFL::COGO::Station& station) const;
 
+         /// @brief The angle in plan between the first segment of a girder and another one, in radians. It is the planAngle of Tendon::GetSlope.
+         Float64 GetPlanAngle(GirderIDType memberID, SegmentIndexType segIdx) const;
+
          /// @brief The point where a cut crosses a segment
          /// @param isExtended true to continue the segment past its ends
          /// @return empty if the cut doesn't cross it
@@ -101,6 +104,17 @@ namespace WBFL
          /// @brief The distance from a girder to the edge of the deck, along the cut through a location on the girder
          /// @throw XGenericBridge if the cut doesn't cross the edge of the deck
          Float64 GetDeckOverhang(Side side, GirderIDType memberID, const Location& location, const OptionalDirection& direction = std::nullopt) const;
+
+         /// @brief Where the line normal to a girder crosses another girder
+         struct GirderBeside
+         {
+            Location At; ///< on the other girder. It is before its start or past its end if the line crosses it there.
+            Float64 Distance;
+         };
+
+         /// @brief The place on another girder that is beside this one
+         /// @return empty if a line normal to this girder doesn't cross the other one
+         std::optional<GirderBeside> FindGirderBeside(GirderIDType memberID, const Location& location, GirderIDType otherID) const;
 
          /// @brief The distance to another girder, normal to this one
          /// @return empty if a line normal to this girder doesn't cross the other one

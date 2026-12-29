@@ -129,6 +129,7 @@ namespace GenericBridgeModelUnitTests
          Assert::IsTrue(bar.LeftHook == HookType::Hook90);
          Assert::IsTrue(bar.RightHook == HookType::None);
          Assert::IsTrue(bar.Rebar == layout.GetRows().front()->GetBars().Rebar);
+         Assert::IsTrue(bar.Row == layout.GetRows().front());
       }
 
       TEST_METHOD(SectionLeavesOutBarsThatArentThere)

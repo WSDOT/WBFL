@@ -41,6 +41,13 @@ const HarpedStrandMover::Region* HarpedStrandMover::FindRegion(const Point2d& po
    return found == m_Regions.end() ? nullptr : &*found;
 }
 
+std::vector<std::shared_ptr<const WBFL::Geometry::Shape>> HarpedStrandMover::GetRegionShapes() const
+{
+   std::vector<std::shared_ptr<const WBFL::Geometry::Shape>> shapes;
+   for (const auto& region : m_Regions) shapes.push_back(region.Shape);
+   return shapes;
+}
+
 bool HarpedStrandMover::Contains(const Point2d& point) const
 {
    return FindRegion(point) != nullptr;

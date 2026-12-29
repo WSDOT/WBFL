@@ -124,7 +124,8 @@ namespace WBFL
          enum class CrossSection
          {
             ConstantDepth, ///< the depth is given
-            FromAdjacentGirders ///< as deep as the edges of the flanges it connects
+            FromAdjacentGirders, ///< as deep as the edges of the flanges it connects
+            FromAdjacentGirdersWithKeyway ///< the same, but it also fills the keyway between girders that touch
          };
          CrossSection Type;
          Float64 Depth; ///< for a constant depth
@@ -149,7 +150,7 @@ namespace WBFL
          Float64 GetThickening(Float64 Xs) const;
 
          /// @brief Slope of the top flange. If it is crowned, it is the average of both sides.
-         Float64 GetTopFlangeSlope() const;
+         virtual Float64 GetTopFlangeSlope() const;
 
          void SetLongitudinalJoint(const LongitudinalJoint& joint);
          const std::optional<LongitudinalJoint>& GetLongitudinalJoint() const;

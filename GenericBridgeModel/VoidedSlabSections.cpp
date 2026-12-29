@@ -264,6 +264,79 @@ Float64 VoidedSlabSection::GetDepthBelowVoids() const
 
 //////////////////////////////////////////////////////////////////////
 
+LeftRight MixedVoidSlabSectionBase::GetTopWidth() const
+{
+   const auto width = GetVoidLayout().SlabWidth / 2;
+   return { width, width };
+}
+
+Float64 MixedVoidSlabSectionBase::GetWebLocation(WebIndexType webIdx) const
+{
+   const auto nVoids = GetVoidCount();
+   PRECONDITION_INDEX(webIdx, nVoids + 1);
+   if (nVoids == 0) return 0.0;
+
+   // the slab is symmetric: locate the web in the left half
+   if (nVoids < 2 * webIdx) return -GetWebLocation(nVoids - webIdx);
+
+   const auto voids = GetVoidLayout();
+   const auto left = -voids.SlabWidth / 2;
+   const auto edge = GetProjectedWebWidth(0);
+   if (webIdx == 0) return left + edge / 2;
+
+   const auto next = left + edge + voids.ExteriorWidth; // right side of the first void
+   if (webIdx == 1) return next + GetProjectedWebWidth(1) / 2;
+   return next + GetProjectedWebWidth(1) + (webIdx - 2) * voids.InteriorSpacing + voids.InteriorWidth + GetProjectedWebWidth(webIdx) / 2;
+}
+
+Float64 MixedVoidSlabSectionBase::GetWebSpacing(SpacingIndexType spaceIdx) const
+{
+   const auto nVoids = GetVoidCount();
+   PRECONDITION_INDEX(spaceIdx, (std::max)(nVoids, IndexType(1)));
+   if (nVoids == 0) return 0.0;
+   return spaceIdx <= 1 || nVoids - 1 <= spaceIdx ? GetVoidLayout().ExteriorSpacing : GetVoidLayout().InteriorSpacing;
+}
+
+std::vector<WebSection> MixedVoidSlabSectionBase::GetWebSections() const
+{
+   if (GetVoidCount() == 0) return {};
+   const auto width = GetVoidLayout().SlabWidth;
+   return { { -GetMinTopFlangeThickness(), width, _T("Top of Voids") }, { -GetNominalHeight() + GetMinBottomFlangeThickness(), width, _T("Bottom of Voids") } };
+}
+
+VoidedSlabSectionBase::Webs MixedVoidSlabSectionBase::GetWebs() const
+{
+   const auto voids = GetVoidLayout();
+   const auto nVoids = GetVoidCount();
+   PRECONDITION(0 < nVoids);
+   const auto De = voids.ExteriorWidth, Di = voids.InteriorWidth;
+   const auto Se = voids.ExteriorSpacing, Si = voids.InteriorSpacing;
+   const auto W = voids.SlabWidth - 2 * voids.ShearKeyWidth;
+   if (nVoids == 1) return { (W - De) / 2, 0.0 };
+   if (nVoids == 2) return { (W - Se - De) / 2, Se - De };
+   if (nVoids == 3) return { (W - 2 * Se - De) / 2, Se - Di / 2 - De / 2 };
+   return { (W - 2 * Se - (nVoids - 3) * Si - De) / 2, Si - Di };
+}
+
+Float64 MixedVoidSlabSectionBase::GetProjectedWebWidth(WebIndexType webIdx) const
+{
+   const auto voids = GetVoidLayout();
+   const auto nVoids = GetVoidCount();
+   PRECONDITION(0 < nVoids);
+   PRECONDITION_INDEX(webIdx, nVoids + 1);
+   const auto De = voids.ExteriorWidth, Di = voids.InteriorWidth;
+   const auto Se = voids.ExteriorSpacing, Si = voids.InteriorSpacing;
+   if (webIdx == 0 || webIdx == nVoids)
+   {
+      const auto length = nVoids == 1 ? 0.0 : nVoids == 2 ? Se : 2 * Se + (nVoids - 3) * Si; // between the centers of the first and last void
+      return (voids.SlabWidth - length - De) / 2;
+   }
+   if (nVoids == 2) return Se - De;
+   return webIdx == 1 || webIdx == nVoids - 1 ? Se - (De + Di) / 2 : Si - Di;
+}
+
+//////////////////////////////////////////////////////////////////////
+
 VoidedSlabSection2::VoidedSlabSection2(const VoidedSlab2& beam) :
    GirderSectionOf(beam)
 {
@@ -295,12 +368,6 @@ Float64 VoidedSlabSection2::GetNominalHeight() const
    return GetBeam().GetHeight();
 }
 
-LeftRight VoidedSlabSection2::GetTopWidth() const
-{
-   const auto width = GetBeam().GetWidth() / 2;
-   return { width, width };
-}
-
 Float64 VoidedSlabSection2::GetMinTopFlangeThickness() const
 {
    const auto& beam = GetBeam();
@@ -313,40 +380,6 @@ Float64 VoidedSlabSection2::GetMinBottomFlangeThickness() const
    return (std::min)(beam.GetExteriorVoidElevation() - beam.GetExteriorVoidDiameter() / 2, beam.GetInteriorVoidElevation() - beam.GetInteriorVoidDiameter() / 2);
 }
 
-Float64 VoidedSlabSection2::GetWebLocation(WebIndexType webIdx) const
-{
-   const auto nVoids = GetVoidCount();
-   PRECONDITION_INDEX(webIdx, nVoids + 1);
-   if (nVoids == 0) return 0.0;
-
-   // the slab is symmetric: locate the web in the left half
-   if (nVoids < 2 * webIdx) return -GetWebLocation(nVoids - webIdx);
-
-   const auto& beam = GetBeam();
-   const auto left = -beam.GetWidth() / 2;
-   const auto edge = GetProjectedWebWidth(0);
-   if (webIdx == 0) return left + edge / 2;
-
-   const auto next = left + edge + beam.GetExteriorVoidDiameter(); // right side of the first void
-   if (webIdx == 1) return next + GetProjectedWebWidth(1) / 2;
-   return next + GetProjectedWebWidth(1) + (webIdx - 2) * beam.GetInteriorVoidSpacing() + beam.GetInteriorVoidDiameter() + GetProjectedWebWidth(webIdx) / 2;
-}
-
-Float64 VoidedSlabSection2::GetWebSpacing(SpacingIndexType spaceIdx) const
-{
-   const auto nVoids = GetVoidCount();
-   PRECONDITION_INDEX(spaceIdx, (std::max)(nVoids, IndexType(1)));
-   if (nVoids == 0) return 0.0;
-   return spaceIdx <= 1 || nVoids - 1 <= spaceIdx ? GetBeam().GetExteriorVoidSpacing() : GetBeam().GetInteriorVoidSpacing();
-}
-
-std::vector<WebSection> VoidedSlabSection2::GetWebSections() const
-{
-   if (GetVoidCount() == 0) return {};
-   const auto width = GetBeam().GetWidth();
-   return { { -GetMinTopFlangeThickness(), width, _T("Top of Voids") }, { -GetNominalHeight() + GetMinBottomFlangeThickness(), width, _T("Bottom of Voids") } };
-}
-
 bool VoidedSlabSection2::RemoveSacrificialDepth(Float64 depth)
 {
    PRECONDITION(0.0 <= depth);
@@ -356,35 +389,10 @@ bool VoidedSlabSection2::RemoveSacrificialDepth(Float64 depth)
    return true;
 }
 
-VoidedSlabSectionBase::Webs VoidedSlabSection2::GetWebs() const
+MixedVoidSlabSectionBase::VoidLayout VoidedSlabSection2::GetVoidLayout() const
 {
    const auto& beam = GetBeam();
-   const auto nVoids = GetVoidCount();
-   PRECONDITION(0 < nVoids);
-   const auto De = beam.GetExteriorVoidDiameter(), Di = beam.GetInteriorVoidDiameter();
-   const auto Se = beam.GetExteriorVoidSpacing(), Si = beam.GetInteriorVoidSpacing();
-   const auto W = beam.GetWidth() - 2 * beam.GetC1(); // without the shear keys
-   if (nVoids == 1) return { (W - De) / 2, 0.0 };
-   if (nVoids == 2) return { (W - Se - De) / 2, Se - De };
-   if (nVoids == 3) return { (W - 2 * Se - De) / 2, Se - Di / 2 - De / 2 };
-   return { (W - 2 * Se - (nVoids - 3) * Si - De) / 2, Si - Di };
-}
-
-Float64 VoidedSlabSection2::GetProjectedWebWidth(WebIndexType webIdx) const
-{
-   const auto& beam = GetBeam();
-   const auto nVoids = GetVoidCount();
-   PRECONDITION(0 < nVoids);
-   PRECONDITION_INDEX(webIdx, nVoids + 1);
-   const auto De = beam.GetExteriorVoidDiameter(), Di = beam.GetInteriorVoidDiameter();
-   const auto Se = beam.GetExteriorVoidSpacing(), Si = beam.GetInteriorVoidSpacing();
-   if (webIdx == 0 || webIdx == nVoids)
-   {
-      const auto voids = nVoids == 1 ? 0.0 : nVoids == 2 ? Se : 2 * Se + (nVoids - 3) * Si; // between the centers of the first and last void
-      return (beam.GetWidth() - voids - De) / 2;
-   }
-   if (nVoids == 2) return Se - De;
-   return webIdx == 1 || webIdx == nVoids - 1 ? Se - (De + Di) / 2 : Si - Di;
+   return { beam.GetWidth(), beam.GetC1(), beam.GetExteriorVoidDiameter(), beam.GetInteriorVoidDiameter(), beam.GetExteriorVoidSpacing(), beam.GetInteriorVoidSpacing() };
 }
 
 Float64 VoidedSlabSection2::GetDepthBelowVoids() const
