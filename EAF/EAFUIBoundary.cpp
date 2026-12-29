@@ -27,6 +27,7 @@
 #include <EAF\EAFUIBoundary.h>
 #include <EAF\EAFCommandLineBoundary.h>
 #include <System\CrashDump.h>
+#include <algorithm>
 #include <atomic>
 #include <format>
 #include <mutex>
@@ -52,9 +53,11 @@ namespace
    std::_tstring g_TerminateDumpNote;
    bool g_bShowTerminateMessage = false;
 
-   bool IsSerious(const Failure& failure) noexcept
+   // 2: the program must close. 1: unexpected, but the edit was put back, so it can go on. 0: a request that failed
+   int GetRank(const Failure& failure) noexcept
    {
-      return failure.Kind == FailureKind::Fatal || failure.IsUnexpected();
+      if (failure.Kind == FailureKind::Fatal) return 2;
+      return failure.IsUnexpected() ? (failure.EditPutBack ? 1 : 2) : 0;
    }
 
    void Queue(Failure&& failure)
@@ -67,7 +70,7 @@ namespace
          {
             g_Pending.push_back(std::move(failure));
          }
-         else if (IsSerious(failure))
+         else if (GetRank(g_Pending.back()) < GetRank(failure))
          {
             g_Pending.back() = std::move(failure);
          }
@@ -170,6 +173,12 @@ std::vector<Failure> UI::TakePendingFailures() noexcept
    return failures;
 }
 
+const Failure& UI::GetWorstFailure(const std::vector<Failure>& failures)
+{
+   PRECONDITION(!failures.empty());
+   return *std::max_element(failures.begin(), failures.end(), [](const auto& a, const auto& b) { return GetRank(a) < GetRank(b); }); // the first, if there are several
+}
+
 void UI::SetPresenter(HWND hMainWnd, DWORD mainThreadId) noexcept
 {
    std::lock_guard<std::mutex> lock(g_Mutex);
@@ -190,6 +199,7 @@ LRESULT UI::OnWindowProcException(HWND hWnd, UINT message) noexcept
    {
    case WM_CREATE:   return -1;
    case WM_NCCREATE: return FALSE;
+   case WM_COMMAND:  return TRUE; // handled. For 0, the main frame would run the command of the active MDI child a second time
    default:          return 0;
    }
 }

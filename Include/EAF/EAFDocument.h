@@ -34,6 +34,7 @@
 #include <EAF\TxnManager.h>
 #include <EAF\ValidationStatus.h>
 #include <System\IStructuredLoad.h>
+#include <filesystem>
 #include <System\IStructuredSave.h>
 #include <System\XStructuredLoad.h>
 
@@ -269,6 +270,11 @@ public:
    /// the attempt, and FALSE is returned, so MFC destroys the document. A converted temporary file is always deleted.
    virtual BOOL OpenTheDocument(LPCTSTR lpszPathName);
    virtual void HandleOpenDocumentError( PersistenceError error, LPCTSTR lpszPathName );
+
+   /// Saves the document in a recovery file, when the program closes after an error: next to its own file
+   /// (WBFL::EAF::GetRecoveryFileName), or in the Documents folder if that folder can't be written or the document has never been
+   /// saved. The document's own file isn't changed. Returns the recovery file, or an empty path if it couldn't be saved. Never throws.
+   std::filesystem::path SaveRecoveryFile() noexcept;
 
    /// Writes the document to lpszPathName. When called from OnSaveDocument, lpszPathName is a temporary file in the
    /// file's folder, which replaces the file only if this returns TRUE (F8, WBFL::EAF::SafeSave): so an override

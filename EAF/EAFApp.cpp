@@ -64,6 +64,8 @@
 
 // Error handling helpers
 void save_doc(CDocument* pDoc,void* pStuff);
+void find_modified_doc(CDocument* pDoc,void* pStuff);
+void discard_results(CDocument* pDoc,void* pStuff);
 void log_error(CDocument* pDoc,void* pStuff);
 
 namespace
@@ -236,9 +238,7 @@ void CEAFApp::PresentPendingFailures()
          return; // nothing more, or the program is already closing (they're in the log)
       }
 
-      // Present the first failure the program can't go on after, if there is one, otherwise the first. The rest are in the log.
-      auto found = std::find_if(failures.begin(), failures.end(), [](const auto& failure) { return failure.Kind == WBFL::EAF::FailureKind::Fatal || failure.IsUnexpected(); });
-      const WBFL::EAF::Failure& failure = (found == failures.end() ? failures.front() : *found);
+      const WBFL::EAF::Failure& failure = WBFL::EAF::UI::GetWorstFailure(failures); // the rest are in the log
 
       Presenting presenting(m_bPresentingFailure);
       OnFailure(failure);
@@ -308,6 +308,24 @@ void CEAFApp::OnFatalError(const WBFL::EAF::Failure& failure)
 
 void CEAFApp::OnUnexpectedError(const WBFL::EAF::Failure& failure)
 {
+   // The input is known to be right if the edit was put back. The results aren't, because a calculation can have run on the
+   // edit's input, so they go too. A command-line run stops: there is no one to go on.
+   if (failure.EditPutBack && !IsBatchRun())
+   {
+      bool bDiscarded = true;
+      ForEachDoc(discard_results, &bDiscarded);
+      if (bDiscarded)
+      {
+         WBFL_LOG(WBFL::EAF::UI::LogCategory, Info, _T("The edit was put back and the results were discarded. The program goes on"));
+         CString strSeeLog, msg;
+         AfxFormatString1(strSeeLog, IDS_E_SEELOG, GetLogFileName());
+         AfxFormatString1(msg, IDS_E_EDIT_UNEXPECTED, strSeeLog);
+         m_LastError = msg;
+         AfxMessageBox(msg, MB_OK | MB_ICONWARNING);
+         return;
+      }
+   }
+
    CString msg;
    VERIFY(msg.LoadString(IDS_E_UNEXPECTED));
    CloseAfterError(msg, true, UnexpectedErrorExitCode, failure.DumpFile);
@@ -319,6 +337,10 @@ void CEAFApp::CloseAfterError(const CString& message, bool bOfferSave, int exitC
 
    if (!IsBatchRun())
    {
+      bool bModified = false;
+      ForEachDoc(find_modified_doc, &bModified);
+      bOfferSave = bOfferSave && bModified; // otherwise there is nothing to save
+
       CString strSeeLog;
       AfxFormatString1(strSeeLog, IDS_E_SEELOG, GetLogFileName());
       if (!dumpFile.empty())
@@ -491,6 +513,7 @@ BOOL CEAFApp::InitInstance()
    // caught at a boundary is announced to this thread.
    WBFL::EAF::UI::InstallTerminateHandler();
    WBFL::EAF::UI::SetPresenter(nullptr, ::GetCurrentThreadId());
+   WBFL::EAF::Boundary::SetAsideMemory(); // for the time when there is none left
 
    // Initialize OLE libraries
 	if (!SUCCEEDED(OleInitialize(nullptr)))
@@ -1329,6 +1352,7 @@ LRESULT CEAFApp::ProcessWndProcException(CException* e, const MSG* pMsg)
       }
       else
       {
+         WBFL::EAF::Boundary::ReleaseMemory(); // so that the log, the message and the save work
          TCHAR szCause[255];
          CMemoryException* pXMemory = (CMemoryException*)e;
          pXMemory->GetErrorMessage(szCause,255);
@@ -2343,10 +2367,39 @@ std::pair<WBFL::EAF::HelpResult,CString> CEAFPluginApp::GetDocumentLocation(LPCT
 
 void save_doc(CDocument* pDoc,void* pStuff)
 {
-   if ( pDoc->IsModified() )
+   if ( !pDoc->IsModified() ) return;
+
+   auto* pEAFDoc = dynamic_cast<CEAFDocument*>(pDoc);
+   if ( !pEAFDoc )
    {
-      pDoc->DoFileSave();
+      pDoc->DoFileSave(); // not one of EAF's documents: it has no recovery file
+      return;
    }
+
+   CString msg;
+   const auto recoveryFile = pEAFDoc->SaveRecoveryFile();
+   if ( recoveryFile.empty() )
+   {
+      VERIFY(msg.LoadString(IDS_E_RECOVERYFILE));
+      AfxMessageBox(msg, MB_OK | MB_ICONEXCLAMATION);
+   }
+   else
+   {
+      AfxGetApp()->AddToRecentFileList(recoveryFile.c_str());
+      AfxFormatString1(msg, IDS_RECOVERYFILE_SAVED, recoveryFile.c_str());
+      AfxMessageBox(msg, MB_OK | MB_ICONINFORMATION);
+   }
+}
+
+void find_modified_doc(CDocument* pDoc,void* pStuff)
+{
+   if ( pDoc->IsModified() ) *static_cast<bool*>(pStuff) = true;
+}
+
+void discard_results(CDocument* pDoc,void* pStuff)
+{
+   auto* pEAFDoc = dynamic_cast<CEAFDocument*>(pDoc);
+   if ( !pEAFDoc || !pEAFDoc->DiscardResults() ) *static_cast<bool*>(pStuff) = false;
 }
 
 void log_error(CDocument* pDoc,void* pStuff)

@@ -24,6 +24,7 @@
 #include <System\SysLib.h>
 #include <System\Exception.h>
 #include <System\TextConversion.h>
+#include <atomic>
 #include <mutex>
 
 using namespace WBFL::System;
@@ -57,10 +58,38 @@ namespace
    }
 }
 
+namespace
+{
+   std::atomic<Uint64> g_LastSequence{ 0 };
+}
+
+XBase::XBase() noexcept :
+   m_Sequence(++g_LastSequence),
+   m_ThreadId(::GetCurrentThreadId())
+{
+}
+
 XBase::XBase(const std::_tstring& file, Uint32 line) :
    m_File(file),
-   m_Line(line)
+   m_Line(line),
+   m_Sequence(++g_LastSequence),
+   m_ThreadId(::GetCurrentThreadId())
 {
+}
+
+Uint64 XBase::GetSequence() const noexcept
+{
+   return m_Sequence;
+}
+
+Uint32 XBase::GetThreadId() const noexcept
+{
+   return m_ThreadId;
+}
+
+Uint64 XBase::GetLastSequence() noexcept
+{
+   return g_LastSequence;
 }
 
 std::_tstring XBase::GetErrorMessage() const

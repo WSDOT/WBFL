@@ -32,6 +32,21 @@
 
 using namespace WBFL::EAF;
 
+namespace
+{
+   // The exceptions made while the edit that was rolled back last was open: numbers above First, up to Last (XBase::GetSequence).
+   // None if it wasn't put back completely. An edit is made on one thread.
+   struct PutBackEdit
+   {
+      Uint64 First{ 0 };
+      Uint64 Last{ 0 };
+   };
+   thread_local PutBackEdit g_PutBackEdit;
+
+   // Counts the rollbacks that couldn't be completed, so an outer scope on another target knows of one inside it
+   thread_local IndexType g_IncompleteRollbacks = 0;
+}
+
 std::_tstring EditTarget::GetEditLogCategory() const
 {
    return _T("EAF.Edits");
@@ -222,6 +237,11 @@ void EditTargetGroup::CommitEdit()
    }
 }
 
+bool EditTargetGroup::IsRollbackComplete() const noexcept
+{
+   return std::all_of(m_Targets.begin(), m_Targets.end(), [](const auto* pTarget) { return pTarget->IsRollbackComplete(); });
+}
+
 void EditTargetGroup::RollbackEdit() noexcept
 {
    std::for_each(m_Targets.rbegin(), m_Targets.rend(), [](auto* pTarget) { pTarget->RollbackEdit(); });
@@ -233,7 +253,8 @@ EditScope::EditScope(EditTarget& target, std::_tstring name) :
 }
 
 EditScope::EditScope(EditTarget& target, std::_tstring name, Kind kind) :
-   m_Target(target.GetRoot()), m_Kind(kind), m_Name(std::move(name)), m_UncaughtExceptions(std::uncaught_exceptions())
+   m_Target(target.GetRoot()), m_Kind(kind), m_Name(std::move(name)), m_UncaughtExceptions(std::uncaught_exceptions()),
+   m_IncompleteRollbacks(g_IncompleteRollbacks)
 {
    if (m_Target.m_Depth == 0)
    {
@@ -321,6 +342,28 @@ void EditScope::Rollback() noexcept
    }
 }
 
+bool EditScope::WasPutBack(const std::exception_ptr& ex) noexcept
+{
+   if (!ex)
+   {
+      return false;
+   }
+
+   try
+   {
+      std::rethrow_exception(ex);
+   }
+   catch (const WBFL::System::XBase& e)
+   {
+      // An error of another thread can have a number in the range by chance
+      return e.GetThreadId() == ::GetCurrentThreadId() && g_PutBackEdit.First < e.GetSequence() && e.GetSequence() <= g_PutBackEdit.Last;
+   }
+   catch (...) // conformance: only looks at the type; the caller handles the exception
+   {
+      return false;
+   }
+}
+
 void EditScope::End(bool bCommitted) noexcept
 {
    m_bOpen = false;
@@ -339,6 +382,13 @@ void EditScope::End(bool bCommitted) noexcept
    if (!bCommitted)
    {
       m_Target.RollbackEdit();
+
+      if (!m_Target.IsRollbackComplete())
+      {
+         g_IncompleteRollbacks++;
+      }
+      const bool bComplete = g_IncompleteRollbacks == m_IncompleteRollbacks;
+      g_PutBackEdit = bComplete ? PutBackEdit{ m_FirstSequence, WBFL::System::XBase::GetLastSequence() } : PutBackEdit{};
 
       try
       {

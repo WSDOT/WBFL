@@ -702,6 +702,74 @@ BOOL CEAFDocument::OnOpenDocument(LPCTSTR lpszPathName)
    return bDocumentOpened;
 }
 
+namespace
+{
+   // The name that errors are reported under while a document is saved (CEAFDocument::GetSavePathName)
+   struct SaveTarget
+   {
+      CString& m_Target;
+      SaveTarget(CString& target, LPCTSTR lpszPathName) : m_Target(target) { m_Target = lpszPathName; }
+      ~SaveTarget() { m_Target.Empty(); }
+   };
+
+   std::filesystem::path GetDocumentsFolder()
+   {
+      std::filesystem::path folder;
+      LPWSTR path = nullptr;
+      if (SUCCEEDED(::SHGetKnownFolderPath(FOLDERID_Documents, KF_FLAG_DEFAULT, nullptr, &path)))
+      {
+         folder = path;
+      }
+      ::CoTaskMemFree(path);
+      return folder;
+   }
+}
+
+std::filesystem::path CEAFDocument::SaveRecoveryFile() noexcept
+{
+   try
+   {
+      std::filesystem::path original(GetPathName().GetString());
+      if (original.empty())
+      {
+         CString strExtension;
+         if (auto* pTemplate = GetDocTemplate())
+         {
+            pTemplate->GetDocString(strExtension, CDocTemplate::filterExt);
+         }
+         original = GetDocumentsFolder() / (_T("Untitled") + std::_tstring(strExtension.GetString()));
+      }
+
+      for (const auto& file : { original, GetDocumentsFolder() / original.filename() })
+      {
+         const auto recoveryFile = WBFL::EAF::GetRecoveryFileName(file);
+         SaveTarget target(m_strSaveTarget, recoveryFile.c_str());
+         const auto result = WBFL::EAF::SafeSave(recoveryFile, [this](const std::filesystem::path& temporaryFile)
+            {
+               return SaveTheDocument(temporaryFile.c_str()) ? true : false;
+            });
+         if (result == WBFL::EAF::SafeSaveResult::Saved)
+         {
+            WBFL_LOG(OpenLogCategory, Warning, _T("Saved the document in the recovery file {}"), recoveryFile.native());
+            return recoveryFile;
+         }
+         if (result == WBFL::EAF::SafeSaveResult::WriteFailed)
+         {
+            break; // SaveTheDocument has reported it. It's the document, not the folder
+         }
+      }
+   }
+   catch (CException* e) // conformance: MFC exceptions are thrown as pointers
+   {
+      e->Delete();
+   }
+   catch (...) // conformance: the project is damaged so much that it can't be written. The caller says so
+   {
+      WBFL::System::Logger::Exception(OpenLogCategory, std::current_exception(), WBFL::System::LogSeverity::Error);
+   }
+   return {};
+}
+
 BOOL CEAFDocument::OnSaveDocument(LPCTSTR lpszPathName)
 {
    // Not using MFC Serialization so don't call base class.
@@ -711,13 +779,6 @@ BOOL CEAFDocument::OnSaveDocument(LPCTSTR lpszPathName)
    // (WBFL::EAF::SafeSave). A save that fails, throws, or is cut short leaves the file as it was; anything thrown
    // is passed on after the temporary file is deleted. While it runs, SaveTheDocument reports errors under the
    // file's name, not the temporary file's (GetSavePathName).
-   struct SaveTarget
-   {
-      CString& m_Target;
-      SaveTarget(CString& target, LPCTSTR lpszPathName) : m_Target(target) { m_Target = lpszPathName; }
-      ~SaveTarget() { m_Target.Empty(); }
-   };
-
    WBFL::EAF::SafeSaveResult result;
    {
       SaveTarget target(m_strSaveTarget, lpszPathName);

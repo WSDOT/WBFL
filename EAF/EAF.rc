@@ -726,8 +726,8 @@ END
 
 STRINGTABLE
 BEGIN
-    IDS_FATAL_MSG_SAVE      """%1\n\nThe application is going to shut down!\n\nWould you like to attempt to save your project first?\n\n%2"""
-    IDS_FATAL_MSG_NOSAVE    """%1\n\nThe application is going to shut down!\n\n%2"""
+    IDS_FATAL_MSG_SAVE      "%1\n\nThe program must close. Do you want to save your project in a recovery file first? Your project file won't be changed.\n\n%2"
+    IDS_FATAL_MSG_NOSAVE    "%1\n\nThe program must close.\n\n%2"
 END
 
 STRINGTABLE
@@ -869,6 +869,9 @@ BEGIN
     IDS_E_DUMPNOTE          "A diagnostic file was also saved. Please send it with the log file when you report the problem:"
     IDS_E_VIEW_UNEXPECTED   "An internal error occurred in this window. Your changes are kept, and the calculated results were discarded.\n\nThe details were written to the log file. If this problem persists, contact technical support. Please include your project file and the log file"
     IDS_E_INPUTVIEW         "%1\n\nThere is no error in your input that explains this, so it is probably an error in the program. Your changes are kept.\n\nThe details were written to the log file. If this problem persists, contact technical support. Please include your project file and the log file"
+    IDS_E_EDIT_UNEXPECTED   "An internal error occurred, and the change couldn't be made. Your project is as it was before the change.\n\n%1"
+    IDS_RECOVERYFILE_SAVED  "Your project was saved in a recovery file:\n%1\n\nCheck the project in this file before you use it in place of your project file."
+    IDS_E_RECOVERYFILE      "The project couldn't be saved in a recovery file. The last saved version of your project file is unchanged."
 END
 
 STRINGTABLE

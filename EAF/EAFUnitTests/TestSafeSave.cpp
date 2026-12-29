@@ -247,5 +247,20 @@ namespace EAFUnitTests
          SafeSaveTest test;
          Assert::ExpectException<WBFL::System::XProgrammingError>([&] { SafeSave(test.Path(_T("bridge.pgs")), nullptr); });
       }
+
+      TEST_METHOD(GetRecoveryFileName_IsNextToTheFile_AndNeverAFileThatExists)
+      {
+         SafeSaveTest test;
+         Assert::AreEqual(test.Path(_T("SR 520.Pier 3 (recovered).pgs")).c_str(), GetRecoveryFileName(test.Path(_T("SR 520.Pier 3.pgs"))).c_str());
+
+         SafeSaveTest::Write(test.Path(_T("Bridge (recovered).pgs")), "first");
+         SafeSaveTest::Write(test.Path(_T("Bridge (recovered 2).pgs")), "second");
+         Assert::AreEqual(test.Path(_T("Bridge (recovered 3).pgs")).c_str(), GetRecoveryFileName(test.Path(_T("Bridge.pgs"))).c_str());
+      }
+
+      TEST_METHOD(GetRecoveryFileName_NoFileName_IsAProgrammingError)
+      {
+         Assert::ExpectException<WBFL::System::XProgrammingError>([] { GetRecoveryFileName(std::filesystem::path()); });
+      }
    };
 }

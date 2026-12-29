@@ -27,8 +27,10 @@
 /// Edit scopes: all-or-nothing edits (devdocs "Error Handling", "Changing state"). No MFC.
 
 #include <EAF\EAFExp.h>
+#include <System\Exception.h>
 #include <System\Logger.h>
 #include <System\ValidationReport.h>
+#include <exception>
 #include <memory>
 #include <optional>
 #include <string>
@@ -112,6 +114,10 @@ namespace WBFL
          /// It must not fail: restore by swapping the snapshot back in, never by rebuilding the data.
          virtual void RollbackEdit() noexcept = 0;
 
+         /// Called after RollbackEdit: returns false if something that was told of the edit couldn't be told that it was put
+         /// back. After an unexpected error the program then closes, because it may show results of the old model. The default is true.
+         virtual bool IsRollbackComplete() const noexcept { return true; }
+
       private:
          friend class EditScope;
          friend class EditTargetGroup;
@@ -162,6 +168,7 @@ namespace WBFL
          std::unique_ptr<Transaction> CreateEditTransaction(const std::_tstring& name) override;
          void CommitEdit() override;
          void RollbackEdit() noexcept override;
+         bool IsRollbackComplete() const noexcept override;
 
       private:
          std::vector<EditTarget*> m_Targets;
@@ -213,6 +220,14 @@ namespace WBFL
          /// the whole edit roll back.
          void Rollback() noexcept;
 
+         /// Returns true if the exception was made on this thread inside the edit that was rolled back last, and everything was
+         /// put back. The edit's data is then as it was before, whatever the error was, so the program can go on after it (devdocs
+         /// "Error Handling", "After an unexpected error").
+         ///
+         /// It is known only for exceptions derived from XBase, which are numbered (XBase::GetSequence). It returns false for all
+         /// others, such as std::out_of_range: nothing tells whether they came from inside the edit.
+         static bool WasPutBack(const std::exception_ptr& ex) noexcept;
+
          /// Returns true for the outermost scope on its target.
          bool IsOutermost() const noexcept { return m_bOutermost; }
 
@@ -238,6 +253,8 @@ namespace WBFL
          bool m_bOutermost{ false };
          bool m_bOpen{ true };
          int m_UncaughtExceptions{ 0 }; // to tell a rollback caused by an exception from a deliberate one
+         Uint64 m_FirstSequence{ WBFL::System::XBase::GetLastSequence() }; // exceptions with a higher number were made after the scope opened
+         IndexType m_IncompleteRollbacks; // on this thread, before the scope opened
          std::optional<WBFL::System::LogScope> m_LogScope; // the outermost scope's records carry "Edit: <name>"
 
          void End(bool bCommitted) noexcept;

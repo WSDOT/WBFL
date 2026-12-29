@@ -286,11 +286,13 @@ protected:
    virtual void OnFatalError(const WBFL::EAF::Failure& failure);
 
    /// Called for a failure nobody planned for: a programming error, an exception nobody translated, out of memory.
-   /// The program can't show that it's still in a valid state, so this tells the user, offers to save, and
-   /// closes the program (devdocs "Error Handling": for now, every unexpected error in the UI closes it).
+   /// If the error happened inside an edit that was put back completely, and every document can discard its results, nothing
+   /// is damaged: this tells the user that the change couldn't be made, and the program goes on. Otherwise it can't tell
+   /// whether the project is still right, so it offers to save, and closes (devdocs "Error Handling", "After an unexpected error").
    virtual void OnUnexpectedError(const WBFL::EAF::Failure& failure);
 
-   /// Tells the user about an error the program can't go on after, offers to save when bOfferSave is true, and
+   /// Tells the user about an error the program can't go on after, offers to save the changed projects in recovery files
+   /// (CEAFDocument::SaveRecoveryFile) when bOfferSave is true, and
    /// closes the program with exitCode. The message gives the log's path, and the crash dump's if there is one.
    /// A command-line run only closes: there's no one to ask.
    void CloseAfterError(const CString& message, bool bOfferSave, int exitCode, const std::filesystem::path& dumpFile = {});

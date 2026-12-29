@@ -24,6 +24,7 @@
 #include "stdafx.h"
 #include <EAF\SafeSave.h>
 #include <System\Logger.h>
+#include <format>
 
 using namespace WBFL::EAF;
 
@@ -101,4 +102,20 @@ SafeSaveResult WBFL::EAF::SafeSave(const std::filesystem::path& file, const std:
 
    temporaryFile.Release(); // it is the file now
    return SafeSaveResult::Saved;
+}
+
+std::filesystem::path WBFL::EAF::GetRecoveryFileName(const std::filesystem::path& file)
+{
+   PRECONDITION(file.has_filename());
+
+   for (IndexType i = 1; ; i++)
+   {
+      const std::_tstring suffix = i == 1 ? _T(" (recovered)") : std::format(_T(" (recovered {})"), i);
+      auto recoveryFile = file.parent_path() / (file.stem()._tstring() + suffix + file.extension()._tstring());
+      std::error_code ec; // a folder that can't be read has no such file, as far as is known; saving there then fails
+      if (!std::filesystem::exists(recoveryFile, ec))
+      {
+         return recoveryFile;
+      }
+   }
 }

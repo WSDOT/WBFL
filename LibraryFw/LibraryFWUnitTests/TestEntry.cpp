@@ -56,6 +56,8 @@ bool TestEntry::LoadMe(WBFL::System::IStructuredLoad* pLoad)
       if(!pLoad->Property(_T("Value"), &m_Value))
          THROW_LOAD(InvalidFileFormat,pLoad);
 
+      PRECONDITION_RANGE(m_Value, -1000., 1000.); // as an entry does whose data has a rule
+
       if(!pLoad->EndUnit())
          THROW_LOAD(InvalidFileFormat,pLoad);
    }

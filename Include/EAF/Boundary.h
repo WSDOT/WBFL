@@ -108,8 +108,12 @@ namespace WBFL
          /// The host's message gives its path.
          std::filesystem::path DumpFile;
 
-         /// Returns true for a failure nobody planned for (ProgrammingError and Unknown).
-         /// What a host does after one is its policy (until Part 4 the UI closes; see devdocs "Error Handling").
+         /// True if the failure happened inside an edit, and the edit was put back completely (EditScope::WasPutBack). The input
+         /// is as it was before the request.
+         bool EditPutBack{ false };
+
+         /// Returns true for a failure nobody planned for (ProgrammingError and Unknown). A host goes on after one only when it
+         /// is known that nothing was damaged: EditPutBack, and all results can be discarded. See devdocs "Error Handling".
          bool IsUnexpected() const noexcept { return Kind == FailureKind::ProgrammingError || Kind == FailureKind::Unknown; }
       };
 
@@ -130,6 +134,15 @@ namespace WBFL
          /// operation's OperationScope, and inside the catch block, so the dump shows where the exception was
          /// thrown. Never throws.
          static Failure Handle(std::_tstring_view category, const std::exception_ptr& ex) noexcept;
+
+         /// Sets memory aside for the time when there is none left. Classify and Handle release it when the failure is std::bad_alloc, so
+         /// that the log, the message and the save still work. A host calls it when it starts. Does nothing if the memory is
+         /// set aside already; returns false if it can't be.
+         static bool SetAsideMemory() noexcept;
+
+         /// Releases the memory that was set aside. Classify and Handle do it for std::bad_alloc; a host that catches another kind of "out of
+         /// memory" (MFC's CMemoryException) calls it first. Returns false if there was none.
+         static bool ReleaseMemory() noexcept;
 
          /// Runs a request at a boundary: opens an OperationScope named name, calls f, and if anything is thrown,
          /// handles it (Handle) and returns the failure. Returns nothing when f succeeds. Never throws.

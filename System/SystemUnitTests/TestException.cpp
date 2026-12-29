@@ -336,5 +336,20 @@ namespace SystemUnitTests
 			load = XStructuredLoad(L::EndOfFile, _T(""), 0);
 			Assert::IsTrue(load.GetReasonCode() == L::EndOfFile);
 		}
+
+      TEST_METHOD(Exceptions_AreNumberedInTheOrderTheyAreMade_AndACopyKeepsItsNumber)
+      {
+         const auto before = XBase::GetLastSequence();
+         const XProgrammingError first;
+         const XProgrammingError second(XProgrammingError::Reason::General, _T("a < b"), _T(""), _T("f"), _T("f.cpp"), 1);
+         const XProgrammingError copy(second);
+
+         // other tests don't run at the same time, so the numbers follow each other
+         Assert::IsTrue(before < first.GetSequence());
+         Assert::IsTrue(first.GetSequence() < second.GetSequence());
+         Assert::IsTrue(second.GetSequence() == copy.GetSequence());
+         Assert::IsTrue(second.GetSequence() == XBase::GetLastSequence());
+         Assert::AreEqual((Uint32)::GetCurrentThreadId(), copy.GetThreadId());
+      }
 	};
 }

@@ -24,9 +24,12 @@
 #include "pch.h"
 #include "CppUnitTest.h"
 #include <EAF\EditScope.h>
+#include <EAF\Boundary.h>
 #include <EAF\EAFExceptions.h>
 #include <System\LogSinks.h>
 #include <System\XProgrammingError.h>
+#include <stdexcept>
+#include <thread>
 
 using namespace Microsoft::VisualStudio::CppUnitTestFramework;
 using namespace WBFL::EAF;
@@ -410,6 +413,116 @@ namespace EAFUnitTests
          };
          DefaultTarget target;
          Assert::AreEqual(_T("EAF.Edits"), target.GetEditLogCategory().c_str());
+      }
+
+      // The exception that a request ends with
+      template <class F>
+      static std::exception_ptr Catch(F&& request)
+      {
+         try
+         {
+            request();
+         }
+         catch (...) // conformance: the test looks at the exception
+         {
+            return std::current_exception();
+         }
+         Assert::Fail(_T("nothing was thrown"));
+         return nullptr;
+      }
+
+      TEST_METHOD(WasPutBack_IsTrue_ForAnErrorInsideAnEditThatWasRolledBack)
+      {
+         TestTarget target;
+         auto ex = Catch([&]
+         {
+            EditScope edit(target, _T("Set value"));
+            target.SetValue(1);
+            PRECONDITION(target.Value == 2);
+            edit.Commit();
+         });
+         Assert::AreEqual(0, target.Value);
+         Assert::IsTrue(EditScope::WasPutBack(ex));
+
+         // a boundary finds it
+         LoggerReset reset;
+         auto failure = Boundary::Handle(_T("Test"), ex);
+         Assert::IsTrue(failure.IsUnexpected());
+         Assert::IsTrue(failure.EditPutBack);
+      }
+
+      TEST_METHOD(WasPutBack_IsFalse_ForAnErrorOutsideTheEdit)
+      {
+         TestTarget target;
+         auto before = Catch([] { PRECONDITION(1 == 2); });
+         {
+            EditScope edit(target, _T("Abandoned"));
+         }
+         auto after = Catch([] { PRECONDITION(1 == 2); });
+         Assert::IsFalse(EditScope::WasPutBack(before));
+         Assert::IsFalse(EditScope::WasPutBack(after)); // what an old rollback says must not be taken for this error
+         Assert::IsFalse(EditScope::WasPutBack(nullptr));
+
+         // after a commit the change is kept
+         auto committed = Catch([&]
+         {
+            EditScope edit(target, _T("Set value"));
+            target.SetValue(1);
+            edit.Commit();
+            PRECONDITION(1 == 2);
+         });
+         Assert::IsFalse(EditScope::WasPutBack(committed));
+      }
+
+      TEST_METHOD(WasPutBack_IsFalse_ForAnErrorThatCantBeTraced)
+      {
+         TestTarget target;
+         auto standard = Catch([&]
+         {
+            EditScope edit(target, _T("Set value"));
+            throw std::out_of_range("not numbered"); // conformance: the test is about exceptions of the standard library
+         });
+         Assert::IsFalse(EditScope::WasPutBack(standard));
+
+         std::exception_ptr otherThread;
+         {
+            EditScope edit(target, _T("Set value"));
+            std::thread([&] { otherThread = Catch([] { PRECONDITION(1 == 2); }); }).join();
+         }
+         Assert::IsFalse(EditScope::WasPutBack(otherThread));
+      }
+
+      TEST_METHOD(WasPutBack_IsFalse_WhenTheRollbackIsIncomplete)
+      {
+         class HalfTarget : public TestTarget
+         {
+         public:
+            bool bComplete = false;
+         protected:
+            bool IsRollbackComplete() const noexcept override { return bComplete; }
+         };
+
+         HalfTarget target;
+         auto edit = [&]
+         {
+            EditScope edit(target, _T("Set value"));
+            PRECONDITION(1 == 2);
+         };
+         Assert::IsFalse(EditScope::WasPutBack(Catch(edit)));
+
+         // also when the edit is inside the edit of another target, which is put back
+         TestTarget outer;
+         Assert::IsFalse(EditScope::WasPutBack(Catch([&] { EditScope scope(outer, _T("Outer")); edit(); })));
+
+         // and when the target is in a group
+         TestTarget other;
+         EditTargetGroup group;
+         group.Add(other);
+         group.Add(target);
+         Assert::IsFalse(EditScope::WasPutBack(Catch([&] { EditScope scope(other, _T("Group")); PRECONDITION(1 == 2); })));
+
+         target.bComplete = true;
+         Assert::IsTrue(EditScope::WasPutBack(Catch(edit)));
       }
    };
 }

@@ -26,10 +26,12 @@
 #include "stdafx.h"
 #include <EAF\Boundary.h>
 #include <EAF\EAFExceptions.h>
+#include <EAF\EditScope.h>
 #include <System\XProgrammingError.h>
 #include <System\CrashDump.h>
 #include <atomic>
 #include <format>
+#include <new>
 
 using namespace WBFL::EAF;
 using WBFL::System::LogSeverity;
@@ -38,6 +40,10 @@ namespace
 {
    std::atomic<Uint64> g_NextOperationId{ 1 };
    thread_local const OperationScope* g_CurrentOperation = nullptr;
+
+   // Enough to write a large project to a file. The pages are never touched, so they cost address space and page file, but no RAM.
+   constexpr SIZE_T SetAsideSize = 64 * 1024 * 1024;
+   std::atomic<void*> g_pSetAside{ nullptr };
 
    Uint64 NextOperationId() noexcept
    {
@@ -109,6 +115,12 @@ Failure Boundary::Classify(const std::exception_ptr& ex) noexcept
       failure.Kind = FailureKind::ProgrammingError;
       failure.Severity = LogSeverity::Error;
    }
+   catch (const std::bad_alloc&)
+   {
+      ReleaseMemory();
+      failure.Kind = FailureKind::Unknown;
+      failure.Severity = LogSeverity::Critical;
+   }
    catch (...)
    {
       failure.Kind = FailureKind::Unknown;
@@ -118,9 +130,38 @@ Failure Boundary::Classify(const std::exception_ptr& ex) noexcept
    return failure;
 }
 
+bool Boundary::SetAsideMemory() noexcept
+{
+   if (g_pSetAside.load())
+   {
+      return true;
+   }
+
+   // From Windows, not from the heap: memory given back to the heap could stay reserved for blocks of its size
+   void* pMemory = ::VirtualAlloc(nullptr, SetAsideSize, MEM_RESERVE | MEM_COMMIT, PAGE_READWRITE);
+   if (!pMemory)
+   {
+      return false;
+   }
+
+   void* pExpected = nullptr;
+   if (!g_pSetAside.compare_exchange_strong(pExpected, pMemory))
+   {
+      ::VirtualFree(pMemory, 0, MEM_RELEASE); // another thread was first
+   }
+   return true;
+}
+
+bool Boundary::ReleaseMemory() noexcept
+{
+   void* pMemory = g_pSetAside.exchange(nullptr);
+   return pMemory && ::VirtualFree(pMemory, 0, MEM_RELEASE);
+}
+
 Failure Boundary::Handle(std::_tstring_view category, const std::exception_ptr& ex) noexcept
 {
-   Failure failure = Classify(ex);
+   Failure failure = Classify(ex); // releases the memory set aside, before anything here needs some
+   failure.EditPutBack = EditScope::WasPutBack(ex);
 
    if (const auto* operation = OperationScope::GetCurrent())
    {

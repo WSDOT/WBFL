@@ -271,5 +271,20 @@ namespace EAFUnitTests
          }
          Assert::IsTrue(OperationScope::GetCurrent() == nullptr);
       }
+
+      TEST_METHOD(Handle_ReleasesTheMemorySetAside_WhenThereIsNoneLeft)
+      {
+         LoggerReset reset;
+         Assert::IsTrue(Boundary::SetAsideMemory());
+         Assert::IsTrue(Boundary::SetAsideMemory()); // it is there already
+
+         Boundary::Handle(_T("Test"), MakeException(std::runtime_error("something else")));
+         Assert::IsTrue(Boundary::ReleaseMemory());  // it was kept
+         Assert::IsFalse(Boundary::ReleaseMemory());
+
+         Assert::IsTrue(Boundary::SetAsideMemory());
+         Boundary::Handle(_T("Test"), MakeException(std::bad_alloc()));
+         Assert::IsFalse(Boundary::ReleaseMemory()); // it was released
+      }
    };
 }

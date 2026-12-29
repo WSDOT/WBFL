@@ -98,6 +98,9 @@
 #define IDS_E_DUMPNOTE                  1655
 #define IDS_E_VIEW_UNEXPECTED           1656
 #define IDS_E_INPUTVIEW                 1657
+#define IDS_E_EDIT_UNEXPECTED           1658
+#define IDS_RECOVERYFILE_SAVED          1659
+#define IDS_E_RECOVERYFILE              1660
 #define IDS_RESULTS_NOT_AVAILABLE       1697
 #define IDS_FATAL_MSG_SAVE              1713
 #define IDS_FATAL_MSG_NOSAVE            1715

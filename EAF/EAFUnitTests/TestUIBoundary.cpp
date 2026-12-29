@@ -90,6 +90,23 @@ namespace EAFUnitTests
          Assert::IsTrue(UI::TakePendingFailures().empty());
       }
 
+      TEST_METHOD(GetWorstFailure_PrefersTheOneThatClosesTheProgram)
+      {
+         Failure request, putBack, unexpected, fatal;
+         request.Kind = FailureKind::RequestFailed;
+         putBack.Kind = unexpected.Kind = FailureKind::ProgrammingError;
+         putBack.EditPutBack = true;
+         fatal.Kind = FailureKind::Fatal;
+
+         std::vector<Failure> failures{ request, putBack };
+         Assert::IsTrue(&failures[1] == &UI::GetWorstFailure(failures));
+         failures = { request, putBack, unexpected, fatal };
+         Assert::IsTrue(&failures[2] == &UI::GetWorstFailure(failures)); // not hidden by the edit that was put back
+         failures = { request, request };
+         Assert::IsTrue(&failures[0] == &UI::GetWorstFailure(failures));
+         Assert::ExpectException<XProgrammingError>([] { UI::GetWorstFailure({}); });
+      }
+
       TEST_METHOD(AFullQueue_StillKeepsAnUnexpectedFailure)
       {
          UIBoundaryReset reset;
@@ -124,10 +141,12 @@ namespace EAFUnitTests
          Assert::AreEqual((LRESULT)-1, UI::GuardWindowProc(nullptr, WM_CREATE, Throw)); // the window isn't created
          Assert::AreEqual((LRESULT)FALSE, UI::GuardWindowProc(nullptr, WM_NCCREATE, Throw));
          Assert::AreEqual((LRESULT)0, UI::GuardWindowProc(nullptr, WM_PAINT, Throw));
+         // MFC's main frame gives a command to the active MDI child first, and runs it itself if the child says 0 (not handled)
+         Assert::AreEqual((LRESULT)TRUE, UI::GuardWindowProc(nullptr, WM_COMMAND, Throw));
 
-         Assert::AreEqual((size_t)3, UI::TakePendingFailures().size());
+         Assert::AreEqual((size_t)4, UI::TakePendingFailures().size());
          auto records = capture->GetRecords();
-         Assert::AreEqual((size_t)3, records.size());
+         Assert::AreEqual((size_t)4, records.size());
          Assert::AreEqual(std::_tstring(_T("Window message 0x0001")), records[0].GetScopeText()); // WM_CREATE
          Assert::AreEqual(std::_tstring(_T("Window message 0x000F")), records[2].GetScopeText()); // WM_PAINT
       }

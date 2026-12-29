@@ -70,6 +70,11 @@ namespace WBFL
          /// Takes every queued failure (in the order they happened). The main thread calls it.
          EAFFUNC std::vector<Failure> TakePendingFailures() noexcept;
 
+         /// Returns the failure to present when there are several: the first one after which the program must close, or else the
+         /// first unexpected one of an edit that was put back, or else the first. So a failure that closes the program is never
+         /// hidden by one that doesn't. There must be at least one.
+         EAFFUNC const Failure& GetWorstFailure(const std::vector<Failure>& failures);
+
          /// Says where a failure is announced: the main window, or, while there isn't one, the main thread
          /// (a WM_NULL message is posted, so the main thread's message loop returns and presents the failure).
          EAFFUNC void SetPresenter(HWND hMainWnd, DWORD mainThreadId) noexcept;

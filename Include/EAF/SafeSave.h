@@ -59,6 +59,11 @@ namespace WBFL
       ///    auto result = SafeSave(path, [&](const std::filesystem::path& temporaryFile) { return WriteMyFile(temporaryFile); });
       EAFFUNC SafeSaveResult SafeSave(const std::filesystem::path& file, const std::function<bool(const std::filesystem::path& temporaryFile)>& write);
 
+      /// Returns the path of the recovery file for a file: "Bridge (recovered).pgs" in the same folder, or "Bridge (recovered 2).pgs"
+      /// if that exists, and so on. The project goes there when the program closes after an error, because the project may be
+      /// damaged and must not replace a good file.
+      EAFFUNC std::filesystem::path GetRecoveryFileName(const std::filesystem::path& file);
+
       /// The category SafeSave logs in.
       constexpr LPCTSTR SafeSaveLogCategory = _T("EAF.Document");
    };

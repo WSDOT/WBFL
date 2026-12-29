@@ -162,6 +162,20 @@ namespace LibraryFWUnitTests
             Libraries().Fails(Reason::BadValue, SetTimeStamp(MakeFile(), seconds));
       }
 
+      TEST_METHOD(Load_ValueThatTheEntryRefuses_IsADamagedFile_AndNamesTheEntry)
+      {
+         auto text = MakeFile();
+         const auto start = text.find("<Value>");
+         text.replace(start, text.find("</Value>") - start, "<Value>-5000");
+
+         auto e = ExpectThrow<XStructuredLoad>([&] { Libraries().Load(text); });
+         Assert::IsTrue(Reason::BadValue == e.GetReasonCode());
+         Assert::AreEqual(_T("LIB1"), e.FindContextValue(_T("library"))->c_str());
+         Assert::AreEqual(_T("A"), e.FindContextValue(_T("entry"))->c_str());
+         Assert::IsTrue(e.FindContextValue(_T("value"))->find(_T("-5000")) != std::_tstring::npos);
+         Assert::IsTrue(e.GetCause() != nullptr);
+      }
+
       TEST_METHOD(Load_BadVersion)
       {
          const auto text = MakeFile();

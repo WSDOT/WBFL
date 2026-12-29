@@ -148,7 +148,7 @@ namespace WBFL
       class SYSCLASS XBase : public std::exception
       {
       public:
-         XBase() = default;
+         XBase() noexcept;
          explicit XBase(const std::_tstring& file, Uint32 line);
          XBase(const XBase&) = default;
          virtual ~XBase() = default;
@@ -202,6 +202,17 @@ namespace WBFL
          /// Inside a catch block, pass std::current_exception().
          void SetCause(std::exception_ptr cause) noexcept;
 
+         /// Returns the exception's number. Exceptions are numbered from 1 in the order they're made, on all threads; a copy
+         /// keeps the number. So the number tells whether an exception was made before, during or after something
+         /// else: EAF's EditScope uses it to tell whether an error happened inside an edit that was put back.
+         Uint64 GetSequence() const noexcept;
+
+         /// Returns the ID of the thread that made the exception.
+         Uint32 GetThreadId() const noexcept;
+
+         /// Returns the number of the exception that was made last, on any thread. It's 0 if there was none.
+         static Uint64 GetLastSequence() noexcept;
+
          /// Returns the message of any exception: GetErrorMessage() for WBFL exceptions,
          /// what() for other standard exceptions (read as UTF-8, or the ANSI code page if it isn't UTF-8),
          /// and a fixed text for anything else. Never throws.
@@ -218,6 +229,8 @@ namespace WBFL
       private:
          std::_tstring m_File{ _T("Unspecified") };
          Uint32 m_Line{ 0 };
+         Uint64 m_Sequence;
+         Uint32 m_ThreadId;
          ContextFields m_Context;
          std::exception_ptr m_Cause;
          mutable std::string m_What; // UTF-8 message, built by the first call to what()

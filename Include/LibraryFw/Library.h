@@ -36,6 +36,7 @@
 #include <System\IStructuredSave.h>
 #include <System\IStructuredLoad.h>
 #include <System\XStructuredLoad.h>
+#include <System\XProgrammingError.h>
 #include <System\CheckedRead.h>
 #include <System\Flags.h>
 
@@ -324,9 +325,23 @@ namespace WBFL
 
                LibItem itm(std::make_shared<T>());
                itm->SetLibrary(this);
-               if (!itm->LoadMe(pLoad))
+               try
                {
-                  THROW_LOAD(BadRead,pLoad);
+                  if (!itm->LoadMe(pLoad))
+                  {
+                     THROW_LOAD(BadRead,pLoad);
+                  }
+               }
+               catch (const WBFL::System::XProgrammingError& e)
+               {
+                  // The entry's data refused a value from the file, such as a negative dimension. A file with such a value is a
+                  // damaged file, not a mistake in the program. The log says which entry and value it was.
+                  WBFL::System::XStructuredLoad load(WBFL::System::XStructuredLoad::Reason::BadValue, _T(__FILE__), __LINE__,
+                     WBFL::System::XStructuredLoad::LocationOf(pLoad), std::current_exception());
+                  load.AddContext(_T("library"), m_IdName);
+                  load.AddContext(_T("entry"), key);
+                  load.AddContext(_T("value"), e.GetValues());
+                  throw load;
                }
 
                // the key must match the entry's name, and there can't be two entries with the same key
