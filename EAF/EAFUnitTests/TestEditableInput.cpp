@@ -27,6 +27,7 @@
 #include "CppUnitTest.h"
 #include <EAF\EditableInput.h>
 #include <EAF\TxnManager.h>
+#include <numeric>
 #include <System\XProgrammingError.h>
 
 using namespace Microsoft::VisualStudio::CppUnitTestFramework;
@@ -382,6 +383,241 @@ namespace EAFUnitTests
          Assert::AreEqual(1.25, bridge.GetDC());
          EditScope edit(bridge, _T("Load in an edit"));
          Assert::ExpectException<XProgrammingError>([&] { bridge.Load({ 1, 2 }); });
+      }
+   };
+
+   /// An owner that keeps its input in variables of its own, as applications did before edits
+   class OldBridge : public EditableInput
+   {
+   public:
+      std::vector<double> Spans{ 100, 120 };
+      double Humidity = 75;
+      int nHeld = 0, nFired = 0, nCancelled = 0, nRestored = 0;
+      size_t nChanged = 0;
+      bool bHoldFails = false;
+
+      void SetSpan(size_t idx, double length)
+      {
+         EditScope edit(*this, _T("Set span"));
+         Spans[idx] = length;
+         edit.Commit();
+      }
+
+      const EditPartBase& GetSpansPart() const { return m_SpansPart; }
+
+   protected:
+      void Validate(ValidationReport& report) const override
+      {
+         for (size_t i = 0; i < Spans.size(); i++)
+            if (Spans[i] <= 0) report.AddError(_T("Test.SpanLength"), _T("Bad length of span ") + std::to_wstring(i + 1));
+      }
+      void HoldEvents() override
+      {
+         PRECONDITION(!bHoldFails);
+         nHeld++;
+      }
+      void FireHeldEvents(const std::vector<const EditPartBase*>& changed) override { nFired++; nChanged = changed.size(); }
+      void CancelHeldEvents() noexcept override { nCancelled++; }
+
+   private:
+      WatchedPart<std::vector<double>> m_SpansPart{ *this, Spans, [this](auto& variable, const auto& value) { variable = value; nRestored++; } };
+      WatchedPart<double> m_HumidityPart{ *this, Humidity };
+   };
+
+   /// An owner with data that follows from what is edited
+   class BridgeWithLength : public EditableInput
+   {
+   public:
+      std::vector<double> Spans{ 100, 120 };
+      double Length = 220; // the sum of the spans
+      double Humidity = 75;
+      int nCompleted = 0;
+
+   protected:
+      void CompleteEdit() override
+      {
+         nCompleted++;
+         Length = std::accumulate(Spans.begin(), Spans.end(), 0.0);
+         PRECONDITION(Length != 999); // so a test can make it fail
+      }
+      void Validate(ValidationReport& report) const override { if (500 < Length) report.AddError(_T("Test.Length"), _T("The bridge is too long")); }
+
+   private:
+      WatchedPart<std::vector<double>> m_SpansPart{ *this, Spans };
+      WatchedPart<double> m_LengthPart{ *this, Length };
+      WatchedPart<double> m_HumidityPart{ *this, Humidity };
+   };
+
+   /// A transaction that knows nothing of the length
+   class SetSpanTxn : public Transaction
+   {
+   public:
+      SetSpanTxn(BridgeWithLength& bridge, double length) : m_Bridge(bridge), m_New(length) {}
+      void Execute() override { m_Old = std::exchange(m_Bridge.Spans[0], m_New); }
+      void Undo() override { m_Bridge.Spans[0] = m_Old; }
+      std::unique_ptr<Transaction> CreateClone() const override { return std::make_unique<SetSpanTxn>(m_Bridge, m_New); }
+      std::_tstring Name() const override { return _T("Set span"); }
+      bool IsUndoable() const override { return true; }
+   private:
+      BridgeWithLength& m_Bridge;
+      double m_New, m_Old = 0;
+   };
+
+   TEST_CLASS(TestCompleteEdit)
+   {
+   public:
+      static void SetSpan(BridgeWithLength& bridge, double length)
+      {
+         EditScope edit(bridge, _T("Set span"));
+         bridge.Spans[0] = length;
+         edit.Commit();
+      }
+
+      TEST_METHOD(WhatFollowsFromAnEdit_IsPartOfIt)
+      {
+         BridgeWithLength bridge;
+         TxnManager mgr;
+         mgr.SetEditTarget(&bridge);
+
+         SetSpan(bridge, 80);
+         Assert::AreEqual(200.0, bridge.Length);
+         mgr.Undo();
+         Assert::AreEqual(220.0, bridge.Length);
+         mgr.Redo();
+         Assert::AreEqual(200.0, bridge.Length);
+         Assert::AreEqual(1, bridge.nCompleted); // Undo and Redo put back data that is complete
+      }
+
+      TEST_METHOD(WhatFollowsFromATransaction_IsPartOfIt)
+      {
+         BridgeWithLength bridge, extension;
+         TxnManager mgr;
+         mgr.SetEditTarget(&bridge);
+         mgr.JoinEdits(extension); // the bridge is now in a group
+
+         mgr.Execute(SetSpanTxn(bridge, 80));
+         Assert::AreEqual(200.0, bridge.Length);
+         mgr.Undo();
+         Assert::AreEqual(100.0, bridge.Spans[0]);
+         Assert::AreEqual(220.0, bridge.Length); // the transaction can't put it back, but the edit does
+         mgr.Redo();
+         Assert::AreEqual(200.0, bridge.Length);
+         Assert::AreEqual(0, extension.nCompleted); // its input wasn't changed
+      }
+
+      TEST_METHOD(WhatFollows_IsCheckedWithTheEdit)
+      {
+         BridgeWithLength bridge;
+         Assert::ExpectException<XValidation>([&] { SetSpan(bridge, 400); });
+         Assert::AreEqual(100.0, bridge.Spans[0]);
+         Assert::AreEqual(220.0, bridge.Length);
+      }
+
+      TEST_METHOD(AnEditThatCantBeCompleted_IsRolledBack)
+      {
+         BridgeWithLength bridge;
+         Assert::ExpectException<XProgrammingError>([&] { SetSpan(bridge, 879); });
+         Assert::AreEqual(100.0, bridge.Spans[0]);
+         Assert::AreEqual(220.0, bridge.Length);
+         Assert::IsFalse(bridge.IsEditing());
+      }
+
+      TEST_METHOD(AnEditThatChangesNothing_IsNotCompleted)
+      {
+         BridgeWithLength bridge;
+         SetSpan(bridge, 100);
+         Assert::AreEqual(0, bridge.nCompleted);
+      }
+   };
+
+   TEST_CLASS(TestWatchedPart)
+   {
+   public:
+      TEST_METHOD(AnEdit_IsAnUndoStep)
+      {
+         OldBridge bridge;
+         TxnManager mgr;
+         mgr.SetEditTarget(&bridge);
+         const auto* pSpans = &bridge.Spans;
+
+         bridge.SetSpan(0, 90);
+         Assert::AreEqual((size_t)1, bridge.nChanged); // the humidity didn't change
+         Assert::AreEqual(1, bridge.nFired);
+
+         mgr.Undo();
+         Assert::AreEqual(100.0, bridge.Spans[0]);
+         mgr.Redo();
+         Assert::AreEqual(90.0, bridge.Spans[0]);
+         Assert::AreEqual(120.0, bridge.Spans[1]);
+         Assert::IsTrue(pSpans == &bridge.Spans);
+         Assert::AreEqual(2, bridge.nRestored); // the owner's function was used
+      }
+
+      TEST_METHOD(SeveralEdits_AreUndoneOneByOne)
+      {
+         OldBridge bridge;
+         TxnManager mgr;
+         mgr.SetEditTarget(&bridge);
+
+         bridge.SetSpan(0, 90);
+         bridge.SetSpan(0, 80);
+         mgr.Undo();
+         Assert::AreEqual(90.0, bridge.Spans[0]);
+         mgr.Undo();
+         Assert::AreEqual(100.0, bridge.Spans[0]);
+      }
+
+      TEST_METHOD(ARefusedEdit_ChangesNothing)
+      {
+         OldBridge bridge;
+         TxnManager mgr;
+         mgr.SetEditTarget(&bridge);
+
+         Assert::ExpectException<WBFL::System::XValidation>([&] { bridge.SetSpan(1, -5); });
+         Assert::AreEqual(120.0, bridge.Spans[1]);
+         Assert::AreEqual(1, bridge.nCancelled);
+         Assert::AreEqual(0, bridge.nFired);
+         Assert::IsFalse(mgr.CanUndo());
+      }
+
+      TEST_METHOD(AnEditThatChangesNothing_IsNotAnUndoStep)
+      {
+         OldBridge bridge;
+         TxnManager mgr;
+         mgr.SetEditTarget(&bridge);
+
+         bridge.SetSpan(0, 100);
+         Assert::IsFalse(mgr.CanUndo());
+         Assert::AreEqual((size_t)0, bridge.nChanged);
+      }
+
+      TEST_METHOD(IsChanged_OnlyInAnEdit)
+      {
+         OldBridge bridge;
+         bridge.Spans[0] = 50; // not in an edit
+         Assert::IsFalse(bridge.GetSpansPart().IsChanged());
+
+         EditScope edit(bridge, _T("Test"));
+         Assert::IsFalse(bridge.GetSpansPart().IsChanged());
+         bridge.Spans[0] = 60;
+         Assert::IsTrue(bridge.GetSpansPart().IsChanged());
+         edit.Rollback();
+         Assert::AreEqual(50.0, bridge.Spans[0]);
+         Assert::IsFalse(bridge.GetSpansPart().IsChanged());
+      }
+
+      TEST_METHOD(AnEditThatCannotOpen_LeavesNothingBehind)
+      {
+         OldBridge bridge;
+         bridge.bHoldFails = true;
+         Assert::ExpectException<XProgrammingError>([&] { EditScope edit(bridge, _T("Test")); });
+         Assert::IsFalse(bridge.IsEditing());
+         bridge.Spans[0] = 60;
+         Assert::IsFalse(bridge.GetSpansPart().IsChanged());
+
+         bridge.bHoldFails = false;
+         bridge.SetSpan(0, 70);
+         Assert::AreEqual(70.0, bridge.Spans[0]);
       }
    };
 }

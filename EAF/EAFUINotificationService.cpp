@@ -34,6 +34,11 @@ NotificationService::NotificationService() :
 {
 }
 
+bool NotificationService::CanAsk() const
+{
+   return !CommandLine::IsActive();
+}
+
 void NotificationService::Notify(NotificationSeverity severity, const std::_tstring& message)
 {
    if (CommandLine::IsActive())

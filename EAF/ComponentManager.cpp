@@ -193,10 +193,18 @@ std::shared_ptr<ComponentObject> ComponentManager::CreateComponent(const Compone
 
       if (!p.is_absolute())
       {
-         auto search_directories = EAFGetApp()->GetSearchDirectories();
-         for (auto& directory : search_directories)
+         auto search_folders = m_search_folders;
+         if (auto* pApp = EAFGetApp())
          {
-            auto f = std::filesystem::path((LPCTSTR)directory) / p;
+            search_folders.clear();
+            for (const auto& directory : pApp->GetSearchDirectories())
+            {
+               search_folders.emplace_back((LPCTSTR)directory);
+            }
+         }
+         for (const auto& folder : search_folders)
+         {
+            auto f = folder / p;
             if (std::filesystem::exists(f))
             {
                p = f;
@@ -239,6 +247,15 @@ std::shared_ptr<ComponentObject> ComponentManager::CreateComponent(const CLSID& 
    }
 
    return nullptr;
+}
+
+void ComponentManager::AddSearchFolder(const std::filesystem::path& folder)
+{
+   const auto path = std::filesystem::absolute(folder);
+   if (std::find(m_search_folders.begin(), m_search_folders.end(), path) == m_search_folders.end())
+   {
+      m_search_folders.push_back(path);
+   }
 }
 
 void ComponentManager::Save(const std::_tstring& filename) const

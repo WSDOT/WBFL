@@ -162,10 +162,31 @@ BOOL CEAFDocument::OnCmdMsg(UINT nID,int nCode,void* pExtra,AFX_CMDHANDLERINFO* 
    return FALSE;
 }
 
-void CEAFDocument::OnUpdateError(const CString& errorMsg)
+void CEAFDocument::UpdateAllViews(CView* pSender, LPARAM lHint, CObject* pHint)
 {
-   CString my_string = errorMsg;
-   OnUpdateAllViews(0,EAF_HINT_UPDATEERROR,(CObject*)&my_string);
+   WBFL::EAF::UI::ViewGuard(*this).UpdateAllViews(*this, pSender, lHint, pHint);
+}
+
+void CEAFDocument::UpdateView(CView* pView, const std::function<void()>& update)
+{
+   PRECONDITION_NOT_NULL(pView);
+   WBFL::EAF::UI::ViewGuard(*this).Run(*pView, update);
+}
+
+bool CEAFDocument::OnViewFailed(CView* pView, const std::exception_ptr& ex)
+{
+   PRECONDITION_NOT_NULL(pView);
+   return WBFL::EAF::UI::ViewGuard(*this).OnFailed(*pView, ex);
+}
+
+bool CEAFDocument::HasInputErrors() const
+{
+   return m_pStatusCenter->GetSeverity() == WBFL::EAF::StatusSeverityType::Error;
+}
+
+bool CEAFDocument::DiscardResults()
+{
+   return false;
 }
 
 void CEAFDocument::OnUpdateAllViews(CView* pSender, LPARAM lHint,CObject* pHint)
@@ -1472,6 +1493,11 @@ void CEAFDocument::OnCreateInitialize()
 
 void CEAFDocument::OnCreateFinalize()
 {
+   if (m_pTxnManager)
+   {
+      m_pTxnManager->Clear(); // an importer or a wizard makes a new document with edits, but there is nothing before it to go back to
+   }
+
    IntegrateWithUI(TRUE);
    if (m_pValidationStatus)
    {

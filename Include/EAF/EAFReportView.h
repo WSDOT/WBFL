@@ -149,6 +149,12 @@ protected:
 
    BOOL m_bInvalidReport; // true if an update event is received and the contents of the report are not invalid
    BOOL m_bNoBrowser;     // true if the browser window couldn't be created
+   // Shows a message in place of the report, which is deleted because it is wrong
+   void ShowError(LPCTSTR message);
+
+   // Shows the error in place of the report when the input has errors that prevent an analysis. Returns true if it has.
+   bool ShowInputErrors();
+
    BOOL m_bUpdateError;   // true if an error occurred while updating the report contents
    BOOL m_bIsNewReport;   // true while calls are coming from OnInitialUpdate
    BOOL m_bUpdateInProgress; // true if the report is being generated/updated

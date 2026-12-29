@@ -153,6 +153,17 @@ void EditTargetGroup::BeginEdit()
    }
 }
 
+void EditTargetGroup::CompleteEdit()
+{
+   for (auto* pTarget : m_Targets)
+   {
+      if (pTarget->HasEditChanges())
+      {
+         pTarget->CompleteEdit();
+      }
+   }
+}
+
 void EditTargetGroup::CheckEdit()
 {
    for (auto* pTarget : m_Targets)
@@ -258,6 +269,10 @@ void EditScope::Commit()
 
    if (m_Kind != Kind::Restore)
    {
+      if (m_Target.HasEditChanges())
+      {
+         m_Target.CompleteEdit(); // if it throws, the scope rolls back as it ends
+      }
       m_Target.CheckEdit(); // if it throws, the scope rolls back as it ends
    }
 

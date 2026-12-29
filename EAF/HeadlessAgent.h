@@ -30,6 +30,7 @@
 #include <EAF\EAFStatusCenter.h>
 #include <EAF\EAFTransactions.h>
 #include <EAF\EAFValidation.h>
+#include <EAF\EAFNotification.h>
 #include <EAF\StatusCenter.h>
 #include <EAF\TxnManager.h>
 #include <EAF\ValidationStatus.h>
@@ -49,6 +50,7 @@ namespace WBFL::EAF
       public IEAFStatusCenter,
       public IEAFTransactions,
       public IEAFValidation,
+      public IEAFNotification,
       public IEAFProgress,
       public IEAFProjectLog
    {
@@ -58,6 +60,7 @@ namespace WBFL::EAF
       TxnManager m_TxnManager;
       ValidationStatus m_ValidationStatus{ m_StatusCenter, m_TxnManager };
       std::function<void(const std::_tstring&)> m_ProgressHandler;
+      std::shared_ptr<INotificationService> m_pNotificationService = std::make_shared<LoggingNotificationService>();
 
       // Agent
       std::_tstring GetName() const override { return _T("HeadlessAgent"); }
@@ -112,6 +115,9 @@ namespace WBFL::EAF
 
       // IEAFValidation
       WBFL::System::ValidationReport Validate() const override { return m_TxnManager.GetValidationReport(); }
+
+      // IEAFNotification
+      INotificationService& GetNotificationService() const override { return *m_pNotificationService; }
 
       // IEAFProgress: the messages go to whoever asked for them. The gauge isn't shown, and nobody can cancel.
       HRESULT CreateProgressWindow(DWORD, UINT) override { return S_OK; }

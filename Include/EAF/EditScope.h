@@ -83,6 +83,13 @@ namespace WBFL
          /// If it throws, the scope doesn't open and nothing else is called.
          virtual void BeginEdit() = 0;
 
+         /// Called when the outermost scope commits, before the edit is checked and before its transaction is made: update the data
+         /// that follows from what was changed (a schedule that is made from the bridge, a computed modulus). Then the check sees
+         /// it, and Undo puts it back. It is called only if the edit changed something, can be called more than once, and isn't
+         /// called for Undo and Redo, which put back data that is complete. If it throws, the edit is rolled back.
+         /// Does nothing by default.
+         virtual void CompleteEdit() {}
+
          /// Called when the outermost scope commits, while the edit can still be refused: throw to refuse it. The scope
          /// then rolls back as it ends. It isn't called for Undo and Redo, which put back data the target has had before.
          /// Does nothing by default.
@@ -149,6 +156,7 @@ namespace WBFL
 
       protected:
          void BeginEdit() override;
+         void CompleteEdit() override;
          void CheckEdit() override;
          bool HasEditChanges() const override;
          std::unique_ptr<Transaction> CreateEditTransaction(const std::_tstring& name) override;

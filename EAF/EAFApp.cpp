@@ -64,7 +64,6 @@
 
 // Error handling helpers
 void save_doc(CDocument* pDoc,void* pStuff);
-void notify_error(CDocument* pDoc,void* pStuff);
 void log_error(CDocument* pDoc,void* pStuff);
 
 namespace
@@ -278,7 +277,8 @@ void CEAFApp::OnFailure(const WBFL::EAF::Failure& failure)
       {
          AfxMessageBox(msg, MB_OK | MB_ICONWARNING);
       }
-      ForEachDoc(notify_error, (void*)&m_LastError);
+      // The reports and graphs aren't told: nothing changed, so what they show is still right. A view that
+      // fails itself shows its own message (CEAFDocument::OnViewFailed).
       break;
    }
 
@@ -1356,10 +1356,7 @@ LRESULT CEAFApp::ProcessWndProcException(CException* e, const MSG* pMsg)
       std::_tstring error_msg;
       pXUnwind->GetErrorMessage( &error_msg );
       m_LastError = error_msg.c_str();
-      AfxMessageBox( error_msg.c_str(),  MB_OK | MB_ICONWARNING );
-
-
-      ForEachDoc( notify_error, (void*)&m_LastError );
+      AfxMessageBox( error_msg.c_str(),  MB_OK | MB_ICONWARNING ); // the views aren't told, as in OnFailure
       lResult = 1L;
    }
    else
@@ -2349,15 +2346,6 @@ void save_doc(CDocument* pDoc,void* pStuff)
    if ( pDoc->IsModified() )
    {
       pDoc->DoFileSave();
-   }
-}
-
-void notify_error(CDocument* pDoc,void* pStuff)
-{
-   if ( pDoc->IsKindOf(RUNTIME_CLASS(CEAFDocument)) )
-   {
-      CEAFDocument* pEAFDoc = (CEAFDocument*)pDoc;
-      pEAFDoc->OnUpdateError(*((CString*)pStuff));
    }
 }
 

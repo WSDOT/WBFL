@@ -212,6 +212,7 @@
     <ClCompile Include="Broker.cpp" />
     <ClCompile Include="Boundary.cpp" />
     <ClCompile Include="EAFUIBoundary.cpp" />
+    <ClCompile Include="EAFViewGuard.cpp" />
     <ClCompile Include="EAFCommandLineBoundary.cpp" />
     <ClCompile Include="EAFExceptions.cpp" />
     <ClCompile Include="EditScope.cpp" />
@@ -336,6 +337,7 @@
     <ClInclude Include="..\Include\EAF\Broker.h" />
     <ClInclude Include="..\Include\EAF\Boundary.h" />
     <ClInclude Include="..\Include\EAF\EAFUIBoundary.h" />
+    <ClInclude Include="..\Include\EAF\EAFViewGuard.h" />
     <ClInclude Include="..\Include\EAF\EAFCommandLineBoundary.h" />
     <ClInclude Include="..\Include\EAF\EAFExceptions.h" />
     <ClInclude Include="..\Include\EAF\EditScope.h" />
@@ -417,6 +419,7 @@
     <ClInclude Include="..\Include\EAF\EAFTemplateGroup.h" />
     <ClInclude Include="..\Include\EAF\ToolBar.h" />
     <ClInclude Include="..\Include\EAF\Transaction.h" />
+    <ClInclude Include="..\Include\EAF\EAFNotification.h" />
     <ClInclude Include="..\Include\EAF\EAFTransactions.h" />
     <ClInclude Include="..\Include\EAF\EAFValidation.h" />
     <ClInclude Include="..\Include\EAF\ValidationStatus.h" />

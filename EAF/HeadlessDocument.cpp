@@ -40,6 +40,8 @@
 #include "AgentTools.h"
 #include <format>
 #include <fstream>
+#include <limits>
+#include <sstream>
 #include <string_view>
 
 using namespace WBFL::EAF;
@@ -85,9 +87,28 @@ std::_tstring XDocumentFile::GetReasonText() const
    return XBaseT::GetReasonText();
 }
 
+bool WBFL::EAF::IsNewerVersion(const std::_tstring& version, const std::_tstring& thanVersion)
+{
+   std::_tistringstream a(version), b(thanVersion);
+   const auto next = [](std::_tistringstream& stream)
+   {
+      unsigned long number = 0;
+      stream >> number; // 0 if there is none, or it isn't a number
+      stream.ignore((std::numeric_limits<std::streamsize>::max)(), _T('.'));
+      return number;
+   };
+   while (a || b)
+   {
+      const auto x = next(a), y = next(b);
+      if (x != y) return y < x;
+   }
+   return false;
+}
+
 HeadlessDocument::HeadlessDocument(DocumentFormat format, const std::vector<std::shared_ptr<Agent>>& agents) :
    m_Format(std::move(format)), m_pAgent(std::make_shared<HeadlessAgent>()), m_pBroker(std::make_shared<Broker>(std::make_shared<BrokerChecker>()))
 {
+   m_pBroker->MakeCurrent(); // before the agents start: they may use EAFGetBroker
    try
    {
       AddAgent(*m_pBroker, m_pAgent);
@@ -146,13 +167,29 @@ void HeadlessDocument::Open(const std::filesystem::path& file)
    if (m_Format.RootVersion < load.GetVersion())
       THROW_LOAD(BadVersion, (&load));
 
-   std::_tstring version;
-   if (!load.Property(_T("Version"), &version))
+   std::_tstring version(_T("that isn't in the file"));
+   if (m_Format.LastRootVersionWithoutProgramVersion < load.GetVersion() && !load.Property(_T("Version"), &version))
       THROW_LOAD(InvalidFileFormat, (&load));
    WBFL_LOG(_T("EAF.HeadlessDocument"), Info, _T("Opening {}, saved with version {}"), m_pAgent->m_File.wstring(), version);
 
-   if (m_pBroker->Load(&load) == Broker::LoadResult::Error)
-      THROW_DOCUMENTFILE(CantLoad, file);
+   try
+   {
+      if (m_pBroker->Load(&load) == Broker::LoadResult::Error)
+         THROW_DOCUMENTFILE(CantLoad, file);
+   }
+   catch (const WBFL::System::XBase& e)
+   {
+      // Data that a newer program wrote can look wrong in many ways. The reason to tell is the version.
+      const auto* pLoadError = dynamic_cast<const WBFL::System::XStructuredLoad*>(&e);
+      const bool isLoadError = pLoadError || dynamic_cast<const XDocumentFile*>(&e);
+      const bool isVersionError = pLoadError && pLoadError->GetReasonCode() == WBFL::System::XStructuredLoad::Reason::BadVersion;
+      if (isLoadError && !isVersionError && IsNewerVersion(version, m_Format.ProgramVersion))
+      {
+         WBFL::System::Logger::Exception(_T("EAF.HeadlessDocument"), e, WBFL::System::LogSeverity::Warning);
+         THROW_LOAD(BadVersion, (&load));
+      }
+      throw;
+   }
 
    m_pAgent->m_ValidationStatus.Update(); // a file with problems opens, and the Status Center lists them
    m_pAgent->SetModified(FALSE);
@@ -206,6 +243,12 @@ UnitMode HeadlessDocument::GetUnitMode() const { return m_pAgent->GetUnitMode();
 void HeadlessDocument::SetUnitMode(UnitMode unitMode) { m_pAgent->SetUnitMode(unitMode); }
 
 void HeadlessDocument::SetProgressHandler(std::function<void(const std::_tstring&)> handler) { m_pAgent->m_ProgressHandler = std::move(handler); }
+
+void HeadlessDocument::SetNotificationService(std::shared_ptr<INotificationService> pService)
+{
+   PRECONDITION_NOT_NULL(pService);
+   m_pAgent->m_pNotificationService = std::move(pService);
+}
 
 std::vector<std::_tstring> HeadlessDocument::GetReportNames() const
 {

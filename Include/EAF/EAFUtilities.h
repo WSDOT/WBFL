@@ -43,8 +43,9 @@ namespace WBFL
 // Returns the main application object
 EAFFUNC CEAFApp* EAFGetApp();
 
-// Returns a pointer to the broker. Only call this method if you are using a document
-// type that is a descendent of CEAFBrokerDocument
+// Returns the broker of the open project, or nullptr if there isn't one (WBFL::EAF::Broker::GetCurrent). It doesn't need windows.
+// This is for code that has no other way to get to the broker, such as a dialog. Agents have a pointer to their broker, and give it
+// to the objects they use: when several projects are open in one program, this function can't tell which one is meant.
 EAFFUNC std::shared_ptr<WBFL::EAF::Broker> EAFGetBroker();
 
 // Displays a dialog for enabling/disabling plugin components. catid is the component

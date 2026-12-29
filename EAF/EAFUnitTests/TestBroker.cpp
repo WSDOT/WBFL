@@ -29,6 +29,8 @@
 #include <EAF\EventSinkManager.h>
 #include <AgentTools.h>
 
+#include <EAF/EAFUtilities.h>
+
 using namespace Microsoft::VisualStudio::CppUnitTestFramework;
 using namespace WBFL::EAF;
 
@@ -290,6 +292,76 @@ TEST_CLASS(TestBroker)
 			   Assert::IsTrue(ac.second->bInitCalled);
 			   Assert::IsTrue(ac.second->bDestroyed);
 			}
+		}
+	};
+
+	/// The broker of the open project, for code without a pointer to its broker. None of these tests has a window.
+	TEST_CLASS(TestCurrentBroker)
+	{
+		static std::shared_ptr<Broker> MakeBroker() { return std::make_shared<Broker>(std::make_shared<BrokerChecker>()); }
+
+	public:
+		TEST_METHOD(ThereIsNoneWithoutAProject)
+		{
+			Assert::IsTrue(EAFGetBroker() == nullptr);
+		}
+
+		TEST_METHOD(ABrokerIsNotTheCurrentOneUntilItIsMadeSo)
+		{
+			const auto pBroker = MakeBroker();
+			Assert::IsTrue(EAFGetBroker() == nullptr);
+			pBroker->MakeCurrent();
+			Assert::IsTrue(EAFGetBroker() == pBroker);
+			pBroker->ShutDown();
+		}
+
+		TEST_METHOD(ABrokerThatIsShutDownIsNotTheCurrentOneAnyMore)
+		{
+			const auto pBroker = MakeBroker();
+			pBroker->MakeCurrent();
+			pBroker->ShutDown();
+			Assert::IsTrue(EAFGetBroker() == nullptr);
+		}
+
+		TEST_METHOD(TheOneBeforeItIsCurrentAgainWhenTheLastIsShutDown)
+		{
+			const auto pFirst = MakeBroker(), pSecond = MakeBroker();
+			pFirst->MakeCurrent();
+			pSecond->MakeCurrent();
+			Assert::IsTrue(EAFGetBroker() == pSecond);
+			pSecond->ShutDown();
+			Assert::IsTrue(EAFGetBroker() == pFirst);
+			pFirst->ShutDown();
+		}
+
+		TEST_METHOD(ShuttingDownAnEarlierOneChangesNothing)
+		{
+			const auto pFirst = MakeBroker(), pSecond = MakeBroker();
+			pFirst->MakeCurrent();
+			pSecond->MakeCurrent();
+			pFirst->ShutDown();
+			Assert::IsTrue(EAFGetBroker() == pSecond);
+			pSecond->ShutDown();
+		}
+
+		TEST_METHOD(AnEarlierOneCanBeMadeCurrentAgain)
+		{
+			const auto pFirst = MakeBroker(), pSecond = MakeBroker();
+			pFirst->MakeCurrent();
+			pSecond->MakeCurrent();
+			pFirst->MakeCurrent();
+			Assert::IsTrue(EAFGetBroker() == pFirst);
+			pFirst->ShutDown();
+			pSecond->ShutDown();
+		}
+
+		TEST_METHOD(ABrokerThatWasNeverShutDownIsNotKeptAlive)
+		{
+			{
+				const auto pBroker = MakeBroker();
+				pBroker->MakeCurrent();
+			}
+			Assert::IsTrue(EAFGetBroker() == nullptr);
 		}
 	};
 }

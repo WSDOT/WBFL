@@ -27,6 +27,20 @@
 
 using namespace WBFL::EAF;
 
+void INotificationService::SetAnswer(const std::_tstring& question, std::optional<std::_tstring> answer)
+{
+   if (answer)
+      m_Answers.insert_or_assign(question, std::move(*answer));
+   else
+      m_Answers.erase(question);
+}
+
+std::optional<std::_tstring> INotificationService::GetAnswer(const std::_tstring& question) const
+{
+   const auto found = m_Answers.find(question);
+   return found == m_Answers.end() ? std::nullopt : std::make_optional(found->second);
+}
+
 LoggingNotificationService::LoggingNotificationService(std::_tstring category) :
    m_Category(std::move(category))
 {

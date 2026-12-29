@@ -28,7 +28,24 @@
 #include <EAF\ComponentManager.h>
 #include <EAF\EAFUtilities.h>
 
+#include <mutex>
+#include <vector>
+
 using namespace WBFL::EAF;
+
+namespace
+{
+   // The brokers of the open projects; the last one is the current one. The pointers are weak so that a broker that is never shut
+   // down isn't kept alive by this list.
+   std::mutex g_CurrentBrokersMutex;
+   std::vector<std::weak_ptr<Broker>> g_CurrentBrokers;
+
+   // Call with the mutex locked. Takes out pBroker, and the brokers that don't exist any more.
+   void RemoveCurrentBroker(const Broker* pBroker)
+   {
+      std::erase_if(g_CurrentBrokers, [pBroker](const auto& other) { const auto p = other.lock(); return p == nullptr || p.get() == pBroker; });
+   }
+}
 
 template <class T>
 HRESULT Integrate(bool bIntegrating, bool bIntegrateWithUI, bool bIntegrateWithReporting, bool bIntegrateWithGraphing, bool bIntegrateWithDocumentation,
@@ -176,6 +193,23 @@ Broker::~Broker()
       m_Checker->bBrokerDestroyed = true;
 }
 
+void Broker::MakeCurrent()
+{
+   std::scoped_lock lock(g_CurrentBrokersMutex);
+   RemoveCurrentBroker(this);
+   g_CurrentBrokers.push_back(weak_from_this());
+}
+
+std::shared_ptr<Broker> Broker::GetCurrent()
+{
+   std::scoped_lock lock(g_CurrentBrokersMutex);
+   for (auto i = g_CurrentBrokers.rbegin(); i != g_CurrentBrokers.rend(); i++)
+   {
+      if (auto pBroker = i->lock()) return pBroker;
+   }
+   return nullptr;
+}
+
 void Broker::Reset()
 {
    WBFL::System::Logger::Debug(_T("Resetting Broker"));
@@ -246,6 +280,10 @@ void Broker::ShutDown()
    ClearAgents();
 
    m_bAgentsInitialized = false;
+
+   // last, because the agents may still use EAFGetBroker while they shut down
+   std::scoped_lock lock(g_CurrentBrokersMutex);
+   RemoveCurrentBroker(this);
 }
 
 std::pair<bool, AgentErrors> Broker::LoadAgents(const CATID& catid)

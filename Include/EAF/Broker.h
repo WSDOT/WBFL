@@ -109,6 +109,16 @@ namespace WBFL
          Broker(std::shared_ptr<BrokerChecker> checker);
          ~Broker();
 
+         /// @brief Makes this the broker that GetCurrent returns, until it is shut down or another broker is made the current one.
+         /// Called by the object that creates the broker of a project (CEAFBrokerDocument, HeadlessDocument) before it loads the
+         /// agents, because agents may need the broker while they are created.
+         void MakeCurrent();
+
+         /// @brief Returns the broker of the open project, or nullptr if there isn't one. If several are open, it is the last one that
+         /// was made the current one; when that is shut down, it is the one before it. The brokers keep track of this themselves, so
+         /// it works the same in a program with windows, a command line program, a script and a unit test.
+         static std::shared_ptr<Broker> GetCurrent();
+
          /// @brief Loads agents with runtime discovery and dynamic creation
          /// @param catid Category ID
          /// @return 

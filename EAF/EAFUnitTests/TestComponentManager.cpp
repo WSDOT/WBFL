@@ -31,6 +31,7 @@
 #include <EAF\ComponentModule.h>
 #include <System\XProgrammingError.h>
 #include <System\ExpectThrow.h>
+#include <System\LogSinks.h>
 #include <fstream>
 
 using namespace Microsoft::VisualStudio::CppUnitTestFramework;
@@ -68,6 +69,36 @@ namespace EAFUnitTests
    TEST_CLASS(TestComponentManager)
    {
    public:
+      TEST_METHOD(TheDllOfAComponent_IsFoundInASearchFolder)
+      {
+         // Without an EAF application, as in a program without windows, the program tells where the plug-ins are. The file isn't a
+         // DLL, so the component can't be created, and the log tells which file was tried.
+         TempManifest file("not a DLL");
+         const std::filesystem::path path(file.Path);
+         ComponentManager mgr;
+         mgr.RegisterComponent(_T("Component A"), CLSID_ComponentA, path.filename().wstring());
+
+         const auto triedTheFile = [&]
+         {
+            const auto capture = std::make_shared<WBFL::System::CaptureLogSink>();
+            WBFL::System::Logger::AddSink(capture);
+            const auto component = mgr.CreateComponent(CLSID_ComponentA);
+            WBFL::System::Logger::Reset();
+            Assert::IsNull(component.get());
+            for (const auto& record : capture->GetRecords())
+            {
+               if (record.GetMessage().find(std::filesystem::absolute(path).wstring()) != std::_tstring::npos) return true;
+            }
+            return false;
+         };
+
+         Assert::IsFalse(triedTheFile());
+         mgr.AddSearchFolder(path.parent_path() / L"There is no such folder");
+         mgr.AddSearchFolder(path.parent_path());
+         mgr.AddSearchFolder(path.parent_path()); // again does nothing
+         Assert::IsTrue(triedTheFile());
+      }
+
       TEST_METHOD(SaveAndLoad_RoundTripsTheManifest)
       {
          TCHAR dir[MAX_PATH], name[MAX_PATH];

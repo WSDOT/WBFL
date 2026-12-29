@@ -29,6 +29,7 @@
 #include <EAF\EAFAutoCalcDoc.h>
 #include <EAF\EAFAutoCalcView.h>
 #include <EAF\EAFBrokerDocument.h>
+#include <EAF\EAFDocument.h>
 #include <EAF\EAFUIIntegration.h>
 #include <AgentTools.h>
 
@@ -104,7 +105,15 @@ void CEAFAutoCalcDocMixin::OnUpdateNow()
       CEAFAutoCalcViewMixin* pAutoCalcView = dynamic_cast<CEAFAutoCalcViewMixin*>(pView);
       if ( pAutoCalcView )
       {
-         pAutoCalcView->OnUpdateNow();
+         auto UpdateNow = [&] { pAutoCalcView->OnUpdateNow(); };
+         if (auto pEAFDoc = dynamic_cast<CEAFDocument*>(m_pDocument))
+         {
+            pEAFDoc->UpdateView(pView, UpdateNow); // a view that can't be calculated shows why, and the others are still updated
+         }
+         else
+         {
+            UpdateNow();
+         }
       }
    }
 }

@@ -101,6 +101,7 @@ LRESULT CDisplayView::WindowProc(UINT message, WPARAM wParam, LPARAM lParam)
    }
    catch (CException*)
    {
+      if (OnWindowProcException(message, std::current_exception())) return 0;
       throw; // MFC's AfxCallWndProc handles these
    }
    catch (...) // conformance: a window-procedure guard; the application presents the failure (DisplayView.h)
@@ -109,6 +110,8 @@ LRESULT CDisplayView::WindowProc(UINT message, WPARAM wParam, LPARAM lParam)
       static const UINT msgException = ::RegisterWindowMessage(_T("WBFL.WindowProcException"));
 
       std::exception_ptr ex = std::current_exception();
+      if (OnWindowProcException(message, ex)) return 0;
+
       HWND hTop = ::GetAncestor(m_hWnd, GA_ROOT);
       if (msgException == 0 || hTop == nullptr || hTop == m_hWnd || ::SendMessage(hTop, msgException, (WPARAM)message, (LPARAM)&ex) == FALSE)
       {

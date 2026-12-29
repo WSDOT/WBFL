@@ -451,44 +451,12 @@ void CEAFReportView::OnUpdate(CView* pSender, LPARAM lHint, CObject* pHint)
 
    if ( lHint == EAF_HINT_UPDATEERROR )
    {
-      CString* pmsg = (CString*)pHint;
-      m_ErrorMsg = *pmsg;
-      m_bUpdateError = true;
-
-      if (m_pwndEdit->GetSafeHwnd() )
-      {
-         m_pwndEdit->ShowWindow(SW_HIDE);
-      }
-
-      // delete the report browser because what ever it is displaying is totally invalid
-      // also need to eliminate it so that we can draw the error message on the view window itself
-      m_pReportBrowser = nullptr;
-
-      Invalidate();
-      UpdateWindow();
+      ShowError(*(CString*)pHint);
       return;
    }
 
-   CEAFDocument* pDoc = (CEAFDocument*)GetDocument();
-   auto& statusCenter = pDoc->GetStatusCenter();
-
-   if ( statusCenter.GetSeverity() == WBFL::EAF::StatusSeverityType::Error )
+   if (ShowInputErrors())
    {
-      m_bUpdateError = true;
-      m_ErrorMsg = _T("Errors exist that prevent analysis. Review the errors posted in the status center for more information");
-
-      if (m_pwndEdit->GetSafeHwnd() )
-      {
-         m_pwndEdit->ShowWindow(SW_HIDE);
-      }
-
-      // delete the report browser because what ever it is displaying is totally invalid
-      // also need to eliminate it so that we can draw the error message on the view window itself
-      m_pReportBrowser = nullptr;
-
-      Invalidate();
-      UpdateWindow();
-
       return;
    }
 
@@ -498,6 +466,37 @@ void CEAFReportView::OnUpdate(CView* pSender, LPARAM lHint, CObject* pHint)
    std::unique_ptr<WBFL::ReportMgr::ReportHint> pRptHint( TranslateHint(pSender,lHint,pHint) );
    std::shared_ptr<WBFL::ReportMgr::ReportHint> hint(pRptHint.release());
    UpdateNow(hint);
+}
+
+bool CEAFReportView::ShowInputErrors()
+{
+   CEAFDocument* pDoc = (CEAFDocument*)GetDocument();
+   if (!pDoc->HasInputErrors())
+   {
+      return false;
+   }
+
+   ShowError(_T("Errors exist that prevent analysis. Review the errors posted in the status center for more information"));
+   return true;
+}
+
+void CEAFReportView::ShowError(LPCTSTR message)
+{
+   m_bUpdateError = true;
+   m_ErrorMsg = message;
+   m_bInvalidReport = true; // so Update Now creates it again
+
+   if (m_pwndEdit->GetSafeHwnd() )
+   {
+      m_pwndEdit->ShowWindow(SW_HIDE);
+   }
+
+   // delete the report browser because what ever it is displaying is totally invalid
+   // also need to eliminate it so that we can draw the error message on the view window itself
+   m_pReportBrowser = nullptr;
+
+   Invalidate();
+   UpdateWindow();
 }
 
 WBFL::ReportMgr::ReportHint* CEAFReportView::TranslateHint(CView* pSender, LPARAM lHint, CObject* pHint)
@@ -510,6 +509,17 @@ void CEAFReportView::UpdateNow(const std::shared_ptr<const WBFL::ReportMgr::Repo
    if ( CEAFReportView::ms_bIsUpdatingReport )
    {
       return;
+   }
+
+   // The user can ask for an update (Update Now) when the report can't be calculated with this input
+   if (ShowInputErrors())
+   {
+      return;
+   }
+
+   if (m_pReportSpec == nullptr)
+   {
+      return; // the report couldn't be specified, and the window tells why
    }
 
    CEAFReportView::ms_bIsUpdatingReport = true;

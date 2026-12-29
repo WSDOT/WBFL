@@ -36,6 +36,7 @@
 #include <EAF\EAFStatusCenter.h>
 #include <EAF\EAFTransactions.h>
 #include <EAF\EAFValidation.h>
+#include <EAF\EAFNotification.h>
 #include <EAF\EAFProjectLog.h>
 #include <EAF\EAFProgress.h>
 #include <EAF\EAFCommandLineInfo.h>
@@ -58,6 +59,7 @@ class CEAFDocProxyAgent : public WBFL::EAF::Agent,
    public IEAFStatusCenter,
    public IEAFTransactions,
    public IEAFValidation,
+   public IEAFNotification,
    public IEAFProgress,
    public IEAFProjectLog
 {
@@ -146,6 +148,10 @@ public:
    WBFL::EAF::StatusSeverityType GetSeverity(std::shared_ptr<const WBFL::EAF::StatusItem> pItem) override;
    WBFL::EAF::StatusSeverityType GetSeverity() override;
    IndexType Count() override;
+
+// IEAFNotification
+public:
+   WBFL::EAF::INotificationService& GetNotificationService() const override { return EAFGetApp()->GetNotificationService(); }
 
 // IEAFTransactions
 public:

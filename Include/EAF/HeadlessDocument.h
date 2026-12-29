@@ -48,6 +48,7 @@
 namespace WBFL::EAF
 {
    class HeadlessAgent;
+   class INotificationService;
    class StatusCenter;
    class TxnManager;
 
@@ -77,7 +78,15 @@ namespace WBFL::EAF
       std::_tstring RootName;       ///< The name of the outer unit, such as XBeamRate
       Float64 RootVersion = 1.0;    ///< The newest version of the outer unit that can be read
       std::_tstring ProgramVersion; ///< The version of the program, which is saved in the file
+
+      /// Files whose outer unit has this version or an older one don't have the version of the program that saved them. By default all
+      /// files must have it.
+      Float64 LastRootVersionWithoutProgramVersion = 0.0;
    };
+
+   /// Returns true if a version of a program, such as "9.1.0", is newer than another one. The numbers are compared one by one, and one
+   /// that is missing is 0. When a file can't be read, this tells if the reason can be that a newer program saved it.
+   bool EAFFUNC IsNewerVersion(const std::_tstring& version, const std::_tstring& thanVersion);
 
    /// A document without windows: a broker with an application's agents, one file, a Status Center, an Undo list and reports.
    ///
@@ -123,6 +132,10 @@ namespace WBFL::EAF
       /// Sets what gets the messages about the progress of long operations, as a progress window would show them. Without it, they aren't
       /// shown. It is called in the thread that does the work, often many times, and must not throw.
       void SetProgressHandler(std::function<void(const std::_tstring& message)> handler);
+
+      /// Sets what gets the messages and questions for the user, before the file is opened. Without it, messages are logged and questions
+      /// take their default answers.
+      void SetNotificationService(std::shared_ptr<INotificationService> pService);
 
       std::vector<std::_tstring> GetReportNames() const;
 

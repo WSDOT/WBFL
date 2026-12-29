@@ -23,7 +23,7 @@ WBFL::ReportMgr::SaveReportAsHtml(*report, reportFile);
 
 ## What an agent must do
 
-- **Get everything from the broker.** `EAFGetBroker()`, `EAFGetDocument()`, `EAFGetApp()`, `EAFGetMainFrame()` and `AfxGetApp()` have nothing to give. An object that isn't an agent, such as a chapter builder, gets the broker from whoever creates or calls it.
+- **Get everything from the broker.** An agent has a pointer to it. `EAFGetDocument()`, `EAFGetApp()`, `EAFGetMainFrame()` and `AfxGetApp()` have nothing to give. An object that isn't an agent, such as a chapter builder, gets the broker from whoever creates or calls it. If that isn't possible in older code, `Broker::GetCurrent()` returns the broker of the open project, with or without windows (`EAFGetBroker()` calls it). It doesn't know which project is meant if several are open, so new code doesn't use it.
 - **Do what is for windows in `IntegrateWithUI` and `IntegrateWithGraphing`.** A `HeadlessDocument` only asks for `IntegrateWithReporting`. What is needed always goes in `Init`, such as `IEAFTransactions::SetEditTarget`.
 - **Expect that some interfaces aren't there.** `IEAFMainMenu`, `IEAFToolbars`, `IEAFViewRegistrar` and `IEAFGraphManager` belong to windows.
 - **Set up what it needs itself.** The styles of reports are an example: call `StyleManager::InitStyles()` when the reports are added. Don't count on another application to have done it.

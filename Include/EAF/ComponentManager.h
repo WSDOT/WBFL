@@ -26,6 +26,7 @@
 #include <EAF\EAFExp.h>
 #include <System\Exception.h>
 #include <memory>
+#include <filesystem>
 #include <vector>
 #include <string>
 #include <guiddef.h> // for CLSID
@@ -171,8 +172,14 @@ namespace WBFL
          /// application's folder. Throws XComponent (ManifestNotFound, ManifestInvalid) if it can't be read.
          void Load(const std::_tstring& filename);
 
+         /// Adds a folder where CreateComponent looks for the DLL of a component without a path, if the program isn't an EAF application
+         /// (an EAF application tells where to look: CEAFApp::GetSearchDirectories). LoadComponentManifests adds the folders of the
+         /// manifests, so libraries can create plug-ins, such as beam types, in a command line program or a unit test.
+         void AddSearchFolder(const std::filesystem::path& folder);
+
       private:
          static std::unique_ptr<ComponentManager> instance;
+         std::vector<std::filesystem::path> m_search_folders;
          std::vector<ComponentInfo> m_components;
          
          using factory_t = std::shared_ptr<WBFL::EAF::ComponentObject>(const CLSID& );

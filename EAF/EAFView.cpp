@@ -27,6 +27,7 @@
 #include "resource.h"
 #include <EAF\EAFView.h>
 #include <EAF\EAFUIBoundary.h>
+#include <EAF\EAFViewGuard.h>
 
 
 /////////////////////////////////////////////////////////////////////////////
@@ -45,7 +46,19 @@ CEAFView::~CEAFView()
 
 LRESULT CEAFView::WindowProc(UINT message, WPARAM wParam, LPARAM lParam)
 {
-   return WBFL::EAF::UI::GuardWindowProc(m_hWnd, message, [&] { return CView::WindowProc(message, wParam, lParam); });
+   return WBFL::EAF::UI::GuardWindowProc(m_hWnd, message, [&]() -> LRESULT
+      {
+         try
+         {
+            return CView::WindowProc(message, wParam, lParam);
+         }
+         catch (...) // conformance: goes on when the document can't handle it
+         {
+            // painting and the first update: this window shows the message
+            if (!WBFL::EAF::UI::HandleViewException(this, message, std::current_exception())) throw;
+            return 0;
+         }
+      });
 }
 
 BEGIN_MESSAGE_MAP(CEAFView, CView)

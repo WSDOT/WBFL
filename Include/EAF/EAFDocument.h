@@ -24,6 +24,7 @@
 #pragma once
 
 #include <EAF\EAFExp.h>
+#include <EAF\EAFViewGuard.h>
 #include <EAF\Menu.h>
 #include <EAF\ToolBar.h>
 #include <EAF\DocPluginManager.h>
@@ -65,7 +66,7 @@ namespace WBFL
 // Use this as the base class for documents that do not use the 
 // Agent/Broker architecture
 
-class EAFCLASS CEAFDocument : public CDocument, public iUnitModeListener
+class EAFCLASS CEAFDocument : public CDocument, public iUnitModeListener, public WBFL::EAF::UI::IViewGuardDocument
 {
 public:
    /// Why a document couldn't be opened or saved. Passed to HandleOpenDocumentError and HandleSaveDocumentError.
@@ -141,9 +142,22 @@ public:
    virtual void SetSaveMissingPluginDataFlag(BOOL bSaveDataFromMissingPlugins = TRUE);
    virtual BOOL GetSaveMissingPluginDataFlag();
 
-   // called by the framework when an unwind exception is thrown
-   // Calls OnUpdateAllViews with EAF_HINT_UPDATEERROR
-   virtual void OnUpdateError(const CString& errorMsg);
+   // Updates the views. A view that fails shows the message, and the others are updated as usual (EAFViewGuard.h).
+   // It hides MFC's function, which stops at the first view that fails. Don't call it through a CDocument pointer.
+   void UpdateAllViews(CView* pSender, LPARAM lHint = 0L, CObject* pHint = nullptr);
+
+   // Does some work for one view, such as Update Now, with the same rules
+   void UpdateView(CView* pView, const std::function<void()>& update);
+
+   // Handles an exception from a view, in the catch block. Returns false if the program can't go on after it. Throw it again then.
+   bool OnViewFailed(CView* pView, const std::exception_ptr& ex);
+
+   // The Status Center has an error
+   bool HasInputErrors() const override;
+
+   // Override it in a document that can discard all its calculated results. This one can't, so an unexpected error in
+   // one of its views closes the program.
+   bool DiscardResults() override;
 
    // MFC's UpdateAllViews is not virtual so there is no way to modify it's behavior
    // This method is virtual and can be over-ridden. It calls UpdateAllViews

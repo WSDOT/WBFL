@@ -48,8 +48,8 @@ namespace WBFL
 
          EditPartsTransaction(std::_tstring name, std::vector<Step> steps) : m_Name(std::move(name)), m_Steps(std::move(steps)) {}
 
-         void Execute() override { for (auto& step : m_Steps) Put(*step.pPart, step.After); }
-         void Undo() override { for (auto& step : m_Steps) Put(*step.pPart, step.Before); }
+         void Execute() override { for (auto& step : m_Steps) step.pPart->Put(step.After); }
+         void Undo() override { for (auto& step : m_Steps) step.pPart->Put(step.Before); }
          std::unique_ptr<Transaction> CreateClone() const override { return std::make_unique<EditPartsTransaction>(m_Name, m_Steps); }
          std::_tstring Name() const override { return m_Name; }
          bool IsUndoable() const override { return true; }
@@ -57,16 +57,6 @@ namespace WBFL
       private:
          std::_tstring m_Name;
          std::vector<Step> m_Steps;
-
-         static void Put(EditPartBase& part, const std::shared_ptr<void>& value)
-         {
-            part.RequireEdit();
-            if (!part.m_Before)
-            {
-               part.m_Before = part.m_Value;
-            }
-            part.m_Value = value;
-         }
       };
    }
 }
@@ -86,6 +76,25 @@ void EditPartBase::RequireEdit() const
    PRECONDITION(m_Owner.IsEditing()); // open an EditScope first
 }
 
+void EditPartBase::Put(const std::shared_ptr<void>& value)
+{
+   RequireEdit();
+   if (!m_Before)
+   {
+      m_Before = m_Value;
+   }
+   m_Value = value;
+}
+
+void EditPartBase::Rollback() noexcept
+{
+   if (m_Before)
+   {
+      m_Value = std::move(m_Before);
+      m_Before.reset();
+   }
+}
+
 void EditPartBase::RequireNoEdit() const
 {
    PRECONDITION(!m_Owner.IsEditing()); // use Edit() in an edit
@@ -103,6 +112,11 @@ ValidationReport EditableInput::RunValidate() const
    return report;
 }
 
+ValidationReport EditableInput::GetAddedErrors(const ValidationReport& before, const ValidationReport& after) const
+{
+   return after.GetAddedErrors(before);
+}
+
 void EditableInput::RefuseEdit(const ValidationReport& added) const
 {
    WBFL::System::ThrowIfErrors(added, _T(__FILE__), __LINE__);
@@ -111,7 +125,22 @@ void EditableInput::RefuseEdit(const ValidationReport& added) const
 void EditableInput::BeginEdit()
 {
    m_ErrorsBefore = RunValidate();
-   HoldEvents();
+   try
+   {
+      for (auto* pPart : m_Parts)
+      {
+         pPart->BeginEdit();
+      }
+      HoldEvents();
+   }
+   catch (...) // conformance: the edit doesn't open, and nothing has changed; the exception goes on unchanged
+   {
+      for (auto* pPart : m_Parts)
+      {
+         pPart->EndEdit();
+      }
+      throw;
+   }
 }
 
 void EditableInput::CheckEdit()
@@ -122,7 +151,7 @@ void EditableInput::CheckEdit()
    }
 
    // A file with problems can be opened, and they are fixed one at a time: only an error that wasn't there before counts
-   const auto added = RunValidate().GetAddedErrors(m_ErrorsBefore);
+   const auto added = GetAddedErrors(m_ErrorsBefore, RunValidate());
    if (added.HasErrors())
    {
       RefuseEdit(added);
@@ -143,7 +172,7 @@ std::unique_ptr<Transaction> EditableInput::CreateEditTransaction(const std::_ts
    {
       if (pPart->IsChanged())
       {
-         steps.push_back({ pPart, pPart->m_Before, pPart->m_Value });
+         steps.push_back({ pPart, pPart->m_Before, pPart->GetAfter() });
       }
    }
    return std::make_unique<EditPartsTransaction>(name, std::move(steps));
@@ -157,8 +186,8 @@ void EditableInput::CommitEdit()
       if (pPart->IsChanged())
       {
          changed.push_back(pPart);
-         pPart->m_Before.reset();
       }
+      pPart->EndEdit();
    }
    m_ErrorsBefore.Clear();
    FireHeldEvents(changed);
@@ -168,11 +197,7 @@ void EditableInput::RollbackEdit() noexcept
 {
    for (auto* pPart : m_Parts)
    {
-      if (pPart->m_Before)
-      {
-         pPart->m_Value = std::move(pPart->m_Before);
-         pPart->m_Before.reset();
-      }
+      pPart->Rollback();
    }
    m_ErrorsBefore.Clear();
    CancelHeldEvents();

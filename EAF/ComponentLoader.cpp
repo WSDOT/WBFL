@@ -60,6 +60,8 @@ void WBFL::EAF::LoadComponentManifests(const std::vector<std::filesystem::path>&
 {
    for (const auto& folder : folders)
    {
+      ComponentManager::GetInstance().AddSearchFolder(folder);
+
       std::error_code error; // a folder that can't be read has no plug-ins
       for (const auto& entry : std::filesystem::directory_iterator(folder, error))
       {

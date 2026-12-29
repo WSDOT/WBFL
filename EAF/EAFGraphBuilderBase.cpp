@@ -28,6 +28,7 @@
 #include <EAF\EAFGraphControlWindow.h>
 #include <EAF\EAFGraphView.h>
 #include <EAF\EAFHints.h>
+#include <EAF\EAFDocument.h>
 #include <EAF\EAFViewControllerFactory.h>
 #include "EAFViewController.h"
 
@@ -177,6 +178,13 @@ void CEAFGraphBuilderBase::Update()
 {
    CEAFGraphView* pView = GetView();
 
+   // The user can change the graph's controls while the input has errors. The graph is drawn after they are corrected.
+   if (pView->ShowInputErrors())
+   {
+      m_bValidGraph = false;
+      return;
+   }
+
    // catch any exceptions coming out of the graph update and
    // set us to a safe mode
    try
@@ -196,8 +204,10 @@ void CEAFGraphBuilderBase::Update()
       pView->Invalidate();
       pView->UpdateWindow();
 
-      // keep the exception moving
-      throw;
+      // This window shows the message, also when the user changed something in the graph's controls. OnUpdate gets it with
+      // EAF_HINT_UPDATEERROR. If the program can't go on after this exception, it keeps moving.
+      auto pDoc = dynamic_cast<CEAFDocument*>(pView->GetDocument());
+      if (!pDoc || !pDoc->OnViewFailed(pView, std::current_exception())) throw;
    }
 }
 

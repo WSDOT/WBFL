@@ -37,6 +37,7 @@
 #include <EAF\EAFStatusCenter.h>
 #include <EAF\EAFTransactions.h>
 #include <EAF\EAFValidation.h>
+#include <EAF\EAFNotification.h>
 #include <EAF\EditableInput.h>
 #include <EAF\StatusCenter.h>
 #include <EAF\TxnManager.h>
@@ -112,7 +113,7 @@ namespace EAFUnitTests
          bool AgentDestroyed;
          std::shared_ptr<ValueAgent> pAgent{ std::make_shared<ValueAgent>(AgentDestroyed) };
          HeadlessDocument document;
-         explicit Document(Float64 version = 1.0) : document({ _T("Test"), version, _T("1.2.3") }, { pAgent }) {}
+         explicit Document(Float64 version = 1.0, Float64 lastWithoutProgramVersion = 0.0) : document({ _T("Test"), version, _T("1.2.3"), lastWithoutProgramVersion }, { pAgent }) {}
          HeadlessDocument* operator->() { return &document; }
 
          void SetValue(int value)
@@ -206,6 +207,38 @@ namespace EAFUnitTests
             document.SetValue(4);
          }
          Assert::AreEqual(1, document.pAgent->Input.Value.Get());
+      }
+
+      TEST_METHOD(VersionsAreComparedByNumber)
+      {
+         Assert::IsTrue(IsNewerVersion(_T("10.0.0"), _T("9.1.0")));
+         Assert::IsTrue(IsNewerVersion(_T("9.1.0.5"), _T("9.1")));
+         Assert::IsFalse(IsNewerVersion(_T("9.1.0"), _T("9.1")));
+         Assert::IsFalse(IsNewerVersion(_T("4.0.9"), _T("4.0.11")));
+         Assert::IsFalse(IsNewerVersion(_T(""), _T("1.0")));
+         Assert::IsFalse(IsNewerVersion(_T(""), _T("")));
+      }
+
+      TEST_METHOD(MessagesForTheUser_GoToTheHost)
+      {
+         class Recorder : public INotificationService
+         {
+         public:
+            std::vector<std::_tstring> Messages;
+            bool CanAsk() const override { return false; }
+            void Notify(NotificationSeverity, const std::_tstring& message) override { Messages.push_back(message); }
+            IndexType Ask(const std::_tstring&, const std::vector<std::_tstring>&, IndexType defaultChoice) override { return defaultChoice; }
+         };
+
+         Document document;
+         GET_IFACE2(document->GetBroker(), IEAFNotification, pNotification);
+         Assert::IsFalse(pNotification->GetNotificationService().CanAsk()); // there is no user
+
+         const auto recorder = std::make_shared<Recorder>();
+         document->SetNotificationService(recorder);
+         pNotification->GetNotificationService().Notify(NotificationSeverity::Warning, _T("message"));
+         Assert::AreEqual(size_t(1), recorder->Messages.size());
+         ExpectThrow<WBFL::System::XProgrammingError>([&] { document->SetNotificationService(nullptr); });
       }
 
       TEST_METHOD(TheProblemsOfEveryOwnerAreListed)
@@ -302,6 +335,45 @@ namespace EAFUnitTests
          Document document2;
          e = ExpectThrow<XStructuredLoad>([&] { document2->Open(other.Path); });
          Assert::IsTrue(XStructuredLoad::Reason::InvalidFileFormat == e.GetReasonCode());
+      }
+
+      TEST_METHOD(AFileThatCantBeRead_OfANewerProgram_IsReportedAsThat)
+      {
+         // the same file as CantLoad, but saved by version 9
+         TempFile file("<?xml version=\"1.0\"?><Test version=\"1.0\"><Version>9.0.0</Version><Broker version=\"1.0\"><Agent version=\"1.0\"><CLSID>{1F7B1B0E-6E0A-4E58-8B53-7E5C1D3A9F01}</CLSID></Agent></Broker></Test>");
+         Document document;
+         const auto e = ExpectThrow<WBFL::System::XStructuredLoad>([&] { document->Open(file.Path); });
+         Assert::IsTrue(WBFL::System::XStructuredLoad::Reason::BadVersion == e.GetReasonCode());
+      }
+
+      TEST_METHOD(OldFilesCanBeWithoutTheProgramVersion)
+      {
+         using WBFL::System::XStructuredLoad;
+         TempFile file;
+         {
+            Document document;
+            document.SetValue(42);
+            document->Save(file.Path);
+         }
+         std::string text;
+         {
+            std::ifstream stream(file.Path);
+            text.assign(std::istreambuf_iterator<char>(stream), {});
+         }
+         const std::string version("<Version>1.2.3</Version>");
+         const auto position = text.find(version);
+         Assert::IsTrue(position != std::string::npos);
+         std::ofstream(file.Path) << text.erase(position, version.size());
+
+         Document document(1.0, 1.0);
+         document->Open(file.Path);
+         Assert::AreEqual(42, document.pAgent->Input.Value.Get());
+
+         Document strict; // by default the version must be there
+         Assert::IsTrue(XStructuredLoad::Reason::InvalidFileFormat == ExpectThrow<XStructuredLoad>([&] { strict->Open(file.Path); }).GetReasonCode());
+
+         Document newer(1.0, 0.9); // the file is newer than those that can be without it
+         Assert::IsTrue(XStructuredLoad::Reason::InvalidFileFormat == ExpectThrow<XStructuredLoad>([&] { newer->Open(file.Path); }).GetReasonCode());
       }
 
       TEST_METHOD(AFileThatCantBeWrittenTellsWhy)

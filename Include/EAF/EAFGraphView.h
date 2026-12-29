@@ -87,7 +87,13 @@ protected:
 public:
    void UpdateViewTitle();
 
+   // Shows the error in place of the graph when the input has errors that prevent an analysis. Returns true if it has.
+   bool ShowInputErrors();
+
 protected:
+   // Shows a message in place of the graph
+   void ShowError(LPCTSTR message);
+
 	virtual ~CEAFGraphView();
 #ifdef _DEBUG
 	virtual void AssertValid() const;

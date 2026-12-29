@@ -27,6 +27,8 @@
 #include "resource.h"
 #include <EAF\EAFAutoCalcDoc.h>
 #include <EAF\EAFAutoCalcGraphView.h>
+#include <EAF\EAFHints.h>
+#include <EAF\EAFDocument.h>
 #include <EAF\EAFAutoCalcGraphBuilder.h>
 
 
@@ -79,6 +81,14 @@ void CEAFAutoCalcGraphView::Dump(CDumpContext& dc) const
 
 void CEAFAutoCalcGraphView::OnUpdate(CView* pSender, LPARAM lHint, CObject* pHint) 
 {
+   if (lHint == EAF_HINT_UPDATEERROR)
+   {
+      // "Can't be calculated" isn't "out of date": there are no results to put in the license plate frame. AutoCalc doesn't matter.
+      EnableLpFrame(false);
+      CEAFGraphView::OnUpdate(pSender, lHint, pHint);
+      return;
+   }
+
    CEAFAutoCalcViewMixin::OnUpdate(pSender,lHint,pHint); // turns on LP frame if needed
 
    CDocument* pDoc = GetDocument();
@@ -92,17 +102,33 @@ void CEAFAutoCalcGraphView::OnUpdate(CView* pSender, LPARAM lHint, CObject* pHin
    {
       CEAFGraphView::OnUpdate(pSender,lHint,pHint);
    }
+   else if (m_bUpdateError && !((CEAFDocument*)pDoc)->HasInputErrors())
+   {
+      // The errors are corrected, or the input that couldn't be calculated has changed. "Select Update Now" is shown instead
+      m_bUpdateError = false;
+      Invalidate();
+   }
 }
 
 bool CEAFAutoCalcGraphView::DoResultsExist()
 {
    std::unique_ptr<WBFL::Graphing::GraphBuilder>& pGraphBuilder = GetGraphBuilder();
    CEAFAutoCalcGraphBuilder* pGraphBuilderBase = dynamic_cast<CEAFAutoCalcGraphBuilder*>(pGraphBuilder.get());
-   return pGraphBuilderBase->IsValidGraph();
+   return pGraphBuilderBase && pGraphBuilderBase->IsValidGraph(); // there is no builder if the graph couldn't be created
 }
 
 void CEAFAutoCalcGraphView::UpdateNow()
 {
+   if (!GetGraphBuilder())
+   {
+      return; // it couldn't be created, and the window tells why
+   }
+
+   if (ShowInputErrors())
+   {
+      return; // it can't be calculated with this input
+   }
+
    std::unique_ptr<WBFL::Graphing::GraphBuilder>& pGraphBuilder = GetGraphBuilder();
    CEAFAutoCalcGraphBuilder* pGraphBuilderBase = dynamic_cast<CEAFAutoCalcGraphBuilder*>(pGraphBuilder.get());
    return pGraphBuilderBase->ForceUpdate();

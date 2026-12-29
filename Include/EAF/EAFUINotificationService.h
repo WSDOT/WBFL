@@ -53,6 +53,7 @@ namespace WBFL
 
             NotificationService();
 
+            bool CanAsk() const override;
             void Notify(NotificationSeverity severity, const std::_tstring& message) override;
             IndexType Ask(const std::_tstring& question, const std::vector<std::_tstring>& choices, IndexType defaultChoice) override;
 

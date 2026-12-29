@@ -240,6 +240,7 @@ void TxnManager::Execute(std::unique_ptr<Transaction>&& txn)
          txn->Execute();
          if (!bPartOfEdit && m_pEditTarget && m_pEditTarget->HasEditChanges())
          {
+            m_pEditTarget->CompleteEdit(); // before the transaction is made, so it has all that changed
             if (auto edit = m_pEditTarget->CreateEditTransaction(name))
             {
                recorded = std::make_unique<RecordedTransaction>(std::move(txn), std::move(edit));

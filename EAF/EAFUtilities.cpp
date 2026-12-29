@@ -41,51 +41,9 @@ EAFFUNC CEAFApp* EAFGetApp()
    return (CEAFApp*)AfxGetApp();
 }
 
-// Global function for getting the broker from the current document
 std::shared_ptr<WBFL::EAF::Broker> EAFGetBroker()
 {
-   // let's try it the easy way first
-   CEAFMainFrame* pFrame = EAFGetMainFrame();
-   if (pFrame == nullptr) return nullptr; // a program without windows, such as a unit test
-   CEAFDocument* pDoc = pFrame->GetDocument();
-
-   if (pDoc && pDoc->IsKindOf(RUNTIME_CLASS(CEAFBrokerDocument)))
-   {
-      CEAFBrokerDocument* pBrokerDoc = (CEAFBrokerDocument*)pDoc;
-      return pBrokerDoc->GetBroker();
-   }
-   else
-   {
-      // looks like we have to do it the hard way
-      CWinApp* pApp = EAFGetApp();
-      CDocument* pDocument = nullptr;
-      bool bDone = false;
-      POSITION doc_template_pos = pApp->GetFirstDocTemplatePosition();
-
-      while (doc_template_pos != nullptr && !bDone)
-      {
-         CDocTemplate* pTemplate = pApp->GetNextDocTemplate(doc_template_pos);
-
-         POSITION doc_pos = pTemplate->GetFirstDocPosition();
-         while (doc_pos != nullptr)
-         {
-            pDocument = pTemplate->GetNextDoc(doc_pos);
-            if (pDocument)
-            {
-               bDone = true;
-               break;
-            }
-         }
-      }
-
-      if (pDocument && pDocument->IsKindOf(RUNTIME_CLASS(CEAFBrokerDocument)))
-      {
-         CEAFBrokerDocument* pBrokerDoc = (CEAFBrokerDocument*)pDocument;
-         return pBrokerDoc->GetBroker();
-      }
-   }
-
-   return nullptr;
+   return WBFL::EAF::Broker::GetCurrent();
 }
 
 std::vector<CEAFPluginState> EAFManageApplicationPlugins(LPCTSTR lpszTitle,LPCTSTR lpszText,const CATID& catid,CWnd* pParent, CWinApp* pApp,UINT nHID,LPCTSTR lpszAppName)

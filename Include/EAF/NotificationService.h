@@ -28,6 +28,8 @@
 
 #include <EAF\EAFExp.h>
 #include <System\Logger.h>
+#include <map>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -57,6 +59,10 @@ namespace WBFL
       public:
          virtual ~INotificationService() = default;
 
+         /// Returns true if there is a user who can answer. Code that has its own window for a question, with more than a list of
+         /// answers, asks this first, and does without the window if nobody can answer.
+         virtual bool CanAsk() const = 0;
+
          /// Tells the user something.
          virtual void Notify(NotificationSeverity severity, const std::_tstring& message) = 0;
 
@@ -66,6 +72,17 @@ namespace WBFL
          /// @param choices the answers, as the user would see them ("Yes", "No")
          /// @param defaultChoice the index of the answer taken when nobody can be asked
          virtual IndexType Ask(const std::_tstring& question, const std::vector<std::_tstring>& choices, IndexType defaultChoice) = 0;
+
+         /// Gives the answer to a question before it comes up, so nobody is asked: for a script, a command line option, or a user who
+         /// always wants the same. The code that has the question defines the names of the question and its answers (PGSuper has
+         /// psglibSetLibraryConflictChoice, for example), and calls GetAnswer before it asks. An empty answer takes it back.
+         void SetAnswer(const std::_tstring& question, std::optional<std::_tstring> answer);
+
+         /// Returns the answer that was given beforehand, if there is one.
+         std::optional<std::_tstring> GetAnswer(const std::_tstring& question) const;
+
+      private:
+         std::map<std::_tstring, std::_tstring> m_Answers;
       };
 
       /// The notification service for hosts with no user to ask (command-line runs, headless hosts, tests):
@@ -75,6 +92,8 @@ namespace WBFL
       public:
          /// @param category the category messages are logged in
          explicit LoggingNotificationService(std::_tstring category = _T("EAF.Notifications"));
+
+         bool CanAsk() const override { return false; }
 
          /// Logs the message: Information at Info, Warning at Warning, Error at Error.
          void Notify(NotificationSeverity severity, const std::_tstring& message) override;

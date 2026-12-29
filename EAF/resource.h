@@ -96,6 +96,8 @@
 #define IDS_E_REQUESTFAILED             1653
 #define IDS_E_DUMPSAVED                 1654
 #define IDS_E_DUMPNOTE                  1655
+#define IDS_E_VIEW_UNEXPECTED           1656
+#define IDS_E_INPUTVIEW                 1657
 #define IDS_RESULTS_NOT_AVAILABLE       1697
 #define IDS_FATAL_MSG_SAVE              1713
 #define IDS_FATAL_MSG_NOSAVE            1715

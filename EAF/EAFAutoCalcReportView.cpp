@@ -26,6 +26,7 @@
 #include "stdafx.h"
 #include "resource.h"
 #include <EAF\EAFAutoCalcDoc.h>
+#include <EAF\EAFDocument.h>
 #include <EAF\EAFAutoCalcReportView.h>
 #include <EAF\EAFLicensePlateChildFrame.h>
 #include <EAF\EAFDocTemplate.h>
@@ -62,12 +63,16 @@ void CEAFAutoCalcReportView::OnInitialUpdate()
    CDocument* pDoc = GetDocument();
    CEAFAutoCalcDocMixin* pAutoCalcDoc = dynamic_cast<CEAFAutoCalcDocMixin*>(pDoc);
    CHECK(pAutoCalcDoc); // your document must use the autocalc mix in
-   if ( pAutoCalcDoc->IsAutoCalcEnabled() )
+   CEAFDocument* pEAFDoc = dynamic_cast<CEAFDocument*>(pDoc);
+   const bool bHasInputErrors = pEAFDoc && pEAFDoc->HasInputErrors();
+   if ( pAutoCalcDoc->IsAutoCalcEnabled() && !bHasInputErrors )
    {
       CEAFReportView::OnInitialUpdate();
    }
    else
    {
+      // The report is specified, and it isn't calculated: AutoCalc is off, or the input has errors that prevent an analysis.
+      // It is calculated with Update Now, or by the first update after the errors are corrected (OnUpdate).
       m_bInvalidReport = true;
 
       CDocTemplate* pDocTemplate = pDoc->GetDocTemplate();
@@ -84,10 +89,22 @@ void CEAFAutoCalcReportView::OnInitialUpdate()
       IndexType rptIdx = pCreateData->m_RptIdx;
       BOOL bPromptForSpec = pCreateData->m_bPromptForSpec;
 
-      CreateReportSpecification(rptIdx,bPromptForSpec);
+      if (pCreateData->m_pRptSpecification)
+      {
+         InitReport(pCreateData->m_pRptSpecification, pCreateData->m_pRptSpecificationBuilder); // the one who opened the window has specified it
+      }
+      else
+      {
+         CreateReportSpecification(rptIdx,bPromptForSpec);
+      }
 
       UpdateViewTitle();
       m_bIsNewReport = false;
+
+      if (bHasInputErrors && m_pReportSpec)
+      {
+         ShowInputErrors();
+      }
    }
 
 }
@@ -127,6 +144,14 @@ void CEAFAutoCalcReportView::OnUpdate(CView* pSender, LPARAM lHint, CObject* pHi
       return;
    }
 
+   if (lHint == EAF_HINT_UPDATEERROR)
+   {
+      // "Can't be calculated" isn't "out of date": there are no results to put in the license plate frame. AutoCalc doesn't matter.
+      EnableLpFrame(false);
+      CEAFReportView::OnUpdate(pSender, lHint, pHint);
+      return;
+   }
+
    CEAFAutoCalcViewMixin::OnUpdate(pSender,lHint,pHint); // turns on LP frame if needed
 
    CEAFAutoCalcDocMixin* pAutoCalcDoc = GetAutoCalcDocument();
@@ -138,7 +163,15 @@ void CEAFAutoCalcReportView::OnUpdate(CView* pSender, LPARAM lHint, CObject* pHi
    m_bInvalidReport = true;
 
    if ( pAutoCalcDoc->IsAutoCalcEnabled() )
+   {
       CEAFReportView::OnUpdate(pSender,lHint,pHint);
+   }
+   else if (m_bUpdateError && !((CEAFDocument*)GetDocument())->HasInputErrors())
+   {
+      // The errors are corrected, or the input that couldn't be calculated has changed. "Select Update Now" is shown instead
+      m_bUpdateError = false;
+      Invalidate();
+   }
 }
 
 void CEAFAutoCalcReportView::UpdateNow()

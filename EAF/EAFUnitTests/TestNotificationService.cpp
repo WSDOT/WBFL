@@ -89,6 +89,18 @@ namespace EAFUnitTests
          }
       }
 
+      TEST_METHOD(AnAnswer_CanBeGivenBeforehand)
+      {
+         LoggingNotificationService service;
+         Assert::IsFalse(service.GetAnswer(_T("Test.Color")).has_value());
+         service.SetAnswer(_T("Test.Color"), _T("Red"));
+         service.SetAnswer(_T("Test.Color"), _T("Blue"));
+         Assert::AreEqual(std::_tstring(_T("Blue")), service.GetAnswer(_T("Test.Color")).value());
+         Assert::IsFalse(service.GetAnswer(_T("Test.Size")).has_value());
+         service.SetAnswer(_T("Test.Color"), std::nullopt);
+         Assert::IsFalse(service.GetAnswer(_T("Test.Color")).has_value());
+      }
+
       TEST_METHOD(AHostImplementsTheInterface)
       {
          // a host's own service (the UI's shows message boxes); callers use only the interface
@@ -96,12 +108,15 @@ namespace EAFUnitTests
          {
          public:
             std::vector<std::_tstring> Messages;
+            bool CanAsk() const override { return true; }
             void Notify(NotificationSeverity, const std::_tstring& message) override { Messages.push_back(message); }
             IndexType Ask(const std::_tstring&, const std::vector<std::_tstring>&, IndexType) override { return 0; }
          };
 
          RecordingService host;
          INotificationService& service = host;
+         Assert::IsTrue(service.CanAsk());
+         Assert::IsFalse(LoggingNotificationService().CanAsk());
          service.Notify(NotificationSeverity::Warning, _T("message"));
          Assert::AreEqual((size_t)1, host.Messages.size());
          Assert::AreEqual((IndexType)0, service.Ask(_T("question"), { _T("Yes"), _T("No") }, 1));

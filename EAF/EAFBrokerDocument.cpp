@@ -207,6 +207,7 @@ BOOL CEAFBrokerDocument::CreateBroker()
 {
    m_pBrokerChecker = std::make_shared<WBFL::EAF::BrokerChecker>();
    m_pBroker = std::make_shared<WBFL::EAF::Broker>(m_pBrokerChecker);
+   m_pBroker->MakeCurrent(); // before the agents are loaded: they may use EAFGetBroker
 
    return TRUE;
 }

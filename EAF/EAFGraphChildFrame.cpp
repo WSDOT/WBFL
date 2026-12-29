@@ -66,6 +66,8 @@ std::shared_ptr<IEAFViewController> CEAFGraphChildFrame::CreateViewController()
 
 LRESULT CEAFGraphChildFrame::OnCommandHelp(WPARAM, LPARAM lParam)
 {
+   if (!m_pMyGraphBuilder) return FALSE; // it couldn't be created
+
    UINT nHID = m_pMyGraphBuilder->GetHelpID();
    if ( 0 < nHID )
    {
@@ -102,8 +104,16 @@ bool CEAFGraphChildFrame::CreateGraph(IndexType graphIdx)
 		return false;
 	}
 
-   if ( m_pMyGraphBuilder->InitializeGraphController(this,AFX_IDW_CONTROLBAR_LAST) < 0 )
-      return false;
+   try
+   {
+      if ( m_pMyGraphBuilder->InitializeGraphController(this,AFX_IDW_CONTROLBAR_LAST) < 0 )
+         return false;
+   }
+   catch (...) // conformance: goes on when the builder is gone, because half a graph can't be updated later
+   {
+      m_pMyGraphBuilder.reset();
+      throw;
+   }
 
    RecalcLayout();
 

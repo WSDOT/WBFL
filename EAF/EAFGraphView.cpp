@@ -26,6 +26,7 @@
 #include "stdafx.h"
 #include "resource.h"
 #include <EAF\EAFGraphView.h>
+#include <EAF\EAFHints.h>
 #include <EAF\EAFGraphChildFrame.h>
 #include <EAF\EAFDocTemplate.h>
 #include <EAF\EAFMainFrame.h>
@@ -78,6 +79,22 @@ void CEAFGraphView::OnDraw(CDC* pDC)
    if (m_bIsPrinting)
       return;
 
+   // Cleared also when drawing fails. Otherwise nothing would be drawn in this window again.
+   struct Printing
+   {
+      explicit Printing(CEAFGraphView& view, bool& bIsPrinting) : m_View(view), m_bIsPrinting(bIsPrinting) {}
+      ~Printing()
+      {
+         if (m_bIsPrinting)
+         {
+            m_bIsPrinting = false;
+            m_View.Invalidate();
+         }
+      }
+      CEAFGraphView& m_View;
+      bool& m_bIsPrinting;
+   } printing(*this, m_bIsPrinting);
+
    if (pDC->IsPrinting())
       m_bIsPrinting = true;
 
@@ -100,13 +117,10 @@ void CEAFGraphView::OnDraw(CDC* pDC)
    {
       CEAFGraphChildFrame* pParent = (CEAFGraphChildFrame*)GetParent();
       std::unique_ptr<WBFL::Graphing::GraphBuilder>& pGraphBuilder(pParent->GetGraphBuilder());
-      pGraphBuilder->DrawGraph(this, pDC);
-   }
-
-   if ( m_bIsPrinting )
-   {
-      m_bIsPrinting = false;
-      Invalidate();
+      if (pGraphBuilder) // not while the graph is being created
+      {
+         pGraphBuilder->DrawGraph(this, pDC);
+      }
    }
 }
 
@@ -142,26 +156,50 @@ void CEAFGraphView::OnUpdateFilePrint(CCmdUI* pCmdUI)
 
 void CEAFGraphView::OnUpdate(CView* pSender, LPARAM lHint, CObject* pHint) 
 {
-   CEAFDocument* pDoc = (CEAFDocument*)GetDocument();
-   auto& statusCenter = pDoc->GetStatusCenter();
+   std::unique_ptr<WBFL::Graphing::GraphBuilder>& pBuilder(GetGraphBuilder());
 
-   if (statusCenter.GetSeverity() == WBFL::EAF::StatusSeverityType::Error)
+   if (lHint == EAF_HINT_UPDATEERROR && !pBuilder)
    {
-      m_bUpdateError = true;
-      m_ErrorMsg = _T("Errors exist that prevent analysis. Review the errors posted in the status center for more information");
-
-      Invalidate();
-      UpdateWindow();
-
+      ShowError(*(CString*)pHint);
       return;
+   }
+
+   if (lHint != EAF_HINT_UPDATEERROR && ShowInputErrors())
+   {
+      return;
+   }
+
+   if (!pBuilder)
+   {
+      return; // the graph is still being created, or it couldn't be created and the window tells why
    }
 
    m_bUpdateError = false;
 
    CEAFView::OnUpdate( pSender, lHint, pHint ); // base class
 
-   std::unique_ptr<WBFL::Graphing::GraphBuilder>& pBuilder(GetGraphBuilder());
-   pBuilder->OnUpdate(pSender,lHint,pHint);
+   pBuilder->OnUpdate(pSender,lHint,pHint); // with EAF_HINT_UPDATEERROR, the builder draws the message
+}
+
+bool CEAFGraphView::ShowInputErrors()
+{
+   CEAFDocument* pDoc = (CEAFDocument*)GetDocument();
+   if (!pDoc->HasInputErrors())
+   {
+      m_bUpdateError = false;
+      return false;
+   }
+
+   ShowError(_T("Errors exist that prevent analysis. Review the errors posted in the status center for more information"));
+   return true;
+}
+
+void CEAFGraphView::ShowError(LPCTSTR message)
+{
+   m_bUpdateError = true;
+   m_ErrorMsg = message;
+   Invalidate();
+   UpdateWindow();
 }
 
 CRect CEAFGraphView::GetDrawingRect()
@@ -194,63 +232,43 @@ std::unique_ptr<WBFL::Graphing::GraphBuilder>& CEAFGraphView::GetGraphBuilder()
 
 void CEAFGraphView::OnInitialUpdate() 
 {
+   // The graph and its controls are created also when the input has errors. The window shows the error (OnUpdate), and the
+   // graph when the user has corrected it.
+   ShowInputErrors();
+
    CEAFDocument* pDoc = (CEAFDocument*)GetDocument();
-   auto& statusCenter = pDoc->GetStatusCenter();
 
-   if (statusCenter.GetSeverity() == WBFL::EAF::StatusSeverityType::Error)
+   // If this fails, the window stays open and shows the message, as a report window does (UI::HandleViewException)
+   CDocTemplate* pDocTemplate = pDoc->GetDocTemplate();
+   ASSERT( pDocTemplate->IsKindOf(RUNTIME_CLASS(CEAFDocTemplate)) );
+
+   CEAFDocTemplate* pTemplate = (CEAFDocTemplate*)pDocTemplate;
+   CEAFGraphViewCreationData* pCreateData = (CEAFGraphViewCreationData*)pTemplate->GetViewCreationData();
+   ASSERT(pCreateData != nullptr);
+
+   CEAFGraphChildFrame* pParent = (CEAFGraphChildFrame*)GetParent();
+
+   pParent->m_pGraphMgr  = pCreateData->m_pGraphMgr;
+   pParent->m_pIGraphMgr = pCreateData->m_pIGraphMgr;
+   CHECK(pCreateData->m_pGraphMgr != nullptr || pCreateData->m_pIGraphMgr != nullptr); // one of these should not be nullptr
+
+   if ( !pParent->CreateGraph(pCreateData->m_GraphIndex) )
    {
-      m_bUpdateError = true;
-      m_ErrorMsg = _T("Errors exist that prevent analysis. Review the errors posted in the status center for more information");
+      CHECK(false); // should have never gotten here
+      // can't initialize graph list... that's is probably
+      // because there aren't any graphs... cancel
+      // the creation of this view
 
-      Invalidate();
-      UpdateWindow();
-
-      return;
-   }
-
-   try
-   {
-      CDocTemplate* pDocTemplate = pDoc->GetDocTemplate();
-      ASSERT( pDocTemplate->IsKindOf(RUNTIME_CLASS(CEAFDocTemplate)) );
-
-      CEAFDocTemplate* pTemplate = (CEAFDocTemplate*)pDocTemplate;
-      CEAFGraphViewCreationData* pCreateData = (CEAFGraphViewCreationData*)pTemplate->GetViewCreationData();
-      ASSERT(pCreateData != nullptr);
-
-      CEAFGraphChildFrame* pParent = (CEAFGraphChildFrame*)GetParent();
-
-      pParent->m_pGraphMgr  = pCreateData->m_pGraphMgr;
-      pParent->m_pIGraphMgr = pCreateData->m_pIGraphMgr;
-      CHECK(pCreateData->m_pGraphMgr != nullptr || pCreateData->m_pIGraphMgr != nullptr); // one of these should not be nullptr
-
-      if ( !pParent->CreateGraph(pCreateData->m_GraphIndex) )
-      {
-         CHECK(false); // should have never gotten here
-         // can't initialize graph list... that's is probably
-         // because there aren't any graphs... cancel
-         // the creation of this view
-
-         // The view creation must fail and this is intentional
-         // Turn off the error message so the user doesn't see it
-         CEAFMainFrame* pFrame = EAFGetMainFrame();
-         pFrame->DisableFailCreateMessage();
-         pFrame->CreateCanceled();
-
-         return;
-      }
-
-      CEAFView::OnInitialUpdate();
-   }
-   catch(...)
-   {
       // The view creation must fail and this is intentional
       // Turn off the error message so the user doesn't see it
       CEAFMainFrame* pFrame = EAFGetMainFrame();
       pFrame->DisableFailCreateMessage();
       pFrame->CreateCanceled();
 
-      throw; // keep the exception moving
+      return;
    }
+
+   CEAFView::OnInitialUpdate();
 }
 
 BOOL CEAFGraphView::OnPreparePrinting(CPrintInfo* pInfo) 

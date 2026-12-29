@@ -339,6 +339,8 @@ private:
 - **`Edit()` only works in an open `EditScope`.** Otherwise it fails a precondition.
 - **A part must copy everything it owns.** A copied pointer would share its data with the value the edit has to put back.
 - **Get references again after an edit.** `Get()` returns the current value; after the part is changed, an older reference is out of date and may refer to an object that is gone.
+- **`WatchedPart<T>` is for data that existed before edits did,** in a variable that is changed in many places and that others have pointers to. The variable stays where it is, and nobody calls `Edit()`: it is copied when an edit opens and compared when it ends. Every edit costs a copy of every `WatchedPart`, so use `EditPart` for new data.
+- **`CompleteEdit()` runs when an edit is committed, before the check.** Override it to bring other input in line with the change. What it changes belongs to the edit. It isn't called by Undo and Redo, which put everything back anyway.
 - **Loading a file isn't an edit.** `EditPart::Load()` replaces a value without checking it, so a file with problems can be opened and repaired. Clear the transaction manager afterwards; `CEAFDocument` does this when it opens a document.
 
 What happens to a bad value depends on what is wrong:
@@ -349,7 +351,7 @@ What happens to a bad value depends on what is wrong:
 | The model can't be built from it | pier 2 is before pier 1 | `Validate` adds an **Error**; the edit is refused when it commits, and everything is put back |
 | The model can be built, but something is unusual or fails a check | a very deep fill | `Validate` adds a **Warning** or **Info**; the edit is kept and the Status Center shows it |
 
-A refused edit throws `XValidation` with the errors the edit would add; override `RefuseEdit` to throw the application's own exception. Errors the input already had (from an old file) don't refuse an edit, so they can be fixed one at a time.
+A refused edit throws `XValidation` with the errors the edit would add; override `RefuseEdit` to throw the application's own exception. Errors the input already had (from an old file) don't refuse an edit, so they can be fixed one at a time. An error is an old one if the rule and the message are the same. Override `GetAddedErrors` if the message has the place, and an edit can copy or move the wrong data to another place.
 
 ### Edits and Undo
 
@@ -521,6 +523,22 @@ The shared core:
 
 Each place logs the failure once (`UI::ReportException`, category `EAF.UI`) and queues it; the main thread presents it after the callback has returned (`CEAFApp::OnFailure`): a request that failed (`XUnwind`) shows its message and the program carries on; `XShutDown` goes to `OnFatalError` and anything unexpected to `OnUnexpectedError`, which both show the message with the log's path, offer to save (where the failure allows it) and close the program (exit code 1 or 2). A command-line run shows nothing: it logs and closes. MFC's `CException*` (`CXUnwind`, `CXShutDown`) passes through the guards to `ProcessWndProcException`, which takes the same paths. Each command runs in an operation scope named "Command <id>".
 
+### A window that can't be updated
+
+`EAF/EAFViewGuard.h`. An edit is complete before the views hear of it, so a failing view must not undo the edit, stop the other views or close the program. `CEAFDocument::UpdateAllViews` hides MFC's function (which stops at the first view that throws) and updates each view under its own guard. `CEAFDocument::UpdateView` does the same for one view, such as for Update Now. Painting, sizing and the first update of a view go through `UI::HandleViewException`. `CEAFDocument::OnViewFailed` then decides:
+
+| Exception | Input view (`UI::IInputView`) | Output view |
+| --- | --- | --- |
+| `XUnwind`, `CXUnwind*` | Valid input can always be drawn, so it is logged as a programming error. With an error in the Status Center, as an output view | The message in the view |
+| Anything unexpected | `DiscardResults`, then a message in the view. If the document can't discard its results, the exception goes on and the application closes | The same |
+| `XShutDown`, other MFC exceptions | They go on | They go on |
+
+The view gets the message with the hint `EAF_HINT_UPDATEERROR` (`pHint` is a `CString*`), and the next successful update removes it. No other view is told, and a request that failed elsewhere (`CEAFApp::OnFailure`) doesn't change any view. A view that can't show the message leaves it to the application.
+
+`CEAFDocument::DiscardResults` returns false unless a document overrides it, so an application chooses to carry on only when it can make sure that no half-finished result is shown.
+
+"Can't be calculated" is a different state than "out of date" (AutoCalc is off): `CEAFAutoCalcReportView` and `CEAFAutoCalcGraphView` show the license plate frame only for the second.
+
 ### The command-line host's boundary
 
 `EAF/EAFCommandLineBoundary.h` and `CEAFApp`. A command-line run is the whole GUI program started with options (`BridgeLink /TestR file.pgs out.test`), with its window hidden (`/NoUI`, `/NoUIS`) or not: BridgeLink has no true headless mode yet, and the command-line boundary makes this workaround dependable rather than replacing it. The command line runs in `InitInstance`, before the message loop, so the UI host's `PumpMessage` boundary doesn't cover it:
@@ -551,6 +569,8 @@ The same `XProgrammingError` (kind, values, function, file, line) reaches each k
 ### Telling the user something outside a dialog
 
 The notification service, an MFC-free interface next to the broker (`WBFL::EAF::INotificationService`, `EAF/NotificationService.h`), has `Notify(severity, message)` and `Ask(question, choices, default)`. The UI host shows message boxes; other hosts log the message and take the default, or return the question to the caller. Code that can run outside a dialog (an agent loading a file, a library's entry dialog, the Status Center) uses it instead of `AfxMessageBox`. `LoggingNotificationService` is the implementation for hosts with no one to ask: it logs messages at the matching severity, and logs a question with the default answer and returns it. An EAF application's service is `CEAFApp::GetNotificationService()`, a `WBFL::EAF::UI::NotificationService` (`EAF/EAFUINotificationService.h`): it logs every message (category `EAF.Notifications`); in an interactive session it shows a message box, or a task dialog whose buttons are the choices; in a command-line run an Error goes to the `.err` file and fails the run, Information and Warning are only logged, and a question takes its default. EAF's own document messages use it (open, save, convert, read-only file, `InitFailMessage`); the applications' own messages move to it in their turn.
+
+An agent gets the service from its broker (`IEAFNotification`, `EAF/EAFNotification.h`). `INotificationService::CanAsk` tells if there is a user. Code with a window of its own for a question asks this first. `SetAnswer` gives the answer to a question beforehand, for a script or a command line option, and `GetAnswer` returns it.
 
 ## The toolkit
 

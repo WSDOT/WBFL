@@ -24,6 +24,8 @@
 
 #pragma once
 
+#include <exception>
+
 #include <DManip/DManipExp.h>
 #include <DManip/Display.h>
 
@@ -71,6 +73,10 @@ protected:
    // lParam: a pointer to the std::exception_ptr). An EAF application presents it once the callback has
    // returned (EAF\EAFUIBoundary.h). If the top-level window doesn't take it, it's rethrown.
    virtual LRESULT WindowProc(UINT message, WPARAM wParam, LPARAM lParam) override;
+
+   // Called first with what WindowProc caught, in the catch block. A view that can show the error itself returns true, and
+   // then nobody else hears of it (in an EAF application, see UI::HandleViewException in EAF\EAFViewGuard.h).
+   virtual bool OnWindowProcException(UINT message, const std::exception_ptr& ex) { return false; }
 
    void OnBeginPrinting(CDC* pDC, CPrintInfo* pInfo,CRect rcDraw);
 

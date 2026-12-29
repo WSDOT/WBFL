@@ -32,6 +32,7 @@
 #include <System\Checks.h>
 #include <System\ValidationReport.h>
 #include <concepts>
+#include <functional>
 #include <memory>
 #include <string>
 #include <utility>
@@ -54,7 +55,7 @@ namespace WBFL
          EditPartBase& operator=(const EditPartBase&) = delete;
 
          /// Returns true if the open edit changed this part.
-         bool IsChanged() const noexcept { return m_Before != nullptr; }
+         virtual bool IsChanged() const { return m_Before != nullptr; }
 
       protected:
          explicit EditPartBase(EditableInput& owner);
@@ -72,6 +73,13 @@ namespace WBFL
          // the values. A value is never changed once an edit or the Undo list has it, so nothing needs a second copy
          std::shared_ptr<void> m_Value;  // the current value
          std::shared_ptr<void> m_Before; // the value before the open edit, if the edit changed it
+
+         // how EditableInput works with the value during an edit
+         virtual void BeginEdit() {}                                           // an edit opens
+         virtual std::shared_ptr<void> GetAfter() const { return m_Value; }    // the value at the end of an edit that changed it
+         virtual void Put(const std::shared_ptr<void>& value);                 // gives the part another value, for Undo and Redo
+         virtual void Rollback() noexcept;                                     // puts back the value before the edit
+         virtual void EndEdit() noexcept { m_Before.reset(); }                 // the edit is over, and kept
 
       private:
          friend class EditableInput;
@@ -154,6 +162,64 @@ namespace WBFL
          };
       };
 
+      /// A part of the input that the owner keeps in a variable of its own: a data class that existed before edits did, which is
+      /// changed directly in many places, and to which others have pointers.
+      ///
+      /// The variable stays where it is in memory, and code changes it as before. There is no Edit() to forget: the part is copied
+      /// when an edit opens, and compared when it ends. So every edit costs one copy of every WatchedPart. Use EditPart for new data,
+      /// and for data that is large and has many edits.
+      ///
+      /// ~~~
+      ///    CLoadFactors m_LoadFactors;
+      ///    WBFL::EAF::WatchedPart<CLoadFactors> m_LoadFactorsPart{ *this, m_LoadFactors };
+      /// ~~~
+      ///
+      /// Two values that are equal (operator==) are the same: a change that it doesn't see can't be undone.
+      template <class T>
+      class WatchedPart : public EditPartBase
+      {
+      public:
+         /// Gives the variable a value that it had before: a rollback, Undo or Redo. It is needed if there is more to it than an
+         /// assignment, such as counting the uses of library entries. An edit is open. In a rollback it must not throw: that ends the program.
+         using Restore = std::function<void(T& variable, const T& value)>;
+
+         /// variable must outlive this object
+         WatchedPart(EditableInput& owner, T& variable, Restore restore = [](T& variable, const T& value) { variable = value; }) :
+            EditPartBase(owner), m_Variable(variable), m_Restore(std::move(restore))
+         {
+         }
+
+         /// Returns true if the variable isn't equal to what it was when the open edit began.
+         bool IsChanged() const override { return m_Before && !(m_Variable == *static_cast<const T*>(m_Before.get())); }
+
+      protected:
+         void BeginEdit() override { m_Before = std::make_shared<T>(std::as_const(m_Variable)); }
+         std::shared_ptr<void> GetAfter() const override { return std::make_shared<T>(std::as_const(m_Variable)); }
+
+         void Put(const std::shared_ptr<void>& value) override
+         {
+            RequireEdit();
+            const T& newValue = *static_cast<const T*>(value.get());
+            if (!(m_Variable == newValue))
+            {
+               m_Restore(m_Variable, newValue);
+            }
+         }
+
+         void Rollback() noexcept override
+         {
+            if (IsChanged())
+            {
+               m_Restore(m_Variable, *static_cast<const T*>(m_Before.get()));
+            }
+            m_Before.reset();
+         }
+
+      private:
+         T& m_Variable;
+         Restore m_Restore;
+      };
+
       /// The owner of an application's input. Derive from it, make each piece of input an EditPart member, and
       /// implement Validate and the events. Edits are then all-or-nothing, checked, and can be undone.
       ///
@@ -190,6 +256,10 @@ namespace WBFL
          /// Info is accepted, and is for the Status Center.
          virtual void Validate(WBFL::System::ValidationReport& report) const = 0;
 
+         /// Returns the errors that an edit adds. The default finds those that weren't there before. An owner can leave out errors that only
+         /// have another place in the model than before.
+         virtual WBFL::System::ValidationReport GetAddedErrors(const WBFL::System::ValidationReport& before, const WBFL::System::ValidationReport& after) const;
+
          /// Throws the application's exception for a refused edit. added has the errors the edit would add.
          /// The default throws WBFL::System::XValidation.
          virtual void RefuseEdit(const WBFL::System::ValidationReport& added) const;
@@ -202,6 +272,8 @@ namespace WBFL
          /// Called when an edit is rolled back: discard the held events.
          virtual void CancelHeldEvents() noexcept {}
 
+         void CheckEdit() override;
+
       private:
          friend class EditPartBase;
          friend class EditPartsTransaction;
@@ -211,7 +283,6 @@ namespace WBFL
          WBFL::System::ValidationReport RunValidate() const;
 
          void BeginEdit() override;
-         void CheckEdit() override;
          bool HasEditChanges() const override;
          std::unique_ptr<Transaction> CreateEditTransaction(const std::_tstring& name) override;
          void CommitEdit() override;
