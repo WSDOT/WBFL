@@ -70,11 +70,6 @@ EditTarget::~EditTarget()
    }
 }
 
-std::unique_ptr<Transaction> EditTarget::CreateEditTransaction(const std::_tstring& /*name*/)
-{
-   return nullptr;
-}
-
 EditTargetGroup::~EditTargetGroup()
 {
    while (!m_Targets.empty())
@@ -183,10 +178,7 @@ std::unique_ptr<Transaction> EditTargetGroup::CreateEditTransaction(const std::_
       if (pTarget->HasEditChanges())
       {
          auto txn = pTarget->CreateEditTransaction(name);
-         if (!txn)
-         {
-            return nullptr; // part of the edit can't be undone, so none of it can
-         }
+         PRECONDITION_NOT_NULL(txn);
          macro->AddTransaction(std::move(txn));
       }
    }
@@ -224,13 +216,13 @@ void EditTargetGroup::RollbackEdit() noexcept
    std::for_each(m_Targets.rbegin(), m_Targets.rend(), [](auto* pTarget) { pTarget->RollbackEdit(); });
 }
 
-EditScope::EditScope(EditTarget& target, std::_tstring name, EditUndo undo) :
-   EditScope(target, std::move(name), undo, Kind::Edit)
+EditScope::EditScope(EditTarget& target, std::_tstring name) :
+   EditScope(target, std::move(name), Kind::Edit)
 {
 }
 
-EditScope::EditScope(EditTarget& target, std::_tstring name, EditUndo undo, Kind kind) :
-   m_Target(target.GetRoot()), m_Undo(undo), m_Kind(kind), m_Name(std::move(name)), m_UncaughtExceptions(std::uncaught_exceptions())
+EditScope::EditScope(EditTarget& target, std::_tstring name, Kind kind) :
+   m_Target(target.GetRoot()), m_Kind(kind), m_Name(std::move(name)), m_UncaughtExceptions(std::uncaught_exceptions())
 {
    if (m_Target.m_Depth == 0)
    {
@@ -274,7 +266,7 @@ void EditScope::Commit()
    auto* pTxnManager = m_Kind == Kind::Edit ? m_Target.m_pTxnManager : nullptr;
    if (pTxnManager && m_Target.HasEditChanges())
    {
-      node = TxnManager::CreateEditNode(m_Undo == EditUndo::Yes ? m_Target.CreateEditTransaction(m_Name) : nullptr, m_Name);
+      node = TxnManager::CreateEditNode(m_Target.CreateEditTransaction(m_Name)); // if it fails, the scope rolls back as it ends
    }
 
    // logged before the commit: if logging fails, nothing is committed and the scope rolls back as it ends

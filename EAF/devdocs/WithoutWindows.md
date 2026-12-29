@@ -42,7 +42,7 @@ pBridge->SetPierLocation(2, 450);
 edit.Commit();                    // checked here; one step in the Undo list
 ~~~
 
-Without the `Commit`, everything is put back, also when something throws. A file can't be saved and a report can't be created while an edit is open, because the input may be incomplete. Pass `EditUndo::No` for an edit that isn't a step in the Undo list. "Edits and Undo" in \ref WBFL_Error_Handling has the rules.
+Without the `Commit`, everything is put back, also when something throws. A file can't be saved and a report can't be created while an edit is open, because the input may be incomplete. "Edits and Undo" in \ref WBFL_Error_Handling has the rules.
 
 ## Errors
 

@@ -32,18 +32,6 @@ using namespace WBFL::EAF;
 
 namespace
 {
-   /// An edit in the history that can't be undone
-   class NotUndoableEdit : public Transaction
-   {
-   public:
-      explicit NotUndoableEdit(std::_tstring name) : m_Name(std::move(name)) {}
-      std::unique_ptr<Transaction> CreateClone() const override { return std::make_unique<NotUndoableEdit>(m_Name); }
-      std::_tstring Name() const override { return m_Name; }
-
-   private:
-      std::_tstring m_Name;
-   };
-
    /// A transaction, and what it changed in the edit targets' data, which it doesn't have to undo itself
    class RecordedTransaction : public Transaction
    {
@@ -168,10 +156,11 @@ void TxnManager::ClearHistories() noexcept
    m_Mode = Mode::Repeat;
 }
 
-TxnManager::TxnContainer TxnManager::CreateEditNode(std::unique_ptr<Transaction>&& txn, const std::_tstring& name)
+TxnManager::TxnContainer TxnManager::CreateEditNode(std::unique_ptr<Transaction>&& txn)
 {
+   PRECONDITION_NOT_NULL(txn); // every edit that is kept is a transaction
    TxnContainer node;
-   node.push_back(txn ? std::move(txn) : std::make_unique<NotUndoableEdit>(name));
+   node.push_back(std::move(txn));
    return node;
 }
 
@@ -192,7 +181,7 @@ void TxnManager::RunStep(LPCTSTR failedVerb, const std::_tstring& txnName, const
       std::unique_ptr<EditScope> scope; // on the heap because only this class may use the constructor
       if (m_pEditTarget)
       {
-         scope.reset(new EditScope(*m_pEditTarget, editName, EditUndo::Yes, bRestore ? EditScope::Kind::Restore : EditScope::Kind::Transaction));
+         scope.reset(new EditScope(*m_pEditTarget, editName, bRestore ? EditScope::Kind::Restore : EditScope::Kind::Transaction));
       }
 
       step();

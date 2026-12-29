@@ -46,13 +46,6 @@ namespace WBFL
       class Transaction;
       class TxnManager;
 
-      /// Whether an edit can be undone by the user
-      enum class EditUndo
-      {
-         Yes, ///< The edit becomes a step in the Undo list
-         No   ///< The edit isn't an Undo step. Older edits can't be undone past it, because that would lose this one
-      };
-
       /// The input owner's side of an edit scope. The owner of the data being edited (PGSuper's ProjectAgent,
       /// for example) derives from it and implements the snapshot, the restore and the event holding once;
       /// every edit then runs in an EditScope.
@@ -98,9 +91,10 @@ namespace WBFL
          /// Returns false if the open edit changed nothing; it is then left out of the Undo list. The default is true.
          virtual bool HasEditChanges() const { return true; }
 
-         /// Called when an edit that can be undone commits: returns the transaction that undoes and redoes it, or
-         /// nullptr (the default) if the target can't make one. The edit is then kept, but can't be undone.
-         virtual std::unique_ptr<Transaction> CreateEditTransaction(const std::_tstring& name);
+         /// Called when an edit commits: returns the transaction that undoes and redoes it. Every edit that is kept is a
+         /// transaction, because Undo can't go back past a change that it can't put back. Never returns nullptr.
+         /// EditableInput makes the transaction for its owners.
+         virtual std::unique_ptr<Transaction> CreateEditTransaction(const std::_tstring& name) = 0;
 
          /// Called when the outermost scope commits: discard the snapshot and fire the held events, once.
          /// The data is committed when it's called. If it throws, the edit stays committed and EditScope::Commit
@@ -178,8 +172,8 @@ namespace WBFL
       /// the outermost scope rolls back as it ends.
       ///
       /// If the target has a transaction manager (TxnManager::SetEditTarget), a committed edit is also a transaction:
-      /// it goes in the Undo list under its name. With EditUndo::No it doesn't, and older edits can't be undone past it.
-      /// Only the outermost scope decides this. Undo and Redo can't be used while an edit is open.
+      /// it goes in the Undo list under its name, whoever made it: a dialog, a script or an importer.
+      /// Undo and Redo can't be used while an edit is open.
       ///
       /// An abandoned scope is also a dry run: make the edit, read the validation report, and let the scope roll it back.
       ///
@@ -194,8 +188,7 @@ namespace WBFL
       {
       public:
          /// Opens a scope on the target. The outermost scope calls EditTarget::BeginEdit; if it throws, so does this.
-         /// undo is used only by the outermost scope, and only if the target has a transaction manager.
-         EditScope(EditTarget& target, std::_tstring name, EditUndo undo = EditUndo::Yes);
+         EditScope(EditTarget& target, std::_tstring name);
 
          /// Rolls the edit back if the scope wasn't committed.
          ~EditScope();
@@ -229,10 +222,9 @@ namespace WBFL
             Transaction, // the transaction manager records it
             Restore      // Undo or Redo: recorded by the transaction manager, and not checked
          };
-         EditScope(EditTarget& target, std::_tstring name, EditUndo undo, Kind kind);
+         EditScope(EditTarget& target, std::_tstring name, Kind kind);
 
          EditTarget& m_Target; // the target's group, if it is in one
-         EditUndo m_Undo;
          Kind m_Kind;
          std::_tstring m_Name;
          bool m_bOutermost{ false };

@@ -244,6 +244,7 @@
     <ClInclude Include="..\Include\System\LogContext.h" />
     <ClInclude Include="..\Include\System\EngNotation.h" />
     <ClInclude Include="..\Include\System\Exception.h" />
+    <ClInclude Include="..\Include\System\InvalidateOnException.h" />
     <ClInclude Include="..\Include\System\FileLogContext.h" />
     <ClInclude Include="..\Include\System\filestream.h" />
     <ClInclude Include="..\Include\System\Flags.h" />

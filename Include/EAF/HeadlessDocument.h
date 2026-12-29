@@ -109,7 +109,7 @@ namespace WBFL::EAF
       ///    auto edit = document.Edit(_T("Shift piers"));
       ///    ... change the input through the interfaces of the broker ...
       ///    edit.Commit();
-      EditScope Edit(std::_tstring name, EditUndo undo = EditUndo::Yes) const;
+      EditScope Edit(std::_tstring name) const;
 
       /// Checks all of the input, that of every agent, and returns everything that is wrong or unusual. The Status Center lists the same.
       WBFL::System::ValidationReport Validate() const;

@@ -50,6 +50,24 @@ namespace
       using XBaseT::XBaseT;
    };
 
+   // What an edit of a TestTarget becomes: puts back the old value, and the new one
+   template <class Target>
+   class ValueTxn_ : public Transaction
+   {
+   public:
+      ValueTxn_(Target& target, std::_tstring name, int before, int after) : m_Target(target), m_Name(std::move(name)), m_Before(before), m_After(after) {}
+      void Execute() override { m_Target.Value = m_After; }
+      void Undo() override { m_Target.Value = m_Before; }
+      std::unique_ptr<Transaction> CreateClone() const override { return std::make_unique<ValueTxn_>(m_Target, m_Name, m_Before, m_After); }
+      std::_tstring Name() const override { return m_Name; }
+      bool IsUndoable() const override { return true; }
+
+   private:
+      Target& m_Target;
+      std::_tstring m_Name;
+      int m_Before, m_After;
+   };
+
    // An input owner: one value, a snapshot, and held events
    class TestTarget : public EditTarget
    {
@@ -77,6 +95,8 @@ namespace
       }
 
    protected:
+      std::unique_ptr<Transaction> CreateEditTransaction(const std::_tstring& name) override { return std::make_unique<ValueTxn_<TestTarget>>(*this, name, m_Snapshot, Value); }
+
       void BeginEdit() override
       {
          BeginCount++;
@@ -384,6 +404,7 @@ namespace EAFUnitTests
          {
          protected:
             void BeginEdit() override {}
+            std::unique_ptr<Transaction> CreateEditTransaction(const std::_tstring& /*name*/) override { return nullptr; } // it never commits
             void CommitEdit() override {}
             void RollbackEdit() noexcept override {}
          };

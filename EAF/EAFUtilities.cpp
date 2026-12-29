@@ -46,6 +46,7 @@ std::shared_ptr<WBFL::EAF::Broker> EAFGetBroker()
 {
    // let's try it the easy way first
    CEAFMainFrame* pFrame = EAFGetMainFrame();
+   if (pFrame == nullptr) return nullptr; // a program without windows, such as a unit test
    CEAFDocument* pDoc = pFrame->GetDocument();
 
    if (pDoc && pDoc->IsKindOf(RUNTIME_CLASS(CEAFBrokerDocument)))

@@ -186,11 +186,11 @@ void HeadlessDocument::Save(const std::filesystem::path& file)
    m_pAgent->SetModified(FALSE);
 }
 
-EditScope HeadlessDocument::Edit(std::_tstring name, EditUndo undo) const
+EditScope HeadlessDocument::Edit(std::_tstring name) const
 {
    auto* pTarget = m_pAgent->m_TxnManager.GetEditTarget();
    PRECONDITIONX(pTarget != nullptr, _T("None of the agents has input that is edited in edit scopes"));
-   return EditScope(*pTarget, std::move(name), undo);
+   return EditScope(*pTarget, std::move(name));
 }
 
 bool HeadlessDocument::IsEditing() const

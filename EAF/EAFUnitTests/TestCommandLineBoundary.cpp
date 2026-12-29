@@ -334,13 +334,14 @@ namespace EAFUnitTests
          CommandLineTest test;
          test.Begin();
 
-         // This hook is installed first, so it is called after the command line's hook. It removes the first answer
+         // This hook is installed first, so it is called after the command line's hook. It removes the first answer only:
+         // the box can be activated again, when the focus comes back to it from another program
          static int nLost;
          nLost = 0;
          HHOOK hLoseAnswer = ::SetWindowsHookEx(WH_CBT, [](int nCode, WPARAM wParam, LPARAM lParam) -> LRESULT
             {
                MSG msg;
-               if (nCode == HCBT_ACTIVATE && ::PeekMessage(&msg, (HWND)wParam, WM_COMMAND, WM_COMMAND, PM_REMOVE)) nLost++;
+               if (nCode == HCBT_ACTIVATE && nLost == 0 && ::PeekMessage(&msg, (HWND)wParam, WM_COMMAND, WM_COMMAND, PM_REMOVE)) nLost++;
                return ::CallNextHookEx(nullptr, nCode, wParam, lParam);
             }, nullptr, ::GetCurrentThreadId());
          CommandLine::InstallMessageBoxHook();

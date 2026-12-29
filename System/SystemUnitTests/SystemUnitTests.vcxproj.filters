@@ -60,6 +60,9 @@
     <ClCompile Include="TestDeferredDeleter.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="TestInvalidateOnException.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="TestSessionFiles.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>

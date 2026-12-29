@@ -212,7 +212,7 @@ namespace WBFL
          void ReleaseEditTarget() noexcept;
 
          // Returns a list with the transaction. Without one, it has a transaction that has the name and can't be undone
-         static TxnContainer CreateEditNode(std::unique_ptr<Transaction>&& txn, const std::_tstring& name);
+         static TxnContainer CreateEditNode(std::unique_ptr<Transaction>&& txn);
 
          // Moves the node's transaction, which is done, to the history, and discards the undone ones
          void Record(TxnContainer& node) noexcept;

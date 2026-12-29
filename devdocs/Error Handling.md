@@ -40,8 +40,8 @@ BOUNDARY (one per host) -> log the failure once -> tell the user/caller in their
 
 | Outcome | Example | Who can fix it | Mechanism | Logged at | UI shows | API caller (Python, MCP) gets |
 |---|---|---|---|---|---|---|
-| Success with findings | unusual skew; piers out of order | the user, in their own time | `ValidationReport` -> Status Center | Info/Warning when an item appears or clears | Status Center items | the report |
-| **Rejected** (nothing changed) | negative span length; unknown library entry | whoever supplied the value | the input owner throws its input exception (application) or the library's reason (library input) | Warning | a message at the point of input | `InputError` with reason, where, value |
+| Success with findings | unusual skew; a very deep fill | the user, in their own time | `ValidationReport` -> Status Center | Info/Warning when an item appears or clears | Status Center items | the report |
+| **Rejected** (nothing changed) | negative span length; unknown library entry; an edit that leaves the piers out of order | whoever supplied the value | the input owner throws its input exception (application) or the library's reason (library input) | Warning | a message at the point of input | `InputError` with reason, where, value |
 | Lookup that may legitimately fail | find by name | the caller | `Find...()` returns `nullptr`/`std::nullopt` | - | - | `None` |
 | **Request failed** (UNWIND) | model has errors; no convergence; outside the range of a code equation | the user (input) or developers | the library's exception, translated by the agent into the application's `XUnwind` (keeping the cause) | Error, plus the flight recorder | the application's message | `RequestFailed` with reason and cause |
 | **Fatal** (SHUTDOWN) | a required component can't be created; corrupt state | developers | the application's `XShutDown` | Critical, plus the flight recorder and a crash dump | save prompt, then quit | `FatalError`; the document is discarded |
@@ -254,7 +254,7 @@ Every file a BridgeLink application, plug-in or extension reads (project files, 
 - **Tiers:** a tier runs only if the tiers before it found no errors. Checks within a tier are independent. Validation only reads. `report.Tier(checkSpans, checkPiers) && report.Tier(checkGirders)` runs the second tier only if the first found no errors.
 - **Calculations never run on a model with errors.** They throw (the application's `XUnwind`, naming the findings; in a library, the library's reason).
 - **One rule, one place.** A rule lives in a validator next to the data it checks. The input owner, the dialogs and the Status Center all call the same validator. `ThrowIfErrors(report)` turns a report into a rejection: it throws `XValidation`, which carries the report, if the report has errors. `ThrowIfErrors<X>(report, reason)` throws the library's or application's own exception `X` instead, with the errors' context and the `XValidation` as its cause. Warnings and Info findings never throw.
-- **Reject or report?** A value that is **wrong on its own** is rejected when it's set (negative length, unknown entry). A value that is **inconsistent with other data** is accepted and reported, so an edit can pass through invalid intermediate states (a user moving piers one at a time). Library setters follow the same rule: they reject an impossible value and leave cross-checks to the validator.
+- **Reject or report?** A value that is **wrong on its own** is rejected when it's set (negative length, unknown entry). A value that is **inconsistent with other data** is accepted and reported, so an edit can pass through invalid intermediate states (moving piers one at a time in one edit). If the model still can't be built when the edit commits, the whole edit is refused (see "Input in parts"). Library setters follow the same rule: they reject an impossible value and leave cross-checks to the validator.
 - Corrupted models produce a report and never crash; robustness tests prove it.
 
 ## Changing state
@@ -262,7 +262,7 @@ Every file a BridgeLink application, plug-in or extension reads (project files, 
 ### The guarantees
 
 - **Edits are all-or-nothing.** A single setter checks before it changes anything. A multi-step edit (a transaction, an importer, a script, a template fill) runs in an **edit scope**: if step 4 of 7 fails, steps 1-3 are rolled back.
-- **Queries leave nothing half-computed.** An agent filling a cache uses a guard that invalidates the cache if anything throws.
+- **Queries leave nothing half-computed.** An agent filling a cache uses a guard that invalidates the cache if anything throws: `InvalidateOnException` (`System/InvalidateOnException.h`).
 
 ### Edit scopes
 
@@ -391,13 +391,9 @@ edit.Commit();                           // both are kept, or both are put back;
 - **The events of an edit can't start another edit.** Some of the owners haven't been told of the first one yet.
 - **Leaving clears the histories**, because they have the owner's data. An owner that is destroyed leaves by itself, but an agent leaves while its DLL is still loaded.
 
-**An edit that isn't an Undo step.** Use `EditUndo::No` for a change the user didn't make as a step of their work. The edit is still checked and all-or-nothing. Undo stops there: older edits can't be undone any more, because that would put back data from before this one and lose it.
+**Every edit that is kept is a transaction,** whoever made it: a dialog, a script or an importer. There is no edit "without Undo", because Undo can't go back past a change that it can't put back: all the older steps would be lost with it.
 
-~~~
-EditScope edit(bridge, _T("Import survey"), EditUndo::No);
-~~~
-
-Only the outermost scope decides this. `Undo` and `Redo` fail a precondition while an edit is open.
+`Undo` and `Redo` fail a precondition while an edit is open.
 
 **Without the input owner.** Code that only has the broker's interfaces, such as a script or a test, opens the scope with `HeadlessDocument::Edit` (\ref WBFL_EAF_WithoutWindows).
 
@@ -426,11 +422,6 @@ project.bridge.piers[1].station = 350.0
 with project.edit("Shift piers"):
     project.bridge.piers[1].station = 350.0
     project.bridge.piers[2].station = 450.0
-
-# Checked and all-or-nothing, but not an Undo step; clears what could be undone
-with project.edit("Import survey", undo=False):
-    for pier, station in zip(project.bridge.piers, stations):
-        pier.station = station
 
 # Try it: everything is put back at the end of the block
 with project.try_edit("Longer span") as trial:

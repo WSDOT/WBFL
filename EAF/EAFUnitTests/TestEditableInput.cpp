@@ -236,23 +236,24 @@ namespace EAFUnitTests
          Assert::AreEqual((IndexType)2, bridge.GetValidationReport().GetCount());
       }
 
-      TEST_METHOD(AnEditThatCantBeUndone_StopsUndo)
+      // An import is a transaction like any other edit. There is no way to make one that Undo stops at
+      TEST_METHOD(EveryEdit_CanBeUndone)
       {
          Bridge bridge;
          TxnManager mgr;
          mgr.SetEditTarget(&bridge);
          bridge.MovePier(1, 250);
          {
-            EditScope edit(bridge, _T("Import"), EditUndo::No);
-            bridge.MovePier(1, 260); // an inner edit doesn't decide
+            EditScope edit(bridge, _T("Import"));
+            bridge.MovePier(1, 260);
+            bridge.MovePier(2, 400);
             edit.Commit();
          }
-         Assert::IsFalse(mgr.CanUndo()); // undoing "Move pier" would lose the import
-         bridge.MovePier(1, 270);
-         Assert::IsTrue(mgr.CanUndo());
+         Assert::AreEqual(_T("Import"), mgr.UndoName().c_str());
          mgr.Undo();
-         AreStations({ 100, 260, 300 }, bridge);
-         Assert::IsFalse(mgr.CanUndo());
+         AreStations({ 100, 250, 300 }, bridge);
+         mgr.Undo();
+         AreStations({ 100, 200, 300 }, bridge);
       }
 
       // Bug: Redo brought back edits that were undone before the last one was made
@@ -291,7 +292,6 @@ namespace EAFUnitTests
          TxnManager mgr;
          mgr.SetEditTarget(&bridge);
          { EditScope edit(bridge, _T("Nothing")); edit.Commit(); }
-         { EditScope edit(bridge, _T("Nothing"), EditUndo::No); edit.Commit(); }
          Assert::AreEqual((IndexType)0, mgr.GetTxnCount());
       }
 
