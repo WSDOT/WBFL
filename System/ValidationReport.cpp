@@ -76,9 +76,24 @@ void ValidationReport::Append(const ValidationReport& other)
    }
 }
 
-const std::vector<ValidationEntry>& ValidationReport::GetEntries() const noexcept
+void ValidationReport::AppendPart(const ValidationReport& part, const std::_tstring& location, const ContextFields& context)
+{
+   for (auto entry : ValidationReport(part).m_Entries) // a copy, because part can be this report
+   {
+      entry.Message = location + _T(": ") + entry.Message;
+      entry.Context.insert(entry.Context.begin(), context.begin(), context.end());
+      Add(std::move(entry));
+   }
+}
+
+const std::vector<ValidationEntry>& ValidationReport::GetEntries() const& noexcept
 {
    return m_Entries;
+}
+
+std::vector<ValidationEntry> ValidationReport::GetEntries() && noexcept
+{
+   return std::move(m_Entries);
 }
 
 bool ValidationReport::IsEmpty() const noexcept

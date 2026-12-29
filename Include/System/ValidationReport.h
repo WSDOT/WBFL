@@ -99,6 +99,16 @@ namespace WBFL
          /// Adds every finding of another report.
          void Append(const ValidationReport& other);
 
+         /// Adds every finding for a part of the model, with where that part is.
+         ///
+         /// The rules of a part don't know which part they check: "Fc must be greater than zero." With "Span 1, Girder B" as the
+         /// location the message is "Span 1, Girder B: Fc must be greater than zero.". The location also keeps the same
+         /// error in two parts apart, so GetAddedErrors finds an error that moved from one part to another.
+         /// @param part the findings for the part
+         /// @param location where the part is, for people
+         /// @param context IDs of the part. They come before the values of each finding.
+         void AppendPart(const ValidationReport& part, const std::_tstring& location, const ContextFields& context = {});
+
          /// Runs the checks of a tier, each given this report, if the report has no errors yet.
          /// Returns true if the report still has no errors afterwards, so tiers can be chained with &&.
          template <class... Checks>
@@ -109,7 +119,9 @@ namespace WBFL
             return !HasErrors();
          }
 
-         const std::vector<ValidationEntry>& GetEntries() const noexcept;
+         const std::vector<ValidationEntry>& GetEntries() const& noexcept;
+         /// Of a temporary report, so a loop over Validate().GetEntries() has the findings until it is done
+         std::vector<ValidationEntry> GetEntries() && noexcept;
          bool IsEmpty() const noexcept;
          bool HasErrors() const noexcept;
          bool HasWarnings() const noexcept;

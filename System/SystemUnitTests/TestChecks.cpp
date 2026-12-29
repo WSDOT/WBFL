@@ -363,5 +363,29 @@ namespace SystemUnitTests
 			Assert::IsTrue(report.find(L"1 == 2") != std::wstring::npos);
 		}
 #endif
+
+		// std::max and std::min return a reference to one of their arguments. If that is a temporary, it only lives until the end
+		// of the expression, so the macros must use their arguments in the expression that evaluates them.
+		// Perishable says when it is used too late: its value is out of every range once it is destroyed.
+		struct Perishable
+		{
+			explicit Perishable(int v) : Value(v) {}
+			~Perishable() { Value = -999; }
+			volatile int Value; // volatile, so the compiler can't leave out the last assignment
+			operator int() const { return Value; }
+		};
+		static const Perishable& SameObject(const Perishable& p) { return p; }
+
+		TEST_METHOD(ReferencesToTemporaries_AreUsedWhileTheyLive)
+		{
+			PRECONDITION_INDEX(1, SameObject(Perishable(2)));
+			PRECONDITION_INDEX(SameObject(Perishable(1)), 2);
+			PRECONDITION_RANGE(SameObject(Perishable(1)), 0, 2);
+			PRECONDITION_RANGE(1, 0, SameObject(Perishable(2)));
+
+			ExpectPrecondition([] { PRECONDITION_RANGE(1, SameObject(Perishable(2)), 3); });
+			auto e = ExpectPrecondition([] { PRECONDITION_INDEX(2, SameObject(Perishable(2))); });
+			Assert::IsTrue(WBFL::System::XProgrammingError::Reason::IndexOutOfRange == e.GetReasonCode());
+		}
 	};
 }

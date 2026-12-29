@@ -21,6 +21,19 @@ namespace SystemUnitTests
    TEST_CLASS(TestValidationReport)
    {
    public:
+      TEST_METHOD(TheEntriesOfATemporaryReport_CanBeRead)
+      {
+         const auto validate = [] { ValidationReport report; report.AddError(_T("A"), _T("message")); return report; };
+         static_assert(!std::is_reference_v<decltype(validate().GetEntries())>); // otherwise the loop reads entries that are gone
+         IndexType count = 0;
+         for (const auto& entry : validate().GetEntries())
+         {
+            Assert::AreEqual(_T("message"), entry.Message.c_str());
+            count++;
+         }
+         Assert::AreEqual(IndexType(1), count);
+      }
+
       TEST_METHOD(GetAddedErrors)
       {
          ValidationReport before, after;
@@ -95,6 +108,30 @@ namespace SystemUnitTests
          Assert::AreEqual((IndexType)2, a.GetCount());
          a.Append(a); // appending a report to itself copies its findings once
          Assert::AreEqual((IndexType)4, a.GetCount());
+      }
+
+      TEST_METHOD(AppendPart_SaysWhereTheFindingsAre)
+      {
+         ValidationReport part, report;
+         part.AddError(_T("Test.Rule"), _T("Fc must be greater than zero."), { {_T("value"), 0} });
+         report.AppendPart(part, _T("Girder B"), { {_T("girder"), 1} });
+
+         const auto& entry = report.GetEntries().front();
+         Assert::AreEqual(_T("Test.Rule"), entry.Rule.c_str());
+         Assert::AreEqual(_T("Girder B: Fc must be greater than zero."), entry.Message.c_str());
+         Assert::AreEqual((size_t)2, entry.Context.size());
+         Assert::AreEqual(_T("girder"), entry.Context[0].Name.c_str());
+         Assert::AreEqual(_T("value"), entry.Context[1].Name.c_str());
+      }
+
+      TEST_METHOD(GetAddedErrors_FindsAnErrorThatMovedToAnotherPart)
+      {
+         ValidationReport part, before, after;
+         part.AddError(_T("Test.Rule"), _T("Fc must be greater than zero."));
+         before.AppendPart(part, _T("Girder A"));
+         after.AppendPart(part, _T("Girder B"));
+         Assert::AreEqual((IndexType)1, after.GetAddedErrors(before).GetCount());
+         Assert::AreEqual((IndexType)0, after.GetAddedErrors(after).GetCount());
       }
 
       TEST_METHOD(Tiers_StopAtTheFirstTierWithErrors)

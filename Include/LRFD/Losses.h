@@ -51,6 +51,8 @@ namespace WBFL
       class LRFDCLASS Losses
       {
       public:
+         virtual ~Losses() = default; // the classes of the loss methods are derived from this one
+
          /// @brief Identifies how temporary strands are used
          enum class TempStrandUsage 
          { 

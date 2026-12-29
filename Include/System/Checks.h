@@ -294,6 +294,21 @@ namespace WBFL
                { {_T("value"), strValue}, {_T("min"), strLo}, {_T("max"), strHi} }, function, file, line);
          } // coverage: not reached: every path above returns or throws
 
+         // PRECONDITION_INDEX and PRECONDITION_RANGE pass their arguments to a function, and don't keep them in references first.
+         // An argument such as (std::max)(n, 1) is a reference to a temporary that lives until the end of the expression. A reference
+         // that is kept for the next statement would be used after the temporary is gone.
+         template <class I, class N>
+         inline void CheckIndex(const I& i, const N& count, LPCTSTR indexText, LPCTSTR countText, LPCTSTR function, LPCTSTR file, Uint32 line)
+         {
+            if (!IsIndexInRange(i, count)) [[unlikely]] IndexFailed(i, count, indexText, countText, function, file, line);
+         }
+
+         template <class V, class Lo, class Hi>
+         inline void CheckRange(const V& v, const Lo& lo, const Hi& hi, LPCTSTR valueText, LPCTSTR loText, LPCTSTR hiText, LPCTSTR function, LPCTSTR file, Uint32 line)
+         {
+            if (!IsInRange(v, lo, hi)) [[unlikely]] RangeFailed(v, lo, hi, valueText, loText, hiText, function, file, line);
+         }
+
          template <class K>
          [[noreturn]] void NotFoundFailed(const K& key, LPCTSTR foundText, LPCTSTR keyText, LPCTSTR function, LPCTSTR file, Uint32 line)
          {
@@ -336,14 +351,12 @@ namespace WBFL
 /// \def PRECONDITION_INDEX(i, count)
 /// Requires 0 <= i < count. On failure, throws XProgrammingError with kind IndexOutOfRange and the index and count.
 #define PRECONDITION_INDEX(i, count) \
-   do { const auto& wbfl_pre_i_ = (i); const auto& wbfl_pre_n_ = (count); \
-        if (!WBFL::Debug::Detail::IsIndexInRange(wbfl_pre_i_, wbfl_pre_n_)) { WBFL::Debug::Detail::IndexFailed(wbfl_pre_i_, wbfl_pre_n_, _T(#i), _T(#count), WBFL_FUNCTION, _T(__FILE__), __LINE__); } } while(0)
+   do { WBFL::Debug::Detail::CheckIndex((i), (count), _T(#i), _T(#count), WBFL_FUNCTION, _T(__FILE__), __LINE__); } while(0)
 
 /// \def PRECONDITION_RANGE(v, lo, hi)
 /// Requires lo <= v <= hi. On failure, throws XProgrammingError with kind OutOfRange and the value and limits.
 #define PRECONDITION_RANGE(v, lo, hi) \
-   do { const auto& wbfl_pre_v_ = (v); const auto& wbfl_pre_lo_ = (lo); const auto& wbfl_pre_hi_ = (hi); \
-        if (!WBFL::Debug::Detail::IsInRange(wbfl_pre_v_, wbfl_pre_lo_, wbfl_pre_hi_)) { WBFL::Debug::Detail::RangeFailed(wbfl_pre_v_, wbfl_pre_lo_, wbfl_pre_hi_, _T(#v), _T(#lo), _T(#hi), WBFL_FUNCTION, _T(__FILE__), __LINE__); } } while(0)
+   do { WBFL::Debug::Detail::CheckRange((v), (lo), (hi), _T(#v), _T(#lo), _T(#hi), WBFL_FUNCTION, _T(__FILE__), __LINE__); } while(0)
 
 /// \def PRECONDITION_NOT_NULL(p)
 /// Requires p (a pointer or smart pointer) not to be null. On failure, throws XProgrammingError with kind NullArgument.
