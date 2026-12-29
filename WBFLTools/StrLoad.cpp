@@ -133,6 +133,10 @@ STDMETHODIMP CStrLoad::get_TopVersion(Float64 *pVal)
 
 STDMETHODIMP CStrLoad::get_Property(LPCTSTR name, VARIANT *pVal)
 {
+   // Loaders use one variant for all properties, and only change its type. If the text isn't in the file, the value of the previous property
+   // (a number, for example) must not be left in the variant as the address of a string: the caller or ~CComVariant would use it.
+   if (pVal->vt == VT_BSTR) pVal->bstrVal = nullptr;
+
    bool bRetVal;
    try
    {

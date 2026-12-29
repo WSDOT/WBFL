@@ -383,6 +383,18 @@ namespace EAFUnitTests
          Assert::IsTrue(XDocumentFile::Reason::CantSave == e.GetReasonCode());
       }
 
+      TEST_METHOD(AValueThatIsNotANumberIsNamedForTheUser)
+      {
+         const auto error = RunFileRequest(_T("Test"), _T("save"), L"file.xml", []
+         {
+            WBFL::System::XStructuredSave e(WBFL::System::XStructuredSave::Reason::BadValue, _T(__FILE__), __LINE__);
+            e.AddContext(_T("units"), _T("Bridge > Span"));
+            e.AddContext(_T("property"), _T("Length"));
+            throw e;
+         });
+         Assert::AreEqual(std::_tstring(_T("file.xml wasn't saved, because the value of Length isn't a valid number (Bridge > Span). Correct the value and save again.")), error->UserMessage);
+      }
+
       TEST_METHOD(RunFileRequestTellsTheUserWhatWentWrong)
       {
          Assert::IsFalse(RunFileRequest(_T("Test"), _T("nothing"), L"a.xml", [] {}).has_value());

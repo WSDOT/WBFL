@@ -340,6 +340,8 @@ std::optional<RequestError> WBFL::EAF::RunFileRequest(const std::_tstring& categ
    }
    catch (const WBFL::System::XStructuredSave& e)
    {
+      if (e.GetReasonCode() == WBFL::System::XStructuredSave::Reason::BadValue)
+         return LogRejection(category, e, CEAFDocument::GetBadValueText(file.c_str(), e));
       return LogRejection(category, e, GetSaveMessage(file, CEAFDocument::GetPersistenceError(e)));
    }
    catch (const WBFL::ReportMgr::XReportFile& e)

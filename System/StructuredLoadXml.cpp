@@ -27,6 +27,7 @@
 #include <list>
 #include <algorithm>
 #include <charconv>
+#include <cmath>
 #include <limits>
 #include <type_traits>
 #include <atlconv.h>
@@ -75,8 +76,8 @@ namespace
       return true;
    }
 
-   /// Parses a real number written by StructuredSaveXml (the "C" locale, as std::ostream writes it,
-   /// including inf and nan). False if the text is anything else.
+   /// Parses a real number written by StructuredSaveXml (the "C" locale, as std::ostream writes it).
+   /// False if the text is anything else, and for inf and nan: a file must not have them. See StructuredSaveXml.
    bool ParseFloat(const std::_tstring& text, Float64* pValue)
    {
       std::string ascii;
@@ -90,23 +91,11 @@ namespace
 
       Float64 value;
       auto [ptr, ec] = std::from_chars(first, last, value, std::chars_format::general);
-      if (ec != std::errc() || ptr != last)
+      if (ec != std::errc() || ptr != last || !std::isfinite(value))
          return false;
 
       *pValue = value;
       return true;
-   }
-
-   /// True for the infinities and NaNs written by programs built with Visual C++ before 2015
-   /// ("1.#INF", "-1.#IND", "1.#QNAN" and so on)
-   bool IsLegacySpecialFloat(const std::_tstring& text)
-   {
-      for (LPCTSTR special : {_T("#INF"), _T("#IND"), _T("#QNAN"), _T("#SNAN")})
-      {
-         if (text.find(special) != std::_tstring::npos)
-            return true;
-      }
-      return false;
    }
 
    /// Parses a decimal integer into an unsigned type, with XML white space at either end.
@@ -656,14 +645,9 @@ bool StructuredLoadXml_Impl::Property(LPCTSTR name, Float64* pvalue)
       // An empty value reads as 0, as it always has (some files have one, e.g. <SweepGrowthHauling />)
       *pvalue = 0.0;
    }
-   else if (IsLegacySpecialFloat(text))
-   {
-      // Read as the reader has always read them (the number before the '#'), so old files load with the same values
-      *pvalue = _tcstod(text.c_str(), nullptr);
-   }
    else
    {
-      ThrowBadValue(this, name, text, _T("a real number"), _T(__FILE__), __LINE__);
+      ThrowBadValue(this, name, text, _T("a finite real number"), _T(__FILE__), __LINE__);
    }
 
    return true;

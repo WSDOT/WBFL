@@ -92,6 +92,10 @@ public:
    /// Maps a native structured-save exception to a PersistenceError (see PersistenceError)
    static PersistenceError GetPersistenceError(const WBFL::System::XStructuredSave& e);
 
+   /// Returns the text users see if a file isn't saved because a value isn't a finite number (XStructuredSave::Reason::BadValue).
+   /// It names the value, so the user can correct it.
+   static std::_tstring GetBadValueText(LPCTSTR lpszPathName, const WBFL::System::XStructuredSave& e);
+
    /// Returns the text users see for an error, such as "the file was not found". The windows and command lines use the same text.
    static LPCTSTR GetPersistenceErrorText(PersistenceError error);
 

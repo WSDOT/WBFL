@@ -227,77 +227,71 @@ HRESULT StrStorageDataMap<T>::Load( IStructuredLoad* pLoad, StrStorageData<T>* p
    {
       VARIANT var;
       var.vt = get_vartype(pData->m_SDT);
+      hr = pLoad->get_Property( pData->m_Name.c_str(), &var );
+      if ( FAILED(hr) )
+      {
+         return hr; // the property isn't in the file, so var doesn't have a value
+      }
+
       switch( pData->m_SDT )
       {
       case SDT_I2:
-         hr = pLoad->get_Property( pData->m_Name.c_str(), &var );
          *(short*)(pData->m_pData) = var.iVal;
          break;
 
       case SDT_UI2:
-         hr = pLoad->get_Property( pData->m_Name.c_str(), &var );
          *(short*)(pData->m_pData) = var.uiVal;
          break;
 
       case SDT_I4:
-         hr = pLoad->get_Property( pData->m_Name.c_str(), &var );
          *(long*)(pData->m_pData) = var.lVal;
          break;
 
       case SDT_UI4:
-         hr = pLoad->get_Property( pData->m_Name.c_str(), &var );
          *(unsigned long*)(pData->m_pData) = var.ulVal;
          break;
 
       case SDT_R8:
-         hr = pLoad->get_Property( pData->m_Name.c_str(), &var );
          *(double*)(pData->m_pData) = var.dblVal;
          break;
 
       case SDT_LPTSTR:
          {
-         hr = pLoad->get_Property( pData->m_Name.c_str(), &var );
          _bstr_t bstr(var.bstrVal);
-         pData->m_pData = (TCHAR*)new TCHAR[bstr.length()];
-         _tcscpy_s((TCHAR*)(pData->m_pData),bstr.length(),bstr);
+         pData->m_pData = (TCHAR*)new TCHAR[bstr.length()+1];
+         _tcscpy_s((TCHAR*)(pData->m_pData),bstr.length()+1,bstr);
          }
          break;
 
       case SDT_LPSTR:
          {
-         hr = pLoad->get_Property( pData->m_Name.c_str(), &var );
          _bstr_t bstr(var.bstrVal);
-         pData->m_pData = (TCHAR*)new TCHAR[bstr.length()];
-         _tcscpy_s((TCHAR*)(pData->m_pData),bstr.length(),bstr);
+         pData->m_pData = (TCHAR*)new TCHAR[bstr.length()+1];
+         _tcscpy_s((TCHAR*)(pData->m_pData),bstr.length()+1,bstr);
          }
          break;
 
       case SDT_LPOLESTR:
          {
-         hr = pLoad->get_Property( pData->m_Name.c_str(), &var );
          HRESULT len = ::SysStringLen(var.bstrVal);
          *(LPOLESTR*)(pData->m_pData) = (LPOLESTR)CoTaskMemAlloc(sizeof(OLECHAR)*(len+1));
-	   	wcscpy_s(*(LPOLESTR*)(pData->m_pData),len,var.bstrVal);
+	   	wcscpy_s(*(LPOLESTR*)(pData->m_pData),len+1,var.bstrVal);
          (*(LPOLESTR*)(pData->m_pData))[len] = L'\0'; // Null terminator
          }
          break;
 
       case SDT_STDSTRING:
          {
-         hr = pLoad->get_Property( pData->m_Name.c_str(), &var );
-         std::_tstring* pStr = new std::_tstring( _bstr_t(var.bstrVal) );
-         *(std::_tstring*)(pData->m_pData) = *pStr;
-         delete pStr;
+         const _bstr_t bstr(var.bstrVal,false); // frees the string. It has a null pointer if the string is empty
+         *(std::_tstring*)(pData->m_pData) = bstr.length() == 0 ? std::_tstring() : std::_tstring( bstr );
          }
          break;
 
       case SDT_BSTR:
-         hr = pLoad->get_Property( pData->m_Name.c_str(), &var );
          *(BSTR*)(pData->m_pData) = var.bstrVal;
          break;
 
       case SDT_BOOL:
-         hr = pLoad->get_Property( pData->m_Name.c_str(), &var );
          *(bool*)(pData->m_pData) = (var.boolVal == VARIANT_TRUE ? true : false );
          break;
 

@@ -36,6 +36,8 @@
 //
 // The shim goes with WBFLTools (Part 5), once applications persist through the native interfaces.
 
+#include <source_location>
+#include <string>
 #include <WBFLTools\WBFLToolsExp.h>
 #include <System\IStructuredLoad.h>
 #include <System\IStructuredSave.h>
@@ -75,6 +77,65 @@ namespace WBFL
       {
          if (FAILED(hr))
             throw WBFL::System::XStructuredLoad(LoadReason(hr), _T(__FILE__), __LINE__);
+      }
+
+      /// Reads a property that must be in the file. Throws WBFL::System::XStructuredLoad (MissingProperty if it isn't there).
+      /// Use it instead of get_Property without a check: then the variant still has the value of the property that was read before.
+      inline void ReadRequired(::IStructuredLoad* pStrLoad, LPCTSTR name, VARIANT* pValue, const std::source_location& where = std::source_location::current())
+      {
+         const HRESULT hr = pStrLoad->get_Property(name, pValue);
+         if (FAILED(hr))
+         {
+            const std::string file(where.file_name());
+            WBFL::System::XStructuredLoad e(hr == STRLOAD_E_INVALIDFORMAT ? WBFL::System::XStructuredLoad::Reason::MissingProperty : LoadReason(hr),
+               std::_tstring(file.begin(), file.end()).c_str(), where.line());
+            e.AddContext(_T("property"), name);
+            throw e;
+         }
+      }
+
+      /// The largest count that ReadCount accepts. Projects have far fewer of anything. It is only there to refuse a damaged file
+      /// before the memory of the computer is used up: -1 girders, for example, is a very large number of girders.
+      constexpr Int64 MaxCount = 10000;
+
+      /// Reads the number of items that follow in the file. If the property isn't there, the result is a failure, as it is for
+      /// get_Property. Throws WBFL::System::XStructuredLoad (BadValue) if the number is negative or more than MaxCount.
+      inline HRESULT ReadCount(::IStructuredLoad* pStrLoad, LPCTSTR name, VARIANT* pValue, const std::source_location& where = std::source_location::current())
+      {
+         const HRESULT hr = pStrLoad->get_Property(name, pValue);
+         if (SUCCEEDED(hr))
+         {
+            CComVariant count;
+            if (FAILED(count.ChangeType(VT_I8, pValue)) || count.llVal < 0 || MaxCount < count.llVal)
+            {
+               const std::string file(where.file_name());
+               WBFL::System::XStructuredLoad e(WBFL::System::XStructuredLoad::Reason::BadValue, std::_tstring(file.begin(), file.end()).c_str(), where.line());
+               e.AddContext(_T("property"), name);
+               throw e;
+            }
+         }
+         return hr;
+      }
+
+      /// ReadCount for a number that must be in the file. Throws WBFL::System::XStructuredLoad (MissingProperty, BadValue).
+      inline void ReadRequiredCount(::IStructuredLoad* pStrLoad, LPCTSTR name, VARIANT* pValue, const std::source_location& where = std::source_location::current())
+      {
+         if (FAILED(ReadCount(pStrLoad, name, pValue, where))) ReadRequired(pStrLoad, name, pValue, where); // it throws
+      }
+
+      /// Returns pItem, something that the file refers to by name (a library entry, for example).
+      /// Throws WBFL::System::XStructuredLoad (BadValue, with the name) if it wasn't found (nullptr).
+      template <class T>
+      T* RequireFound(T* pItem, LPCTSTR name, const std::source_location& where = std::source_location::current())
+      {
+         if (pItem == nullptr)
+         {
+            const std::string file(where.file_name());
+            WBFL::System::XStructuredLoad e(WBFL::System::XStructuredLoad::Reason::BadValue, std::_tstring(file.begin(), file.end()).c_str(), where.line());
+            e.AddContext(_T("not found"), name);
+            throw e;
+         }
+         return pItem;
       }
 
       /// Throws WBFL::System::XStructuredSave if hr is a failure.

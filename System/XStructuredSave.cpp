@@ -32,6 +32,7 @@ std::_tstring XStructuredSave::GetReasonText() const
    {
    case Reason::BadWrite:                return _T("An unknown error occurred writing to the file");
    case Reason::CantInitializeTheParser: return _T("Could not initialize the parser. Perhaps the parser component is not installed");
+   case Reason::BadValue:                return _T("A value that must be saved isn't a finite number");
    case Reason::Unspecified:             return _T("Unspecified error writing structured data");
    default:                              return _T("Unknown error writing structured data");
    } // coverage: not reached: every path above returns or throws

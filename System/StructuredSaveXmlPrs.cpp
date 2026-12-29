@@ -27,6 +27,8 @@
 #include <System\XProgrammingError.h>
 #include <istream>
 #include <iomanip>
+#include <cmath>
+#include <optional>
 #include <cctype>
 #include "FindReplaceAll.h"
 
@@ -80,6 +82,9 @@ namespace WBFL
          using UnitList = std::list<ListItem>;
          using UnitListConstIterator = UnitList::const_iterator;
          UnitList   m_UnitList; // stack of information about current units.
+
+         // The first value that can't be saved. EndSave throws it. See Property(LPCTSTR,Float64).
+         std::optional<XStructuredSave> m_BadValue;
 
 
          MSXML::IXMLDOMNodePtr MakeChildNode(LPCTSTR name, Float64 vers=0.0);
@@ -274,6 +279,7 @@ void StructuredSaveXml_Impl::BeginSave(IStream* pis)
       m_spCurrentUnit.Release(); // coverage: only if the COM parser fails
 
    HRESULT hr = 0;
+   m_BadValue.reset();
 
    try
    {
@@ -306,6 +312,12 @@ void StructuredSaveXml_Impl::EndSave()
 {
    PRECONDITIONX(m_pOStream != nullptr, _T("EndSave was called without BeginSave"));
    CHECKX(m_Level==0,_T("Error: BeginUnit-EndUnit mismatch in structured save"));
+
+   if (m_BadValue)
+   {
+      throw *m_BadValue; // nothing has been written to the stream
+   }
+
    try
    {
       // The parser reports success even if the stream couldn't be written (a full disk), so check the writes here
@@ -430,6 +442,27 @@ void StructuredSaveXml_Impl::Property(LPCTSTR name, LPCTSTR value)
 
 void StructuredSaveXml_Impl::Property(LPCTSTR name, Float64 value)
 {
+   if (!std::isfinite(value))
+   {
+      // An infinite value, or one that isn't a number, comes from an error in a calculation or in the input. It isn't saved, because
+      // the file couldn't be read again. The error is thrown at the end and not here: many savers use the COM interfaces, where it
+      // would become an HRESULT that they don't check, and the file would be written without the property.
+      if (!m_BadValue)
+      {
+         std::_tstring units;
+         for (const auto& unit : m_UnitList)
+         {
+            if (!units.empty()) units += _T(" > ");
+            units += unit.first;
+         }
+         m_BadValue.emplace(XStructuredSave::Reason::BadValue, _T(__FILE__), __LINE__);
+         m_BadValue->AddContext(_T("units"), units);
+         m_BadValue->AddContext(_T("property"), name);
+         m_BadValue->AddContext(_T("value"), value);
+      }
+      return;
+   }
+
    try
    {
       MSXML::IXMLDOMNodePtr pchild = MakeChildNode(name);

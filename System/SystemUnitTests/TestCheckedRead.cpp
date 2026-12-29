@@ -174,21 +174,51 @@ namespace SystemUnitTests
          expectBad("maybe", [](StructuredLoadXml& l) { bool v; (void)l.Property(_T("A"), &v); });
       }
 
+      // Files with these values were accepted. "1.#INF", which programs built with Visual C++ before 2015 wrote, was even read as 1.
+      TEST_METHOD(NumberThatIsNotFinite_IsRefused)
+      {
+         for (const char* text : { "inf", "-inf", "nan", "-nan(ind)", "INF", "infinity", "1.#INF", "-1.#IND", "1.#QNAN", "1e999" })
+         {
+            const auto e = ExpectLoadError(Document(std::string("<A>") + text + "</A>"), [](StructuredLoadXml& load) { Float64 a; (void)load.Property(_T("A"), &a); });
+            Assert::IsTrue(e.GetReasonCode() == XStructuredLoad::Reason::BadValue);
+            Assert::AreEqual(std::_tstring(_T("A")), Field(e, _T("property")));
+         }
+      }
+
+      // The error is thrown at the end, because savers that use the COM interfaces don't check the result of each property
+      TEST_METHOD(NumberThatIsNotFinite_IsNotSaved)
+      {
+         for (const auto value : { std::numeric_limits<Float64>::infinity(), -std::numeric_limits<Float64>::infinity(), std::numeric_limits<Float64>::quiet_NaN() })
+         {
+            const auto stream = CreateMemoryStream("");
+            StructuredSaveXml save;
+            save.BeginSave(stream.get());
+            save.BeginUnit(_T("Root"), 1.0);
+            save.BeginUnit(_T("Span"), 1.0);
+            save.Property(_T("Good"), 1.0);
+            save.Property(_T("Length"), value);
+            save.Property(_T("AlsoBad"), value);
+            save.EndUnit();
+            save.EndUnit();
+            const auto e = ExpectThrow<XStructuredSave>([&] { save.EndSave(); });
+            Assert::IsTrue(e.GetReasonCode() == XStructuredSave::Reason::BadValue);
+            Assert::AreEqual(std::_tstring(_T("Length")), Field(e, _T("property"))); // the first one
+            Assert::AreEqual(std::_tstring(_T("Root > Span")), Field(e, _T("units")));
+            Assert::IsTrue(ReadAllBytes(stream.get()).empty(), L"nothing is written");
+         }
+      }
+
       TEST_METHOD(ValidText_ReadsAsBefore)
       {
-         Load(Document("<A> 2.5 </A><B>1.#INF</B><C>inf</C><D>4294967295</D><E>18446744073709551615</E><F>-32768</F><G>True</G>"), [](StructuredLoadXml& load)
+         Load(Document("<A> 2.5 </A><D>4294967295</D><E>18446744073709551615</E><F>-32768</F><G>True</G>"), [](StructuredLoadXml& load)
             {
-               Float64 a = 0, b = 0, c = 0;
+               Float64 a = 0;
                Uint32 d = 0;
                Uint64 e = 0;
                Int16 f = 0;
                bool g = false;
                Assert::IsTrue(load.Property(_T("A"), &a));
                Assert::AreEqual(2.5, a);
-               Assert::IsTrue(load.Property(_T("B"), &b));
-               Assert::AreEqual(1.0, b); // as Visual C++ 2015 and later have always read it
-               Assert::IsTrue(load.Property(_T("C"), &c));
-               Assert::IsTrue(std::isinf(c));
                Assert::IsTrue(load.Property(_T("D"), &d));
                Assert::IsTrue(d == Uint32_Max);
                Assert::IsTrue(load.Property(_T("E"), &e));

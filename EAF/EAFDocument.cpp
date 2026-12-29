@@ -25,6 +25,7 @@
 //
 
 #include "stdafx.h"
+#include <format>
 #include "resource.h"
 #include "BackDoor.h"
 #include <EAF\EAFDocument.h>
@@ -955,6 +956,17 @@ CEAFDocument::PersistenceError CEAFDocument::GetPersistenceError(const WBFL::Sys
    return e.GetReasonCode() == WBFL::System::XStructuredSave::Reason::BadWrite ? PersistenceError::BadWrite : PersistenceError::Unknown;
 }
 
+std::_tstring CEAFDocument::GetBadValueText(LPCTSTR lpszPathName, const WBFL::System::XStructuredSave& e)
+{
+   std::_tstring property, units;
+   for (const auto& field : e.GetContext())
+   {
+      if (field.Name == _T("property")) property = field.Value;
+      if (field.Name == _T("units")) units = field.Value;
+   }
+   return std::format(_T("{} wasn't saved, because the value of {} isn't a valid number ({}). Correct the value and save again."), lpszPathName, property, units);
+}
+
 LPCTSTR CEAFDocument::GetPersistenceErrorText(PersistenceError error)
 {
    switch (error)
@@ -1090,6 +1102,13 @@ BOOL CEAFDocument::SaveTheDocument(LPCTSTR lpszPathName)
    catch(WBFL::System::XStructuredSave& e)
    {
       WBFL::System::Logger::Exception(OpenLogCategory, e, WBFL::System::LogSeverity::Warning);
+      if (e.GetReasonCode() == WBFL::System::XStructuredSave::Reason::BadValue)
+      {
+         // The file on the disk is still the one that was saved before
+         EAFGetApp()->GetNotificationService().Notify(WBFL::EAF::NotificationSeverity::Error, GetBadValueText(strFile, e));
+         HandleSaveDocumentError( PersistenceError::AlreadyReported, strFile );
+         return FALSE;
+      }
       HandleSaveDocumentError( GetPersistenceError(e), strFile );
       return FALSE;
    }
@@ -1286,7 +1305,7 @@ void CEAFDocument::OnCloseDocument()
    // put the main frame toolbar back the way it was
    CEAFMainFrame* pMainFrame = EAFGetMainFrame();
    pMainFrame->ShowMainFrameToolBar();
-   pMainFrame->ShowStartPage();
+   if (pMainFrame->IsWindowVisible()) pMainFrame->ShowStartPage(); // the program hides its window before it closes the last document
    pMainFrame->OnUpdateFrameTitle(FALSE); // now that the document is closed, set the frame title to its default state
 
    // need to clean up the status bar

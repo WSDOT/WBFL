@@ -35,7 +35,8 @@ namespace WBFL
       {
          BadWrite,                ///< The data couldn't be written
          CantInitializeTheParser, ///< The writer couldn't be started
-         Unspecified              ///< The reason isn't known
+         Unspecified,             ///< The reason isn't known
+         BadValue                 ///< A real number is infinite or not a number. The context fields "units" and "property" say which
       };
 
       /// Exception class for classes implementing the IStructuredSave interface.
