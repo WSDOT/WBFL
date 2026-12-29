@@ -30,10 +30,7 @@
     <ClCompile Include="TestStabilityProblemFpe.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="ComSetup.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="TestAlternativeTensileStress.cpp">
+    <ClCompile Include="TestTensionAreaTable.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="TestCheckArtifacts.cpp">

@@ -85,7 +85,6 @@ namespace StabilityUnitTests
                   Assert::IsTrue(::IsEqual(WBFL::Units::ConvertFromSysUnits(sectionResult.f[+impact][+wind][+Corner::BottomRight], WBFL::Units::Measure::KSI), -3.203, 0.001));
                }
 
-               Assert::IsTrue(::IsEqual(result.FsFailure[+impact][+wind], 3.637, 0.001));
                Assert::IsTrue(::IsEqual(result.FsRollover[+impact][+wind], 2.975, 0.001));
             }
          }

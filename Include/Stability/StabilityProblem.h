@@ -23,12 +23,11 @@
 
 #pragma once
 
-#include <atlbase.h>
 #include <Stability/StabilityExp.h>
 #include <Stability/AnalysisPoint.h>
-
-interface IShape;
-interface IRebarSection;
+#include <GenericBridgeModel/RebarLayout.h>
+#include <GeomModel/Shape.h>
+#include <memory>
 
 namespace WBFL
 {
@@ -44,15 +43,19 @@ namespace WBFL
 
    namespace Stability
    {
-      // Abstract class to provide girder section and rebar section data for computation of alternate tensile
-      // allowable stress. Previously this service was provided by a ISegment class which was like 
-      // providing a gorrilla when only a banana is needed.
-      class STABILITYCLASS IAlternateTensStressDataProvider
+      /// Supplies the girder section and its bonded reinforcement, for the higher tension stress limit
+      class IAlternateTensStressDataProvider
       {
       public:
-         // Note that both calls below return COM pointers that must be reference counted (via CComPtr)
-         virtual HRESULT GetGirderShape(Float64 Xs, IShape** ppShape) = 0;
-         virtual HRESULT CreateRebarSection(Float64 Xs, IRebarSection** pSection) = 0;
+         virtual ~IAlternateTensStressDataProvider() = default;
+
+         /// Returns the shape of the girder. The stability analysis moves a copy of it, so it can be anywhere.
+         /// \param Xs location measured from the start of the girder
+         virtual std::shared_ptr<const WBFL::Geometry::Shape> GetGirderShape(Float64 Xs) const = 0;
+
+         /// Returns the bars that are bonded to the concrete, with (0,0) at the top center of the girder and Y up
+         /// \param Xs location measured from the start of the girder
+         virtual WBFL::GenericBridge::RebarSection GetRebarSection(Float64 Xs) const = 0;
       };
 
       ///  Abstract interface for defining a girder for stability analysis
@@ -212,7 +215,7 @@ namespace WBFL
       class STABILITYCLASS ILiftingStabilityProblem : public IStabilityProblem
       {
       public:
-         /// Returns the angle of lift cables, measured in radians from the horizontal. Return PI_OVER_2 for a vertical lift.
+         /// Returns the angle of lift cables, measured in radians from the horizontal. Return PI_OVER_2 for a vertical lift. The angle must be more than zero and not more than PI_OVER_2.
          virtual Float64 GetLiftAngle() const = 0;
       };
 
@@ -246,7 +249,7 @@ namespace WBFL
          /// Returns the velocity of the truck. Used for computing centrifugal force.
          virtual Float64 GetVelocity() const = 0;
 
-         /// Returns the turning radius. Used for computing centrifugal force
+         /// Returns the turning radius. Used for computing centrifugal force. The radius must be more than zero.
          virtual Float64 GetTurningRadius() const = 0;
 
          /// Returns the type of centrifugal force

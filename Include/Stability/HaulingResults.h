@@ -25,7 +25,7 @@
 
 #include <Stability/StabilityExp.h>
 #include <Stability/Results.h>
-#include <WBFLGenericBridgeTools/AlternativeTensileStressCalculator.h>
+#include <GenericBridgeModel/AlternativeTensileStress.h>
 #include <array>
 #include <vector>
 
@@ -87,13 +87,12 @@ namespace WBFL
          std::array<Corner, 2> FScrCorner; ///< corner for FScrMin. Array indices are [HaulingSlope]
 
 #if defined REBAR_FOR_DIRECT_TENSION
-         gbtAlternativeTensileStressRequirements altTensionRequirements[2][3]; ///< details of the auxiliary tension reinforcement requirements. Array indices are [HaulingSlope][ImpactDirection] 
+         WBFL::GenericBridgeTools::AlternativeTensileStressRequirements altTensionRequirements[2][3]; ///< details of the auxiliary tension reinforcement requirements. Array indices are [HaulingSlope][ImpactDirection] 
 #else
    // use if lateral loads are considered
-         gbtAlternativeTensileStressRequirements altTensionRequirements[2][3][2]; ///< details of the auxiliary tension reinforcement requirements. Array indices are [HaulingSlope][ImpactDirection][WindDirection]
+         WBFL::GenericBridgeTools::AlternativeTensileStressRequirements altTensionRequirements[2][3][2]; ///< details of the auxiliary tension reinforcement requirements. Array indices are [HaulingSlope][ImpactDirection][WindDirection]
 #endif
       };
-
 
       /// Analysis results for hauling stability analysis
       class STABILITYCLASS HaulingResults : public Results
@@ -151,14 +150,6 @@ namespace WBFL
          std::array<ImpactDirection, 2> FScrImpactDirection; ///< impact direction associated with the minimum factor of safety against cracking. Array indices are [HaulingSlope].
          std::array<WindDirection, 2> FScrWindDirection;   ///< wind direction associated with the minimum factor of safety against cracking. Array indices are [HaulingSlope].
          std::array<Corner, 2> FScrCorner; ///< corner associated with the minimum factor of safety against cracking. Array indices are [HaulingSlope].
-
-         Float64 ThetaMax[2][3][2];    ///< maximum tilt angle of the cracked section. Array indices are [HaulingSlope][ImpactDirection][WindDirection].
-         Float64 FsFailure[2][3][2];   ///< factor of safety against failure. Array indices are [HaulingSlope][ImpactDirection][WindDirection].
-         Float64 AdjFsFailure[2][3][2]; ///< adjusted FS against failure (if FSfailure < FScr then FSfailure = FScr). Array indices are [HaulingSlope][ImpactDirection][WindDirection].
-         std::array<ImpactDirection, 2> FSfImpactDirection; ///< impact direction associated with the minimum factor of safety against failure. Array indices are [HaulingSlope].
-         std::array<WindDirection, 2> FSfWindDirection;   ///< wind direction associated with the minimum factor of safety against failure. Array indices are [HaulingSlope].
-         std::array<Float64, 2> MinFsFailure; ///< minimum factor of safety against failure. Array indices are [HaulingSlope].
-         std::array<Float64, 2> MinAdjFsFailure; ///< corresponding adjusted minimum factor of safety against failure. Array indices are [HaulingSlope].
 
          bool bRolloverStability[2][3][2]; ///< there is a rollover instability. Array indices are [HaulingSlope][ImpactDirection][WindDirection].
          Float64 ThetaRollover[2][3][2]; ///< minimum tilt angle that causes roll over (> 0 girder tilts CCW, < 0 girder tilts CW. Array indices are [HaulingSlope][ImpactDirection][WindDirection].

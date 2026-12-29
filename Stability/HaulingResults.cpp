@@ -71,7 +71,6 @@ HaulingSectionResult::HaulingSectionResult()
    FScrWindDirection.fill(WindDirection::Left);
    FScrCorner.fill(Corner::BottomLeft);
 
-
    for (int s = 0; s < 2; s++)
    {
       HaulingSlope slope = (HaulingSlope)s;
@@ -126,11 +125,6 @@ HaulingResults::HaulingResults()
       FScrWindDirection[+slope] = WindDirection::Left;
       FScrCorner[+slope] = Corner::TopLeft;
 
-      FSfImpactDirection[+slope] = ImpactDirection::NoImpact;
-      FSfWindDirection[+slope] = WindDirection::Left;
-      MinFsFailure[+slope] = Float64_Max;
-      MinAdjFsFailure[+slope] = Float64_Max;
-
       FSroImpactDirection[+slope] = ImpactDirection::NoImpact;
       FSroWindDirection[+slope] = WindDirection::Left;
       MinFsRollover[+slope] = Float64_Max;
@@ -146,11 +140,6 @@ HaulingResults::HaulingResults()
          }
       }
    }
-
-
-   memset((void*)ThetaMax, 0, sizeof(ThetaMax));
-   memset((void*)FsFailure, 0, sizeof(FsFailure));
-   memset((void*)AdjFsFailure, 0, sizeof(AdjFsFailure));
 
    memset((void*)ThetaRollover, 0, sizeof(ThetaRollover));
    memset((void*)FsRollover,0,sizeof(FsRollover));

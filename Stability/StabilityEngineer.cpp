@@ -31,11 +31,8 @@
 #include <LRFD\ConcreteUtil.h>
 #include <Math\CubicSolver.h>
 
-#include <WBFLGenericBridge.h>
-#include <WBFLGenericBridge_i.c>
-#include <WBFLGenericBridgeTools.h>
-#include <WBFLGenericBridgeTools_i.c>
-#include <WBFLGeometry_i.c>
+#include <GeomModel/ShapeProperties.h>
+#include <optional>
 
 #define LCID_GIRDER 0
 #define LCID_WIND   1
@@ -46,9 +43,51 @@
 
 using namespace WBFL::Stability;
 using namespace WBFL::FEA2D;
+using WBFL::GenericBridgeTools::AlternativeTensileStressInput;
+using WBFL::GenericBridgeTools::AlternativeTensileStressRequirements;
 
 namespace
 {
+   // The girder section and its bonded reinforcement, without the stresses. There isn't one if the higher tension stress limit isn't used.
+   std::optional<AlternativeTensileStressInput> CreateBondedSection(const IAlternateTensStressDataProvider* pProvider, const IStabilityProblem& problem, Float64 X)
+   {
+      const auto& concrete = problem.GetConcrete();
+      if (pProvider == nullptr || concrete.GetType() == WBFL::Materials::ConcreteType::UHPC) return std::nullopt;
+
+      // move the shape to centroid/stress point coordinates
+      const auto girder = pProvider->GetGirderShape(X);
+      PRECONDITION_NOT_NULL(girder);
+      const auto properties = girder->GetProperties();
+      std::shared_ptr<WBFL::Geometry::Shape> shape = girder->CreateClone();
+      shape->Offset(-properties.GetCentroid().X(), -properties.GetCentroid().Y());
+
+      AlternativeTensileStressInput input;
+      input.shape = shape;
+      input.Ytg = properties.GetYtop();
+      input.rebarSection = pProvider->GetRebarSection(X);
+      input.fy = problem.GetRebarYieldStrength();
+      input.MaxCoverToUseHigherTensionStressLimit = problem.GetMaxCoverToUseHigherTensionStressLimit();
+      input.fsMax = WBFL::Units::ConvertToSysUnits(30.0, WBFL::Units::Measure::KSI);
+      input.concreteType = concrete.GetType();
+      input.fc = concrete.GetFc();
+      input.bHasFct = concrete.HasAggSplittingStrength();
+      input.Fct = concrete.GetAggSplittingStrength();
+      input.density = concrete.GetDensity();
+      return input;
+   }
+
+   // Stresses are at the corners of the girder
+   template <class Stresses>
+   AlternativeTensileStressRequirements CalculateRequirements(AlternativeTensileStressInput input, const std::array<Point, 4>& points, const Stresses& f)
+   {
+      const auto get_point = [&](Corner corner) { return WBFL::Geometry::Point3d(points[+corner].X(), points[+corner].Y(), f[+corner]); };
+      input.pntTopLeft = get_point(Corner::TopLeft);
+      input.pntTopRight = get_point(Corner::TopRight);
+      input.pntBottomLeft = get_point(Corner::BottomLeft);
+      input.pntBottomRight = get_point(Corner::BottomRight);
+      return WBFL::GenericBridgeTools::CalculateAlternativeTensileStressRequirements(input);
+   }
+
    // Records the effective prestress force and its eccentricities for each prestress name and adds the
    // corner stresses due to prestressing to the section results.
    // SectionResult is LiftingSectionResult, HaulingSectionResult, or OneEndSeatedSectionResult
@@ -134,6 +173,43 @@ OneEndSeatedCheckArtifact StabilityEngineer::CheckOneEndSeated(const IGirder* pG
    OneEndSeatedResults results = AnalyzeOneEndSeated(pGirder, pStabilityProblem);
    OneEndSeatedCheckArtifact artifact(results, criteria);
    return artifact;
+}
+
+namespace
+{
+   /// Vertical moment due to the horizontal component of the tension force in inclined lifting cables.
+   /// PCI CB-02-26, 2nd edition, Eq. 3.5.2-5: Mhz = Ph*{ yt + ylift - Dcamber*[(Ls/Lg)^2 - ((Lg - 2x)/Lg)^2] }
+   ///
+   /// The camber raises the section toward the line between the lifting devices. The factor in brackets times the camber is the rise at x.
+   /// Don't use yr here. It is the distance from the roll axis to the center of mass of the whole cambered girder, for the equilibrium angle and the factors of safety.
+   Float64 ComputeMhz(Float64 Ph, Float64 yt, Float64 ylift, Float64 camber, Float64 Ls, Float64 Lg, Float64 x)
+   {
+      return Ph * (yt + ylift - camber * (pow(Ls / Lg, 2) - pow((Lg - 2 * x) / Lg, 2)));
+   }
+
+   /// Lateral moment due to the horizontal component of the tension force in inclined lifting cables that is independent of the girder rotation.
+   /// PCI CB-02-26, 2nd edition, Eq. 3.5.2-7: Mhyi = Ph*me*{ elift + Dsweep*[(Ls/Lg)^2 - ((Lg - 2x)/Lg)^2] }
+   ///
+   /// The force acts on the line between the lifting devices, and the moment arm is the distance from this line to the girder at x. The sweep is a parabola,
+   /// so the factor in brackets times the full sweep is the distance at x.
+   ///
+   /// Don't use the lateral eccentricity of the center of mass, ei (Eq. 3.3.2), in place of elift + Dsweep. It has the sweep times the offset factor Fo, which locates the center
+   /// of mass of the whole girder for the equilibrium angle, so the sweep would be reduced twice. It also has the eccentricity of the overhang brackets.
+   /// They move the center of mass, but they don't move the girder away from the line between the lifting devices.
+   Float64 ComputeMhyi(Float64 Ph, Float64 me, Float64 elift, Float64 sweep, Float64 Ls, Float64 Lg, Float64 x)
+   {
+      return Ph * me * (elift + sweep * (pow(Ls / Lg, 2) - pow((Lg - 2 * x) / Lg, 2)));
+   }
+
+   /// Lateral moment due to the horizontal component of the tension force in inclined lifting cables that depends on the girder rotation.
+   /// PCI CB-02-26, 2nd edition, Eq. 3.5.2-8: Mhyd = Ph*me*(Dgirder*sin(theta)), with sin(theta) = theta as in Eq. 3.5.2-13
+   ///
+   /// Dgirder is the lateral deflection at the section under consideration, from the full weight of the girder applied laterally. Don't use zo here. It is the
+   /// deflection of the center of mass of the whole girder, for the equilibrium angle and the factors of safety.
+   Float64 ComputeMhyd(Float64 Ph, Float64 me, Float64 Dgirder, Float64 theta)
+   {
+      return Ph * me * Dgirder * theta;
+   }
 }
 
 void StabilityEngineer::PrepareResults(const IGirder* pGirder,const IStabilityProblem* pStabilityProblem,Results& results) const
@@ -252,12 +328,20 @@ void StabilityEngineer::Analyze(const IGirder* pGirder,const IStabilityProblem* 
    {
       ImpactDirection impact = (ImpactDirection)i;
       results.Zo[+impact] = IM[+impact]*zo;
-      results.ZoWind[+impact] = zo*results.Wwind/Wg; // impact cancels out; dividing by it fails for 100% upward impact
+
+      // PCI CB-02-26 (2nd edition), Eq. 3.4.3-6: zWS = zo(WS)/W. W is the weight with impact and zo is the deflection for that weight, so
+      // impact cancels out: a bump in the road doesn't change the wind force or the lateral stiffness of the girder. Don't multiply
+      // this by the impact factor. (Impact is left out here because dividing by it fails for 100% upward impact.)
+      results.ZoWind[+impact] = zo*results.Wwind/Wg;
    }
 }
 
 void StabilityEngineer::AnalyzeLifting(const IGirder* pGirder,const ILiftingStabilityProblem* pStabilityProblem,LiftingResults& results) const
 {
+   // The horizontal force in the cables is infinite for an angle of zero. These comparisons are also false for NaN.
+   const Float64 liftAngle = pStabilityProblem->GetLiftAngle();
+   PRECONDITIONX(0.0 < liftAngle && ::IsLE(liftAngle, PI_OVER_2), _T("The angle of the lifting cables must be more than 0 and not more than 90 degrees from the horizontal"));
+
    FEA2D::Model model;
    Analyze(pGirder,pStabilityProblem,results,model);
 
@@ -278,9 +362,14 @@ void StabilityEngineer::AnalyzeLifting(const IGirder* pGirder,const ILiftingStab
 
    const auto& IM = results.ImpactFactor;
 
+   // Distance from the center of mass, including camber, up to the roll axis. The Analyze method uses the absolute value, because the roll axis is normally below a girder
+   // on a truck. The sign matters for a hanging girder: if the roll axis is at or below the center of mass (Dra <= 0) nothing brings the girder back when it tilts,
+   // so it is unstable (PCI CB-02-26, 2nd edition, 3.3.2). See the stability check below.
+   results.Dra.fill(results.Yr - results.OffsetFactor*(pStabilityProblem->GetCamberMultiplier()*pStabilityProblem->GetCamber() + pGirder->GetPrecamber()));
+
    // horizontal component of force due to inclined lifting cables
    // negative value because it causes compression
-   results.Plift = -(Wg/2)*tan(PI_OVER_2 - pStabilityProblem->GetLiftAngle());
+   results.Plift = -(Wg/2)*tan(PI_OVER_2 - liftAngle);
    results.Plift = ::IsZero(results.Plift) ? 0.0 : results.Plift;
 
    if (::IsLT(Max(Wtop, Wbot) / 2, Xleft))
@@ -291,7 +380,6 @@ void StabilityEngineer::AnalyzeLifting(const IGirder* pGirder,const ILiftingStab
       results.AssumedTiltDirection = GirderSide::Right;
    }
 
-   CHECK( !IsZero(pStabilityProblem->GetLiftAngle()) );
    for ( IndexType i = 0; i < 3; i++ )
    {
       ImpactDirection impact = (ImpactDirection)i;
@@ -300,6 +388,14 @@ void StabilityEngineer::AnalyzeLifting(const IGirder* pGirder,const ILiftingStab
       if ( results.Plift < 0 )
       {
          // inclined cables cause compression
+         if (results.Pcrit <= fabs(IM[+impact]*results.Plift))
+         {
+            // The girder buckles laterally. The magnification factor (PCI CB-02-26, 2nd edition, Eq. 3.5.2-16) isn't valid: it is infinite at the critical load,
+            // and negative above it. A negative factor moves the center of gravity to the wrong side, so the girder would seem to be stable.
+            // This isn't an error in the input. The girder is unstable for this case, see below.
+            results.bIsBuckled[+impact] = true;
+            continue;
+         }
          results.emag[+impact] = 1/(1 - fabs(IM[+impact]*results.Plift/results.Pcrit)); // lateral deflection multiplier
       }
       else
@@ -326,6 +422,15 @@ void StabilityEngineer::AnalyzeLifting(const IGirder* pGirder,const ILiftingStab
    {
       ImpactDirection impact = (ImpactDirection)i;
 
+      if (results.bIsBuckled[+impact])
+      {
+         results.bIsStable[+impact].fill(false);
+         results.FScrMin = 0;
+         results.MinFsFailure = 0;
+         results.MinAdjFsFailure = 0;
+         continue;
+      }
+
       // magnify lateral deflections due to horizontal component of lifting cable force
       results.Zo[+impact]     *= results.emag[+impact]; // emag includes impact
       results.ZoWind[+impact] *= results.emag[+impact];
@@ -338,7 +443,7 @@ void StabilityEngineer::AnalyzeLifting(const IGirder* pGirder,const ILiftingStab
       // compute the lateral eccentricity of the girder self-weight due to the wind load
       results.EccWind[+impact] = results.Wwind*results.Ywind[+impact]/(IM[+impact]*Wg);
 
-      // if the roll axis is below the center of mass for a hanging girder, it is unstable.
+      // if the roll axis is below the center of mass for a hanging girder, it is unstable (Dra is negative).
       // the girder will have to turn completely over to achieve equilibrium
 
       // Compute tilt equilibrium angle
@@ -379,7 +484,15 @@ void StabilityEngineer::AnalyzeLifting(const IGirder* pGirder,const ILiftingStab
 
    Float64 fr = concrete.GetFlexureFr();
 
-   Float64 SupportPlacementTolerance = pStabilityProblem->GetSupportPlacementTolerance();
+   // Lateral position of the girder for the moment of the inclined lift cables, see ComputeMhyi
+   Float64 eLift = pStabilityProblem->GetSupportPlacementTolerance();
+   Float64 initialSweep = results.LateralSweep;
+   if (pStabilityProblem->IncludeLateralRollAxisOffset())
+   {
+      // PCI's equations are for symmetric girders. For the others, the lifting devices aren't over the centroid, and the girder also has a lateral camber.
+      eLift += results.Xleft;
+      initialSweep += fabs(pStabilityProblem->GetLateralCamber());
+   }
 
    // this parameter is used to compute the moment arm for the horizontal force in the inclined
    // lift cable measured transversely from the laterally deflected beam.
@@ -398,23 +511,7 @@ void StabilityEngineer::AnalyzeLifting(const IGirder* pGirder,const ILiftingStab
 
       sectionResult.AnalysisPointIndex = analysisPointIdx++;
 
-      CComPtr<IRebarSection> rebarSection;
-      CComPtr<IShape> shape;
-      if (pAlternateTensStressDataProvider)
-      {
-         pAlternateTensStressDataProvider->CreateRebarSection(X, &rebarSection);
-         pAlternateTensStressDataProvider->GetGirderShape(X, &shape); // this is in girder section coordinates
-
-         // position the shape in centroidal/stress point coordinates
-         CComPtr<IShapeProperties> props;
-         shape->get_ShapeProperties(&props);
-         CComPtr<IPoint2d> pntCG;
-         props->get_Centroid(&pntCG);
-         Float64 x, y;
-         pntCG->Location(&x, &y);
-         CComQIPtr<IXYPosition> position(shape);
-         position->Offset(-x, -y);
-      }
+      const auto bondedSection = CreateBondedSection(pAlternateTensStressDataProvider.get(), *pStabilityProblem, X);
 
       // eccentricity of horizontal load due to inclined cable at X
       sectionResult.OffsetFactor = pow((Lg - 2*a)/Lg,2) - pow((Lg - 2*X)/Lg,2);
@@ -437,6 +534,19 @@ void StabilityEngineer::AnalyzeLifting(const IGirder* pGirder,const ILiftingStab
 
       Float64 D = Ixx*Iyy - Ixy*Ixy;
 
+      // Lateral deflections at this section, relative to the lift points, for the full girder weight and the wind.
+      // The FEM model has the loads and the stiffness of the vertical direction. Adjust for the lateral stiffness as in ComputeZo.
+      Float64 dx,dyGirder,dyWind,rz;
+      model.ComputePOIDeflections(LCID_GIRDER,poiID,LoadOrientation::Member,&dx,&dyGirder,&rz);
+      model.ComputePOIDeflections(LCID_WIND,poiID,LoadOrientation::Member,&dx,&dyWind,&rz);
+      const Float64 girderDeflection = -dyGirder*Ixx/Iyy;
+      const Float64 windDeflection   = -dyWind*Ixx/Iyy;
+      for (IndexType i = 0; i < 3; i++)
+      {
+         sectionResult.GirderDeflection[i] = results.emag[i]*IM[i]*girderDeflection;
+         sectionResult.WindDeflection[i]   = results.emag[i]*windDeflection; // impact doesn't change the wind deflection, see PrepareResults
+      }
+
       std::array<Point,4> pntStress;
       pGirder->GetStressPoints(X, &pntStress[+Corner::TopLeft], &pntStress[+Corner::TopRight], &pntStress[+Corner::BottomLeft], &pntStress[+Corner::BottomRight]);
 
@@ -450,7 +560,9 @@ void StabilityEngineer::AnalyzeLifting(const IGirder* pGirder,const ILiftingStab
          Plift = 0; // X is not between the lifting devices so there isn't any axial load due to the inclined cable
       }
 
-      Float64 MxLift = -Plift*results.Dra[+ImpactDirection::NoImpact];
+      // Ytop is the elevation of the centroid measured from the top of the girder, so it is negative
+      const Float64 camber = pStabilityProblem->GetCamberMultiplier()*pStabilityProblem->GetCamber() + pGirder->GetPrecamber();
+      Float64 MxLift = ComputeMhz(-Plift, -Ytop, pStabilityProblem->GetYRollAxis(), camber, Lg - 2*a, Lg, X);
       Float64 MyLift = 0;
       Float64 MxGirder = sectionResult.Mg;
       Float64 MyGirder = 0;
@@ -526,7 +638,9 @@ void StabilityEngineer::AnalyzeLifting(const IGirder* pGirder,const ILiftingStab
                {
                   Float64 windSign = (wind == WindDirection::Left ? 1 : -1);
 
-                  if (IsZero(Plift))
+                  // PCI's W is the effective weight, with impact. The cable force is from this weight, so it is the same force for the stresses and for cracking.
+                  const Float64 Ph = -IM[+impact]*Plift;
+                  if (IsZero(Ph))
                   {
                      // if there isn't a lifting force, the force cannot be eccentric
                      sectionResult.eh[+impact][+wind] = 0;
@@ -534,15 +648,22 @@ void StabilityEngineer::AnalyzeLifting(const IGirder* pGirder,const ILiftingStab
                   }
                   else
                   {
-                     // Because there is lateral deflection of the girder, the force in the inclined lift cable creates a moment about the Y-axis
-                     // Compute the eccentricity of the force and the moment at this section
-                     sectionResult.eh[+impact][+wind] = SupportPlacementTolerance*results.emag[+impact] * (1 - sectionResult.OffsetFactor) + (results.EccLateralSweep[+impact] + windSign*results.ZoWind[+impact])*sectionResult.OffsetFactor;
-                     sectionResult.Mh[+impact][+wind] = -Plift*sectionResult.eh[+impact][+wind];
+                     // The force in the inclined lift cables acts on the line between the lifting devices. It causes a moment about the Y-axis because the girder isn't on this line.
+                     const Float64 Mhyi = ComputeMhyi(Ph, results.emag[+impact], eLift, initialSweep, Lg - 2 * a, Lg, X);
+
+                     // PCI has no equation for the wind. It moves the girder away from the line between the lifting devices, like the deflection of the tilted girder.
+                     // WindDeflection includes the magnification factor.
+                     const Float64 Mwind = Ph*windSign*sectionResult.WindDeflection[+impact];
+
+                     sectionResult.Mh[+impact][+wind] = Mhyi + Mwind;
+                     sectionResult.eh[+impact][+wind] = sectionResult.Mh[+impact][+wind] / Ph;
                   }
 
                   // stress due to lateral loads caused by the girder being tilted
                   //Float64 Mx = 0;
-                  Float64 My = -1.0*IM[+impact] * ((sectionResult.Mg - Plift*results.Zo[+impact])*results.ThetaEq[+impact][+wind] + sectionResult.Mh[+impact][+wind]);
+                  const Float64 theta = results.ThetaEq[+impact][+wind];
+                  const Float64 Mhyd = ComputeMhyd(Ph, results.emag[+impact], IM[+impact]*girderDeflection, theta);
+                  Float64 My = -1.0 * (IM[+impact]*sectionResult.Mg*theta + Mhyd + sectionResult.Mh[+impact][+wind]);
                   Float64 f = ((My*Ixx/* + Mx*Ixy*/)*pntStress[+corner].X() - (/*Mx*Iyy + */My*Ixy)*pntStress[+corner].Y()) / D;
                   if (results.AssumedTiltDirection == GirderSide::Right)
                   {
@@ -610,7 +731,8 @@ void StabilityEngineer::AnalyzeLifting(const IGirder* pGirder,const ILiftingStab
                      }
                   }
 
-                  Float64 m = IM[+impact] * sectionResult.Mg - Plift*results.Zo[+impact];
+                  // the lateral moment for a rotation of 1 radian, the denominator of PCI Eq. 3.5.2-13
+                  Float64 m = IM[+impact] * sectionResult.Mg + ComputeMhyd(Ph, results.emag[+impact], IM[+impact]*girderDeflection, 1.0);
 
                   Float64 theta_crack = (IsZero(m) ? ::BinarySign(results.ThetaEq[+impact][+wind])*THETA_MAX : mcr / m);
 
@@ -701,49 +823,17 @@ void StabilityEngineer::AnalyzeLifting(const IGirder* pGirder,const ILiftingStab
          } // next corner
 
          // compute rebar requirements for tension stresses
-         if (pAlternateTensStressDataProvider && concrete.GetType() != WBFL::Materials::ConcreteType::UHPC)
+         if (bondedSection)
          {
-            gbtAlternativeTensileStressRequirements altTensionRequirements;
-
-            CComPtr<IShapeProperties> sp;
-            shape->get_ShapeProperties(&sp);
-            sp->get_Ytop(&altTensionRequirements.Ytg);
-
-            altTensionRequirements.shape = shape;
-            altTensionRequirements.rebarSection = rebarSection;
-            altTensionRequirements.fy = pStabilityProblem->GetRebarYieldStrength();
-            altTensionRequirements.MaxCoverToUseHigherTensionStressLimit = pStabilityProblem->GetMaxCoverToUseHigherTensionStressLimit();
-            altTensionRequirements.fsMax = WBFL::Units::ConvertToSysUnits(30.0, WBFL::Units::Measure::KSI);
-            altTensionRequirements.bLimitBarStress = true;
-            altTensionRequirements.concreteType = concrete.GetType();
-            altTensionRequirements.fc = concrete.GetFc();
-            altTensionRequirements.bHasFct = concrete.HasAggSplittingStrength();
-            altTensionRequirements.Fct = concrete.GetAggSplittingStrength();
-            altTensionRequirements.density = concrete.GetDensity();
-
 #if defined REBAR_FOR_DIRECT_TENSION
-            altTensionRequirements.pntTopLeft.Move(    pntStress[+Corner::TopLeft].X(),     pntStress[+Corner::TopLeft].Y(),     sectionResult.fDirect[+impact][+Corner::TopLeft]);
-            altTensionRequirements.pntTopRight.Move(   pntStress[+Corner::TopRight].X(),    pntStress[+Corner::TopRight].Y(),    sectionResult.fDirect[+impact][+Corner::TopRight]);
-            altTensionRequirements.pntBottomLeft.Move( pntStress[+Corner::BottomLeft].X(),  pntStress[+Corner::BottomLeft].Y(),  sectionResult.fDirect[+impact][+Corner::BottomLeft]);
-            altTensionRequirements.pntBottomRight.Move(pntStress[+Corner::BottomRight].X(), pntStress[+Corner::BottomRight].Y(), sectionResult.fDirect[+impact][+Corner::BottomRight]);
-
-            gbtComputeAlternativeStressRequirements(&altTensionRequirements);
-            sectionResult.altTensionRequirements[+impact] = altTensionRequirements;
-#else 
-            for (IndexType w = 0; w < 2; w++)
+            sectionResult.altTensionRequirements[+impact] = CalculateRequirements(*bondedSection, pntStress, sectionResult.fDirect[+impact]);
+#else
+            for (auto wind : { WindDirection::Left, WindDirection::Right })
             {
-               WindDirection wind = (WindDirection)w;
-
-               altTensionRequirements.pntTopLeft.Move    (pntStress[+Corner::TopLeft].X(),     pntStress[+Corner::TopLeft].Y(),     sectionResult.f[+impact][+wind][+Corner::TopLeft]);
-               altTensionRequirements.pntTopRight.Move   (pntStress[+Corner::TopRight].X(),    pntStress[+Corner::TopRight].Y(),    sectionResult.f[+impact][+wind][+Corner::TopRight]);
-               altTensionRequirements.pntBottomLeft.Move (pntStress[+Corner::BottomLeft].X(),  pntStress[+Corner::BottomLeft].Y(),  sectionResult.f[+impact][+wind][+Corner::BottomLeft]);
-               altTensionRequirements.pntBottomRight.Move(pntStress[+Corner::BottomRight].X(), pntStress[+Corner::BottomRight].Y(), sectionResult.f[+impact][+wind][+Corner::BottomRight]);
-
-               gbtComputeAlternativeStressRequirements(&altTensionRequirements);
-               sectionResult.altTensionRequirements[+impact][+wind] = altTensionRequirements;
+               sectionResult.altTensionRequirements[+impact][+wind] = CalculateRequirements(*bondedSection, pntStress, sectionResult.f[+impact][+wind]);
             }
 #endif // REBAR_FOR_DIRECT_TENSION
-         } // if segment
+         }
       } // next impact
 
       results.vSectionResults.push_back(sectionResult);
@@ -913,6 +1003,10 @@ void StabilityEngineer::AnalyzeOneEndSeated(const IGirder * pGirder, const IOneE
    results.Lb = Lb;
    results.Hroll = h_roll;
    results.Ktheta = Ktheta;
+   // PCI CB-02-26, 2nd edition, Eq. 3.4.1-7. Don't subtract the bunking tolerance. The roll center is at the centerline of the truck, so the tolerance is part of the
+   // eccentricity of the center of mass, ei = ebunk + esweep (3.4.1). PCI's example (5.3.5) has it in ei and also subtracts it from zmax, which counts it twice.
+   // For a girder on bearings the roll center is at the centerline of the girder, so there the offset is only in zmax (Eq. 3.4.5-6 and 3.4.5-9).
+   // The sweep growth for hauling (PCI's sweep is 1/8 in per 10 ft + 1 in) is another 1 in. It is part of the sweep, see PrepareResults.
    results.Zmax = Wcc / 2;
 
    for (int i = 0; i < 3; i++)
@@ -959,23 +1053,7 @@ void StabilityEngineer::AnalyzeOneEndSeated(const IGirder * pGirder, const IOneE
 
       sectionResult.AnalysisPointIndex = analysisPointIdx++;
 
-      CComPtr<IRebarSection> rebarSection;
-      CComPtr<IShape> shape;
-      if (pAlternateTensStressDataProvider)
-      {
-         pAlternateTensStressDataProvider->CreateRebarSection(X, &rebarSection);
-         pAlternateTensStressDataProvider->GetGirderShape(X, &shape); // this is in girder section coordinates
-
-         // position the shape in centroidal/stress point coordinates
-         CComPtr<IShapeProperties> props;
-         shape->get_ShapeProperties(&props);
-         CComPtr<IPoint2d> pntCG;
-         props->get_Centroid(&pntCG);
-         Float64 x, y;
-         pntCG->Location(&x, &y);
-         CComQIPtr<IXYPosition> position(shape);
-         position->Offset(-x, -y);
-      }
+      const auto bondedSection = CreateBondedSection(pAlternateTensStressDataProvider.get(), *pStabilityProblem, X);
 
       // Get forces from external loads
       Float64 fx, fy, mz;
@@ -1083,7 +1161,7 @@ void StabilityEngineer::AnalyzeOneEndSeated(const IGirder * pGirder, const IOneE
                if (results.bRotationalStability[+impact][+wind])
                {
                   Float64 windSign = (wind == WindDirection::Left ? 1 : -1);
-                  Float64 Zt = windSign * im * results.ZoWind[+ImpactDirection::NoImpact]; // using NoImpact because we scale by IM here
+                  Float64 Zt = windSign * results.ZoWind[+impact]; // impact cancels out, see PrepareResults
                   Float64 Mot = results.Mot[+wind];
                   Float64 ei = results.EccLateralSweep[+impact];
 
@@ -1211,48 +1289,17 @@ void StabilityEngineer::AnalyzeOneEndSeated(const IGirder * pGirder, const IOneE
             } // next wind direction
          } // next corner
 
-         if (pAlternateTensStressDataProvider && concrete.GetType() != WBFL::Materials::ConcreteType::UHPC)
+         if (bondedSection)
          {
-            gbtAlternativeTensileStressRequirements altTensionRequirements;
-
-            CComPtr<IShapeProperties> sp;
-            shape->get_ShapeProperties(&sp);
-            sp->get_Ytop(&altTensionRequirements.Ytg);
-
-            altTensionRequirements.shape = shape;
-            altTensionRequirements.rebarSection = rebarSection;
-            altTensionRequirements.fy = pStabilityProblem->GetRebarYieldStrength();
-            altTensionRequirements.MaxCoverToUseHigherTensionStressLimit = pStabilityProblem->GetMaxCoverToUseHigherTensionStressLimit();
-            altTensionRequirements.fsMax = WBFL::Units::ConvertToSysUnits(30.0, WBFL::Units::Measure::KSI);
-            altTensionRequirements.bLimitBarStress = true;
-            altTensionRequirements.concreteType = concrete.GetType();
-            altTensionRequirements.fc = concrete.GetFc();
-            altTensionRequirements.bHasFct = concrete.HasAggSplittingStrength();
-            altTensionRequirements.Fct = concrete.GetAggSplittingStrength();
-            altTensionRequirements.density = concrete.GetDensity();
-
 #if defined REBAR_FOR_DIRECT_TENSION
-            altTensionRequirements.pntTopLeft.Move(    pntStress[+Corner::TopLeft].X(),     pntStress[+Corner::TopLeft].Y(),     sectionResult.fDirect[+impact][+Corner::TopLeft]);
-            altTensionRequirements.pntTopRight.Move(   pntStress[+Corner::TopRight].X(),    pntStress[+Corner::TopRight].Y(),    sectionResult.fDirect[+impact][+Corner::TopRight]);
-            altTensionRequirements.pntBottomLeft.Move( pntStress[+Corner::BottomLeft].X(),  pntStress[+Corner::BottomLeft].Y(),  sectionResult.fDirect[+impact][+Corner::BottomLeft]);
-            altTensionRequirements.pntBottomRight.Move(pntStress[+Corner::BottomRight].X(), pntStress[+Corner::BottomRight].Y(), sectionResult.fDirect[+impact][+Corner::BottomRight]);
-
-            gbtComputeAlternativeStressRequirements(&altTensionRequirements);
-            sectionResult.altTensionRequirements[+impact] = altTensionRequirements;
+            sectionResult.altTensionRequirements[+impact] = CalculateRequirements(*bondedSection, pntStress, sectionResult.fDirect[+impact]);
 #else
-            for (int w = 0; w < 2; w++)
+            for (auto wind : { WindDirection::Left, WindDirection::Right })
             {
-               WindDirection wind = (WindDirection)w;
-               altTensionRequirements.pntTopLeft.Move(    pntStress[+Corner::TopLeft].X(),     pntStress[+Corner::TopLeft].Y(),     sectionResult.f[+impact][+wind][+Corner::TopLeft]);
-               altTensionRequirements.pntTopRight.Move(   pntStress[+Corner::TopRight].X(),    pntStress[+Corner::TopRight].Y(),    sectionResult.f[+impact][+wind][+Corner::TopRight]);
-               altTensionRequirements.pntBottomLeft.Move( pntStress[+Corner::BottomLeft].X(),  pntStress[+Corner::BottomLeft].Y(),  sectionResult.f[+impact][+wind][+Corner::BottomLeft]);
-               altTensionRequirements.pntBottomRight.Move(pntStress[+Corner::BottomRight].X(), pntStress[+Corner::BottomRight].Y(), sectionResult.f[+impact][+wind][+Corner::BottomRight]);
-
-               gbtComputeAlternativeStressRequirements(&altTensionRequirements);
-               sectionResult.altTensionRequirements[+impact][+wind] = altTensionRequirements;
+               sectionResult.altTensionRequirements[+impact][+wind] = CalculateRequirements(*bondedSection, pntStress, sectionResult.f[+impact][+wind]);
             }
 #endif // REBAR_FOR_DIRECT_TENSION
-         } // if segment
+         }
       } // next impact
 
       results.vSectionResults.push_back(sectionResult);
@@ -1280,73 +1327,18 @@ void StabilityEngineer::AnalyzeOneEndSeated(const IGirder * pGirder, const IOneE
 
          Float64 im = IM[+impact];
 
-         Float64 Zt = windSign * im * results.ZoWind[+ImpactDirection::NoImpact];
+         Float64 Zt = windSign * results.ZoWind[+impact]; // impact cancels out, see PrepareResults
          Float64 Mot = results.Mot[+wind];
 
          if (results.bRotationalStability[+impact][+wind])
          {
             ////////////////////////////////////////
-            // Factor of Safety Against Failure
-            ////////////////////////////////////////
-            
-            // This usually doesn't control because rollover will occur at a smaller angle then failure
-            // However, we don't know this to be true in all cases so we compute FSf
-            
-            // compute theta max... PCI examples use a numerical solver in mathcad, however I derived the closed form solution.
-            // (See SupportingDocuments folder for derivation)
-
-            if (0 < results.ThetaEq[+impact][+wind] && ::IsLE(results.ThetaEq[+impact][+wind], alpha))
-            {
-               // girder is tilted to the left (CCW rotation, but it isn't tilted more than the superelevation
-               // Mr = Ktheta(theta_roll - alpha) which is < 0
-               // the girder is going to fail on the left side if it does not tilt at least equal to the superelevation
-               // In the special case that theta_max = alpha, Mr is 0 and for equilibrium, Ma also must be zero
-               // This is a perfectly balanced case and failure will not occur
-               results.ThetaMax[+impact][+wind] = 0;
-               results.FsFailure[+impact][+wind] = Float64_Max;
-            }
-            else
-            {
-               Float64 theta_max;
-               if (IsZero(im * Wg))
-               {
-                  theta_max = THETA_MAX;
-               }
-               else
-               {
-                  Float64 sign = (results.ThetaEq[+impact][+wind] < 0 ? -1 : 1); // let equilibrium angle determine direction of failure mode
-
-                  Float64 Z = Zt + ei + Mot / (im * Wg) + (im * results.Zo[+ImpactDirection::NoImpact] + results.Dra[+ImpactDirection::NoImpact] + sign * 2.5 * Zt) * alpha;
-                  Float64 S = alpha * alpha + sign * Z / (2.5 * im * results.Zo[+ImpactDirection::NoImpact]);
-
-                  CHECK(0 <= S);
-                  theta_max = alpha + sign * sqrt(S);
-               }
-               theta_max = std::clamp(theta_max, -THETA_MAX, THETA_MAX);
-               results.ThetaMax[+impact][+wind] = theta_max;
-               CHECK(::BinarySign(results.ThetaEq[+impact][+wind]) == ::BinarySign(theta_max));
-
-               Float64 Mr = Ktheta * (theta_max - alpha); // resisting moment
-               Float64 Ma = im * Wg * ((im * results.Zo[+ImpactDirection::NoImpact] * theta_max + Zt) * (1 + 2.5 * fabs(theta_max)) + results.Dra[+ImpactDirection::NoImpact] * theta_max + ei) + Mot; // acting moment
-               Float64 FSf = IsLE(Ma, 0.0) ? Float64_Max : Mr / Ma;
-               results.FsFailure[+impact][+wind] = FSf;
-            }
-
-            // if FSf < FScr then FSf = FScr (if the girder doesn't crack, it doesn't fail)
-            results.AdjFsFailure[+impact][+wind] = Max(results.FsFailure[+impact][+wind], results.MinFScr);
-
-            if (::IsLT(results.AdjFsFailure[+impact][+wind], results.MinAdjFsFailure))
-            {
-               results.MinFsFailure = results.FsFailure[+impact][+wind];
-               results.MinAdjFsFailure = results.AdjFsFailure[+impact][+wind];
-               results.FSfImpactDirection = impact;
-               results.FSfWindDirection = wind;
-            }
-
-            ////////////////////////////////////////
             // Factor of Safety Against Rollover
             ////////////////////////////////////////
-            
+
+            // The failure of a girder with one end seated is rollover (PCI CB-02-26, 2nd edition, Eq. 3.5.1-19). There is no check of failure by
+            // lateral bending, and the factor of safety is not raised to FScr as it is for a hanging girder. See AnalyzeHauling for the reasons.
+
             // critical angle at rollover (this is the angle when the truck is just about to overturn)
             Float64 sign = (results.ThetaEq[+impact][+wind] < 0 ? -1 : 1); // let equilibrium angle determine direction of failure mode
             Float64 Zmax = results.Zmax;
@@ -1446,6 +1438,7 @@ void StabilityEngineer::AnalyzeHauling(const IGirder* pGirder,const IHaulingStab
    results.Mot[+HaulingSlope::Superelevation][+WindDirection::Left] = results.MotWind + cfSign*results.MotCF;
    results.Mot[+HaulingSlope::Superelevation][+WindDirection::Right] = -results.MotWind + cfSign*results.MotCF;
 
+   // without the bunking tolerance, see AnalyzeOneEndSeated
    results.Zmax = Wcc / 2;
 
    for (int s = 0; s < 2; s++)
@@ -1508,23 +1501,7 @@ void StabilityEngineer::AnalyzeHauling(const IGirder* pGirder,const IHaulingStab
 
       sectionResult.AnalysisPointIndex = analysisPointIdx++;
 
-      CComPtr<IRebarSection> rebarSection;
-      CComPtr<IShape> shape;
-      if (pAlternateTensStressDataProvider)
-      {
-         pAlternateTensStressDataProvider->CreateRebarSection(X, &rebarSection);
-         pAlternateTensStressDataProvider->GetGirderShape(X, &shape); // this is in girder section coordinates
-
-         // position the shape in centroidal/stress point coordinates
-         CComPtr<IShapeProperties> props;
-         shape->get_ShapeProperties(&props);
-         CComPtr<IPoint2d> pntCG;
-         props->get_Centroid(&pntCG);
-         Float64 x, y;
-         pntCG->Location(&x, &y);
-         CComQIPtr<IXYPosition> position(shape);
-         position->Offset(-x, -y);
-      }
+      const auto bondedSection = CreateBondedSection(pAlternateTensStressDataProvider.get(), *pStabilityProblem, X);
 
       // Get forces from external loads
       Float64 fx,fy,mz;
@@ -1645,7 +1622,7 @@ void StabilityEngineer::AnalyzeHauling(const IGirder* pGirder,const IHaulingStab
                   {
                      Float64 windSign = (wind == WindDirection::Left ? 1 : -1);
 
-                     Float64 Zt = windSign*im*results.ZoWind[+ImpactDirection::NoImpact]; // using NoImpact because we scale by IM here
+                     Float64 Zt = windSign*results.ZoWind[+impact]; // impact cancels out, see PrepareResults
                      Float64 Mot = results.Mot[+slope][+wind];
                      if (slope == HaulingSlope::Superelevation)
                      {
@@ -1786,48 +1763,17 @@ void StabilityEngineer::AnalyzeHauling(const IGirder* pGirder,const IHaulingStab
                } // next wind direction
             } // next corner
 
-            if (pAlternateTensStressDataProvider && concrete.GetType() != WBFL::Materials::ConcreteType::UHPC)
+            if (bondedSection)
             {
-               gbtAlternativeTensileStressRequirements altTensionRequirements;
-
-               CComPtr<IShapeProperties> sp;
-               shape->get_ShapeProperties(&sp);
-               sp->get_Ytop(&altTensionRequirements.Ytg);
-
-               altTensionRequirements.shape = shape;
-               altTensionRequirements.rebarSection = rebarSection;
-               altTensionRequirements.fy = pStabilityProblem->GetRebarYieldStrength();
-               altTensionRequirements.MaxCoverToUseHigherTensionStressLimit = pStabilityProblem->GetMaxCoverToUseHigherTensionStressLimit();
-               altTensionRequirements.fsMax = WBFL::Units::ConvertToSysUnits(30.0, WBFL::Units::Measure::KSI);
-               altTensionRequirements.bLimitBarStress = true;
-               altTensionRequirements.concreteType = concrete.GetType();
-               altTensionRequirements.fc = concrete.GetFc();
-               altTensionRequirements.bHasFct = concrete.HasAggSplittingStrength();
-               altTensionRequirements.Fct = concrete.GetAggSplittingStrength();
-               altTensionRequirements.density = concrete.GetDensity();
-
 #if defined REBAR_FOR_DIRECT_TENSION
-               altTensionRequirements.pntTopLeft.Move(    pntStress[+Corner::TopLeft].X(),     pntStress[+Corner::TopLeft].Y(),     sectionResult.fDirect[+slope][+impact][+Corner::TopLeft]);
-               altTensionRequirements.pntTopRight.Move(   pntStress[+Corner::TopRight].X(),    pntStress[+Corner::TopRight].Y(),    sectionResult.fDirect[+slope][+impact][+Corner::TopRight]);
-               altTensionRequirements.pntBottomLeft.Move( pntStress[+Corner::BottomLeft].X(),  pntStress[+Corner::BottomLeft].Y(),  sectionResult.fDirect[+slope][+impact][+Corner::BottomLeft]);
-               altTensionRequirements.pntBottomRight.Move(pntStress[+Corner::BottomRight].X(), pntStress[+Corner::BottomRight].Y(), sectionResult.fDirect[+slope][+impact][+Corner::BottomRight]);
-
-               gbtComputeAlternativeStressRequirements(&altTensionRequirements);
-               sectionResult.altTensionRequirements[+slope][+impact] = altTensionRequirements;
+               sectionResult.altTensionRequirements[+slope][+impact] = CalculateRequirements(*bondedSection, pntStress, sectionResult.fDirect[+slope][+impact]);
 #else
-               for (int w = 0; w < 2; w++)
+               for (auto wind : { WindDirection::Left, WindDirection::Right })
                {
-                  WindDirection wind = (WindDirection)w;
-                  altTensionRequirements.pntTopLeft.Move(    pntStress[+Corner::TopLeft].X(),     pntStress[+Corner::TopLeft].Y(),     sectionResult.f[+slope][+impact][+wind][+Corner::TopLeft]);
-                  altTensionRequirements.pntTopRight.Move(   pntStress[+Corner::TopRight].X(),    pntStress[+Corner::TopRight].Y(),    sectionResult.f[+slope][+impact][+wind][+Corner::TopRight]);
-                  altTensionRequirements.pntBottomLeft.Move( pntStress[+Corner::BottomLeft].X(),  pntStress[+Corner::BottomLeft].Y(),  sectionResult.f[+slope][+impact][+wind][+Corner::BottomLeft]);
-                  altTensionRequirements.pntBottomRight.Move(pntStress[+Corner::BottomRight].X(), pntStress[+Corner::BottomRight].Y(), sectionResult.f[+slope][+impact][+wind][+Corner::BottomRight]);
-
-                  gbtComputeAlternativeStressRequirements(&altTensionRequirements);
-                  sectionResult.altTensionRequirements[+slope][+impact][+wind] = altTensionRequirements;
+                  sectionResult.altTensionRequirements[+slope][+impact][+wind] = CalculateRequirements(*bondedSection, pntStress, sectionResult.f[+slope][+impact][+wind]);
                }
 #endif // REBAR_FOR_DIRECT_TENSION
-            } // if segment
+            }
          } // next impact
       } // next slope
 
@@ -1862,7 +1808,7 @@ void StabilityEngineer::AnalyzeHauling(const IGirder* pGirder,const IHaulingStab
                im = IM[+impact];
             }
 
-            Float64 Zt = windSign*im*results.ZoWind[+ImpactDirection::NoImpact];
+            Float64 Zt = windSign*results.ZoWind[+impact]; // impact cancels out, see PrepareResults
             Float64 Mot = results.Mot[+slope][+wind];
             if (slope == HaulingSlope::Superelevation)
             {
@@ -1872,66 +1818,22 @@ void StabilityEngineer::AnalyzeHauling(const IGirder* pGirder,const IHaulingStab
             if (results.bRotationalStability[+slope][+impact][+wind])
             {
                ////////////////////////////////////////
-               // Factor of Safety Against Failure
-               ////////////////////////////////////////
-
-               // This usually doesn't control because rollover will occur at a smaller angle then failure
-               // However, we don't know this to be true in all cases so we compute FSf
-
-               // compute theta max... PCI examples use a numerical solver in mathcad, however I derived the closed form solution.
-               // (See SupportingDocuments folder for derivation)
-
-               if (0 < results.ThetaEq[+slope][+impact][+wind] && ::IsLE(results.ThetaEq[+slope][+impact][+wind], alpha))
-               {
-                  // girder is tilted to the left (CCW rotation, but it isn't tilted more than the superelevation
-                  // Mr = Ktheta(theta_roll - alpha) which is < 0
-                  // the girder is going to fail on the left side if it does not tilt at least equal to the superelevation
-                  // In the special case that theta_max = alpha, Mr is 0 and for equilibrium, Ma also must be zero
-                  // This is a perfectly balanced case and failure will not occur
-                  results.ThetaMax[+slope][+impact][+wind] = 0;
-                  results.FsFailure[+slope][+impact][+wind] = Float64_Max;
-               }
-               else
-               {
-                  Float64 theta_max;
-                  if (IsZero(im*Wg))
-                  {
-                     theta_max = THETA_MAX;
-                  }
-                  else
-                  {
-                     Float64 sign = (results.ThetaEq[+slope][+impact][+wind] < 0 ? -1 : 1); // let equilibrium angle determine direction of failure mode
-
-                     Float64 Z = Zt + ei + Mot / (im*Wg) + (im*results.Zo[+ImpactDirection::NoImpact] + results.Dra[+ImpactDirection::NoImpact] + sign*2.5*Zt)*alpha;
-                     Float64 S = alpha*alpha + sign*Z / (2.5 * im*results.Zo[+ImpactDirection::NoImpact]);
-
-                     CHECK(0 <= S);
-                     theta_max = alpha + sign*sqrt(S);
-                  }
-                  theta_max = std::clamp(theta_max, -THETA_MAX, THETA_MAX);
-                  results.ThetaMax[+slope][+impact][+wind] = theta_max;
-                  CHECK(::BinarySign(results.ThetaEq[+slope][+impact][+wind]) == ::BinarySign(theta_max));
-
-                  Float64 Mr = Ktheta*(theta_max - alpha); // resisting moment
-                  Float64 Ma = im*Wg*((im*results.Zo[+ImpactDirection::NoImpact] * theta_max + Zt)*(1 + 2.5*fabs(theta_max)) + results.Dra[+ImpactDirection::NoImpact] * theta_max + ei) + Mot; // acting moment
-                  Float64 FSf = IsLE(Ma, 0.0) ? Float64_Max : Mr / Ma;
-                  results.FsFailure[+slope][+impact][+wind] = FSf;
-               }
-
-               // if FSf < FScr then FSf = FScr (if the girder doesn't crack, it doesn't fail)
-               results.AdjFsFailure[+slope][+impact][+wind] = Max(results.FsFailure[+slope][+impact][+wind], results.MinFScr[+slope]);
-
-               if (::IsLT(results.AdjFsFailure[+slope][+impact][+wind], results.MinAdjFsFailure[+slope]))
-               {
-                  results.MinFsFailure[+slope] = results.FsFailure[+slope][+impact][+wind];
-                  results.MinAdjFsFailure[+slope] = results.AdjFsFailure[+slope][+impact][+wind];
-                  results.FSfImpactDirection[+slope] = impact;
-                  results.FSfWindDirection[+slope] = wind;
-               }
-
-               ////////////////////////////////////////
                // Factor of Safety Against Rollover
                ////////////////////////////////////////
+
+               // A girder on a truck or a bearing fails by rolling over. The factor of safety against failure is the one against rollover
+               // (PCI CB-02-26, 2nd edition, Eq. 3.4.1-9, 3.4.3-14, and 3.5.1-19). It is not the factor of safety against failure of a hanging girder:
+               //
+               //  - Hanging (AnalyzeLifting): the failure is lateral bending of the cracked girder. The critical angle is the angle where the factor
+               //    of safety is greatest, up to 0.4 radian (Eq. 3.3.3-11), and it depends on the sweep and the stiffness of the girder.
+               //    If the girder doesn't crack it doesn't lose stiffness and doesn't fail, so this factor of safety isn't less than FScr (3.3.3).
+               //
+               //  - Seated: the critical angle is the angle where the uphill wheels lift off (Eq. 3.4.1-8), and it depends on the wheel spacing,
+               //    the height of the roll center, and the stiffness of the truck. A girder that doesn't crack can still roll over, so this factor of
+               //    safety is never raised to FScr. PCI 3.4.1: failure due to reduced lateral stiffness is not a controlling case for seated girders.
+               //
+               // The girder may roll over before it cracks. It is conservative to assume that it has cracked (3.4.3), so the lateral deflection is
+               // multiplied by (1 + 2.5 theta), the reduced stiffness of the cracked section (Eq. 3.3.3-8).
 
                // critical angle at rollover (this is the angle when the truck is just about to overturn)
                Float64 sign = (results.ThetaEq[+slope][+impact][+wind] < 0 ? -1 : 1); // let equilibrium angle determine direction of failure mode
@@ -2153,7 +2055,7 @@ void StabilityEngineer::BuildModel(const IGirder* pGirder,const IStabilityProble
    {
       Float64 V = pHaulingProblem->GetVelocity();
       Float64 R = pHaulingProblem->GetTurningRadius();
-      CHECK(R != 0.0);
+      PRECONDITIONX(0.0 < R, _T("The turning radius must be more than zero"));
       CFfactor = (V*V)/(g*R);
    }
 

@@ -100,8 +100,6 @@ namespace WBFL
          /// Returns true if the factor of safety against cracking at a section is adequate
          bool PassedCrackingCheck(const OneEndSeatedSectionResult& sectionResult) const;
 
-         /// Returns true if the failure check passed
-         bool PassedFailureCheck() const;
 
          /// Returns true if the rollover check passed
          bool PassedRolloverCheck() const;

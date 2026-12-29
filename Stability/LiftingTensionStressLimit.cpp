@@ -23,12 +23,14 @@
 
 #include <Stability/StabilityLib.h>
 #include <Stability/LiftingTensionStressLimit.h>
+#include "RequiredConcreteStrength.h"
 #include <Stability/LiftingCheckArtifact.h>
 #include <Units\Units.h>
 
 using namespace WBFL::Reporter;
 
 using namespace WBFL::Stability;
+using WBFL::GenericBridgeTools::ConcreteTensionStressLimit;
 
 CCLiftingTensionStressLimit::CCLiftingTensionStressLimit()
 {
@@ -48,7 +50,7 @@ CCLiftingTensionStressLimit::CCLiftingTensionStressLimit()
 #if defined REBAR_FOR_DIRECT_TENSION
 Float64 CCLiftingTensionStressLimit::GetTensionLimit(const LiftingSectionResult& sectionResult, ImpactDirection impact) const
 {
-   if (sectionResult.altTensionRequirements[+impact].bIsAdequateRebar && 0 <= sectionResult.altTensionRequirements[+impact].AsRequired)
+   if (sectionResult.altTensionRequirements[+impact].CanUseHigherTensionStressLimit())
    {
       return AllowableTensionWithRebar;
    }
@@ -60,7 +62,7 @@ Float64 CCLiftingTensionStressLimit::GetTensionLimit(const LiftingSectionResult&
 #else
 Float64 CCLiftingTensionStressLimit::GetTensionLimit(const LiftingSectionResult& sectionResult, ImpactDirection impact, WindDirection wind) const
 {
-   if (sectionResult.altTensionRequirements[+impact][+wind].bIsAdequateRebar && 0 <= sectionResult.altTensionRequirements[+impact][+wind].AsRequired)
+   if (sectionResult.altTensionRequirements[+impact][+wind].CanUseHigherTensionStressLimit())
    {
       return AllowableTensionWithRebar;
    } // coverage: the block always returns
@@ -73,7 +75,18 @@ Float64 CCLiftingTensionStressLimit::GetTensionLimit(const LiftingSectionResult&
 
 Float64 CCLiftingTensionStressLimit::GetRequiredFcTension(const LiftingCheckArtifact* pArtifact) const
 {
-   return Min(GetRequiredFcTensionWithoutRebar(pArtifact), GetRequiredFcTensionWithRebar(pArtifact));
+   // The strength for the tension stress limit that applies at each section, so it agrees with the check of the stresses. One section that can't be
+   // satisfied is enough: then there isn't a strength that works.
+   const ConcreteTensionStressLimit limit{ Lambda * TensionCoefficient, bMaxTension ? std::optional(MaxTension) : std::nullopt };
+   const ConcreteTensionStressLimit higherLimit{ Lambda * TensionCoefficientWithRebar, std::nullopt };
+   Float64 fcReqd = 0;
+   for (const auto& section : pArtifact->GetLiftingResults().vSectionResults)
+   {
+      const Float64 fc = CalculateRequiredStrengthForTension(section.f, section.altTensionRequirements, limit, higherLimit);
+      if (fc < 0) return fc;
+      fcReqd = Max(fcReqd, fc);
+   }
+   return fcReqd;
 }
 
 Float64 CCLiftingTensionStressLimit::GetRequiredFcTensionWithoutRebar(const LiftingCheckArtifact* pArtifact) const
@@ -191,7 +204,8 @@ Float64 PCIUHPCLiftingTensionStressLimit::GetTensionLimit(const LiftingSectionRe
 Float64 PCIUHPCLiftingTensionStressLimit::GetRequiredFcTension(const LiftingCheckArtifact* pArtifact) const
 {
    Float64 maxStress = pArtifact->GetLiftingResults().MaxStress;
-   Float64 fcReqd = pow(1.5 * maxStress / ffc, 2) * fc28;
+   // Nothing is required if the stress is compression. The square would make it look like tension.
+   Float64 fcReqd = pow(1.5 * Max(0.0, maxStress) / ffc, 2) * fc28;
    return fcReqd;
 }
 

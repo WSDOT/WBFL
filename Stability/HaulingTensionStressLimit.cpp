@@ -23,12 +23,14 @@
 
 #include <Stability/StabilityLib.h>
 #include <Stability/HaulingTensionStressLimit.h>
+#include "RequiredConcreteStrength.h"
 #include <Stability/HaulingCheckArtifact.h>
 #include <Units\Units.h>
 
 using namespace WBFL::Reporter;
 
 using namespace WBFL::Stability;
+using WBFL::GenericBridgeTools::ConcreteTensionStressLimit;
 
 CCHaulingTensionStressLimit::CCHaulingTensionStressLimit()
 {
@@ -50,7 +52,7 @@ CCHaulingTensionStressLimit::CCHaulingTensionStressLimit()
 #if defined REBAR_FOR_DIRECT_TENSION
 Float64 CCHaulingTensionStressLimit::GetTensionLimit(HaulingSlope slope, const HaulingSectionResult& sectionResult, ImpactDirection impact) const
 {
-   if (sectionResult.altTensionRequirements[+slope][+impact].bIsAdequateRebar && 0 <= sectionResult.altTensionRequirements[+slope][+impact].AsRequired)
+   if (sectionResult.altTensionRequirements[+slope][+impact].CanUseHigherTensionStressLimit())
    {
       return AllowableTensionWithRebar[+slope];
    }
@@ -62,7 +64,7 @@ Float64 CCHaulingTensionStressLimit::GetTensionLimit(HaulingSlope slope, const H
 #else
 Float64 CCHaulingTensionStressLimit::GetTensionLimit(HaulingSlope slope, const HaulingSectionResult& sectionResult, ImpactDirection impact, WindDirection wind) const
 {
-   if (sectionResult.altTensionRequirements[+slope][+impact][+wind].bIsAdequateRebar && 0 <= sectionResult.altTensionRequirements[+slope][+impact][+wind].AsRequired)
+   if (sectionResult.altTensionRequirements[+slope][+impact][+wind].CanUseHigherTensionStressLimit())
    {
       return AllowableTensionWithRebar[+slope];
    } // coverage: the block always returns
@@ -75,7 +77,18 @@ Float64 CCHaulingTensionStressLimit::GetTensionLimit(HaulingSlope slope, const H
 
 Float64 CCHaulingTensionStressLimit::GetRequiredFcTension(HaulingSlope slope, const HaulingCheckArtifact* pArtifact) const
 {
-   return Min(GetRequiredFcTensionWithoutRebar(slope,pArtifact), GetRequiredFcTensionWithRebar(slope,pArtifact));
+   // The strength for the tension stress limit that applies at each section, so it agrees with the check of the stresses. One section that can't be
+   // satisfied is enough: then there isn't a strength that works.
+   const ConcreteTensionStressLimit limit{ Lambda * TensionCoefficient[+slope], bMaxTension[+slope] ? std::optional(MaxTension[+slope]) : std::nullopt };
+   const ConcreteTensionStressLimit higherLimit{ Lambda * TensionCoefficientWithRebar[+slope], std::nullopt };
+   Float64 fcReqd = 0;
+   for (const auto& section : pArtifact->GetHaulingResults().vSectionResults)
+   {
+      const Float64 fc = CalculateRequiredStrengthForTension(section.f[+slope], section.altTensionRequirements[+slope], limit, higherLimit);
+      if (fc < 0) return fc;
+      fcReqd = Max(fcReqd, fc);
+   }
+   return fcReqd;
 }
 
 void CCHaulingTensionStressLimit::ReportTensionLimit(HaulingSlope slope, Paragraph* pPara, const WBFL::Units::IndirectMeasure* pDisplayUnits) const
@@ -193,14 +206,15 @@ Float64 PCIUHPCHaulingTensionStressLimit::GetTensionLimit(HaulingSlope slope, co
 Float64 PCIUHPCHaulingTensionStressLimit::GetRequiredFcTension(HaulingSlope slope, const HaulingCheckArtifact* pArtifact) const
 {
    Float64 maxStress = pArtifact->GetHaulingResults().MaxStress[+slope];
-   Float64 fcReqd = pow(1.5 * maxStress / ffc, 2) * fc28;
-   return fcReqd;
+   // The limit is (2/3)ffc. It doesn't depend on f'c (the limit at lifting does: (2/3)ffc*sqrt(f'ci/f'c)). If the stress is within the limit nothing
+   // is required, and if it isn't, a greater f'c doesn't help. The stress must be less, or ffc must be greater.
+   return IsLE(maxStress, AllowableTension[+slope]) ? 0.0 : ConcreteTensionStressLimit::NoStrengthIsEnough;
 }
 
 void PCIUHPCHaulingTensionStressLimit::ReportTensionLimit(HaulingSlope slope, Paragraph* pPara, const WBFL::Units::IndirectMeasure* pDisplayUnits) const
 {
    INIT_UV_PROTOTYPE(StressUnitValue, stress, pDisplayUnits->Stress, true);
-   *pPara << _T("Tension stress limit = (2/3)(") << RPT_STRESS(_T("fc")) << _T(")") << symbol(ROOT) << overline(ON) << _T("(") << RPT_FCI << _T("/") << RPT_FC << _T(")") << overline(OFF) << _T(" = ") << stress.SetValue(AllowableTension[+slope]) << rptNewLine;
+   *pPara << _T("Tension stress limit = (2/3)(") << RPT_STRESS(_T("fc")) << _T(")") << _T(" = ") << stress.SetValue(AllowableTension[+slope]) << rptNewLine;
 }
 
 void PCIUHPCHaulingTensionStressLimit::ReportRequiredConcreteStrength(HaulingSlope slope, const HaulingCheckArtifact* pArtifact, Paragraph* pPara, const WBFL::Units::IndirectMeasure* pDisplayUnits) const
@@ -208,8 +222,15 @@ void PCIUHPCHaulingTensionStressLimit::ReportRequiredConcreteStrength(HaulingSlo
    INIT_UV_PROTOTYPE(StressUnitValue, stress, pDisplayUnits->Stress, true);
 
    Float64 fcReqd = GetRequiredFcTension(slope,pArtifact);
-   *pPara << RPT_FCI << _T(" required for tensile stress = ");
-   *pPara << stress.SetValue(fcReqd) << rptNewLine;
+   *pPara << RPT_FC << _T(" required for tensile stress = ");
+   if (fcReqd < 0)
+   {
+      *pPara << _T("Regardless of the concrete strength, the stress requirements will not be satisfied.") << rptNewLine;
+   }
+   else
+   {
+      *pPara << stress.SetValue(fcReqd) << rptNewLine;
+   }
 }
 
 ////////////////////////////////////////////////////

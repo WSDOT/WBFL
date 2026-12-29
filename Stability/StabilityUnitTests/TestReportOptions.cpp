@@ -21,7 +21,7 @@ namespace StabilityUnitTests
    namespace
    {
       const Float64 Lg = 40.0;
-      const Float64 fy = 415.0e6;
+      const Float64 fy = BondedReinforcement::GetBar().GetYieldStrength();
 
       enum class Rebar { None, WithDetails, WithoutDetails };
 
@@ -67,7 +67,7 @@ namespace StabilityUnitTests
          {
             girder.AddSection(Lg, 1.8, 0.486, 0.15, 0.0, Xleft, -0.9, 1.8, top, bottom);
          }
-         if (o.rebar != Rebar::None) girder.SetAlternateTensStressDataProvider(std::make_shared<BondedReinforcement>(1.0, 1.8, fy, 4));
+         if (o.rebar != Rebar::None) girder.SetAlternateTensStressDataProvider(std::make_shared<BondedReinforcement>(1.0, 1.8, 4));
       }
 
       template <class P> void Build(P& problem, const Options& o)
@@ -352,6 +352,22 @@ namespace StabilityUnitTests
          o.wind = 0.0;
          o.velocity = 0.0;
          Assert::IsTrue(Contains(Hauling(o).details, _T("Factor of Safety Against Failure at Rollover")));
+      }
+
+      // A girder on a truck fails by rollover. Lateral bending of the cracked girder is a check of hanging girders only (PCI CB-02-26, 3.4.1).
+      TEST_METHOD(FailureByLateralBending_OnlyReportedForLifting)
+      {
+         Options o;
+         const auto lifting = Lifting(o);
+         Assert::IsTrue(Contains(lifting.check, _T("Factor of Safety Against Failure (")));
+         Assert::IsTrue(Contains(lifting.details, _T("The minimum factor of safety against failure, ")));
+         for (const auto& seated : { Hauling(o), OneEndSeated(o) })
+         {
+            Assert::IsTrue(Contains(seated.check, _T("Factor of Safety Against Failure at Rollover (")));
+            Assert::IsTrue(Contains(seated.details, _T("The minimum Factor of Safety Against Failure at Rollover, ")));
+            Assert::IsFalse(Contains(seated.check, _T("Factor of Safety Against Failure (")));
+            Assert::IsFalse(Contains(seated.details, _T("The minimum factor of safety against failure, ")));
+         }
       }
 
       TEST_METHOD(UnlimitedFactorsOfSafety)

@@ -47,8 +47,11 @@ namespace WBFL
          /// Returns the tension stress limit
          virtual Float64 GetTensionLimit(const OneEndSeatedSectionResult& sectionResult, ImpactDirection impact, WindDirection wind) const = 0;
 #endif
+         /// Returns the concrete strength needed for the tension stress limit that applies at each section, considering its reinforcement. -99999 if no strength is enough
          virtual Float64 GetRequiredFcTension(const OneEndSeatedCheckArtifact* pArtifact) const = 0;
+         /// Returns the concrete strength for the limit without reinforcement at all sections. -99999 if no strength is enough
          virtual Float64 GetRequiredFcTensionWithoutRebar(const OneEndSeatedCheckArtifact* pArtifact) const = 0;
+         /// Returns the concrete strength for the limit with sufficient reinforcement at all sections
          virtual Float64 GetRequiredFcTensionWithRebar(const OneEndSeatedCheckArtifact* pArtifact) const = 0;
 
          /// Reports the tension stress limit

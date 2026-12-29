@@ -121,6 +121,10 @@ namespace WBFL
 
          /// Returns the concrete strength required to satisfy the tension stress limit
          Float64 RequiredFcTension() const;
+
+         /// Returns the greater of the concrete strengths required for compression and for tension. Returns -99999 if no strength is enough for tension.
+         /// Don't use Max with -99999 and another strength, it would be ignored.
+         Float64 RequiredFc() const;
          Float64 RequiredFcTensionWithoutRebar() const;
          Float64 RequiredFcTensionWithRebar() const;
 

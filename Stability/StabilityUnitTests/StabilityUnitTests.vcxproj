@@ -105,11 +105,10 @@
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Create</PrecompiledHeader>
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Create</PrecompiledHeader>
     </ClCompile>
-    <ClCompile Include="ComSetup.cpp" />
     <ClCompile Include="PCIHaulingExamples.cpp" />
     <ClCompile Include="PCILiftingExamples.cpp" />
     <ClCompile Include="OneEndSeatedExamples.cpp" />
-    <ClCompile Include="TestAlternativeTensileStress.cpp" />
+    <ClCompile Include="TestTensionAreaTable.cpp" />
     <ClCompile Include="TestCheckArtifacts.cpp" />
     <ClCompile Include="TestEngineCases.cpp" />
     <ClCompile Include="TestEngineResults.cpp" />

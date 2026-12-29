@@ -140,7 +140,13 @@ namespace StabilityUnitTests
             }
          }
 
-         // Example 6.1.4
+         // Example 6.1.4 of the 1st edition (CB-02-16)
+         // The factors of safety against cracking aren't those of the 1st edition (2.398 and 1.628 with this modulus of elasticity). Its example uses the sweep of the
+         // center of mass, Fo*Dsweep, for the lateral moment of the inclined cables. The 2nd edition (CB-02-26, Eq. 3.5.2-7 and 3.5.2-8) uses the full sweep,
+         // and the deflection of the section instead of the deflection of the center of mass. The vertical moment of the cables uses the rise
+         // of the section due to camber instead of the rise of the center of mass (Eq. 3.5.2-5). The expected values
+         // are from a calculation independent of the engine, that also gives 2.398 and 1.628 with the equation of the 1st edition.
+         // The factors of safety against failure don't depend on this moment.
          stabilityProblem.SetLiftAngle(M_PI / 4);
          result = engineer.AnalyzeLifting(&girder, &stabilityProblem);
          for (int i = 0; i < 3; i++)
@@ -151,12 +157,12 @@ namespace StabilityUnitTests
                WindDirection wind = (WindDirection)j;
                for (const auto& sectionResult : result.vSectionResults)
                {
-                  Assert::IsTrue(::IsEqual(sectionResult.FScr[+impact][+wind][+Corner::TopLeft], wind == WindDirection::Left ? 2.398 : 1.628, 0.001));
+                  Assert::IsTrue(::IsEqual(sectionResult.FScr[+impact][+wind][+Corner::TopLeft], wind == WindDirection::Left ? 2.368 : 1.601, 0.001));
                   Assert::IsTrue(::IsEqual(sectionResult.FScr[+impact][+wind][+Corner::TopRight], Float64_Max, 0.001));
                }
 
                Assert::IsTrue(::IsEqual(result.FsFailure[+impact][+wind], wind == WindDirection::Left ? 2.033 : 1.568, 0.001));
-               Assert::IsTrue(::IsEqual(result.AdjFsFailure[+impact][+wind], wind == WindDirection::Left ? 2.398 : 1.628, 0.001));
+               Assert::IsTrue(::IsEqual(result.AdjFsFailure[+impact][+wind], wind == WindDirection::Left ? 2.368 : 1.601, 0.001));
             }
          }
       }

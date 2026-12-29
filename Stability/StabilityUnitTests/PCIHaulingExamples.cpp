@@ -81,7 +81,6 @@ namespace StabilityUnitTests
                   Assert::IsTrue(::IsEqual(WBFL::Units::ConvertFromSysUnits(sectionResult.f[+HaulingSlope::Superelevation][+impact][+wind][+Corner::BottomRight], WBFL::Units::Measure::KSI), -3.486, 0.001));
                }
 
-               Assert::IsTrue(::IsEqual(result.FsFailure[+HaulingSlope::Superelevation][+impact][+wind], 2.825, 0.001));
                Assert::IsTrue(::IsEqual(result.FsRollover[+HaulingSlope::Superelevation][+impact][+wind], 1.994, 0.001));
             }
          }
@@ -104,7 +103,6 @@ namespace StabilityUnitTests
                   Assert::IsTrue(::IsEqual(WBFL::Units::ConvertFromSysUnits(sectionResult.f[+HaulingSlope::Superelevation][+impact][+wind][+Corner::BottomRight], WBFL::Units::Measure::KSI), -3.482, 0.001));
                }
 
-               Assert::IsTrue(::IsEqual(result.FsFailure[+HaulingSlope::Superelevation][+impact][+wind], 2.596, 0.001));
                Assert::IsTrue(::IsEqual(result.FsRollover[+HaulingSlope::Superelevation][+impact][+wind], 1.845, 0.001));
             }
          }
@@ -131,7 +129,6 @@ namespace StabilityUnitTests
                   Assert::IsTrue(::IsEqual(WBFL::Units::ConvertFromSysUnits(sectionResult.f[+HaulingSlope::Superelevation][+impact][+wind][+Corner::BottomRight], WBFL::Units::Measure::KSI), -3.598, 0.001));
                }
 
-               Assert::IsTrue(::IsEqual(result.FsFailure[+HaulingSlope::Superelevation][+impact][+wind], 2.787, 0.001));
                Assert::IsTrue(::IsEqual(result.FsRollover[+HaulingSlope::Superelevation][+impact][+wind], 1.835, 0.001));
             }
          }

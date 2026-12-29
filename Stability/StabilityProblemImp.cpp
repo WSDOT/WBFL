@@ -23,7 +23,6 @@
 
 #include <Stability/StabilityLib.h>
 #include <Stability/StabilityProblemImp.h>
-#include <WBFLGenericBridge.h> // for ISegment
 #include <Units\Units.h>
 #include <algorithm>
 

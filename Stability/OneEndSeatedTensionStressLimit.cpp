@@ -23,12 +23,14 @@
 
 #include <Stability/StabilityLib.h>
 #include <Stability/OneEndSeatedTensionStressLimit.h>
+#include "RequiredConcreteStrength.h"
 #include <Stability/OneEndSeatedCheckArtifact.h>
 #include <Units\Units.h>
 
 using namespace WBFL::Reporter;
 
 using namespace WBFL::Stability;
+using WBFL::GenericBridgeTools::ConcreteTensionStressLimit;
 
 CCOneEndSeatedTensionStressLimit::CCOneEndSeatedTensionStressLimit()
 {
@@ -48,7 +50,7 @@ CCOneEndSeatedTensionStressLimit::CCOneEndSeatedTensionStressLimit()
 #if defined REBAR_FOR_DIRECT_TENSION
 Float64 CCOneEndSeatedTensionStressLimit::GetTensionLimit(const OneEndSeatedSectionResult& sectionResult, ImpactDirection impact) const
 {
-   if (sectionResult.altTensionRequirements[+impact].bIsAdequateRebar && 0 <= sectionResult.altTensionRequirements[+impact].AsRequired)
+   if (sectionResult.altTensionRequirements[+impact].CanUseHigherTensionStressLimit())
    {
       return AllowableTensionWithRebar;
    }
@@ -60,7 +62,7 @@ Float64 CCOneEndSeatedTensionStressLimit::GetTensionLimit(const OneEndSeatedSect
 #else
 Float64 CCOneEndSeatedTensionStressLimit::GetTensionLimit(const OneEndSeatedSectionResult& sectionResult, ImpactDirection impact, WindDirection wind) const
 {
-   if (sectionResult.altTensionRequirements[+impact][+wind].bIsAdequateRebar && 0 <= sectionResult.altTensionRequirements[+impact][+wind].AsRequired)
+   if (sectionResult.altTensionRequirements[+impact][+wind].CanUseHigherTensionStressLimit())
    {
       return AllowableTensionWithRebar;
    } // coverage: the block always returns
@@ -73,7 +75,18 @@ Float64 CCOneEndSeatedTensionStressLimit::GetTensionLimit(const OneEndSeatedSect
 
 Float64 CCOneEndSeatedTensionStressLimit::GetRequiredFcTension(const OneEndSeatedCheckArtifact* pArtifact) const
 {
-   return Min(GetRequiredFcTensionWithoutRebar(pArtifact), GetRequiredFcTensionWithRebar(pArtifact));
+   // The strength for the tension stress limit that applies at each section, so it agrees with the check of the stresses. One section that can't be
+   // satisfied is enough: then there isn't a strength that works.
+   const ConcreteTensionStressLimit limit{ Lambda * TensionCoefficient, bMaxTension ? std::optional(MaxTension) : std::nullopt };
+   const ConcreteTensionStressLimit higherLimit{ Lambda * TensionCoefficientWithRebar, std::nullopt };
+   Float64 fcReqd = 0;
+   for (const auto& section : pArtifact->GetOneEndSeatedResults().vSectionResults)
+   {
+      const Float64 fc = CalculateRequiredStrengthForTension(section.f, section.altTensionRequirements, limit, higherLimit);
+      if (fc < 0) return fc;
+      fcReqd = Max(fcReqd, fc);
+   }
+   return fcReqd;
 }
 
 Float64 CCOneEndSeatedTensionStressLimit::GetRequiredFcTensionWithoutRebar(const OneEndSeatedCheckArtifact* pArtifact) const
@@ -189,8 +202,9 @@ Float64 UHPCOneEndSeatedTensionStressLimit::GetTensionLimit(const OneEndSeatedSe
 Float64 UHPCOneEndSeatedTensionStressLimit::GetRequiredFcTension(const OneEndSeatedCheckArtifact* pArtifact) const
 {
    Float64 maxStress = pArtifact->GetOneEndSeatedResults().MaxStress;
-   Float64 fcReqd = pow(1.5 * maxStress / ffc, 2) * fc28;
-   return fcReqd;
+   // The limit is (2/3)ffc. It doesn't depend on f'c (the limit at lifting does: (2/3)ffc*sqrt(f'ci/f'c)). If the stress is within the limit nothing
+   // is required, and if it isn't, a greater f'c doesn't help. The stress must be less, or ffc must be greater.
+   return IsLE(maxStress, AllowableTension) ? 0.0 : ConcreteTensionStressLimit::NoStrengthIsEnough;
 }
 
 Float64 UHPCOneEndSeatedTensionStressLimit::GetRequiredFcTensionWithoutRebar(const OneEndSeatedCheckArtifact* pArtifact) const
@@ -206,7 +220,7 @@ Float64 UHPCOneEndSeatedTensionStressLimit::GetRequiredFcTensionWithRebar(const 
 void UHPCOneEndSeatedTensionStressLimit::ReportTensionLimit(Paragraph* pPara, const WBFL::Units::IndirectMeasure* pDisplayUnits) const
 {
    INIT_UV_PROTOTYPE(StressUnitValue, stress, pDisplayUnits->Stress, true);
-   *pPara << _T("Tension stress limit = (2/3)(") << RPT_STRESS(_T("fc")) << _T(")") << symbol(ROOT) << overline(ON) << _T("(") << RPT_FCI << _T("/") << RPT_FC << _T(")") << overline(OFF) << _T(" = ") << stress.SetValue(AllowableTension) << rptNewLine;
+   *pPara << _T("Tension stress limit = (2/3)(") << RPT_STRESS(_T("fc")) << _T(")") << _T(" = ") << stress.SetValue(AllowableTension) << rptNewLine;
 }
 
 void UHPCOneEndSeatedTensionStressLimit::ReportRequiredConcreteStrength(const OneEndSeatedCheckArtifact* pArtifact, Paragraph* pPara, const WBFL::Units::IndirectMeasure* pDisplayUnits) const
@@ -214,6 +228,13 @@ void UHPCOneEndSeatedTensionStressLimit::ReportRequiredConcreteStrength(const On
    INIT_UV_PROTOTYPE(StressUnitValue, stress, pDisplayUnits->Stress, true);
 
    Float64 fcReqd = GetRequiredFcTension(pArtifact);
-   *pPara << RPT_FCI << _T(" required for tensile stress = ");
-   *pPara << stress.SetValue(fcReqd) << rptNewLine;
+   *pPara << RPT_FC << _T(" required for tensile stress = ");
+   if (fcReqd < 0)
+   {
+      *pPara << _T("Regardless of the concrete strength, the stress requirements will not be satisfied.") << rptNewLine;
+   }
+   else
+   {
+      *pPara << stress.SetValue(fcReqd) << rptNewLine;
+   }
 }

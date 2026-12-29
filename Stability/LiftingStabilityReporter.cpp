@@ -26,11 +26,24 @@
 #include <Stability/ReportingConstants.h>
 #include <array>
 
-#include <WBFLGenericBridgeTools\GeneralSectionDetailsTable.h>
+#include <Stability/TensionAreaTable.h>
+#include <algorithm>
 
 using namespace WBFL::Reporter;
 
 using namespace WBFL::Stability;
+
+namespace
+{
+   // The reason for the instability, if it is the horizontal force of the inclined lifting cables
+   void ReportBuckling(Paragraph* pPara, const LiftingResults& results, const WBFL::Units::IndirectMeasure* pDisplayUnits)
+   {
+      if (std::none_of(results.bIsBuckled.begin(), results.bIsBuckled.end(), [](bool bBuckled) { return bBuckled; })) return;
+      INIT_UV_PROTOTYPE(ForceUnitValue, force, pDisplayUnits->GeneralForce, true);
+      *pPara << color(Red) << _T("The girder buckles laterally. The horizontal force of the inclined lifting cables, ") << Sub2(_T("P"), _T("lift")) << _T(" = ") << force.SetValue(-results.Plift)
+         << _T(" without impact, is too large for the critical compression load, ") << Sub2(_T("P"), _T("crit")) << _T(" = ") << force.SetValue(results.Pcrit) << _T(". Increase the angle of the cables.") << color(Black) << rptNewLine;
+   }
+}
 
 LiftingStabilityReporter::LiftingStabilityReporter()
 {
@@ -138,6 +151,7 @@ void LiftingStabilityReporter::BuildSpecCheckChapter(const IGirder* pGirder, con
 
    if (bUnstable)
    {
+      ReportBuckling(pPara, results, pDisplayUnits);
       // results are useless... get the heck outta here
       return;
    }
@@ -152,14 +166,7 @@ void LiftingStabilityReporter::BuildSpecCheckChapter(const IGirder* pGirder, con
    
    Float64 fcReqd = pArtifact->RequiredFcCompression();
    *pPara << RPT_FCI << _T(" required for compression stress = ");
-   if ( 0 < fcReqd )
-   {
-      *pPara << stress.SetValue(pArtifact->RequiredFcCompression()) << rptNewLine;
-   }
-   else
-   {
-      *pPara << symbol(infinity) << rptNewLine;
-   }
+   *pPara << stress.SetValue(fcReqd) << rptNewLine;
 
    criteria.TensionStressLimit->ReportRequiredConcreteStrength(pArtifact, pPara, pDisplayUnits);
 
@@ -839,7 +846,12 @@ void LiftingStabilityReporter::BuildDetailsChapter(const IGirder* pGirder, const
       {
          *pPara << _T(", ");
       }
-      *pPara << Sub2(_T("m"),_T("e")) << _T(" = ") << scalar.SetValue(pResults->emag[+impactDir[impactCase]]) << _T(" (") << strImpact[impactCase] << _T(")");
+      *pPara << Sub2(_T("m"),_T("e")) << _T(" = ");
+      if (pResults->bIsBuckled[+impactDir[impactCase]])
+         *pPara << _T("not applicable, the girder buckles");
+      else
+         *pPara << scalar.SetValue(pResults->emag[+impactDir[impactCase]]);
+      *pPara << _T(" (") << strImpact[impactCase] << _T(")");
    }
 
    *pPara << rptNewLine;
@@ -1335,14 +1347,17 @@ void LiftingStabilityReporter::BuildDetailsChapter(const IGirder* pGirder, const
    }
 
    *pPara << RPT_STRESS(_T("h")) << _T(" = ") << _T("stress due to horizontal component of lifting cable force without impact") << rptNewLine;
+   // PCI CB-02-26, 2nd edition, Eq. 3.5.2-5 divided by the cable force
+   *pPara << E_CABLE << _T(" = vertical eccentricity of the lifting cable force at the section = ") << Sub2(_T("Y"), _T("top")) << _T(" + ") << Y_LIFT << _T(" - ") << Sub2(_T("F"), _T("so")) << _T("(m") << Sub2(symbol(DELTA), _T("camber")) << _T(" + ") << Sub2(symbol(DELTA), _T("precamber"))
+      << _T("), ") << Sub2(_T("F"), _T("so")) << _T(" = ") << _T("(") << LS << _T("/") << LG << Super2(_T(")"), _T("2")) << _T(" - ") << _T("((") << LG << _T(" - 2X)") << _T("/") << LG << Super2(_T(")"), _T("2")) << rptNewLine;
    IF_SIMPLE_FORMAT
    {
-      *pPara << _T("Top ") << RPT_STRESS(_T("h")) << _T(" = -") << Sub2(_T("P"), _T("lift")) << _T("(1/") << Sub2(_T("A"), _T("g")) << _T(" + ") << YR << Sub2(_T("Y"), _T("top")) << _T("/") << Sub2(_T("I"), _T("xx")) << _T(")") << rptNewLine;
-      *pPara << _T("Bottom ") << RPT_STRESS(_T("h")) << _T(" = -") << Sub2(_T("P"), _T("lift")) << _T("(1/") << Sub2(_T("A"), _T("g")) << _T(" - ") << YR << _T("(") << Sub2(_T("H"), _T("g")) << _T(" - ") << Sub2(_T("Y"), _T("top")) << _T(")/") << Sub2(_T("I"), _T("xx")) << _T(")") << rptNewLine;
+      *pPara << _T("Top ") << RPT_STRESS(_T("h")) << _T(" = -") << Sub2(_T("P"), _T("lift")) << _T("(1/") << Sub2(_T("A"), _T("g")) << _T(" + ") << E_CABLE << Sub2(_T("Y"), _T("top")) << _T("/") << Sub2(_T("I"), _T("xx")) << _T(")") << rptNewLine;
+      *pPara << _T("Bottom ") << RPT_STRESS(_T("h")) << _T(" = -") << Sub2(_T("P"), _T("lift")) << _T("(1/") << Sub2(_T("A"), _T("g")) << _T(" - ") << E_CABLE << _T("(") << Sub2(_T("H"), _T("g")) << _T(" - ") << Sub2(_T("Y"), _T("top")) << _T(")/") << Sub2(_T("I"), _T("xx")) << _T(")") << rptNewLine;
    }
    else
    {
-      *pPara << Sub2(_T("M"), _T("lift")) << _T(" = ") << Sub2(_T("P"), _T("lift")) << YR << rptNewLine;
+      *pPara << Sub2(_T("M"), _T("lift")) << _T(" = ") << Sub2(_T("P"), _T("lift")) << E_CABLE << rptNewLine;
       *pPara << RPT_STRESS(_T("h")) << _T("(x,y) = ")
          << _T("(") << Sub2(_T("M"), _T("lift")) << Sub2(_T("I"), _T("xy")) << _T(")(x)/(") << Sub2(_T("I"), _T("xx")) << Sub2(_T("I"), _T("yy")) << _T(" - ") << Super2(Sub2(_T("I"), _T("xy")), _T("2")) << _T(")")
          << _T(" - ")
@@ -1406,6 +1421,7 @@ void LiftingStabilityReporter::BuildDetailsChapter(const IGirder* pGirder, const
             {
                *pPara << color(Red) << _T("WARNING: Lifting instability.") << color(Black) << rptNewLine;
             }
+            if (pResults->bIsBuckled[+impactDir[impactCase]]) ReportBuckling(pPara, *pResults, pDisplayUnits);
             bIsStable = false;
             continue; // go to next impact case
          }
@@ -1442,26 +1458,33 @@ void LiftingStabilityReporter::BuildDetailsChapter(const IGirder* pGirder, const
             *pPara << rptNewLine;
          }
 
-         Table* pTotalStressTable = StyleManager::CreateDefaultTable(16,_T("Stresses"));
+         const bool bWindDeflection = !IsZero(pResults->Wwind);
+         Table* pTotalStressTable = StyleManager::CreateDefaultTable(bWindDeflection ? 18 : 17,_T("Stresses"));
          (*pPara) << pTotalStressTable << rptNewLine;
          (*pPara) << Sub2(_T("F"),_T("so")) << _T(" = Section Offset Factor = ") << _T("(") << Sub2(_T("L"),_T("s")) << _T("/") << Sub2(_T("L"),_T("g")) << Super2(_T(")"),_T("2")) << _T(" - ") << _T("((") << Sub2(_T("L"),_T("g")) << _T(" - 2X)") << _T("/") << Sub2(_T("L"),_T("g")) << Super2(_T(")"),_T("2")) << rptNewLine;
-         (*pPara) << Sub2(_T("e"),_T("h")) << _T(" = eccentricity of the horizontal component of the lift cable force = ") << Sub2(_T("m"),_T("e")) << Sub2(_T("e"),_T("lift")) << _T(" + ") << Sub2(_T("F"),_T("so")) << _T("(") << Sub2(_T("m"),_T("e")) << FO << D_SWEEP << _T(" ") << strWindSign.c_str() << _T(" ") << Sub2(_T("z"),_T("wind")) << _T(") = ") << Sub2(_T("m"),_T("e")) << Sub2(_T("e"),_T("lift")) << _T("(1 - ") << Sub2(_T("F"),_T("so")) << _T(") + ") << Sub2(_T("F"),_T("so")) << _T("(") << EI << _T(" ") << strWindSign.c_str() << _T(" ") << Sub2(_T("z"),_T("wind")) << _T(")") << rptNewLine;
+         // PCI CB-02-26, 2nd edition, Eq. 3.5.2-7 divided by the cable force, and the wind deflection
+         (*pPara) << Sub2(_T("e"),_T("h")) << _T(" = eccentricity of the horizontal component of the lift cable force = ") << Sub2(_T("m"),_T("e")) << _T("[") << Sub2(_T("e"),_T("lift"));
+         if (pStabilityProblem->IncludeLateralRollAxisOffset())
+            (*pPara) << _T(" + ") << Sub2(_T("e"),_T("cg")) << _T(" + ") << Sub2(_T("F"),_T("so")) << _T("(") << D_SWEEP << _T(" + ") << Sub2(symbol(DELTA),_T("lc")) << _T(")");
+         else
+            (*pPara) << _T(" + ") << Sub2(_T("F"),_T("so")) << D_SWEEP;
+         (*pPara) << _T("] ") << strWindSign.c_str() << _T(" ") << D_WIND << rptNewLine;
+         (*pPara) << D_GIRDER << _T(" = lateral deflection at the section due to total girder weight applied to weak axis, relative to the lift points, including impact and ") << Sub2(_T("m"),_T("e")) << rptNewLine;
+         if (bWindDeflection) (*pPara) << D_WIND << _T(" = lateral deflection at the section due to wind, relative to the lift points, including ") << Sub2(_T("m"),_T("e")) << rptNewLine;
          (*pPara) << Sub2(_T("M"),_T("h")) << _T(" = lateral moment due to horizontal component of the lift cable force = (IM)") << Sub2(_T("P"),_T("lift")) << Sub2(_T("e"),_T("h")) << rptNewLine;
          (*pPara) << RPT_STRESS(_T("direct")) << _T(" = ") << RPT_STRESS(_T("ps")) << _T(" + (IM)(") << RPT_STRESS(_T("g")) << _T(" + ") << RPT_STRESS(_T("h")) << _T(")") << rptNewLine;
          (*pPara) << RPT_STRESS(_T("tilt")) << _T(" = stress induced by girder rotation to equilibrium position") << rptNewLine;
          IF_SIMPLE_FORMAT
          {
-            (*pPara) << _T("Top Left ") << RPT_STRESS(_T("tilt")) << _T(" = ((IM)") << _T("(") << Sub2(_T("M"), _T("girder")) << _T(" + ") << Sub2(_T("P"), _T("lift")) << ZO << _T(")") << THETA_EQ << _T(" + ") << Sub2(_T("M"), _T("h")) << _T(")") << Sub2(_T("W"), _T("top")) << _T("/(2") << Sub2(_T("I"), _T("yy")) << _T("))") << rptNewLine;
-            (*pPara) << _T("Top Right ") << RPT_STRESS(_T("tilt")) << _T(" = -((IM)") << _T("(") << Sub2(_T("M"), _T("girder")) << _T(" + ") << Sub2(_T("P"), _T("lift")) << ZO << _T(")") << THETA_EQ << _T(" + ") << Sub2(_T("M"), _T("h")) << _T(")") << Sub2(_T("W"), _T("top")) << _T("/(2") << Sub2(_T("I"), _T("yy")) << _T("))") << rptNewLine;
-            (*pPara) << _T("Bottom Left ") << RPT_STRESS(_T("tilt")) << _T(" = ((IM)") << _T("(") << Sub2(_T("M"), _T("girder")) << _T(" + ") << Sub2(_T("P"), _T("lift")) << ZO << _T(")") << THETA_EQ << _T(" + ") << Sub2(_T("M"), _T("h")) << _T(")") << Sub2(_T("W"), _T("bot")) << _T("/(2") << Sub2(_T("I"), _T("yy")) << _T("))") << rptNewLine;
-            (*pPara) << _T("Bottom Right ") << RPT_STRESS(_T("tilt")) << _T(" = -((IM)") << _T("(") << Sub2(_T("M"), _T("girder")) << _T(" + ") << Sub2(_T("P"), _T("lift")) << ZO << _T(")") << THETA_EQ << _T(" + ") << Sub2(_T("M"), _T("h")) << _T(")") << Sub2(_T("W"), _T("bot")) << _T("/(2") << Sub2(_T("I"), _T("yy")) << _T("))") << rptNewLine;
+            (*pPara) << _T("Top Left ") << RPT_STRESS(_T("tilt")) << _T(" = ((IM)") << _T("(") << Sub2(_T("M"), _T("girder")) << _T(" + ") << Sub2(_T("P"), _T("lift")) << D_GIRDER << _T(")") << THETA_EQ << _T(" + ") << Sub2(_T("M"), _T("h")) << _T(")") << Sub2(_T("W"), _T("top")) << _T("/(2") << Sub2(_T("I"), _T("yy")) << _T(")") << rptNewLine;
+            (*pPara) << _T("Top Right ") << RPT_STRESS(_T("tilt")) << _T(" = -((IM)") << _T("(") << Sub2(_T("M"), _T("girder")) << _T(" + ") << Sub2(_T("P"), _T("lift")) << D_GIRDER << _T(")") << THETA_EQ << _T(" + ") << Sub2(_T("M"), _T("h")) << _T(")") << Sub2(_T("W"), _T("top")) << _T("/(2") << Sub2(_T("I"), _T("yy")) << _T(")") << rptNewLine;
+            (*pPara) << _T("Bottom Left ") << RPT_STRESS(_T("tilt")) << _T(" = ((IM)") << _T("(") << Sub2(_T("M"), _T("girder")) << _T(" + ") << Sub2(_T("P"), _T("lift")) << D_GIRDER << _T(")") << THETA_EQ << _T(" + ") << Sub2(_T("M"), _T("h")) << _T(")") << Sub2(_T("W"), _T("bot")) << _T("/(2") << Sub2(_T("I"), _T("yy")) << _T(")") << rptNewLine;
+            (*pPara) << _T("Bottom Right ") << RPT_STRESS(_T("tilt")) << _T(" = -((IM)") << _T("(") << Sub2(_T("M"), _T("girder")) << _T(" + ") << Sub2(_T("P"), _T("lift")) << D_GIRDER << _T(")") << THETA_EQ << _T(" + ") << Sub2(_T("M"), _T("h")) << _T(")") << Sub2(_T("W"), _T("bot")) << _T("/(2") << Sub2(_T("I"), _T("yy")) << _T(")") << rptNewLine;
          }
          else
          {
-            (*pPara) << RPT_STRESS(_T("tilt")) << _T("(x,y) = ")
-               << _T("(IM)(") << Sub2(_T("M"), _T("girder")) << _T(" + ") << Sub2(_T("P"), _T("lift")) << ZO << _T(")") << THETA_EQ << Sub2(_T("I"), _T("xx")) << _T(")(x)/(") << Sub2(_T("I"), _T("xx")) << Sub2(_T("I"), _T("yy")) << _T(" - ") << Super2(Sub2(_T("I"), _T("xy")), _T("2")) << _T(")")
-               << _T(" - ")
-               << _T("(IM)(") << Sub2(_T("M"), _T("girder")) << _T(" + ") << Sub2(_T("P"), _T("lift")) << ZO << _T(")") << THETA_EQ << Sub2(_T("I"), _T("xy")) << _T(")(y)/(") << Sub2(_T("I"), _T("xx")) << Sub2(_T("I"), _T("yy")) << _T(" - ") << Super2(Sub2(_T("I"), _T("xy")), _T("2")) << _T(")") << rptNewLine;
+            // This is My in StabilityEngineer::AnalyzeLifting. The moment is negative, so the left side (x < 0) of a girder tilted to the left is in tension.
+            (*pPara) << RPT_STRESS(_T("tilt")) << _T("(x,y) = -") << _T("[(IM)(") << Sub2(_T("M"), _T("girder")) << _T(" + ") << Sub2(_T("P"), _T("lift")) << D_GIRDER << _T(")") << THETA_EQ << _T(" + ") << Sub2(_T("M"), _T("h")) << _T("]") << _T("(") << Sub2(_T("I"), _T("xx")) << _T("x - ") << Sub2(_T("I"), _T("xy")) << _T("y)/(") << Sub2(_T("I"), _T("xx")) << Sub2(_T("I"), _T("yy")) << _T(" - ") << Super2(Sub2(_T("I"), _T("xy")), _T("2")) << _T("), x is negative on the left side of the girder") << rptNewLine;
          }
          (*pPara) << RPT_STRESS(_T("total")) << _T(" = ") << RPT_STRESS(_T("direct")) << strWindSign.c_str() << _T(" ") << RPT_STRESS(_T("w")) << _T(" + ") << RPT_STRESS(_T("tilt")) << rptNewLine;
 
@@ -1479,6 +1502,15 @@ void LiftingStabilityReporter::BuildDetailsChapter(const IGirder* pGirder, const
 
          pTotalStressTable->SetRowSpan(0,col,2);
          (*pTotalStressTable)(0,col++) << Sub2(_T("F"),_T("so"));
+
+         pTotalStressTable->SetRowSpan(0,col,2);
+         (*pTotalStressTable)(0,col++) << COLHDR(D_GIRDER, LengthUnitTag, pDisplayUnits->ComponentDim);
+
+         if (bWindDeflection)
+         {
+            pTotalStressTable->SetRowSpan(0,col,2);
+            (*pTotalStressTable)(0,col++) << COLHDR(D_WIND, LengthUnitTag, pDisplayUnits->ComponentDim);
+         }
 
          pTotalStressTable->SetRowSpan(0,col,2);
          (*pTotalStressTable)(0,col++) << COLHDR(Sub2(_T("e"),_T("h")), LengthUnitTag, pDisplayUnits->ComponentDim);
@@ -1533,7 +1565,7 @@ void LiftingStabilityReporter::BuildDetailsChapter(const IGirder* pGirder, const
          }
          (*pPara) << _T("Cracked Flange, indicates the flange that is first to crack") << rptNewLine;
          (*pPara) << THETA_CRACK << _T(" = tilt angle at cracking") << rptNewLine;
-         (*pPara) << THETA_CRACK << _T(" = ") << M_CR << _T("/(") << Sub2(_T("M"), _T("girder")) << _T(" + ") << Sub2(_T("P"), _T("lift")) << ZO << _T(")") << rptNewLine;
+         (*pPara) << THETA_CRACK << _T(" = ") << M_CR << _T("/[(IM)(") << Sub2(_T("M"), _T("girder")) << _T(" + ") << Sub2(_T("P"), _T("lift")) << D_GIRDER << _T(")]") << rptNewLine;
          (*pPara) << _T("-0.4 radian") << _T(" ") << symbol(LTE) << _T(" ") << THETA_CRACK << _T(" ") << symbol(LTE) << _T(" ") << _T("0.4 radian") << rptNewLine;
          *pPara << _T("Assumed direction of tilt is ") << strTiltRotation[+pResults->AssumedTiltDirection] << _T(" (bottom of girder tilts towards the ") << strTiltDirection[+pResults->AssumedTiltDirection] << _T(").") << rptNewLine;
 
@@ -1723,6 +1755,8 @@ void LiftingStabilityReporter::BuildDetailsChapter(const IGirder* pGirder, const
             (*pTotalStressTable)(srow,col++) << TextLiteral(pAnalysisPoint->AsString(pDisplayUnits->SpanLength,offset,false));
 
             (*pTotalStressTable)(srow,col++) << scalar.SetValue(sectionResult.OffsetFactor);
+            (*pTotalStressTable)(srow,col++) << shortLength.SetValue(sectionResult.GirderDeflection[+impactDir[impactCase]]);
+            if (bWindDeflection) (*pTotalStressTable)(srow,col++) << shortLength.SetValue(sectionResult.WindDeflection[+impactDir[impactCase]]);
             (*pTotalStressTable)(srow,col++) << shortLength.SetValue(sectionResult.eh[+impactDir[impactCase]][+wind]);
             (*pTotalStressTable)(srow,col++) << moment.SetValue(sectionResult.Mh[+impactDir[impactCase]][+wind]);
 
@@ -1823,7 +1857,7 @@ void LiftingStabilityReporter::BuildDetailsChapter(const IGirder* pGirder, const
                {
                   if (sectionResult.altTensionRequirements[+impactDir[impactCase]][+wind].tensionForceSolution)
                   {
-                     Table* pDetailsTable = CreateGeneralSectionDetailsTable(sectionResult.altTensionRequirements[+impactDir[impactCase]][+wind].tensionForceSolution.get(), sectionResult.altTensionRequirements[+impactDir[impactCase]][+wind].Ytg, bSimpleFormat, pDisplayUnits);
+                     Table* pDetailsTable = CreateTensionAreaTable(*sectionResult.altTensionRequirements[+impactDir[impactCase]][+wind].tensionForceSolution, sectionResult.altTensionRequirements[+impactDir[impactCase]][+wind].Ytg, bSimpleFormat, *pDisplayUnits);
                      (*pRebarTable)(rrow, col) << pDetailsTable;
 
                      force.ShowUnitTag(true);
@@ -2039,7 +2073,7 @@ void LiftingStabilityReporter::BuildDetailsChapter(const IGirder* pGirder, const
             {
                if (sectionResult.altTensionRequirements[+impactDir[impactCase]].tensionForceSolution)
                {
-                  Table* pDetailsTable = CreateGeneralSectionDetailsTable(sectionResult.altTensionRequirements[+impactDir[impactCase]].tensionForceSolution.get(), sectionResult.altTensionRequirements[+impactDir[impactCase]].Ytg, bSimpleFormat, pDisplayUnits);
+                  Table* pDetailsTable = CreateTensionAreaTable(*sectionResult.altTensionRequirements[+impactDir[impactCase]].tensionForceSolution, sectionResult.altTensionRequirements[+impactDir[impactCase]].Ytg, bSimpleFormat, *pDisplayUnits);
                   (*pRebarTable)(rrow, col++) << pDetailsTable;
                }
                else

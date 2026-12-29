@@ -26,7 +26,7 @@
 #include <Stability/ReportingConstants.h>
 #include <array>
 
-#include <WBFLGenericBridgeTools\GeneralSectionDetailsTable.h>
+#include <Stability/TensionAreaTable.h>
 
 using namespace WBFL::Reporter;
 
@@ -217,14 +217,7 @@ void HaulingStabilityReporter::BuildSpecCheckChapter(const IGirder* pGirder,cons
       
       Float64 fcReqd = pArtifact->RequiredFcCompression(slope);
       *pPara << RPT_FC << _T(" required for compression stress = ");
-      if ( 0 < fcReqd )
-      {
-         *pPara << stress.SetValue(fcReqd) << rptNewLine;
-      }
-      else
-      {
-         *pPara << symbol(infinity) << rptNewLine;
-      }
+      *pPara << stress.SetValue(fcReqd) << rptNewLine;
 
       criteria.TensionStressLimit->ReportRequiredConcreteStrength(slope, pArtifact, pPara, pDisplayUnits);
 
@@ -442,40 +435,7 @@ void HaulingStabilityReporter::BuildSpecCheckChapter(const IGirder* pGirder,cons
       pPara = new Paragraph;
       *pChapter << pPara;
 
-      Table* pTable = StyleManager::CreateTableNoHeading(2,_T("Factor of Safety Against Failure"));
-      *pPara << pTable << rptNewLine;
-
-      row = pTable->GetNumberOfHeaderRows();
-      (*pTable)(row,0) << _T("Factor of Safety Against Failure (") << Sub2(_T("FS"),_T("f")) << _T(")");
-      (*pTable)(row, 1) << FactorOfSafety(scalar, results.MinAdjFsFailure[+slope]);
-      if (bLabelImpact)
-      {
-         (*pTable)(row, 1) << rptNewLine << strImpact[impactIndex[+results.FSfImpactDirection[+slope]]];
-      }
-      if (bLabelWind)
-      {
-         (*pTable)(row, 1) << rptNewLine << _T("Wind ") << strWindDir[+results.FSfWindDirection[+slope]];
-      }
-      row++;
-
-      (*pTable)(row,0) << _T("Minimum Factor of Safety Against Failure");
-      (*pTable)(row,1) << scalar.SetValue(criteria.MinFSf);
-      row++;
-
-      (*pTable)(row,0) << _T("Status");
-      if ( pArtifact->PassedFailureCheck(slope) )
-      {
-         (*pTable)(row,1) << RPT_PASS;
-      }
-      else
-      {
-         (*pTable)(row,1) << RPT_FAIL;
-      }
-
-      pPara = new Paragraph;
-      *pChapter << pPara;
-
-      pTable = StyleManager::CreateTableNoHeading(2,_T("Factor of Safety Against Failure at Rollover"));
+      Table* pTable = StyleManager::CreateTableNoHeading(2,_T("Factor of Safety Against Failure at Rollover"));
       *pPara << pTable << rptNewLine;
 
       row = pTable->GetNumberOfHeaderRows();
@@ -1625,10 +1585,18 @@ void HaulingStabilityReporter::BuildDetailsChapter(const IGirder* pGirder,const 
             (*pPara) << pTotalStressTable << rptNewLine;
             (*pPara) << RPT_STRESS(_T("direct")) << _T(" = ") << RPT_STRESS(_T("ps")) << _T(" + (IM)") << RPT_STRESS(_T("g")) << rptNewLine;
             (*pPara) << RPT_STRESS(_T("tilt")) << _T(" = stress induced by girder rotation") << rptNewLine;
-            (*pPara) << _T("Top Left ") << RPT_STRESS(_T("tilt")) << _T(" = (IM)") << Sub2(_T("M"), _T("girder")) << THETA_EQ << Sub2(_T("W"), _T("top")) << _T("/(2") << Sub2(_T("I"), _T("yy")) << _T(")") << rptNewLine;
-            (*pPara) << _T("Top Right ") << RPT_STRESS(_T("tilt")) << _T(" = -(IM)") << Sub2(_T("M"), _T("girder")) << THETA_EQ << Sub2(_T("W"), _T("top")) << _T("/(2") << Sub2(_T("I"), _T("yy")) << _T(")") << rptNewLine;
-            (*pPara) << _T("Bottom Left ") << RPT_STRESS(_T("tilt")) << _T(" = (IM)") << Sub2(_T("M"), _T("girder")) << THETA_EQ << Sub2(_T("W"), _T("bot")) << _T("/(2") << Sub2(_T("I"), _T("yy")) << _T(")") << rptNewLine;
-            (*pPara) << _T("Bottom Right ") << RPT_STRESS(_T("tilt")) << _T(" = -(IM)") << Sub2(_T("M"), _T("girder")) << THETA_EQ << Sub2(_T("W"), _T("bot")) << _T("/(2") << Sub2(_T("I"), _T("yy")) << _T(")") << rptNewLine;
+            IF_SIMPLE_FORMAT
+            {
+               (*pPara) << _T("Top Left ") << RPT_STRESS(_T("tilt")) << _T(" = (IM)") << Sub2(_T("M"), _T("girder")) << THETA_EQ << Sub2(_T("W"), _T("top")) << _T("/(2") << Sub2(_T("I"), _T("yy")) << _T(")") << rptNewLine;
+               (*pPara) << _T("Top Right ") << RPT_STRESS(_T("tilt")) << _T(" = -(IM)") << Sub2(_T("M"), _T("girder")) << THETA_EQ << Sub2(_T("W"), _T("top")) << _T("/(2") << Sub2(_T("I"), _T("yy")) << _T(")") << rptNewLine;
+               (*pPara) << _T("Bottom Left ") << RPT_STRESS(_T("tilt")) << _T(" = (IM)") << Sub2(_T("M"), _T("girder")) << THETA_EQ << Sub2(_T("W"), _T("bot")) << _T("/(2") << Sub2(_T("I"), _T("yy")) << _T(")") << rptNewLine;
+               (*pPara) << _T("Bottom Right ") << RPT_STRESS(_T("tilt")) << _T(" = -(IM)") << Sub2(_T("M"), _T("girder")) << THETA_EQ << Sub2(_T("W"), _T("bot")) << _T("/(2") << Sub2(_T("I"), _T("yy")) << _T(")") << rptNewLine;
+            }
+            else
+            {
+               // The program uses this equation for all sections. The corner equations are only right for symmetric sections.
+               (*pPara) << RPT_STRESS(_T("tilt")) << _T("(x,y) = -") << _T("(IM)") << Sub2(_T("M"), _T("girder")) << THETA_EQ << _T("(") << Sub2(_T("I"), _T("xx")) << _T("x - ") << Sub2(_T("I"), _T("xy")) << _T("y)/(") << Sub2(_T("I"), _T("xx")) << Sub2(_T("I"), _T("yy")) << _T(" - ") << Super2(Sub2(_T("I"), _T("xy")), _T("2")) << _T("), x is negative on the left side of the girder") << rptNewLine;
+            }
             (*pPara) << RPT_STRESS(_T("total")) << _T(" = ") << RPT_STRESS(_T("direct")) << _T(" + ") << RPT_STRESS(_T("tilt")) << _T(" ") << strWindSign.c_str() << _T(" ") << RPT_STRESS(_T("w"));
             if (slope == HaulingSlope::Superelevation)
             {
@@ -2009,7 +1977,7 @@ void HaulingStabilityReporter::BuildDetailsChapter(const IGirder* pGirder,const 
                   {
                      if (sectionResult.altTensionRequirements[+slope][+impactDir[impactCase]][+wind].tensionForceSolution)
                      {
-                        Table* pDetailsTable = CreateGeneralSectionDetailsTable(sectionResult.altTensionRequirements[+slope][+impactDir[impactCase]][+wind].tensionForceSolution.get(), sectionResult.altTensionRequirements[+slope][+impactDir[impactCase]][+wind].Ytg, bSimpleFormat, pDisplayUnits);
+                        Table* pDetailsTable = CreateTensionAreaTable(*sectionResult.altTensionRequirements[+slope][+impactDir[impactCase]][+wind].tensionForceSolution, sectionResult.altTensionRequirements[+slope][+impactDir[impactCase]][+wind].Ytg, bSimpleFormat, *pDisplayUnits);
                         (*pRebarTable)(rrow, col) << pDetailsTable;
 
                         force.ShowUnitTag(true);
@@ -2047,126 +2015,6 @@ void HaulingStabilityReporter::BuildDetailsChapter(const IGirder* pGirder,const 
                }
 #endif // REBAR_FOR_DIRECT_TENSION
             } // next section
-
-            ///////////////////////////////////////////////////////////////////////
-            // Failure
-            ///////////////////////////////////////////////////////////////////////
-
-            pPara = new Paragraph(StyleManager::GetSubheadingStyle());
-            *pChapter << pPara;
-            *pPara << _T("Factor of Safety Against Failure") << rptNewLine;
-            pPara = new Paragraph;
-            *pChapter << pPara;
-
-            *pPara << THETA_FAILURE << _T(" = ") << symbol(alpha);
-            if (pResults->ThetaEq[+slope][+impactDir[impactCase]][+wind] < 0)
-            {
-               *pPara << _T(" - ");
-            }
-            else
-            {
-               *pPara << _T(" + ");
-            }
-            *pPara << symbol(ROOT) << overline(ON) << _T("{") << Super2(symbol(alpha), _T("2"));
-            if (pResults->ThetaEq[+slope][+impactDir[impactCase]][+wind] < 0)
-            {
-               *pPara << _T(" - ");
-            }
-            else
-            {
-               *pPara << _T(" + ");
-            }
-            *pPara << _T("[");
-            if (slope == HaulingSlope::Superelevation)
-            {
-               *pPara << _T("(");
-               if (wind == WindDirection::Right)
-               {
-                  *pPara << _T(" - ");
-               }
-               *pPara << Z_WIND << _T(" ") << strCFSign.c_str() << _T(" ") << Z_CF << _T(")");
-            }
-            else
-            {
-               if (wind == WindDirection::Right)
-               {
-                  *pPara << _T(" - ");
-               }
-               *pPara << Z_WIND;
-            }
-            *pPara << _T(" + ") << EI << _T(" + ") << M_OT << _T("/") << _T("((IM)") << Sub2(_T("W"), _T("g")) << _T(")") << _T(" + ((IM)") << ZO << _T(" + ") << YR;
-            if (pResults->ThetaEq[+slope][+impactDir[impactCase]][+wind] < 0)
-            {
-               *pPara << _T(" - ");
-            }
-            else
-            {
-               *pPara << _T(" + ");
-            }
-            *pPara << _T("2.5");
-            if (slope == HaulingSlope::Superelevation)
-            {
-               *pPara << _T("(");
-               if (wind == WindDirection::Right)
-               {
-                  *pPara << _T(" - ");
-               }
-               *pPara << Z_WIND << _T(" ") << strCFSign.c_str() << _T(" ") << Z_CF << _T(")");
-            }
-            else
-            {
-               if (wind == WindDirection::Right)
-               {
-                  *pPara << _T(" - ");
-               }
-               *pPara << Z_WIND;
-            }
-            *pPara << _T(")") << symbol(alpha) << _T("]/(2.5(IM)") << ZO << _T(")}") << overline(OFF) << rptNewLine;
-
-            if (pResults->ThetaEq[+slope][+impactDir[impactCase]][+wind] < 0)
-            {
-               *pPara << _T("-0.4 radians ") << symbol(LTE) << _T(" ") << THETA_FAILURE << rptNewLine;
-            }
-            else
-            {
-               *pPara << THETA_FAILURE << _T(" ") << symbol(LTE) << _T(" 0.4 radians") << rptNewLine;
-            }
-
-            *pPara << THETA_FAILURE << _T(" = ") << tiltAngle.SetValue(pResults->ThetaMax[+slope][+impactDir[impactCase]][+wind]) << rptNewLine;
-            *pPara << _T("Assumed direction of tilt is ") << strTiltRotation[+pResults->AssumedTiltDirection] << _T(" (top of girder tilt towards the ") << strTiltDirection[+pResults->AssumedTiltDirection] << _T(").") << rptNewLine;
-
-            *pPara << Sub2(_T("FS"), _T("f")) << _T(" = Factor of Safety Against Failure = [") << K_THETA << _T("(") << THETA_FAILURE << _T(" - ") << symbol(alpha) << _T(")]");
-            *pPara << _T("/{(IM)") << Sub2(_T("W"), _T("g")) << _T("[((IM)") << ZO << THETA_FAILURE << _T(" + ");
-            if (slope == HaulingSlope::Superelevation)
-            {
-               *pPara << _T("(");
-               if (wind == WindDirection::Right)
-               {
-                  *pPara << _T("-");
-               }
-               *pPara << Z_WIND << _T(" ") << strCFSign.c_str() << _T(" ") << Z_CF << _T(")");
-            }
-            else
-            {
-               if (wind == WindDirection::Right)
-               {
-                  *pPara << _T("-");
-               }
-               *pPara << Z_WIND;
-            }
-            *pPara << _T(")") << _T("(1 + 2.5|") << THETA_FAILURE << _T("|) + ") << YR << THETA_FAILURE << _T(" + ") << EI << _T("]") << _T(" + ") << M_OT << _T("}") << rptNewLine;
-
-
-            *pPara << Sub2(_T("FS"), _T("f")) << _T(" = ");
-            *pPara << FactorOfSafety(scalar, pResults->FsFailure[+slope][+impactDir[impactCase]][+wind]) << rptNewLine;
-            *pPara << _T("If ") << Sub2(_T("FS"), _T("f")) << _T(" is less than ") << Sub2(_T("FS"), _T("cr")) << _T(" then ") << Sub2(_T("FS"), _T("f")) << _T(" = ") << Sub2(_T("FS"), _T("cr")) << _T(". ");
-            *pPara << Sub2(_T("FS"), _T("f")) << _T(" = ");
-            *pPara << FactorOfSafety(scalar, pResults->FsFailure[+slope][+impactDir[impactCase]][+wind]);
-            *pPara << _T(", ") << Sub2(_T("FS"), _T("cr")) << _T(" = ");
-            *pPara << FactorOfSafety(scalar, pResults->MinFScr[+slope]);
-            *pPara << _T(", therefore ") << Sub2(_T("FS"), _T("f")) << _T(" = ");
-            *pPara << FactorOfSafety(scalar, pResults->AdjFsFailure[+slope][+impactDir[impactCase]][+wind]) << rptNewLine;
-            *pPara << rptNewLine;
 
             ///////////////////////////////////////////////////////////////////////
             // Rollover
@@ -2438,7 +2286,7 @@ void HaulingStabilityReporter::BuildDetailsChapter(const IGirder* pGirder,const 
                {
                   if (sectionResult.altTensionRequirements[+slope][+impactDir[impactCase]].tensionForceSolution)
                   {
-                     Table* pDetailsTable = CreateGeneralSectionDetailsTable(sectionResult.altTensionRequirements[+slope][+impactDir[impactCase]].tensionForceSolution.get(), sectionResult.altTensionRequirements[+slope][+impactDir[impactCase]].Ytg, bSimpleFormat, pDisplayUnits);
+                     Table* pDetailsTable = CreateTensionAreaTable(*sectionResult.altTensionRequirements[+slope][+impactDir[impactCase]].tensionForceSolution, sectionResult.altTensionRequirements[+slope][+impactDir[impactCase]].Ytg, bSimpleFormat, *pDisplayUnits);
                      (*pRebarTable)(rrow, col++) << pDetailsTable;
                   }
                   else
@@ -2510,12 +2358,6 @@ void HaulingStabilityReporter::BuildDetailsChapter(const IGirder* pGirder,const 
          }
          *pPara << FS_CR << _T(" Min = ");
          *pPara << FactorOfSafety(scalar, pResults->MinFScr[+slope]) << rptNewLine;
-
-         *pPara << rptNewLine;
-
-         *pPara << _T("The minimum factor of safety against failure, ") << strTitle << rptNewLine;
-         *pPara << FS_F << _T(" Min = ");
-         *pPara << FactorOfSafety(scalar, pResults->MinAdjFsFailure[+slope]) << rptNewLine;
 
          *pPara << rptNewLine;
 

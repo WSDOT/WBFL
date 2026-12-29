@@ -25,7 +25,7 @@
 
 #include <Stability/StabilityExp.h>
 #include <Stability/Results.h>
-#include <WBFLGenericBridgeTools\AlternativeTensileStressCalculator.h>
+#include <GenericBridgeModel/AlternativeTensileStress.h>
 #include <array>
 #include <vector>
 
@@ -91,13 +91,15 @@ namespace WBFL
 
          // Parameters related to lateral moment due to axial force of inclined cables
          Float64 OffsetFactor; ///< CG offset factor at this section associated with lateral moment caused by inclined lift cables.
+         std::array<Float64,3> GirderDeflection{}; ///< Lateral deflection at this section, relative to the lift points, due to the girder weight with impact applied laterally. Includes the magnification factor. Array index is [ImpactDirection]
+         std::array<Float64,3> WindDeflection{}; ///< Lateral deflection at this section, relative to the lift points, due to wind towards the left. Includes the magnification factor. Array index is [ImpactDirection]
          Float64 eh[3][2]; ///< Eccentricity of axial force of inclined cables from roll axis at this location. Array indices are [ImpactDirection][WindDirection]
-         Float64 Mh[3][2]; ///< Lateral moment due to axial force of inclined cables. Array indices are [ImpactDirection][WindDirection]
+         Float64 Mh[3][2]; ///< Lateral moment due to axial force of inclined cables that is independent of the girder rotation, including impact. Array indices are [ImpactDirection][WindDirection]
 
 #if defined REBAR_FOR_DIRECT_TENSION
-         std::array<gbtAlternativeTensileStressRequirements, 3> altTensionRequirements; ///< details of the auxiliary tension reinforcement requirements.
+         std::array<WBFL::GenericBridgeTools::AlternativeTensileStressRequirements, 3> altTensionRequirements; ///< details of the auxiliary tension reinforcement requirements.
 #else
-         gbtAlternativeTensileStressRequirements altTensionRequirements[3][2];///< details of the auxiliary tension reinforcement requirements. Array indices are [ImpactDirection][WindDirection] 
+         WBFL::GenericBridgeTools::AlternativeTensileStressRequirements altTensionRequirements[3][2];///< details of the auxiliary tension reinforcement requirements. Array indices are [ImpactDirection][WindDirection] 
 #endif
       };
 
@@ -111,10 +113,12 @@ namespace WBFL
 
          std::array<std::array<bool, 2>, 3> bIsStable;  ///< if true, the girder is not stable for lifting... it will just roll over. If the girder is not stable, the analysis results below are not valid. Array indices are [ImpactDirection][WindDirection]
 
+         std::array<bool, 3> bIsBuckled{ false, false, false }; ///< if true, the horizontal force of the inclined lifting cables, including impact, is not less than Pcrit, so the girder buckles laterally. bIsStable is false for both wind directions. Array indices are [ImpactDirection]
+
          Float64 Pcrit; ///< critical buckling load
          Float64 Plift; ///< axial force due to inclination of lift cables for the no-impact case
          //Float64 dLift; ///< deflection due to lifting cable force for the no-impact case
-         std::array<Float64, 3> emag;  ///< lateral deflection magnification factor. Array indices are [ImpactDirection].
+         std::array<Float64, 3> emag;  ///< lateral deflection magnification factor. 0 if the girder is buckled. Array indices are [ImpactDirection].
 
          std::vector<LiftingSectionResult> vSectionResults; ///< analysis results for each analysis point in the stability problem object.
 

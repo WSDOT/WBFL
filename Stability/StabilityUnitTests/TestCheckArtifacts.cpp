@@ -92,6 +92,28 @@ namespace StabilityUnitTests
    TEST_CLASS(TestCheckArtifacts)
    {
    public:
+      // A negative strength would mean that no strength works
+      TEST_METHOD(RequiredStrengthForCompression_NothingInCompression_IsZero)
+      {
+         auto check = [](auto results, auto criteria, auto artifact, auto setStress, auto required)
+         {
+            criteria.CompressionCoefficient_GlobalStress = 0.5;
+            criteria.CompressionCoefficient_PeakStress = 0.5;
+            for (auto [stress, expected] : { std::pair(0.1, 0.0), std::pair(0.0, 0.0), std::pair(-4.0, 8.0) })
+            {
+               setStress(results, stress);
+               artifact.Init(results, criteria);
+               Assert::AreEqual(expected, required(artifact));
+            }
+         };
+         auto set = [](auto& r, Float64 f) { r.MinDirectStress = r.MinStress = f; };
+         auto get = [](const auto& a) { return a.RequiredFcCompression(); };
+         check(LiftingResults(), LiftingTestCriteria(), LiftingCheckArtifact(), set, get);
+         check(OneEndSeatedResults(), OneEndSeatedTestCriteria(), OneEndSeatedCheckArtifact(), set, get);
+         check(HaulingResults(), HaulingTestCriteria(), HaulingCheckArtifact(), [](auto& r, Float64 f) { r.MinDirectStress[1] = r.MinStress[1] = f; },
+            [](const auto& a) { return a.RequiredFcCompression(HaulingSlope::Superelevation); });
+      }
+
       TEST_METHOD(Lifting_StressEqualToLimit_Passes)
       {
          LiftingResults results;
@@ -264,38 +286,84 @@ namespace StabilityUnitTests
          set(*l, l->TensionCoefficient, l->TensionCoefficientWithRebar);
          LiftingResults lr;
          lr.MaxStress = 4.0;
+         lr.vSectionResults.emplace_back().f[0][0][0] = 4.0; // without reinforcement
          auto lc = LiftingTestCriteria();
          lc.TensionStressLimit = l;
          LiftingCheckArtifact lifting;
          lifting.Init(lr, lc);
          Assert::AreEqual(4.0, lifting.RequiredFcTensionWithoutRebar());
          Assert::AreEqual(1.0, lifting.RequiredFcTensionWithRebar());
-         Assert::AreEqual(1.0, lifting.RequiredFcTension());
+         Assert::AreEqual(4.0, lifting.RequiredFcTension());
+         Assert::AreEqual(4.0, lifting.RequiredFc());
+         lr.MinStress = -100.0; // compression governs
+         lifting.Init(lr, lc);
+         Assert::IsTrue(4.0 < lifting.RequiredFcCompression());
+         Assert::AreEqual(lifting.RequiredFcCompression(), lifting.RequiredFc());
+         l->bMaxTension = true;
+         l->MaxTension = 3.0;
+         Assert::AreEqual(-99999.0, lifting.RequiredFc()); // no strength is enough for tension, whatever compression needs
 
          auto s = std::make_shared<CCOneEndSeatedTensionStressLimit>();
          set(*s, s->TensionCoefficient, s->TensionCoefficientWithRebar);
          OneEndSeatedResults sr;
          sr.MaxStress = 4.0;
+         sr.vSectionResults.emplace_back().f[0][0][0] = 4.0; // without reinforcement
          auto sc = OneEndSeatedTestCriteria();
          sc.TensionStressLimit = s;
          OneEndSeatedCheckArtifact seated;
          seated.Init(sr, sc);
          Assert::AreEqual(4.0, seated.RequiredFcTensionWithoutRebar());
          Assert::AreEqual(1.0, seated.RequiredFcTensionWithRebar());
-         Assert::AreEqual(1.0, seated.RequiredFcTension());
+         Assert::AreEqual(4.0, seated.RequiredFcTension());
 
          const HaulingSlope slope = HaulingSlope::Superelevation;
          auto h = std::make_shared<CCHaulingTensionStressLimit>();
          set(*h, h->TensionCoefficient[+slope], h->TensionCoefficientWithRebar[+slope]);
          HaulingResults hr;
          hr.MaxStress[+slope] = 4.0;
+         hr.vSectionResults.emplace_back().f[+slope][0][0][0] = 4.0; // without reinforcement
          auto hc = HaulingTestCriteria();
          hc.TensionStressLimit = h;
          HaulingCheckArtifact hauling;
          hauling.Init(hr, hc);
          Assert::AreEqual(4.0, hauling.RequiredFcTensionWithoutRebar(slope));
          Assert::AreEqual(1.0, hauling.RequiredFcTensionWithRebar(slope));
-         Assert::AreEqual(1.0, hauling.RequiredFcTension(slope));
+         Assert::AreEqual(4.0, hauling.RequiredFcTension(slope));
+      }
+
+      // PCI CB-02-26, 3.5.1: Eq. 3.5.1-19 requires a factor of safety against rollover of 1.5 for a girder with one end seated.
+      // The girder in this test is stable, and rollover is the only check that isn't satisfied.
+      TEST_METHOD(OneEndSeated_LowFactorOfSafetyAgainstRollover_Fails)
+      {
+         OneEndSeatedResults results;
+         results.vSectionResults.push_back(UniformOneEndSeatedSection(0.0));
+         results.MinFScr = 2.0;
+         results.MinFsRollover = 1.6;
+         Assert::IsTrue(OneEndSeatedCheckArtifact(results, OneEndSeatedTestCriteria()).Passed());
+
+         results.MinFsRollover = 1.2;
+         const OneEndSeatedCheckArtifact artifact(results, OneEndSeatedTestCriteria());
+         Assert::IsFalse(artifact.PassedRolloverCheck());
+         Assert::IsFalse(artifact.Passed());
+      }
+
+      // A girder that doesn't crack can still roll over. The factor of safety is not raised to the one against cracking, as it is for lifting.
+      TEST_METHOD(Hauling_LowFactorOfSafetyAgainstRollover_FailsWithoutCracking)
+      {
+         HaulingResults results;
+         for (int s = 0; s < 2; s++)
+         {
+            results.MinFScr[s] = 5.0;
+            results.MinFsRollover[s] = 1.2;
+            results.MinStress[s] = results.MinDirectStress[s] = -1.0;
+         }
+         const HaulingCheckArtifact artifact(results, HaulingTestCriteria());
+         for (auto slope : { HaulingSlope::CrownSlope, HaulingSlope::Superelevation })
+         {
+            Assert::IsTrue(artifact.PassedCrackingCheck(slope));
+            Assert::IsFalse(artifact.PassedRolloverCheck(slope));
+            Assert::IsFalse(artifact.Passed(slope));
+         }
       }
 
       TEST_METHOD(Unstable_Fails)
@@ -316,7 +384,7 @@ namespace StabilityUnitTests
          HaulingResults results;
          for (int s = 0; s < 2; s++)
          {
-            results.MinFScr[s] = results.MinFsFailure[s] = results.MinFsRollover[s] = 10.0;
+            results.MinFScr[s] = results.MinFsRollover[s] = 10.0;
             results.MinStress[s] = results.MinDirectStress[s] = -1.0;
          }
          results.Ls = 10.0;

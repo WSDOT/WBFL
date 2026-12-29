@@ -37,7 +37,7 @@ namespace WBFL
          OneEndSeatedCriteria();
 
          Float64 MinFScr; ///< minimum factor of safety against cracking
-         Float64 MinFSf;  ///< minimum factor of safety against failure
+         Float64 MinFSf;  ///< minimum factor of safety against rollover, which is the failure of a seated girder
 
          Float64 AllowableCompression_GlobalStress; ///< compression stress limit
          Float64 AllowableCompression_PeakStress; ///< compression stress limit

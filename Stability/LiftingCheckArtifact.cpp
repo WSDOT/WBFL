@@ -311,12 +311,19 @@ Float64 LiftingCheckArtifact::RequiredFcCompression() const
    Float64 minStress = m_Results.MinStress;
    Float64 peak_coeff = m_Criteria.CompressionCoefficient_PeakStress;
    Float64 fcReqd_Peak = -minStress/peak_coeff;
-   return Max(fcReqd_Global, fcReqd_Peak);
+   // The strengths are negative if nothing is in compression. Then nothing is required. (A negative strength means that no strength works, see ConcreteTensionStressLimit.)
+   return Max(0.0, fcReqd_Global, fcReqd_Peak);
 }
 
 Float64 LiftingCheckArtifact::RequiredFcTension() const
 {
    return m_Criteria.TensionStressLimit->GetRequiredFcTension(this);
+}
+
+Float64 LiftingCheckArtifact::RequiredFc() const
+{
+   const Float64 fcTension = RequiredFcTension();
+   return fcTension < 0 ? fcTension : Max(RequiredFcCompression(), fcTension);
 }
 
 Float64 LiftingCheckArtifact::RequiredFcTensionWithoutRebar() const

@@ -671,7 +671,7 @@ namespace WBFL
          ///  Sets the appurtenance loading and eccentricity
          void SetAppurtenanceLoading(Float64 ex, Float64 W) { m_Imp.SetAppurtenanceLoading(ex, W);}
 
-         /// Sets the lifting cable angle
+         /// Sets the lifting cable angle, measured from the horizontal. It must be more than zero and not more than PI_OVER_2, or the analysis throws XProgrammingError
          void SetLiftAngle(Float64 liftAngle);
 
          /// Returns the lifting cable angle.
@@ -905,7 +905,7 @@ namespace WBFL
          /// Returns the velocity of the truck. Used for computing centrifugal force.
          virtual Float64 GetVelocity() const override;
 
-         /// Sets the turning radius. Used for computing centrifugal force
+         /// Sets the turning radius. Used for computing centrifugal force. It must be more than zero, or the analysis throws XProgrammingError
          void SetTurningRadius(Float64 r);
          /// Returns the turning radius. Used for computing centrifugal force
          virtual Float64 GetTurningRadius() const override;

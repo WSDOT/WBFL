@@ -185,6 +185,9 @@
     </Manifest>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ProjectReference Include="..\GenericBridgeModel\GenericBridgeModel.vcxproj">
+      <Project>{9413476b-8502-48f9-8509-704ca525a86b}</Project>
+    </ProjectReference>
     <ProjectReference Include="..\FEA2D\FEA2D.vcxproj">
       <Project>{D745ADBC-E840-4A4B-A94F-6738E008A91E}</Project>
     </ProjectReference>
@@ -228,6 +231,7 @@
     <ClCompile Include="OneEndSeatedTensionStressLimit.cpp" />
     <ClCompile Include="Results.cpp" />
     <ClCompile Include="StabilityEngineer.cpp" />
+    <ClCompile Include="TensionAreaTable.cpp" />
     <ClCompile Include="StabilityProblemImp.cpp" />
     <ClCompile Include="LiftingTensionStressLimit.cpp" />
   </ItemGroup>
@@ -254,12 +258,14 @@
     <ClInclude Include="..\Include\Stability\Results.h" />
     <ClInclude Include="..\Include\Stability\Stability.h" />
     <ClInclude Include="..\Include\Stability\StabilityEngineer.h" />
+    <ClInclude Include="..\Include\Stability\TensionAreaTable.h" />
     <ClInclude Include="..\Include\Stability\StabilityExp.h" />
     <ClInclude Include="..\Include\Stability\StabilityLib.h" />
     <ClInclude Include="..\Include\Stability\StabilityProblem.h" />
     <ClInclude Include="..\Include\Stability\StabilityProblemImp.h" />
     <ClInclude Include="..\Include\Stability\StabilityTypes.h" />
     <ClInclude Include="..\Include\Stability\LiftingTensionStressLimit.h" />
+    <ClInclude Include="RequiredConcreteStrength.h" />
     <ClInclude Include="resource.h" />
   </ItemGroup>
   <ItemGroup>

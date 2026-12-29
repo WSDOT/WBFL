@@ -25,7 +25,7 @@
 
 #include <Stability\StabilityExp.h>
 #include <Stability\Results.h>
-#include <WBFLGenericBridgeTools\AlternativeTensileStressCalculator.h>
+#include <GenericBridgeModel/AlternativeTensileStress.h>
 #include <array>
 #include <vector>
 
@@ -87,13 +87,12 @@ namespace WBFL
          Corner FScrCorner; ///< corner for FScrMin.
 
 #if defined REBAR_FOR_DIRECT_TENSION
-         gbtAlternativeTensileStressRequirements altTensionRequirements[3]; ///< details of the auxiliary tension reinforcement requirements. Array indices are [ImpactDirection] 
+         WBFL::GenericBridgeTools::AlternativeTensileStressRequirements altTensionRequirements[3]; ///< details of the auxiliary tension reinforcement requirements. Array indices are [ImpactDirection] 
 #else
    // use if lateral loads are considered
-         gbtAlternativeTensileStressRequirements altTensionRequirements[3][2]; ///< details of the auxiliary tension reinforcement requirements. Array indices are [ImpactDirection][WindDirection]
+         WBFL::GenericBridgeTools::AlternativeTensileStressRequirements altTensionRequirements[3][2]; ///< details of the auxiliary tension reinforcement requirements. Array indices are [ImpactDirection][WindDirection]
 #endif
       };
-
 
       /// Analysis results for one-end seated stability analysis
       class STABILITYCLASS OneEndSeatedResults : public Results
@@ -149,14 +148,6 @@ namespace WBFL
          ImpactDirection FScrImpactDirection; ///< impact direction associated with the minimum factor of safety against cracking.
          WindDirection FScrWindDirection;   ///< wind direction associated with the minimum factor of safety against cracking.
          Corner  FScrCorner; ///< corner associated with the minimum factor of safety against cracking.
-
-         Float64 ThetaMax[3][2];    ///< maximum tilt angle of the cracked section. Array indices are [ImpactDirection][WindDirection].
-         Float64 FsFailure[3][2];   ///< factor of safety against failure. Array indices are [ImpactDirection][WindDirection].
-         Float64 AdjFsFailure[3][2]; ///< adjusted FS against failure (if FSfailure < FScr then FSfailure = FScr). Array indices are [ImpactDirection][WindDirection].
-         ImpactDirection FSfImpactDirection; ///< impact direction associated with the minimum factor of safety against failure.
-         WindDirection FSfWindDirection;   ///< wind direction associated with the minimum factor of safety against failure.
-         Float64 MinFsFailure; ///< minimum factor of safety against failure.
-         Float64 MinAdjFsFailure; ///< corresponding adjusted minimum factor of safety against failure.
 
          bool bRolloverStability[3][2]; ///< there is a rollover instability. Array indices are [ImpactDirection][WindDirection].
          Float64 ThetaRollover[3][2]; ///< minimum tilt angle that causes roll over (> 0 girder tilts CCW, < 0 girder tilts CW. Array indices are [ImpactDirection][WindDirection].

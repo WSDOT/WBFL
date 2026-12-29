@@ -190,7 +190,9 @@ bool HaulingCheckArtifact::Passed(HaulingSlope slope) const
          }
       }
    }
-   return (PassedCrackingCheck(slope) && PassedFailureCheck(slope) && PassedRolloverCheck(slope) && PassedStressCheck(slope));
+
+   // The failure of a girder on a truck is rollover, see StabilityEngineer::AnalyzeHauling (PCI CB-02-26, 3.4.1)
+   return (PassedCrackingCheck(slope) && PassedRolloverCheck(slope) && PassedStressCheck(slope));
 }
 
 bool HaulingCheckArtifact::PassedCrackingCheck(HaulingSlope slope) const
@@ -201,11 +203,6 @@ bool HaulingCheckArtifact::PassedCrackingCheck(HaulingSlope slope) const
 bool HaulingCheckArtifact::PassedCrackingCheck(HaulingSlope slope, const HaulingSectionResult& sectionResult) const
 {
    return m_Criteria.MinFScr < sectionResult.FScrMin[+slope];
-}
-
-bool HaulingCheckArtifact::PassedFailureCheck(HaulingSlope slope) const
-{
-   return m_Criteria.MinFSf < m_Results.MinFsFailure[+slope];
 }
 
 bool HaulingCheckArtifact::PassedRolloverCheck(HaulingSlope slope) const
@@ -346,7 +343,8 @@ Float64 HaulingCheckArtifact::RequiredFcCompression(HaulingSlope slope) const
    Float64 minStress = m_Results.MinStress[+slope];
    Float64 peak_coeff = m_Criteria.CompressionCoefficient_PeakStress;
    Float64 fcReqd_Peak = -minStress / peak_coeff;
-   return Max(fcReqd_Global, fcReqd_Peak);
+   // The strengths are negative if nothing is in compression. Then nothing is required. (A negative strength means that no strength works, see ConcreteTensionStressLimit.)
+   return Max(0.0, fcReqd_Global, fcReqd_Peak);
 }
 
 Float64 HaulingCheckArtifact::RequiredFcTension(HaulingSlope slope) const

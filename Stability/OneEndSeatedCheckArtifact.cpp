@@ -178,8 +178,9 @@ bool OneEndSeatedCheckArtifact::Passed() const
       }
    }
 
-
-   return (PassedCrackingCheck() && PassedFailureCheck() && PassedStressCheck() && PassedDirectStressCheck());
+   // The failure of a girder with one end seated is rollover: PCI CB-02-26 (2nd edition), Eq. 3.5.1-19, requires a factor of safety
+   // against rollover of at least 1.5. It is the same for hauling.
+   return (PassedCrackingCheck() && PassedRolloverCheck() && PassedStressCheck() && PassedDirectStressCheck());
 }
 
 bool OneEndSeatedCheckArtifact::PassedCrackingCheck() const
@@ -190,11 +191,6 @@ bool OneEndSeatedCheckArtifact::PassedCrackingCheck() const
 bool OneEndSeatedCheckArtifact::PassedCrackingCheck(const OneEndSeatedSectionResult& sectionResult) const
 {
    return m_Criteria.MinFScr < sectionResult.FScrMin;
-}
-
-bool OneEndSeatedCheckArtifact::PassedFailureCheck() const
-{
-   return m_Criteria.MinFSf < m_Results.MinAdjFsFailure;
 }
 
 bool OneEndSeatedCheckArtifact::PassedRolloverCheck() const
@@ -316,7 +312,8 @@ Float64 OneEndSeatedCheckArtifact::RequiredFcCompression() const
    Float64 minStress = m_Results.MinStress;
    Float64 peak_coeff = m_Criteria.CompressionCoefficient_PeakStress;
    Float64 fcReqd_Peak = -minStress/peak_coeff;
-   return Max(fcReqd_Global, fcReqd_Peak);
+   // The strengths are negative if nothing is in compression. Then nothing is required. (A negative strength means that no strength works, see ConcreteTensionStressLimit.)
+   return Max(0.0, fcReqd_Global, fcReqd_Peak);
 }
 
 Float64 OneEndSeatedCheckArtifact::RequiredFcTension() const

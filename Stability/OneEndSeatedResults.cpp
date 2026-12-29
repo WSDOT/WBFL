@@ -71,7 +71,6 @@ OneEndSeatedSectionResult::OneEndSeatedSectionResult()
    FScrWindDirection = WindDirection::Left;
    FScrCorner = Corner::BottomLeft;
 
-
    fMinDirect[+GirderFace::Top] = Float64_Max;
    fMinDirect[+GirderFace::Bottom] = Float64_Max;
    fMaxDirect[+GirderFace::Top] = -Float64_Max;
@@ -118,11 +117,6 @@ OneEndSeatedResults::OneEndSeatedResults()
    FScrWindDirection = WindDirection::Left;
    FScrCorner = Corner::TopLeft;
 
-   FSfImpactDirection = ImpactDirection::NoImpact;
-   FSfWindDirection = WindDirection::Left;
-   MinFsFailure = Float64_Max;
-   MinAdjFsFailure = Float64_Max;
-
    FSroImpactDirection = ImpactDirection::NoImpact;
    FSroWindDirection = WindDirection::Left;
    MinFsRollover = Float64_Max;
@@ -137,11 +131,6 @@ OneEndSeatedResults::OneEndSeatedResults()
          bRolloverStability[+impact][+wind] = true;
       }
    }
-
-
-   memset((void*)ThetaMax, 0, sizeof(ThetaMax));
-   memset((void*)FsFailure, 0, sizeof(FsFailure));
-   memset((void*)AdjFsFailure, 0, sizeof(AdjFsFailure));
 
    memset((void*)ThetaRollover, 0, sizeof(ThetaRollover));
    memset((void*)FsRollover,0,sizeof(FsRollover));

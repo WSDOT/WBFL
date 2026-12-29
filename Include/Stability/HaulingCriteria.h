@@ -38,7 +38,7 @@ namespace WBFL
          HaulingCriteria();
 
          Float64 MinFScr; ///< Minimum factor of safety against cracking
-         Float64 MinFSf;  ///< Minimum factor of safety against failure
+         Float64 MinFSf;  ///< minimum factor of safety against rollover, which is the failure of a seated girder
 
          Float64 AllowableCompression_GlobalStress; ///< Compression stress limit for global stress
          Float64 AllowableCompression_PeakStress; ///< Compression stress limit for peak stress

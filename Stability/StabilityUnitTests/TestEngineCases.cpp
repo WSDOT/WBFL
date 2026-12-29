@@ -2,6 +2,7 @@
 #include "CppUnitTest.h"
 #include "BondedReinforcement.h"
 #include <algorithm>
+#include <System/ExpectThrow.h>
 #include <functional>
 
 using namespace Microsoft::VisualStudio::CppUnitTestFramework;
@@ -14,7 +15,7 @@ namespace StabilityUnitTests
    namespace
    {
       const Float64 Lg = 40.0;
-      const Float64 fy = 415.0e6;
+      const Float64 fy = BondedReinforcement::GetBar().GetYieldStrength();
 
       Point At(Float64 x, Float64 y) { return Point().Offset(x, y); }
 
@@ -91,7 +92,7 @@ namespace StabilityUnitTests
       }
 
       // A section with no tension has no tension area or force, whatever the other wind direction needs
-      void CheckRequirements(const gbtAlternativeTensileStressRequirements& r, const Float64 (&f)[4], IndexType& nTension, IndexType& nCompression)
+      void CheckRequirements(const WBFL::GenericBridgeTools::AlternativeTensileStressRequirements& r, const Float64 (&f)[4], IndexType& nTension, IndexType& nCompression)
       {
          bool bTension = std::any_of(std::begin(f), std::end(f), [](Float64 v) { return ::IsLT(0.0, v); });
          (bTension ? nTension : nCompression)++;
@@ -107,7 +108,7 @@ namespace StabilityUnitTests
    public:
       TEST_METHOD(Equality_ComparesEveryInput)
       {
-         auto data = std::make_shared<BondedReinforcement>(1.0, 1.8, fy, 4);
+         auto data = std::make_shared<BondedReinforcement>(1.0, 1.8, 4);
          using Change = std::function<void(Girder&)>;
          std::vector<Change> changes{
             [&](Girder& g) { g.SetAlternateTensStressDataProvider(data); },
@@ -143,7 +144,7 @@ namespace StabilityUnitTests
 
          Girder a, b;
          a.SetAlternateTensStressDataProvider(data);
-         b.SetAlternateTensStressDataProvider(std::make_shared<BondedReinforcement>(1.0, 1.8, fy, 4));
+         b.SetAlternateTensStressDataProvider(std::make_shared<BondedReinforcement>(1.0, 1.8, 4));
          Assert::IsTrue(a != b);
       }
 
@@ -274,6 +275,122 @@ namespace StabilityUnitTests
          Assert::IsTrue(0.0 < inside.Mh[0][0]);
       }
 
+      // PCI CB-02-26, 2nd edition, Eq. 3.5.2-7
+      TEST_METHOD(InclinedCable_LateralMoment_UsesTheFullSweep)
+      {
+         constexpr Float64 sweepTolerance = 0.001, eLift = 0.025, a = 3.0, angle = 1.0;
+         Girder girder;
+         AddSection(girder, Lg);
+         for (Float64 X : { a, 0.25 * Lg, 0.4 * Lg, 0.5 * Lg })
+         {
+            const auto check = [&](Float64 initialSweep, Float64 rollAxisOffset, const Girder& g, const std::function<void(LiftingStabilityProblem&)>& change)
+            {
+               const auto results = Lift(g, [&](auto& p) { p.SetLiftAngle(angle); change(p); }, X);
+               const Float64 Ph = 0.5 * results.Wg / tan(angle);
+               const Float64 me = 1 / (1 - Ph / results.Pcrit);
+               const Float64 offset = pow((Lg - 2 * a) / Lg, 2) - pow((Lg - 2 * X) / Lg, 2);
+               const Float64 Mhyi = Ph * me * (eLift + rollAxisOffset + initialSweep * offset);
+               Assert::AreEqual(Mhyi, results.vSectionResults[0].Mh[0][0], 1.0e-9 * Mhyi);
+               Assert::AreEqual(Mhyi / Ph, results.vSectionResults[0].eh[0][0], 1.0e-9);
+            };
+            const Float64 sweep = sweepTolerance * Lg;
+            check(sweep, 0.0, girder, [](auto&) {});
+            // the brackets move the center of mass, not the girder
+            check(sweep, 0.0, girder, [](auto& p) { p.SetAppurtenanceLoading(0.3, 500.0); });
+
+            // lateral camber is an initial lateral deflection like sweep. The lifting devices aren't over the centroid of an asymmetric girder.
+            Girder asymmetric;
+            AddSection(asymmetric, Lg, 0.45);
+            check(sweep + 0.01, 0.05, asymmetric, [](auto& p) { p.IncludeLateralRollAxisOffset(true); p.SetLateralCamber(0.01); });
+         }
+      }
+
+      // PCI CB-02-26, 2nd edition, Eq. 3.5.2-8 and 3.5.2-13
+      TEST_METHOD(InclinedCable_LateralMoment_UsesTheDeflectionAtTheSection)
+      {
+         constexpr Float64 a = 3.0, angle = 1.0, sweepTolerance = 0.001, eLift = 0.025, up = 0.1, down = 0.2;
+         Girder girder;
+         AddSection(girder, Lg);
+         IndexType nChecks = 0;
+         for (Float64 X : { a, 0.25 * Lg, 0.4 * Lg, 0.5 * Lg, 0.75 * Lg })
+         {
+            const auto results = Lift(girder, [&](auto& p) { p.SetLiftAngle(angle); p.SetImpact(up, down); p.SetWindLoading(WindLoadType::Pressure, 100.0); }, X);
+            const auto& section = results.vSectionResults[0];
+
+            // deflection of a uniformly loaded beam with equal overhangs, relative to the supports (PCI Design Handbook, Design Aid 11.1.7)
+            const Float64 Ls = Lg - 2 * a, x = X - a, EIy = 33.0e9 * 0.15;
+            const auto deflection = [&](Float64 load) { return load / Lg * x * (Ls - x) * (x * (Ls - x) + Ls * Ls - 6 * a * a) / (24 * EIy); };
+            const Float64 offset = pow(Ls / Lg, 2) - pow((Lg - 2 * X) / Lg, 2);
+            const Float64 IM[]{ 1.0, 1.0 - up, 1.0 + down };
+            for (int impact = 0; impact < 3; impact++) for (int wind = 0; wind < 2; wind++)
+            {
+               // PCI's W is the effective weight, with impact, and the cable force is from this weight. It is the same force for the stresses and for cracking.
+               const Float64 Ph = 0.5 * IM[impact] * results.Wg / tan(angle);
+               const Float64 me = 1 / (1 - Ph / results.Pcrit);
+               const Float64 Mhyi = Ph * me * (eLift + sweepTolerance * Lg * offset);
+               const Float64 Mwind = (wind == 0 ? 1 : -1) * Ph * me * deflection(results.Wwind);
+               Assert::AreEqual(Mhyi + Mwind, section.Mh[impact][wind], 1.0e-6 * Mhyi);
+
+               const Float64 M = IM[impact] * section.Mg + Ph * me * deflection(IM[impact] * results.Wg);
+               for (int c = 0; c < 4; c++)
+               {
+                  if (0.39 < fabs(section.ThetaCrack[impact][wind][c])) continue; // limited
+                  Assert::AreEqual(section.Mcr[impact][wind][c] / M, section.ThetaCrack[impact][wind][c], 1.0e-6);
+                  nChecks++;
+               }
+
+               const Float64 My = M * results.ThetaEq[impact][wind] + section.Mh[impact][wind];
+               Assert::AreEqual(0.5 * My / 0.15, section.fTilt[impact][wind][+Corner::TopLeft], 1.0e-6 * fabs(My));
+            }
+         }
+         Assert::IsTrue(0 < nChecks);
+      }
+
+      // PCI CB-02-26, 2nd edition, Eq. 3.5.2-5
+      TEST_METHOD(InclinedCable_VerticalMoment_UsesTheCamberOffsetAtTheSection)
+      {
+         constexpr Float64 a = 3.0, angle = 1.0, camber = 0.05, multiplier = 1.5, precamber = 0.02, yLift = 0.3;
+         constexpr Float64 A = 1.8, Ix = 0.486, yt = 0.9; // the section is 1.8 m deep and the centroid is at mid-depth
+         Girder girder;
+         AddSection(girder, Lg);
+         girder.SetPrecamber(precamber);
+         for (Float64 X : { a, 0.25 * Lg, 0.5 * Lg })
+         {
+            const auto results = Lift(girder, [&](auto& p) { p.SetLiftAngle(angle); p.SetYRollAxis(yLift); p.SetCamber(camber); p.SetCamberMultiplier(multiplier); }, X);
+            const Float64 Ph = 0.5 * results.Wg / tan(angle);
+            const Float64 offset = pow((Lg - 2 * a) / Lg, 2) - pow((Lg - 2 * X) / Lg, 2);
+            const Float64 Mhz = Ph * (yt + yLift - (multiplier * camber + precamber) * offset);
+            const auto& fcable = results.vSectionResults[0].fcable; // tension is positive
+            Assert::AreEqual(-Ph / A - Mhz * yt / Ix, fcable[+Corner::TopLeft], 1.0e-9 * Mhz);
+            Assert::AreEqual(-Ph / A + Mhz * yt / Ix, fcable[+Corner::BottomLeft], 1.0e-9 * Mhz);
+         }
+      }
+
+      // Nothing brings a hanging girder back if its center of mass is above the roll axis (PCI CB-02-26, 2nd edition, 3.3.2)
+      TEST_METHOD(Lifting_RollAxisBelowCenterOfMass_IsUnstable)
+      {
+         Girder girder;
+         AddSection(girder, Lg);
+         const auto lift = [&](Float64 yRollAxis) { return Lift(girder, [yRollAxis](auto& p) { p.SetYRollAxis(yRollAxis); p.SetCamber(0.05); }); };
+         const auto top = lift(0.0);
+         const Float64 yr = top.Dra[0];
+         Assert::IsTrue(top.bIsStable[0][0] && 0.0 < yr);
+         Assert::AreEqual(yr - 0.1, lift(-0.1).Dra[0], 1.0e-9); // below the top of the girder, and above the center of mass
+
+         for (Float64 distance : { 0.0, 0.1, 3.0 }) // below the center of mass of the cambered girder
+         {
+            const auto results = lift(-yr - distance);
+            for (int impact = 0; impact < 3; impact++)
+            {
+               Assert::AreEqual(-distance, results.Dra[impact], 1.0e-9);
+               Assert::IsFalse(results.bIsStable[impact][0] || results.bIsStable[impact][1]);
+            }
+            Assert::AreEqual(0.0, results.FScrMin);
+            Assert::AreEqual(0.0, results.MinFsFailure);
+            Assert::AreEqual(0.0, results.MinAdjFsFailure);
+         }
+      }
+
       TEST_METHOD(LateralMomentCracksTheGirder)
       {
          // The lateral moment of a flat cable is larger than the cracking moment, so the tilt angle at cracking is zero.
@@ -295,6 +412,64 @@ namespace StabilityUnitTests
          Assert::AreEqual(0.0, section.FScrMin);
       }
 
+      TEST_METHOD(Lifting_AngleOfTheCablesIsOutOfRange_Throws)
+      {
+         Girder girder;
+         AddSection(girder, Lg);
+         for (Float64 angle : { 0.0, -0.5, 1.6, std::numeric_limits<Float64>::quiet_NaN() })
+            WBFL::System::ExpectThrow<WBFL::System::XProgrammingError>([&] { Lift(girder, [angle](auto& p) { p.SetLiftAngle(angle); }); });
+      }
+
+      TEST_METHOD(Hauling_TurningRadiusIsNotPositive_Throws)
+      {
+         Girder girder;
+         AddSection(girder, Lg);
+         for (Float64 radius : { 0.0, -300.0, std::numeric_limits<Float64>::quiet_NaN() })
+         {
+            HaulingStabilityProblem problem;
+            Build(problem);
+            BuildHauling(problem);
+            problem.SetTurningRadius(radius);
+            WBFL::System::ExpectThrow<WBFL::System::XProgrammingError>([&] { StabilityEngineer().AnalyzeHauling(&girder, &problem); });
+         }
+      }
+
+      // The girder buckles when the horizontal force of the lifting cables, including impact, is not less than the critical load
+      TEST_METHOD(Lifting_CableForceBucklesTheGirder_IsNotStable)
+      {
+         Girder girder;
+         AddSection(girder, Lg);
+         constexpr Float64 up = 0.1, down = 0.2;
+         const auto lift = [&](Float64 angle) { return Lift(girder, [&](auto& p) { p.SetYRollAxis(3.0); p.SetSweepTolerance(1.0e-6); p.SetSupportPlacementTolerance(1.0e-6); p.SetImpact(up, down); p.SetLiftAngle(angle); }); };
+         const auto vertical = lift(PI_OVER_2);
+         const Float64 bucklingAngle = atan(0.5 * vertical.Wg / vertical.Pcrit); // Plift = Wg/2/tan(angle) = Pcrit
+
+         const auto check = [&](Float64 angle, std::array<bool, 3> expected)
+         {
+            const auto results = lift(angle);
+            for (int impact = 0; impact < 3; impact++)
+            {
+               Assert::AreEqual(expected[impact], results.bIsBuckled[impact]);
+               for (int wind = 0; wind < 2; wind++) if (expected[impact]) Assert::IsFalse(results.bIsStable[impact][wind]);
+            }
+            if (expected[0] || expected[1] || expected[2])
+            {
+               Assert::AreEqual(0.0, results.FScrMin);
+               Assert::AreEqual(0.0, results.MinAdjFsFailure);
+            }
+         };
+         constexpr int none = +ImpactDirection::NoImpact, u = +ImpactDirection::ImpactUp, d = +ImpactDirection::ImpactDown;
+         std::array<bool, 3> buckled;
+         buckled.fill(true);
+         check(0.5 * bucklingAngle, buckled); // twice the critical load: the magnification factor of PCI Eq. 3.5.2-16 is -1
+         check(0.02 * bucklingAngle, buckled);
+         buckled[u] = false; // less load, but near the critical load
+         check(0.95 * bucklingAngle, buckled);
+         buckled[none] = false;
+         check(1.1 * bucklingAngle, buckled); // only with downwards impact
+         Assert::IsTrue(vertical.bIsStable[d][0] && vertical.bIsStable[none][0]);
+      }
+
       TEST_METHOD(Lifting_WindReversesRotation)
       {
          Girder girder;
@@ -310,7 +485,7 @@ namespace StabilityUnitTests
          Assert::AreEqual(std::ptrdiff_t(2), std::count(std::begin(FScr), std::end(FScr), Float64_Max));
       }
 
-      TEST_METHOD(Truck_WindBalancesSlope_CantFail)
+      TEST_METHOD(Truck_WindBalancesSlope_TiltIsLessThanSlope)
       {
          Girder girder;
          AddSection(girder, Lg);
@@ -326,10 +501,50 @@ namespace StabilityUnitTests
          const int none = +ImpactDirection::NoImpact, right = +WindDirection::Right, crown = +HaulingSlope::CrownSlope;
          auto h = StabilityEngineer().AnalyzeHauling(&girder, &hauling);
          Assert::IsTrue(0.0 < h.ThetaEq[crown][none][right] && h.ThetaEq[crown][none][right] < 0.02);
-         Assert::AreEqual(Float64_Max, h.FsFailure[crown][none][right]);
          auto s = StabilityEngineer().AnalyzeOneEndSeated(&girder, &seated);
          Assert::IsTrue(0.0 < s.ThetaEq[none][right] && s.ThetaEq[none][right] < 0.02);
-         Assert::AreEqual(Float64_Max, s.FsFailure[none][right]);
+      }
+
+      // PCI CB-02-26, Eq. 3.4.3-6: the lateral deflection due to wind is zo(WS)/W. Impact is in the weight and in zo, so it cancels out.
+      // The factors of safety are calculated here from Eq. 3.4.3-10 and -14 with that deflection.
+      TEST_METHOD(Truck_ImpactDoesNotChangeTheWindDeflection)
+      {
+         Girder girder;
+         AddSection(girder, Lg);
+         HaulingStabilityProblem hauling;
+         Build(hauling);
+         BuildHauling(hauling);
+         hauling.SetImpact(0.2, 0.2);
+         hauling.SetWindLoading(WindLoadType::Pressure, 300.0);
+         OneEndSeatedStabilityProblem seated;
+         Build(seated);
+         BuildTruck(seated);
+         seated.SetImpact(0.2, 0.2);
+         seated.SetWindLoading(WindLoadType::Pressure, 300.0);
+
+         const int none = +ImpactDirection::NoImpact, left = +WindDirection::Left, crown = +HaulingSlope::CrownSlope, corner = +Corner::TopLeft;
+         constexpr Float64 Kh = 9.0e6, alpha = 0.02; // one end seated has only the stiffness of that end, Ktheta in its results
+         const auto fs = [&](const auto& r, Float64 K, int impact, Float64 Mot, Float64 theta, bool bCracked)
+         {
+            const Float64 W = r.ImpactFactor[impact] * r.Wg;
+            const Float64 zo = r.ImpactFactor[impact] * r.Zo[none];
+            const Float64 reduction = bCracked ? 1.0 + 2.5 * theta : 1.0;
+            return K * (theta - alpha) / (W * ((zo * theta + r.ZoWind[none]) * reduction + r.Dra[none] * theta + r.EccLateralSweep[impact]) + Mot);
+         };
+
+         const auto h = StabilityEngineer().AnalyzeHauling(&girder, &hauling);
+         const auto s = StabilityEngineer().AnalyzeOneEndSeated(&girder, &seated);
+         Assert::IsTrue(1.0e-4 < h.ZoWind[none] && 1.0e-4 < s.ZoWind[none]);
+         for (int impact = 0; impact < 3; impact++)
+         {
+            Assert::AreEqual(h.ZoWind[none], h.ZoWind[impact], 1.0e-12);
+            const auto& hs = h.vSectionResults.front();
+            Assert::AreEqual(fs(h, Kh, impact, h.Mot[crown][left], hs.ThetaCrack[crown][impact][left][corner], false), hs.FScr[crown][impact][left][corner], 1.0e-9);
+            Assert::AreEqual(fs(h, Kh, impact, h.Mot[crown][left], h.ThetaRollover[crown][impact][left], true), h.FsRollover[crown][impact][left], 1.0e-9);
+            const auto& ss = s.vSectionResults.front();
+            Assert::AreEqual(fs(s, s.Ktheta, impact, s.Mot[left], ss.ThetaCrack[impact][left][corner], false), ss.FScr[impact][left][corner], 1.0e-9);
+            Assert::AreEqual(fs(s, s.Ktheta, impact, s.Mot[left], s.ThetaRollover[impact][left], true), s.FsRollover[impact][left], 1.0e-9);
+         }
       }
 
       TEST_METHOD(Truck_UpwardImpactLiftsTheWholeGirder)
@@ -351,15 +566,12 @@ namespace StabilityUnitTests
          const int up = +ImpactDirection::ImpactUp, left = +WindDirection::Left, crown = +HaulingSlope::CrownSlope;
          auto h = StabilityEngineer().AnalyzeHauling(&girder, &hauling);
          Assert::AreEqual(0.02 + h.MotWind / 9.0e6, h.ThetaEq[crown][up][left], 1.0e-9);
-         Assert::AreEqual(0.4, h.ThetaMax[crown][up][left], 1.0e-9);
-         Assert::AreEqual(9.0e6 * (0.4 - 0.02) / h.MotWind, h.FsFailure[crown][up][left], 1.0e-6);
          Assert::IsFalse(h.bRolloverStability[crown][up][left]);
          Assert::IsTrue(h.HasRotationalStablity());
          Assert::IsFalse(h.HasRolloverStability());
          Assert::IsFalse(h.IsStable());
 
          auto s = StabilityEngineer().AnalyzeOneEndSeated(&girder, &seated);
-         Assert::AreEqual(0.4, s.ThetaMax[up][left], 1.0e-9);
          Assert::IsFalse(s.bRolloverStability[up][left]);
          Assert::IsTrue(s.HasRotationalStablity());
          Assert::IsFalse(s.HasRolloverStability());
@@ -376,7 +588,7 @@ namespace StabilityUnitTests
       {
          Girder girder;
          AddSection(girder, Lg);
-         girder.SetAlternateTensStressDataProvider(std::make_shared<BondedReinforcement>(1.0, 1.8, fy, 4));
+         girder.SetAlternateTensStressDataProvider(std::make_shared<BondedReinforcement>(1.0, 1.8, 4));
 
          IndexType nTension = 0, nCompression = 0;
          for (Float64 wind : { 0.0, 400.0, 1200.0 }) for (Float64 Fpe : { 0.0, 4.0e6, 8.0e6, 12.0e6 })

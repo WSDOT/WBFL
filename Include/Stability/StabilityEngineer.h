@@ -36,9 +36,6 @@
 #include <Stability/OneEndSeatedCheckArtifact.h>
 
 #include <FEA2D/Model.h>
-#include <atlbase.h>
-
-#include <WBFLGenericBridge.h>
 
 namespace WBFL
 {
@@ -75,8 +72,6 @@ namespace WBFL
          OneEndSeatedCheckArtifact CheckOneEndSeated(const IGirder* pGirder, const IOneEndSeatedStabilityProblem* pStabilityProblem, const OneEndSeatedCriteria& criteria) const;
 
       private:
-         CComPtr<IRebarFactory> m_RebarFactory;
-
          mutable PoiIDType m_StartPoi, m_MidSpanPoi; // poi at start of girder and mid-span. used for computing deflection relative to the ends of a girder
 
          mutable PoiIDType m_FirstPoi, m_LastPoi; // first and last poiIDs used for computing Zo
