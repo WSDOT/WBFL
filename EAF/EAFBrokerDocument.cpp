@@ -38,7 +38,6 @@
 #include "ConfigureReportsDlg.h"
 
 #include <sstream> // for ostringstream
-#include <tuple>
 #include <System\Flags.h>
 
 
@@ -1054,6 +1053,9 @@ void CEAFBrokerDocument::OnCustomReportError(WBFL::EAF::CustomReportError error,
       case WBFL::EAF::CustomReportError::ChapterMissingAtImport:
          strError.Format(_T("For custom report \"%s\": the following chapter %s does not exist in the parent report. The chapter was removed. Perhaps the chapter name changed? You may want to edit the report."), lpszReportName, lpszOtherName);
          break;
+      case WBFL::EAF::CustomReportError::NameInUse:
+         strError.Format(_T("The custom report \"%s\" can't be used, because the program or an extension now has a report with the same name. Give your report another name in the Configure Reports window."), lpszReportName);
+         break;
       default:
          CHECK(false);
    };
@@ -1092,8 +1094,8 @@ void CEAFBrokerDocument::IntegrateCustomReports(bool bFirst)
    GET_IFACE(IEAFReportManager, reportManager);
    if (bFirst)
    {
-      // First time through. Store names of built-in reports
-      m_BuiltInReportNames = reportManager->GetReportNames();
+      // First time through. Store names of built-in reports. Hidden reports count too: their names are in use
+      m_BuiltInReportNames = reportManager->GetReportNames(true);
    }
    else
    {
@@ -1168,7 +1170,7 @@ void CEAFBrokerDocument::IntegrateCustomReports(bool bFirst)
             // 
             if(didAddChapter)
             {
-               std::ignore = reportManager->AddReportBuilder(newBuilder); // the user chose the name. If it is in use, the log says so
+               VERIFY(reportManager->AddReportBuilder(newBuilder)); // names in use are found above
                itcr++;
             }
             else
@@ -1187,10 +1189,11 @@ void CEAFBrokerDocument::IntegrateCustomReports(bool bFirst)
       }
       else
       {
-         // Custom report has same name as a built-in. This would be a very rare case where a built-in
-         // was added later that matches a custom. Or, there is a bug in the UI checking. Let it go by silently
-         CHECK(false);
-         itcr = m_CustomReports.m_Reports.erase(itcr);
+         // Custom report has same name as a built-in. The dialog doesn't accept such a name, but a new version of the
+         // program, or an extension, can have a new report with the name of a custom report that the user already has.
+         // Keep the definition. It is the user's work, and the user can give it another name in the Configure Reports window.
+         OnCustomReportError(WBFL::EAF::CustomReportError::NameInUse,rCustom.m_ReportName.c_str(),rCustom.m_ParentReportName.c_str());
+         itcr++;
       }
    }
 }

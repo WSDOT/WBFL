@@ -145,6 +145,13 @@ std::set<std::_tstring> CConfigureReportsDlg::GetReservedReportNames()
    // first built-ins
    std::copy(m_BuiltInReports.begin(), m_BuiltInReports.end(), std::inserter(reserved, reserved.end()));
 
+   // hidden reports aren't in any list that the user sees, but their names are in use
+   GET_IFACE(IEAFReportManager, pReportManager);
+   for (const auto& name : pReportManager->GetReportNames(true))
+   {
+      if (pReportManager->FindReportBuilder(name)->Hidden()) reserved.insert(name);
+   }
+
    // current customs
    CEAFCustomReports::ReportConstIterator itc = m_CustomReports.m_Reports.begin();
    while (itc != m_CustomReports.m_Reports.end())

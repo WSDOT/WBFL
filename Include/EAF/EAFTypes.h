@@ -55,7 +55,8 @@ namespace WBFL
          ParentMissingAtLoad,   // Parent for custom missing at program load time
          ParentMissingAtImport, // Parent for custom missing when importing
          ChapterMissingAtLoad,
-         ChapterMissingAtImport
+         ChapterMissingAtImport,
+         NameInUse              // A report of the program or of an extension has the name of the custom report
       };
 
       enum class CustomReportHelp
