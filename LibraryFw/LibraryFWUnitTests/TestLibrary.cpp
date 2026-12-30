@@ -216,6 +216,32 @@ namespace LibraryFWUnitTests
          Assert::IsTrue(names.empty());
       }
 
+      TEST_METHOD(EditEntry_OkWithoutAChange_IsNotAChange)
+      {
+         Fixture f;
+         int nChanges = 0;
+         f.manager.SetChangeHandler([&](const auto&, const auto& change) { nChanges++; change(); });
+         auto& a = f.Get(_T("A"));
+         a.SetValue(0.3048);
+         const auto before = f.manager.GetContents();
+         const auto edit = [&](const auto& what) { a.Hints.clear(); a.OnEdit = [&](TestEntry& e) { what(e); return true; }; return f.pLib->EditEntry(_T("A")); };
+
+         Assert::IsTrue(ILibrary::EntryEditOutcome::Ok == edit([](TestEntry&) {}));
+         Assert::IsTrue(ILibrary::EntryEditOutcome::Ok == edit([](TestEntry& e) { e.SetValue(e.GetValue() * (1 + 4e-16)); })); // converted to feet and back
+         Assert::IsTrue(ILibrary::EntryEditOutcome::RenameFailed == edit([](TestEntry& e) { e.SetName(_T("B")); })); // the user is still told
+         Assert::AreEqual(0, nChanges);
+         Assert::IsTrue(a.Hints.empty() && a.GetValue() == 0.3048);
+         Assert::IsTrue(before[0]->IsSame(*f.manager.GetContents()[0]));
+
+         // a small change is a change
+         edit([](TestEntry& e) { e.SetValue(0.30481); });
+         Assert::AreEqual(1, nChanges);
+         Assert::AreEqual(0.30481, a.GetValue());
+         edit([](TestEntry& e) { e.SetName(_T("A2")); });
+         Assert::AreEqual(2, nChanges);
+         Assert::IsTrue(f.pLib->IsEntry(_T("A2")));
+      }
+
       TEST_METHOD(Contents_PutBack_SameObjectsWithTheirValues)
       {
          Fixture f;

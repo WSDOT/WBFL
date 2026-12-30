@@ -27,6 +27,7 @@
 #include "CppUnitTest.h"
 #include <EAF\EditableInput.h>
 #include <EAF\TxnManager.h>
+#include <EAF\MacroTxn.h>
 #include <numeric>
 #include <System\XProgrammingError.h>
 
@@ -589,6 +590,53 @@ namespace EAFUnitTests
          bridge.SetSpan(0, 100);
          Assert::IsFalse(mgr.CanUndo());
          Assert::AreEqual((size_t)0, bridge.nChanged);
+      }
+
+      // Transactions, as the dialogs make them: OK without a change isn't a step in the Undo list
+      TEST_METHOD(ATransactionThatChangesNothing_IsNotAnUndoStep)
+      {
+         struct SetSpan : public InputTransaction
+         {
+            OldBridge& Bridge; double Value; double Old;
+            SetSpan(OldBridge& bridge, double value) : Bridge(bridge), Value(value), Old(bridge.Spans[0]) {}
+            void Execute() override { Bridge.SetSpan(0, Value); }
+            void Undo() override { Bridge.SetSpan(0, Old); }
+            std::unique_ptr<Transaction> CreateClone() const override { return std::make_unique<SetSpan>(Bridge, Value); }
+            std::_tstring Name() const override { return _T("Set span"); }
+            bool IsUndoable() const override { return true; }
+         };
+         // it can have changed something that the bridge doesn't know of
+         struct Other : public Transaction
+         {
+            std::unique_ptr<Transaction> CreateClone() const override { return std::make_unique<Other>(); }
+            std::_tstring Name() const override { return _T("Other"); }
+         };
+
+         OldBridge bridge;
+         TxnManager mgr;
+         mgr.SetEditTarget(&bridge);
+         mgr.Execute(SetSpan(bridge, 90));
+         mgr.Execute(SetSpan(bridge, 80));
+         mgr.Undo();
+         mgr.Execute(SetSpan(bridge, 90));
+         Assert::AreEqual((IndexType)1, mgr.GetTxnCount());
+         Assert::IsTrue(mgr.CanRedo()); // a new step would have ended this
+         mgr.Redo();
+         Assert::AreEqual(80.0, bridge.Spans[0]);
+
+         auto macro = std::make_unique<MacroTxn>();
+         macro->AddTransaction(std::make_unique<SetSpan>(bridge, 70));
+         macro->AddTransaction(std::make_unique<SetSpan>(bridge, 80));
+         mgr.Execute(std::move(macro)); // there and back
+         Assert::AreEqual((IndexType)2, mgr.GetTxnCount());
+
+         macro = std::make_unique<MacroTxn>();
+         macro->AddTransaction(std::make_unique<SetSpan>(bridge, 80));
+         macro->AddTransaction(std::make_unique<Other>());
+         mgr.Execute(std::move(macro));
+         Assert::AreEqual((IndexType)3, mgr.GetTxnCount());
+         mgr.Execute(std::make_unique<Other>());
+         Assert::AreEqual((IndexType)4, mgr.GetTxnCount());
       }
 
       TEST_METHOD(IsChanged_OnlyInAnEdit)

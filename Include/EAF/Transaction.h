@@ -65,6 +65,19 @@ namespace WBFL
 
          /// @brief Returns true if the transaction can be repeated
          virtual bool IsRepeatable() const;
+
+         /// @brief Returns true if everything that the transaction can change is input of the TxnManager's edit target.
+         /// The TxnManager then sees whether it changed anything, and doesn't put it in the Undo list if it didn't. The default is
+         /// false: the transaction is always put in the list, because it can have changed something that the TxnManager doesn't know of.
+         virtual bool ChangesOnlyInput() const { return false; }
+      };
+
+      /// @brief Base class of the transactions that change only input, such as those of the editing dialogs.
+      /// OK in a dialog without a change isn't a step in the Undo list: there would be nothing to undo.
+      class EAFCLASS InputTransaction : public Transaction
+      {
+      public:
+         bool ChangesOnlyInput() const override { return true; }
       };
    };
 };

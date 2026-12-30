@@ -28,6 +28,10 @@
 #include <System\Tokenizer.h>
 #include <Units\Convert.h>
 #include <limits>
+#include <cmath>
+
+/// Returns true if the control has this text and the user hasn't typed in it since the program put it there
+bool MFCTOOLSFUNC IsUntouchedText(CDataExchange* pDX, int nIDC, LPCTSTR lpszText);
 
 void MFCTOOLSFUNC DDX_String(CDataExchange* pDX,int nIDC, std::_tstring& str);
 void MFCTOOLSFUNC DDX_LBString(CDataExchange* pDX, int nIDC, std::_tstring& value);
@@ -448,11 +452,38 @@ void DDX_Tag(CDataExchange* pDX, int nIDCTag, const U& umIndirectMeasure )
 }
 
 
+/// Returns the text that shows a value in the display units. Infinite is a blank.
+template <class U>
+CString FormatUnitValue( Float64 data, const U& umIndirectMeasure )
+{
+   CString strValue;
+   if (data!=Float64_Inf)
+   {
+      strValue.Format(_T("%*.*f"),umIndirectMeasure.Width,umIndirectMeasure.Precision,WBFL::Units::ConvertFromSysUnits( data, umIndirectMeasure.UnitOfMeasure ) );
+      strValue.TrimLeft();
+   }
+   return strValue;
+}
+
+/// Returns true if the user didn't touch the edit control and it shows data. The control has fewer digits than the value, so reading it
+/// back would change the value: OK without a change must keep it. A number the user typed is always taken, also if it looks the same.
+template <class U>
+bool IsUntouchedUnitValue( CDataExchange* pDX, int nIDC, Float64 data, const U& umIndirectMeasure )
+{
+   return std::isfinite(data) && IsUntouchedText(pDX,nIDC,FormatUnitValue(data,umIndirectMeasure));
+}
+
 template <class U>
 void DDX_UnitValue( CDataExchange* pDX, int nIDC, Float64& data, const U& umIndirectMeasure )
 {
 	if ( pDX->m_bSaveAndValidate )
 	{
+      pDX->PrepareEditCtrl(nIDC); // for the DDV function that follows
+      if ( IsUntouchedUnitValue(pDX,nIDC,data,umIndirectMeasure) )
+      {
+         return;
+      }
+
       Float64 f;
       DDX_Text( pDX, nIDC, f);
       data = WBFL::Units::ConvertToSysUnits( f, umIndirectMeasure.UnitOfMeasure );
@@ -479,6 +510,12 @@ void DDX_UnitValueAndTag( CDataExchange* pDX, int nIDC, int nIDCTag, Float64& da
       {
          data = ((CCacheEdit*)(pWnd))->GetDefaultValue();
          data = WBFL::Units::ConvertToSysUnits( data, umIndirectMeasure.UnitOfMeasure );
+         return;
+      }
+
+      pDX->PrepareEditCtrl(nIDC); // for the DDV function that follows
+      if ( IsUntouchedUnitValue(pDX,nIDC,data,umIndirectMeasure) )
+      {
          return;
       }
 
@@ -509,6 +546,13 @@ void DDX_UnitValueAndTag( CDataExchange* pDX, int nIDC, int nIDCTag, Float64& da
 	}
 }
 
+/// Returns the text that shows an offset in the display units: to the left is negative
+template <class U>
+CString FormatOffsetValue( Float64 data, const U& umIndirectMeasure )
+{
+   return FormatUnitValue(fabs(data),umIndirectMeasure) + (data < 0 ? _T(" L") : 0 < data ? _T(" R") : _T(""));
+}
+
 template <class U>
 void DDX_OffsetAndTag( CDataExchange* pDX, int nIDC, int nIDCTag, Float64& data, const U& umIndirectMeasure )
 {
@@ -517,6 +561,11 @@ void DDX_OffsetAndTag( CDataExchange* pDX, int nIDC, int nIDCTag, Float64& data,
 
 	if ( pDX->m_bSaveAndValidate )
 	{
+      if ( std::isfinite(data) && IsUntouchedText(pDX,nIDC,FormatOffsetValue(data,umIndirectMeasure)) )
+      {
+         return; // reading the text back would round the value
+      }
+
       CString strOffset;
       DDX_Text( pDX, nIDC, strOffset);
       strOffset.MakeUpper();
@@ -533,16 +582,7 @@ void DDX_OffsetAndTag( CDataExchange* pDX, int nIDC, int nIDCTag, Float64& data,
 	}
 	else
 	{
-      CString strOffset;
-      if ( data < 0 )
-         strOffset.Format(_T("%*.*f L"),umIndirectMeasure.Width,umIndirectMeasure.Precision,WBFL::Units::ConvertFromSysUnits( fabs(data), umIndirectMeasure.UnitOfMeasure ) );
-      else if ( 0 < data )
-         strOffset.Format(_T("%*.*f R"),umIndirectMeasure.Width,umIndirectMeasure.Precision,WBFL::Units::ConvertFromSysUnits( fabs(data), umIndirectMeasure.UnitOfMeasure ) );
-      else
-         strOffset.Format(_T("%*.*f"),umIndirectMeasure.Width,umIndirectMeasure.Precision,WBFL::Units::ConvertFromSysUnits( fabs(data), umIndirectMeasure.UnitOfMeasure ) );
-
-      strOffset.TrimLeft();
-
+      CString strOffset = FormatOffsetValue(data,umIndirectMeasure);
       DDX_Text( pDX, nIDC, strOffset );
 	}
 }

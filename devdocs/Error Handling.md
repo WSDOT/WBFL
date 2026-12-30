@@ -362,6 +362,12 @@ A refused edit throws `XValidation` with the errors the edit would add; override
 
 An edit and a transaction are two sides of one thing: the edit scope makes a change safe, and the Undo list remembers it. When the document's `TxnManager` has the input owner as its edit target (`SetEditTarget`, or `IEAFTransactions::SetEditTarget` from an agent), **every committed edit is a step in the Undo list, under the edit's name**. There's no transaction class to write.
 
+**An edit that changes nothing isn't a step.** OK in a dialog without a change must not add to the Undo list, end the Redo list, start a calculation, or make the program ask to save the file. What decides is the input when the edit ends, compared with the input when it opened:
+- `WatchedPart` compares with `operator==`. So does `EditPart`, if its type has one; without it, every call of `Edit()` counts as a change. Give your types an `operator==` that covers every saved member. A change that it doesn't see can't be undone.
+- A transaction that changes only input is derived from `InputTransaction`, and is then left out too if nothing changed. One derived from `Transaction` is always a step, because it can have changed something that the edit target doesn't know of, such as the display units.
+- A library entry is compared by what it saves (`LibraryEntry::IsSavedTheSame`), so a new member can't be forgotten.
+- An edit control shows fewer digits than the value has. `DDX_UnitValue`, `DDX_UnitValueAndTag`, `DDX_OffsetAndTag` and `DDX_Station` leave the variable as it is if the user didn't touch the control. A dialog that reads its controls in another way must do that itself, or OK rounds the value.
+
 **One change.** Call the setter. It is a complete edit.
 
 ~~~
@@ -463,6 +469,7 @@ A transaction's `Execute()` and `Undo()` **complete or throw** (`void Execute()`
 - **A transaction executed inside an open edit is part of that edit.** It isn't in the history on its own.
 - **With an edit target, each step runs in an edit scope.** The input owner registers itself with `TxnManager::SetEditTarget` or `JoinEdits`; `Execute`, `Undo` and `Redo` then run in an `EditScope` on it (named "Set span length", "Undo Set span length", "Redo Set span length"), so a step that throws leaves the data as it was, and its events fire once, when it commits. Until the input owner does this (Part 4 for PGSuper), a failed step can leave the data partly changed.
 - **Each step is logged as it happens:** "Transaction executed/undone/redone: \<name\>" at Info, and "\<Transaction|Undo|Redo\> failed: \<name\> (the transaction history is unchanged)" at Warning before the exception goes on, in the edit target's category (`EAF.Edits` without one).
+- **"Transaction changed nothing: \<name\>"** is logged at Info for an `InputTransaction` that is left out of the Undo list.
 - **`MacroTxn`** executes its steps in order and undoes them in reverse. If a step throws, the steps already done are reversed (undone after a failed `Execute`, executed again after a failed `Undo`) and the exception goes on unchanged. A step that isn't undoable, or that throws while it's being reversed, is logged at Error and the other steps are still reversed; the edit scope, when there is one, restores the data anyway.
 
 ### Events

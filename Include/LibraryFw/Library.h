@@ -186,6 +186,15 @@ namespace WBFL
             // The entry keeps its name, because it must match its key, and the other edits.
             const bool bCanRename = bRename && IsNameAvailable(newName.c_str());
 
+            const auto outcome = bRename && !bCanRename ? ILibrary::EntryEditOutcome::RenameFailed : ILibrary::EntryEditOutcome::Ok;
+
+            // OK without a change isn't an edit: there would be nothing to undo, and nothing has to be calculated again
+            copy.SetName(oldName.c_str()); // the name is dealt with by itself
+            if (!bCanRename && copy.IsSavedTheSame(*pentry))
+            {
+               return outcome;
+            }
+
             Change(_T("Edit"), oldName.c_str(), [&]
             {
                Assign(*pentry, copy, oldName.c_str());
@@ -198,7 +207,7 @@ namespace WBFL
                }
                pentry->Notify(hint);
             });
-            return bRename && !bCanRename ? ILibrary::EntryEditOutcome::RenameFailed : ILibrary::EntryEditOutcome::Ok;
+            return outcome;
          }
 
          /// @brief Return a pointer to an entry based on its key. Returns zero if failed.

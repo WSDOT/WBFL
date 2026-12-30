@@ -24,8 +24,57 @@
 #include <LibraryFw\LibraryFwLib.h>
 #include <LibraryFw\LibraryEntry.h>
 #include <LibraryFw\Library.h>
+#include <System\IStructuredSave.h>
+#include <variant>
 
 using namespace WBFL::Library;
+
+namespace
+{
+   // Keeps what an entry saves, to compare it with another
+   class SavedValues : public WBFL::System::IStructuredSave
+   {
+   public:
+      void BeginUnit(LPCTSTR name, Float64 version) override { m_Versions.push_back(version); Add(name, version); }
+      void EndUnit() override { m_Versions.pop_back(); Add(_T(""), Int64(0)); }
+      Float64 GetVersion() override { return m_Versions.empty() ? 0 : m_Versions.back(); }
+      Float64 GetTopVersion() override { return m_Versions.empty() ? 0 : m_Versions.front(); }
+      void Property(LPCTSTR name, LPCTSTR value) override { Add(name, std::_tstring(value)); }
+      void Property(LPCTSTR name, Float64 value) override { Add(name, value); }
+      void Property(LPCTSTR name, Int16 value) override { Add(name, Int64(value)); }
+      void Property(LPCTSTR name, Uint16 value) override { Add(name, Int64(value)); }
+      void Property(LPCTSTR name, Int32 value) override { Add(name, Int64(value)); }
+      void Property(LPCTSTR name, Uint32 value) override { Add(name, Int64(value)); }
+      void Property(LPCTSTR name, Int64 value) override { Add(name, value); }
+      void Property(LPCTSTR name, Uint64 value) override { Add(name, Int64(value)); }
+      void Property(LPCTSTR name, LONG value) override { Add(name, Int64(value)); }
+      void Property(LPCTSTR name, ULONG value) override { Add(name, Int64(value)); }
+      void Property(LPCTSTR name, bool value) override { Add(name, Int64(value)); }
+      void PutUnit(LPCTSTR xml) override { Add(_T(""), std::_tstring(xml)); }
+
+      bool IsSame(const SavedValues& other) const
+      {
+         return std::equal(m_Values.begin(), m_Values.end(), other.m_Values.begin(), other.m_Values.end(), [](const auto& a, const auto& b)
+         {
+            if (a.first != b.first || a.second.index() != b.second.index()) return false;
+            if (const auto* pA = std::get_if<Float64>(&a.second))
+            {
+               // A dialog converts to the display units and back. That changes the last digits only. What a user can enter is a bigger change
+               const Float64 x = *pA, y = std::get<Float64>(b.second);
+               return x == y || fabs(x - y) <= 1e-12 * (std::max)(fabs(x), fabs(y));
+            }
+            return a.second == b.second;
+         });
+      }
+
+   private:
+      using Value = std::variant<Int64, Float64, std::_tstring>;
+      void Add(LPCTSTR name, Value value) { m_Values.emplace_back(name, std::move(value)); }
+
+      std::vector<std::pair<std::_tstring, Value>> m_Values;
+      std::vector<Float64> m_Versions;
+   };
+}
 
 LibraryEntry::LibraryEntry(const LibraryEntry& rOther)
 {
@@ -107,6 +156,12 @@ void LibraryEntry::EnableCopying(bool bEnable)
 bool LibraryEntry::IsCopyingEnabled() const
 {
    return m_bCanCopy;
+}
+
+bool LibraryEntry::IsSavedTheSame(LibraryEntry& other)
+{
+   SavedValues mine, others;
+   return SaveMe(&mine) && other.SaveMe(&others) && mine.IsSame(others);
 }
 
 void LibraryEntry::CopyValuesAndAttributes(const LibraryEntry& rOther)

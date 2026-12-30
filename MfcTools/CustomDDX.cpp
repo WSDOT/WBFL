@@ -323,6 +323,18 @@ void DDX_Text(CDataExchange* pDX, int nIDC, Uint16& value)
    }
 }
 
+bool IsUntouchedText(CDataExchange* pDX, int nIDC, LPCTSTR lpszText)
+{
+   CWnd* pWnd = pDX->m_pDlgWnd->GetDlgItem(nIDC);
+   if ( pWnd == nullptr || pWnd->SendMessage(EM_GETMODIFY) != 0 )
+   {
+      return false;
+   }
+   CString strText;
+   pWnd->GetWindowText(strText);
+   return strText == lpszText;
+}
+
 void DDX_Percentage(CDataExchange* pDX,int nIDC,Float64& value)
 {
    Float64 v;

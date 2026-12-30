@@ -59,6 +59,7 @@ namespace WBFL
          virtual void Log(std::_tostream& os) const override;
          virtual bool IsUndoable() const override;
          virtual bool IsRepeatable() const override;
+         virtual bool ChangesOnlyInput() const override; ///< true if it is for all of its transactions
    
          /// @brief Sets the transactions name
          void Name(const std::_tstring& name);

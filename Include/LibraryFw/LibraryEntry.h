@@ -115,6 +115,11 @@ namespace WBFL
          /// @brief Load from structured storage
          virtual bool LoadMe(WBFL::System::IStructuredLoad* pLoad) = 0;
 
+         /// @brief Returns true if the file would be the same with the other entry. Everything that SaveMe writes is compared, so a
+         /// new value of an entry can't be forgotten. Numbers that differ only by the rounding of a conversion between units
+         /// are the same.
+         bool IsSavedTheSame(LibraryEntry& other);
+
       protected:
          void CopyValuesAndAttributes(const LibraryEntry& rOther);
 

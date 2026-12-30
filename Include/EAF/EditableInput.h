@@ -110,11 +110,25 @@ namespace WBFL
          const T& Get() const noexcept { return *static_cast<const T*>(m_Value.get()); }
          const T* operator->() const noexcept { return &Get(); }
 
+         /// Returns true if the open edit gave the part another value. If T has an operator==, setting the value that it has
+         /// isn't a change: there is nothing to undo, and nobody has to be told.
+         bool IsChanged() const override
+         {
+            if constexpr (std::equality_comparable<T>)
+            {
+               return m_Before && !(Get() == *static_cast<const T*>(m_Before.get()));
+            }
+            else
+            {
+               return m_Before != nullptr;
+            }
+         }
+
          /// Returns the value for a change. Requires an open edit.
          T& Edit()
          {
             RequireEdit();
-            if (!IsChanged())
+            if (!m_Before) // the first call in this edit
             {
                auto copy = std::make_shared<T>(Get()); // if copying throws, nothing has changed
                m_Before = std::exchange(m_Value, std::move(copy));
@@ -152,6 +166,7 @@ namespace WBFL
 
             void Execute() override; // after EditableInput, which it needs
             std::unique_ptr<Transaction> CreateClone() const override { return std::make_unique<ValueTransaction>(m_Part, m_Name, m_NewValue); }
+            bool ChangesOnlyInput() const override { return true; }
             std::_tstring Name() const override { return m_Name; }
             bool IsUndoable() const override { return true; }
 

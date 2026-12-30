@@ -24,6 +24,7 @@
 #include "StdAfx.h"
 #include "Resource.h"
 #include <MfcTools\CogoDDX.h>
+#include <MfcTools\CustomDDX.h>
 #include <Units\Convert.h>
 #include <CoordGeom/Station.h>
 #include <algorithm>
@@ -145,6 +146,12 @@ void DDX_Station( CDataExchange* pDX, int nIDC, Float64& value, const WBFL::Unit
    if (pDX->m_bSaveAndValidate)
    {
       // Transfer data from the control
+      // A variable that has no value yet can be anything, and AsString can't write such a large number
+      if (fabs(value) < 1.0e9 && IsUntouchedText(pDX, nIDC, station.AsString(unitStation).c_str()))
+      {
+         return; // reading the text back would round the station
+      }
+
       ::GetWindowText(hWndCtrl, lpszBuffer.get(), cLength);
 
       try

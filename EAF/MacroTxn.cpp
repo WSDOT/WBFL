@@ -23,6 +23,7 @@
 
 #include "stdafx.h"
 #include <EAF\MacroTxn.h>
+#include <algorithm>
 #include <System\Logger.h>
 
 using namespace WBFL::EAF;
@@ -193,6 +194,11 @@ bool MacroTxn::IsUndoable() const
 {
    // All steps must be undoable if the macro is undoable.
    return std::all_of(m_Transactions.cbegin(), m_Transactions.cend(), [](const auto& txn) { return txn->IsUndoable(); });
+}
+
+bool MacroTxn::ChangesOnlyInput() const
+{
+   return std::all_of(m_Transactions.begin(), m_Transactions.end(), [](const auto& txn) { return txn->ChangesOnlyInput(); });
 }
 
 bool MacroTxn::IsRepeatable() const

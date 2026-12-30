@@ -233,6 +233,7 @@ void TxnManager::Execute(std::unique_ptr<Transaction>&& txn)
 
    const auto name = txn->Name();
    std::unique_ptr<RecordedTransaction> recorded;
+   bool bNothingChanged = false;
    try
    {
       RunStep(_T("Transaction"), name, name, false, [&]
@@ -241,7 +242,15 @@ void TxnManager::Execute(std::unique_ptr<Transaction>&& txn)
          if (!bPartOfEdit && m_pEditTarget && m_pEditTarget->HasEditChanges())
          {
             m_pEditTarget->CompleteEdit(); // before the transaction is made, so it has all that changed
-            if (auto edit = m_pEditTarget->CreateEditTransaction(name))
+         }
+
+         if (!bPartOfEdit && m_pEditTarget)
+         {
+            if (!m_pEditTarget->HasEditChanges()) // CompleteEdit can also have taken the change back
+            {
+               bNothingChanged = txn->ChangesOnlyInput();
+            }
+            else if (auto edit = m_pEditTarget->CreateEditTransaction(name))
             {
                recorded = std::make_unique<RecordedTransaction>(std::move(txn), std::move(edit));
             }
@@ -255,6 +264,13 @@ void TxnManager::Execute(std::unique_ptr<Transaction>&& txn)
          txn = recorded->Release();
       }
       throw;
+   }
+
+   if (bNothingChanged)
+   {
+      // OK without a change. There is nothing to undo, and what was undone before can still be redone
+      LogStep(_T("changed nothing"), name);
+      return;
    }
 
    if (!bPartOfEdit) // otherwise the open edit goes in the history when it commits

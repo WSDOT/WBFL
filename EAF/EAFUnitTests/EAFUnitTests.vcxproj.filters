@@ -60,6 +60,9 @@
     <ClCompile Include="TestUINotificationService.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="TestUnitValueDDX.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="TestEAFExceptions.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
