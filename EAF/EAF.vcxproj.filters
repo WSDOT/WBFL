@@ -24,6 +24,12 @@
     <ClCompile Include="AutoSaveDlg.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="MailMessage.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="ProblemReportDlg.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="Boundary.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -375,6 +381,9 @@
     <ClInclude Include="AutoSaveDlg.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="ProblemReportDlg.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="BackDoor.h">
       <Filter>Header Files</Filter>
     </ClInclude>
@@ -718,6 +727,9 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\Include\EAF\SafeSave.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Include\EAF\MailMessage.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\Include\EAF\StatusCenter.h">

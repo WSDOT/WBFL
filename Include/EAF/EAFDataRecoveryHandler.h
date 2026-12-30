@@ -41,6 +41,10 @@ public:
 
    virtual BOOL ReopenPreviousDocuments() override;
 
+   /// Offers the autosaved project. If there is none, or the user doesn't want it, the project that was open is
+   /// opened as it was last saved.
+   virtual BOOL RestoreAutosavedDocuments() override;
+
    /// Returns TRUE if an autosave is in progress
    BOOL IsAutosaving();
 

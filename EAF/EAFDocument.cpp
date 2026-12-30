@@ -770,6 +770,60 @@ std::filesystem::path CEAFDocument::SaveRecoveryFile() noexcept
    return {};
 }
 
+void CEAFDocument::AddToProblemReport(WBFL::System::ProblemReport& report)
+{
+   const std::filesystem::path file(GetPathName().GetString());
+   std::filesystem::path name = file.filename();
+   if (name.empty())
+   {
+      // never saved: the title and the document type's extension
+      CString strExtension;
+      if (auto* pTemplate = GetDocTemplate())
+      {
+         pTemplate->GetDocString(strExtension, CDocTemplate::filterExt);
+      }
+      name = _T("Untitled") + std::_tstring(strExtension.GetString());
+   }
+
+   const auto entry = _T("Project/") + name._tstring();
+   std::_tstring cause;
+   try
+   {
+      // A folder for each document, because two can have the same name
+      const auto folder = report.GetTemporaryFolder() / std::to_wstring(report.GetItems().size());
+      std::filesystem::create_directories(folder);
+      const auto copy = folder / name;
+      SaveTarget target(m_strSaveTarget, copy.c_str());
+      if (SaveTheDocument(copy.c_str()))
+      {
+         report.AddFile(entry, IsModified() ? _T("Project, with unsaved changes") : _T("Project"), copy);
+         return;
+      }
+      cause = _T("it can't be written");
+   }
+   catch (CException* e) // conformance: MFC exceptions are thrown as pointers
+   {
+      e->Delete();
+      cause = _T("it can't be written");
+   }
+   catch (...) // conformance: a damaged project is a reason to report a problem, not to give up
+   {
+      WBFL::System::Logger::Exception(OpenLogCategory, std::current_exception(), WBFL::System::LogSeverity::Error);
+      cause = WBFL::System::XBase::DescribeException(std::current_exception());
+   }
+
+   std::error_code ec;
+   if (!file.empty() && std::filesystem::exists(file, ec))
+   {
+      report.AddFile(entry, _T("Project, as it was last saved"), file);
+      report.AddNote(std::format(_T("{} is the last saved file, without later changes, because the open project couldn't be copied: {}"), entry, cause));
+   }
+   else
+   {
+      report.AddNote(std::format(_T("The open project {} couldn't be copied, and has no file: {}"), name._tstring(), cause));
+   }
+}
+
 BOOL CEAFDocument::OnSaveDocument(LPCTSTR lpszPathName)
 {
    // Not using MFC Serialization so don't call base class.

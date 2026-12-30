@@ -37,6 +37,7 @@
 #include <filesystem>
 #include <System\IStructuredSave.h>
 #include <System\XStructuredLoad.h>
+#include <System\ProblemReport.h>
 
 class CEAFDocTemplate;
 class CEAFMainFrame;
@@ -275,6 +276,11 @@ public:
    /// (WBFL::EAF::GetRecoveryFileName), or in the Documents folder if that folder can't be written or the document has never been
    /// saved. The document's own file isn't changed. Returns the recovery file, or an empty path if it couldn't be saved. Never throws.
    std::filesystem::path SaveRecoveryFile() noexcept;
+
+   /// Adds a copy of the document to a problem report, with the changes that aren't saved. The document's own file and its
+   /// modified state don't change. If the copy can't be made, the last saved file is added, and the report says so.
+   /// A document type with linked files can add them too.
+   virtual void AddToProblemReport(WBFL::System::ProblemReport& report);
 
    /// Writes the document to lpszPathName. When called from OnSaveDocument, lpszPathName is a temporary file in the
    /// file's folder, which replaces the file only if this returns TRUE (F8, WBFL::EAF::SafeSave): so an override

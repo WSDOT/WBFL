@@ -53,6 +53,7 @@
 #include "UnitsDlg.h"
 #include "TipDlg.h"
 #include "AutoSaveDlg.h"
+#include "ProblemReportDlg.h"
 
 #include "custsite.h"
 
@@ -658,14 +659,20 @@ BOOL CEAFApp::InitInstance()
    }
    else
    {
-      if (0 < cmdInfo.m_nParams && cmdInfo.m_nShellCommand == CCommandLineInfo::FileOpen)
+      if (0 < cmdInfo.m_nParams && (cmdInfo.m_nShellCommand == CCommandLineInfo::FileOpen || cmdInfo.m_nShellCommand == CCommandLineInfo::RestartByRestartManager))
       {
          // there are command parameters, and it's a file name.
-         // process the file name so it opens the file
+         // process the file name so it opens the file.
+         // After a restart by Windows, this opens the autosaved project instead (RestartInstance)
          OpenFileFromCommandLine(cmdInfo);
       }
       
       LoadDocumentationMap();
+
+      if (!cmdInfo.m_bCommandLineMode)
+      {
+         OfferProblemReport();
+      }
 
       if (!IsFirstRun() && (IsTipOfTheDayEnabled() && !cmdInfo.m_bCommandLineMode))
       {
@@ -1031,6 +1038,58 @@ void CEAFApp::OnOpenLogFolder()
    }
 }
 
+namespace
+{
+   void add_to_problem_report(CDocument* pDoc, void* pStuff)
+   {
+      if (auto* pEAFDoc = dynamic_cast<CEAFDocument*>(pDoc))
+      {
+         auto& report = *static_cast<WBFL::System::ProblemReport*>(pStuff);
+         report.Collect(_T("The project"), [pEAFDoc](WBFL::System::ProblemReport& r) { pEAFDoc->AddToProblemReport(r); });
+      }
+   }
+}
+
+void CEAFApp::AddToProblemReport(WBFL::System::ProblemReport& report)
+{
+   ForEachDoc(add_to_problem_report, &report);
+   if (m_SessionFiles.has_value())
+   {
+      WBFL::System::Logger::Flush(); // so that the log is complete
+      report.Collect(_T("The logs"), [this](WBFL::System::ProblemReport& r) { WBFL::System::AddSessionFiles(r, *m_SessionFiles); });
+   }
+   report.Collect(_T("The versions"), WBFL::System::AddVersions);
+}
+
+void CEAFApp::OnProblemReport()
+{
+   WBFL::System::ProblemReport report;
+   {
+      CWaitCursor wait;
+      AddToProblemReport(report);
+   }
+   CProblemReportDlg dlg(report);
+   dlg.DoModal();
+}
+
+void CEAFApp::OfferProblemReport()
+{
+   // A crash dump is written for a crash and for an error that closes the program, and for nothing else. The session
+   // before this one is another one at the next start, so this comes only once. A restart by Windows for an update
+   // leaves no dump.
+   if (!m_SessionFiles.has_value()) return;
+
+   const auto previous = WBFL::System::GetPreviousSession(*m_SessionFiles);
+   if (previous.empty() || WBFL::System::GetCrashDumps(*m_SessionFiles, previous).empty()) return;
+
+   CString strMsg;
+   AfxFormatString1(strMsg, IDS_PROBLEMREPORT_OFFER, m_pszAppName);
+   if (AfxMessageBox(strMsg, MB_YESNO | MB_ICONQUESTION) == IDYES)
+   {
+      OnProblemReport();
+   }
+}
+
 void CEAFApp::EnableTipOfTheDay(LPCTSTR lpszTipFile)
 {
    if ( lpszTipFile == nullptr )
@@ -1091,6 +1150,7 @@ BEGIN_MESSAGE_MAP(CEAFApp, CWinApp)
 	//}}AFX_MSG_MAP
    ON_COMMAND(EAFID_LOGGING, OnLogging)
    ON_COMMAND(EAFID_OPEN_LOG_FOLDER, OnOpenLogFolder)
+   ON_COMMAND(EAFID_PROBLEM_REPORT, OnProblemReport)
    ON_COMMAND(EAFID_TIPOFTHEDAY, ShowTipOfTheDay)
 	ON_COMMAND(EAFID_APP_LEGAL, OnAppLegal)
    ON_COMMAND(EAFID_HELP_SOURCE,OnHelpSource)
@@ -1456,6 +1516,24 @@ CDataRecoveryHandler *CEAFApp::GetDataRecoveryHandler()
    return m_pDataRecoveryHandler;
 }
 
+BOOL CEAFApp::RestartInstance()
+{
+   // Offers the projects that were autosaved before the restart
+   CWinApp::RestartInstance();
+
+   // The recovery copy was opened under its temporary name, and got the project's name back afterwards. Show that
+   // name. MFC adds "[Recovered]" to it until the project is saved.
+   auto* pDocument = EAFGetDocument();
+   if (pDocument && !GetDataRecoveryHandler()->GetNormalDocumentTitle(pDocument).IsEmpty())
+   {
+      EAFGetMainFrame()->UpdateFrameTitle(pDocument->GetTitle());
+   }
+
+   // MFC creates a new document if this returns FALSE, because its programs have no main window without one.
+   // Ours has one already, and the user would get the New Project window without asking for it.
+   return TRUE;
+}
+
 CRecentFileList* CEAFApp::GetRecentFileList()
 {
    return m_pRecentFileList;
@@ -1596,7 +1674,7 @@ CEAFCommandLineInfo::CommandLineDisplayMode CEAFApp::GetCommandLineMode() const
    return m_CommandLineDisplayMode;
 }
 
-void CEAFApp::EnableAutoSave(BOOL bEnable, int interval)
+void CEAFApp::SetAutoSaveState(BOOL bEnable, int interval)
 {
    m_bAutoSaveEnabled = bEnable;
    if (m_bAutoSaveEnabled)
@@ -1618,17 +1696,22 @@ void CEAFApp::EnableAutoSave(BOOL bEnable, int interval)
       pHandler->SetSaveDocumentInfoOnIdle(m_bAutoSaveEnabled);
    }
 
+   CEAFMainFrame* pMainFrame = EAFGetMainFrame();
+   if (pMainFrame)
+   {
+      pMainFrame->GetStatusBar()->AutoSaveEnabled(m_bAutoSaveEnabled);
+   }
+}
+
+void CEAFApp::EnableAutoSave(BOOL bEnable, int interval)
+{
+   SetAutoSaveState(bEnable, interval);
+
    CEAFDocument* pDocument = EAFGetDocument();
    if (m_bAutoSaveEnabled && pDocument)
    {
       // if we are turning on AutoSave, save the document now
       pDocument->DoFileSave();
-   }
-
-   CEAFMainFrame* pMainFrame = EAFGetMainFrame();
-   if (pMainFrame)
-   {
-      pMainFrame->GetStatusBar()->AutoSaveEnabled(m_bAutoSaveEnabled);
    }
 
    SaveAutoSaveInfo(m_bAutoSaveEnabled, interval);
@@ -1760,6 +1843,7 @@ void CEAFApp::ProcessCommandLineOptions(CEAFCommandLineInfo& cmdInfo)
    if (cmdInfo.m_nShellCommand == CCommandLineInfo::RestartByRestartManager)
    {
       // don't continue processing the command line if there was a restart
+      m_bCommandLineMode = FALSE; // the user takes over from here
       return;
    }
 

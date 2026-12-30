@@ -101,6 +101,10 @@
 #define IDS_E_EDIT_UNEXPECTED           1658
 #define IDS_RECOVERYFILE_SAVED          1659
 #define IDS_E_RECOVERYFILE              1660
+#define IDS_PROBLEMREPORT_OFFER         1698
+#define IDS_E_PROBLEMREPORT             1699
+#define IDS_MAIL_WITHOUTFILE            1747
+#define IDS_E_MAIL                      1748
 #define IDS_RESULTS_NOT_AVAILABLE       1697
 #define IDS_FATAL_MSG_SAVE              1713
 #define IDS_FATAL_MSG_NOSAVE            1715
@@ -141,14 +145,18 @@
 #define IDC_EXPLANATION                 1046
 #define IDC_APPLY_RESOLUTION            1047
 #define IDC_GOTO_INPUT                  1048
+#define IDD_PROBLEM_REPORT              166
+#define IDC_PROBLEM_DESCRIPTION         1049
+#define IDC_PROBLEM_ITEMS               1050
+#define IDC_PROBLEM_EMAIL               1051
 
 // Next default values for new objects
 //
 #ifdef APSTUDIO_INVOKED
 #ifndef APSTUDIO_READONLY_SYMBOLS
-#define _APS_NEXT_RESOURCE_VALUE        166
+#define _APS_NEXT_RESOURCE_VALUE        167
 #define _APS_NEXT_COMMAND_VALUE         32779
-#define _APS_NEXT_CONTROL_VALUE         1049
+#define _APS_NEXT_CONTROL_VALUE         1052
 #define _APS_NEXT_SYMED_VALUE           1015
 #endif
 #endif

@@ -206,6 +206,14 @@
     <ClCompile Include="LogSinks.cpp" />
     <ClCompile Include="DeferredDeleter.cpp" />
     <ClCompile Include="SessionFiles.cpp" />
+    <ClCompile Include="unzip.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="zip.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="XProblemReport.cpp" />
+    <ClCompile Include="ProblemReport.cpp" />
     <ClCompile Include="TextConversion.cpp" />
     <ClCompile Include="CrashDump.cpp" />
     <ClCompile Include="InputRules.cpp" />
@@ -257,6 +265,10 @@
     <ClInclude Include="..\Include\System\LogSinks.h" />
     <ClInclude Include="..\Include\System\DeferredDeleter.h" />
     <ClInclude Include="..\Include\System\SessionFiles.h" />
+    <ClInclude Include="..\Include\System\unzip.h" />
+    <ClInclude Include="..\Include\System\zip.h" />
+    <ClInclude Include="..\Include\System\XProblemReport.h" />
+    <ClInclude Include="..\Include\System\ProblemReport.h" />
     <ClInclude Include="..\Include\System\TextConversion.h" />
     <ClInclude Include="..\Include\System\CrashDump.h" />
     <ClInclude Include="..\Include\System\ValidationReport.h" />

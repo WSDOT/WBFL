@@ -93,6 +93,20 @@ namespace EAFUnitTests
          Assert::IsTrue(info.m_bCommandLineMode ? true : false);
       }
 
+      TEST_METHOD(RestartByWindows_IsNotACommandLineRun)
+      {
+         // Windows adds its option to the command line the program was started with
+         const std::_tstring restart(_T("/RestartByRestartManager:76CCE1FD-49BB-48fe-9865-168D3A2659CF"));
+         for (const auto& args : std::vector<std::vector<std::_tstring>>{ { restart }, { _T("/v"), restart }, { restart, _T("/v") }, { _T("Bridge.pgs"), restart } })
+         {
+            CEAFCommandLineInfo info;
+            Parse(info, args);
+            Assert::IsTrue(CCommandLineInfo::RestartByRestartManager == info.m_nShellCommand);
+            Assert::AreEqual(_T("76CCE1FD-49BB-48fe-9865-168D3A2659CF"), (LPCTSTR)info.m_strRestartIdentifier);
+            Assert::IsFalse(info.m_bCommandLineMode ? true : false);
+         }
+      }
+
       TEST_METHOD(CategorySettings_AndJson)
       {
          CEAFCommandLineInfo info;

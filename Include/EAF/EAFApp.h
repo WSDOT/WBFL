@@ -40,6 +40,7 @@
 #include <EAF\Boundary.h>
 #include <EAF\EAFUINotificationService.h>
 #include <System\SessionFiles.h>
+#include <System\ProblemReport.h>
 #include <chrono>
 #include <optional>
 
@@ -106,6 +107,7 @@ public:
 	//}}AFX_VIRTUAL
 
    virtual CDataRecoveryHandler *GetDataRecoveryHandler();
+   virtual BOOL RestartInstance() override;
 
    CRecentFileList* GetRecentFileList();
    std::shared_ptr<WBFL::EAF::DocTemplateRegistrar> GetDocTemplateRegistrar();
@@ -231,6 +233,7 @@ protected:
    afx_msg void OnAutoSave();
    afx_msg void OnLogging();
    afx_msg void OnOpenLogFolder();
+   afx_msg void OnProblemReport();
 	//}}AFX_MSG
    afx_msg void OnReplaceFile();
    CString m_ReplacementFileName;
@@ -254,7 +257,14 @@ public:
    // Don't show UI. Must be in command line mode
    CEAFCommandLineInfo::CommandLineDisplayMode GetCommandLineMode() const; 
 
+   /// The user turns AutoSave on or off: the choice is stored, and turning it on saves the open document.
    virtual void EnableAutoSave(BOOL bEnable, int interval);
+
+   /// Turns AutoSave, and the registration for a restart by Windows, on or off for this session only. The user's
+   /// stored choice and the open document aren't touched: a project that was just opened must not be saved, because
+   /// that would convert an old file without asking. The interval is in milliseconds.
+   void SetAutoSaveState(BOOL bEnable, int interval);
+
    BOOL IsAutoSaveEnabled();
    int GetAutoSaveInterval();
    virtual void GetAutoSaveInfo(BOOL* pbAutosave, int* pAutosaveInterval);
@@ -274,6 +284,11 @@ public:
    /// WBFL::EAF::UI::NotificationService: message boxes in an interactive session, the .err file and the log in a
    /// command-line run.
    virtual WBFL::EAF::INotificationService& GetNotificationService();
+
+   /// Adds what support needs to look into a problem: the logs and crash dumps, the versions and the open documents
+   /// (CEAFDocument::AddToProblemReport). Something that can't be added is noted in the report. The Create Problem
+   /// Report window uses it, and any other host can.
+   virtual void AddToProblemReport(WBFL::System::ProblemReport& report);
 
    /// Presents a failure that a UI boundary caught (EAFUIBoundary.h). The framework calls it on the main thread,
    /// once the window procedure that failed has returned; the failure is already logged. A request that failed
@@ -296,6 +311,10 @@ protected:
    /// closes the program with exitCode. The message gives the log's path, and the crash dump's if there is one.
    /// A command-line run only closes: there's no one to ask.
    void CloseAfterError(const CString& message, bool bOfferSave, int exitCode, const std::filesystem::path& dumpFile = {});
+
+   /// Offers a problem report if the session before this one ended with an error. It comes after the project is opened
+   /// or recovered, so that the project is in the report.
+   void OfferProblemReport();
 
    /// Sets up logging for the session once the command line is known: the session log and, with /v or /log:json,
    /// the JSON Lines file, the old files' retention, crash dumps and the unhandled-exception filter, and the

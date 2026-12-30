@@ -68,6 +68,9 @@ protected:
    // Returns true if lpszParam is a logging option, after recording it
    bool ParseLoggingOption(const CString& strParam);
 
+   // After the last parameter: a restart by Windows is an interactive run, whatever the other parameters are
+   void FinishRestart(BOOL bLast);
+
    // Prevent accidental copying and assignment
    CEAFCommandLineInfo(const CEAFCommandLineInfo&) = delete;
 

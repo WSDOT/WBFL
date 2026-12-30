@@ -543,6 +543,8 @@ Anywhere else | Closes
 
 *The recovery file.* When the program closes, it offers to save each changed document with `CEAFDocument::SaveRecoveryFile`: "Bridge (recovered).pgs" next to "Bridge.pgs", or in the Documents folder if that folder can't be written or the document has no file yet. The original file is never replaced, because the project may be damaged.
 
+*Restart by Windows.* With AutoSave on, the program is registered with Windows' Restart Manager (`CEAFApp::SetAutoSaveState`). After a crash, Windows starts it again with `/RestartByRestartManager:<id>`, if it had run for at least a minute. That is an interactive run, never a command-line run (`CEAFCommandLineInfo::FinishRestart`). `CEAFApp::RestartInstance` asks whether to recover the autosaved project. If there is none, or the user declines, the project opens as it was last saved (`CEAFDataRecoveryHandler::RestoreAutosavedDocuments`). Until the user saves a recovered project, AutoSave writes only the temporary copy and not the project file (`CEAFDataRecoveryHandler::AutosaveDocumentInfo`), because saving would replace the file, and convert an old one, without asking. An error that the program catches itself offers the recovery file above and closes, and Windows doesn't restart it.
+
 *No memory left.* `Boundary::SetAsideMemory` sets 64 MB aside at the start. It is released when the failure is `std::bad_alloc` or MFC's `CMemoryException`, so the log, the message and the recovery file still work.
 
 ### A window that can't be updated

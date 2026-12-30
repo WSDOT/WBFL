@@ -141,6 +141,18 @@ EAF's logging-verbosity command keeps working. EAF reads `WBFL_LOG` first and th
 - Messages that mention the log give its full path (`CEAFApp::GetLogFileName`), and Help has "Open Log Folder" (`EAFID_OPEN_LOG_FOLDER`).
 - When a debugger is attached, EAF also adds the debug-window sink.
 
+## Problem reports
+
+`WBFL::System::ProblemReport` collects files and texts, lets the user leave items out, and writes the rest in a zip file. It has no windows, so any host can use it. Nothing is sent.
+
+- `CEAFApp::AddToProblemReport` adds the open documents, the logs and crash dumps of this session and the one before (`AddSessionFiles`), and the versions of Windows and of every loaded DLL that isn't part of Windows (`AddVersions`). *Help > Create Problem Report* shows the result in a window. The MCP server's `app.problem_report` saves it directly.
+- `CEAFDocument::AddToProblemReport` adds a copy of the document with its unsaved changes. Neither the document's file nor its modified state changes. Override it, and call the base class, for a document type that needs other files too. Files that are made only for the report go in `ProblemReport::GetTemporaryFolder`, which is deleted with the report.
+- The window can open a message with the report in the user's mail program (`WBFL::EAF::OpenMailMessage`, Simple MAPI, with a `mailto:` address if that fails). The address is `SupportEmail` in the application's `Settings` registry key: the user's, or else the machine's, which the installer writes (`SupportEmail` in `Installer/Include/CustomizationVariables.wxi`). Without either it is blank.
+- Something that can't be added is noted in the report's `Report.txt`, and the rest goes on (`ProblemReport::Collect`). A project that can't be copied is replaced by its last saved file, and the note says so.
+- If the session before this one left a crash dump, `CEAFApp::OfferProblemReport` offers a report at the start. That is after the project is opened or recovered, so the project is in it.
+
+The zip code (`System/zip.h`, `System/unzip.h`) is Info-ZIP's, as repackaged by Lucian Wischik. PGSuper's configuration packages use it too.
+
 ## What replaces what
 
 | Today | Becomes |

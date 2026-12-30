@@ -66,9 +66,10 @@
 #define EAFID_HELP_VIEWER                  (EAF_RESERVED_COMMAND_BASE+18)
 #define EAFID_LOGGING                      (EAF_RESERVED_COMMAND_BASE+19)
 #define EAFID_OPEN_LOG_FOLDER              (EAF_RESERVED_COMMAND_BASE+20)
+#define EAFID_PROBLEM_REPORT               (EAF_RESERVED_COMMAND_BASE+21)
 
 // reserve commands IDs for the report popup menus (first ID must be one more than the EAFID_xxx above)
-#define EAF_REPORT_MENU_BASE (EAF_RESERVED_COMMAND_BASE+21)
+#define EAF_REPORT_MENU_BASE (EAF_RESERVED_COMMAND_BASE+22)
 #define EAF_REPORT_MENU_COUNT 50 // maximum 50 reports
 #define EAF_REPORT_MENU_LAST (EAF_REPORT_MENU_BASE + 2*EAF_REPORT_MENU_COUNT)
 

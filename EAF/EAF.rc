@@ -421,6 +421,22 @@ BEGIN
     DEFPUSHBUTTON   "Close",IDCLOSE,267,231,50,14
 END
 
+IDD_PROBLEM_REPORT DIALOGEX 0, 0, 340, 262
+STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "Create Problem Report"
+FONT 8, "MS Shell Dlg", 400, 0, 0x1
+BEGIN
+    LTEXT           "&What happened? What were you doing at the time?",IDC_STATIC,7,7,326,8
+    EDITTEXT        IDC_PROBLEM_DESCRIPTION,7,18,326,70,ES_MULTILINE | ES_AUTOVSCROLL | ES_WANTRETURN | WS_VSCROLL
+    LTEXT           "&In the report:",IDC_STATIC,7,95,326,8
+    CONTROL         "",IDC_PROBLEM_ITEMS,"SysListView32",LVS_REPORT | LVS_SINGLESEL | LVS_SHOWSELALWAYS | LVS_NOSORTHEADER | WS_BORDER | WS_TABSTOP,7,106,326,84
+    LTEXT           "The report is a zip file. Nothing is sent: you decide who gets it. Projects are included as they are now, with changes that you have not saved.",IDC_STATIC,7,196,326,18
+    LTEXT           "The logs contain the names of files and folders, which can include your name. Clear the box of anything that you want to leave out.",IDC_STATIC,7,217,326,18
+    CONTROL         "Start an &e-mail with the report attached",IDC_PROBLEM_EMAIL,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,7,243,215,10
+    DEFPUSHBUTTON   "&Save...",IDOK,229,241,50,14
+    PUSHBUTTON      "Cancel",IDCANCEL,283,241,50,14
+END
+
 IDD_UIHINTS DIALOGEX 0, 0, 316, 183
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_CAPTION | WS_SYSMENU
 CAPTION "Dialog"
@@ -601,6 +617,14 @@ BEGIN
         BOTTOMMARGIN, 64
     END
 
+    IDD_PROBLEM_REPORT, DIALOG
+    BEGIN
+        LEFTMARGIN, 7
+        RIGHTMARGIN, 333
+        TOPMARGIN, 7
+        BOTTOMMARGIN, 255
+    END
+
     IDD_PROGRESSDLG, DIALOG
     BEGIN
         LEFTMARGIN, 7
@@ -720,6 +744,7 @@ BEGIN
     EAFID_HELP_VIEWER       "Help viewer options\nHelp viewer options"
     EAFID_LOGGING           "Application logging options\n"
     EAFID_OPEN_LOG_FOLDER   "Opens the folder that holds the log files\nOpen Log Folder"
+    EAFID_PROBLEM_REPORT    "Puts your project, the log files and a description of the problem in one file for technical support\nCreate Problem Report"
 END
 
 STRINGTABLE
@@ -890,6 +915,10 @@ BEGIN
     IDS_E_EDIT_UNEXPECTED   "An internal error occurred, and the change couldn't be made. Your project is as it was before the change.\n\n%1"
     IDS_RECOVERYFILE_SAVED  "Your project was saved in a recovery file:\n%1\n\nCheck the project in this file before you use it in place of your project file."
     IDS_E_RECOVERYFILE      "The project couldn't be saved in a recovery file. The last saved version of your project file is unchanged."
+    IDS_PROBLEMREPORT_OFFER "%1 closed because of an error the last time that you used it.\n\nWould you like to create a problem report? It is a file that you can send to technical support. Nothing is sent automatically.\n\nYou can also do this later with Help > Create Problem Report."
+    IDS_MAIL_WITHOUTFILE    "Your mail program couldn't be given the report. A message was opened without it.\n\nPlease attach this file to the message:\n%1"
+    IDS_E_MAIL              "A message couldn't be opened in your mail program. The report is saved. You can send this file yourself:\n%1"
+    IDS_E_PROBLEMREPORT     "The problem report couldn't be saved.\n\n%1"
 END
 
 STRINGTABLE

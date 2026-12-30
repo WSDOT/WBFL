@@ -56,6 +56,7 @@ void CEAFCommandLineInfo::ParseParam(LPCTSTR lpszParam,BOOL bFlag,BOOL bLast)
          {
             m_bCommandLineMode = TRUE;
          }
+         FinishRestart(bLast);
       }
       return;
    }
@@ -102,6 +103,20 @@ void CEAFCommandLineInfo::ParseParam(LPCTSTR lpszParam,BOOL bFlag,BOOL bLast)
    else if (strParam.CompareNoCase(_T("NoUIS")) == 0)
    {
       m_CommandLineDisplayMode = cldSilent;
+   }
+
+   FinishRestart(bLast);
+}
+
+void CEAFCommandLineInfo::FinishRestart(BOOL bLast)
+{
+   // Windows restarted the program after a crash or an update (/RestartByRestartManager:<id>, added to the
+   // original command line). A user is waiting for their project, so this is never a command-line run. If it
+   // were, there would be no messages, and an error would close the program without an offer to save.
+   if (bLast && m_nShellCommand == CCommandLineInfo::RestartByRestartManager)
+   {
+      m_bCommandLineMode = FALSE;
+      m_CommandLineDisplayMode = cldDefault;
    }
 }
 

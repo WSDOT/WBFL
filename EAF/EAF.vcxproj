@@ -209,6 +209,8 @@
   <ItemGroup>
     <ClCompile Include="Agent.cpp" />
     <ClCompile Include="AutoSaveDlg.cpp" />
+    <ClCompile Include="MailMessage.cpp" />
+    <ClCompile Include="ProblemReportDlg.cpp" />
     <ClCompile Include="Broker.cpp" />
     <ClCompile Include="Boundary.cpp" />
     <ClCompile Include="EAFUIBoundary.cpp" />
@@ -346,6 +348,7 @@
     <ClInclude Include="..\Include\EAF\NotificationService.h" />
     <ClInclude Include="..\Include\EAF\EAFUINotificationService.h" />
     <ClInclude Include="..\Include\EAF\SafeSave.h" />
+    <ClInclude Include="..\Include\EAF\MailMessage.h" />
     <ClInclude Include="..\Include\EAF\ComponentManager.h" />
     <ClInclude Include="..\Include\EAF\ComponentLoader.h" />
     <ClInclude Include="..\Include\EAF\ConsoleProgram.h" />
@@ -438,6 +441,7 @@
     <ClInclude Include="..\Include\EAF\EAFViewControllerFactory.h" />
     <ClInclude Include="..\Include\EAF\StatusCenter.h" />
     <ClInclude Include="AutoSaveDlg.h" />
+    <ClInclude Include="ProblemReportDlg.h" />
     <ClInclude Include="BackDoor.h" />
     <ClInclude Include="ChangeUnitsTxn.h" />
     <ClInclude Include="ConfigureReportsDlg.h" />

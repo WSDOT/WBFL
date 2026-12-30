@@ -108,6 +108,7 @@
     <ClCompile Include="TestCommandLineBoundary.cpp" />
     <ClCompile Include="TestCommandLineInfo.cpp" />
     <ClCompile Include="TestSafeSave.cpp" />
+    <ClCompile Include="TestMailMessage.cpp" />
     <ClCompile Include="TestTxnFailures.cpp" />
     <ClCompile Include="TestUINotificationService.cpp" />
     <ClCompile Include="TestEAFExceptions.cpp" />
