@@ -285,6 +285,9 @@
     <ClCompile Include="EAFStartPageWnd.cpp" />
     <ClCompile Include="EAFStatusBar.cpp" />
     <ClCompile Include="StatusItem.cpp" />
+    <ClCompile Include="InputWindows.cpp" />
+    <ClCompile Include="StatusEntryDlg.cpp" />
+    <ClCompile Include="StatusSource.cpp" />
     <ClCompile Include="ValidationStatus.cpp" />
     <ClCompile Include="EAFTemplateGroup.cpp" />
     <ClCompile Include="ProgressDlg.cpp" />
@@ -422,6 +425,11 @@
     <ClInclude Include="..\Include\EAF\EAFNotification.h" />
     <ClInclude Include="..\Include\EAF\EAFTransactions.h" />
     <ClInclude Include="..\Include\EAF\EAFValidation.h" />
+    <ClInclude Include="InputWindows.h" />
+    <ClInclude Include="StatusEntryDlg.h" />
+    <ClInclude Include="..\Include\EAF\EAFInputWindows.h" />
+    <ClInclude Include="..\Include\EAF\StatusEntry.h" />
+    <ClInclude Include="..\Include\EAF\StatusSource.h" />
     <ClInclude Include="..\Include\EAF\ValidationStatus.h" />
     <ClInclude Include="..\Include\EAF\TxnManager.h" />
     <ClInclude Include="..\Include\EAF\EAFTypes.h" />

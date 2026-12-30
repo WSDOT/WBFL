@@ -60,6 +60,9 @@ namespace WBFL
 
          virtual bool IsEqual(std::shared_ptr<const StatusItem> pOther) const = 0;
 
+         /// Two items with the same description are the same item, unless they have different keys: the same problem in two places
+         virtual std::_tstring GetKey() const { return {}; }
+
          // More efficient way to compare descriptions than casting results from GetDescription
          // returns -1 (less than), 0 (equal), 1 (greater than)
          int CompareDescriptions(std::shared_ptr<const StatusItem> pOther) const

@@ -27,6 +27,7 @@
 
 #include "stdafx.h"
 #include "EAFDocProxyAgent.h"
+#include "StatusEntryDlg.h"
 
 #include <EAF\StatusCenter.h>
 
@@ -63,6 +64,7 @@ bool CEAFDocProxyAgent::Init()
 
    m_CommandLineDisplayMode = EAFGetApp()->GetCommandLineMode();
 
+   m_pDoc->GetStatusCenter().SetEntryWindow([this](StatusItemIDType id) { ShowStatusEntry(m_pDoc->GetStatusCenter(), m_InputWindows, id); });
    return true;
 }
 
@@ -77,6 +79,7 @@ bool CEAFDocProxyAgent::RegisterInterfaces()
    REGISTER_INTERFACE(IEAFAcceleratorTable);
    REGISTER_INTERFACE(IEAFDisplayUnits);
    REGISTER_INTERFACE(IEAFStatusCenter);
+   REGISTER_INTERFACE(IEAFInputWindows);
    REGISTER_INTERFACE(IEAFTransactions);
    REGISTER_INTERFACE(IEAFValidation);
    REGISTER_INTERFACE(IEAFNotification);
@@ -101,6 +104,8 @@ bool CEAFDocProxyAgent::ShutDown()
       // echo message when app is finished
       std::cout << "Finished." << std::endl;
    }
+   m_pDoc->GetStatusCenter().SetEntryWindow(nullptr);
+   m_InputWindows.Clear(); // the functions belong to agents that are shut down
    return true;
 }
 
@@ -350,6 +355,58 @@ WBFL::EAF::StatusSeverityType CEAFDocProxyAgent::GetSeverity()
 IndexType CEAFDocProxyAgent::Count()
 {
    return m_pDoc->GetStatusCenter().Count();
+}
+
+StatusItemIDType CEAFDocProxyAgent::Post(StatusGroupIDType statusGroupID, WBFL::EAF::StatusEntry entry)
+{
+   return m_pDoc->GetStatusCenter().Post(statusGroupID, std::move(entry));
+}
+
+std::vector<StatusItemIDType> CEAFDocProxyAgent::GetItems() const
+{
+   return m_pDoc->GetStatusCenter().GetItems();
+}
+
+WBFL::EAF::StatusEntry CEAFDocProxyAgent::GetEntry(StatusItemIDType id) const
+{
+   return m_pDoc->GetStatusCenter().GetEntry(id);
+}
+
+void CEAFDocProxyAgent::Resolve(StatusItemIDType id, const std::_tstring& resolutionID, const WBFL::EAF::ResolutionValues& values)
+{
+   m_pDoc->GetStatusCenter().Resolve(id, resolutionID, values);
+}
+
+bool CEAFDocProxyAgent::CanRemove(StatusItemIDType id) const
+{
+   return m_pDoc->GetStatusCenter().CanRemove(id);
+}
+
+void CEAFDocProxyAgent::Remove(StatusItemIDType id)
+{
+   m_pDoc->GetStatusCenter().Remove(id);
+}
+
+///////////////////////////////////////////////////////////////////////////////////
+// IEAFInputWindows
+bool CEAFDocProxyAgent::AddInputWindow(const std::_tstring& part, std::function<void(const WBFL::EAF::InputLocation&)> open)
+{
+   return m_InputWindows.AddInputWindow(part, std::move(open));
+}
+
+bool CEAFDocProxyAgent::CanOpen(const WBFL::EAF::InputLocation& location) const
+{
+   return m_InputWindows.CanOpen(location);
+}
+
+void CEAFDocProxyAgent::Open(const WBFL::EAF::InputLocation& location) const
+{
+   m_InputWindows.Open(location);
+}
+
+bool CEAFDocProxyAgent::AddResolutionWindow(const std::_tstring& rule, const std::_tstring& resolutionID, std::function<void(StatusItemIDType)> open)
+{
+   return m_InputWindows.AddResolutionWindow(rule, resolutionID, std::move(open));
 }
 
 ///////////////////////////////////////////////////////////////////////////////////

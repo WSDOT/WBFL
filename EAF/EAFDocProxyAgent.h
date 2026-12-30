@@ -27,6 +27,7 @@
 
 #pragma once
 
+#include "InputWindows.h"
 #include <EAF\Agent.h>
 #include <EAF\EAFApp.h>
 #include <EAF\EAFBrokerDocument.h>
@@ -57,6 +58,7 @@ class CEAFDocProxyAgent : public WBFL::EAF::Agent,
    public IEAFDocument,
    public WBFL::EAF::DisplayUnitsBase,
    public IEAFStatusCenter,
+   public IEAFInputWindows,
    public IEAFTransactions,
    public IEAFValidation,
    public IEAFNotification,
@@ -147,6 +149,19 @@ public:
    std::shared_ptr<WBFL::EAF::StatusItem> GetByIndex(IndexType index) override;
    WBFL::EAF::StatusSeverityType GetSeverity(std::shared_ptr<const WBFL::EAF::StatusItem> pItem) override;
    WBFL::EAF::StatusSeverityType GetSeverity() override;
+   StatusItemIDType Post(StatusGroupIDType statusGroupID, WBFL::EAF::StatusEntry entry) override;
+   std::vector<StatusItemIDType> GetItems() const override;
+   WBFL::EAF::StatusEntry GetEntry(StatusItemIDType id) const override;
+   void Resolve(StatusItemIDType id, const std::_tstring& resolutionID, const WBFL::EAF::ResolutionValues& values) override;
+   bool CanRemove(StatusItemIDType id) const override;
+   void Remove(StatusItemIDType id) override;
+
+// IEAFInputWindows
+public:
+   bool AddInputWindow(const std::_tstring& part, std::function<void(const WBFL::EAF::InputLocation&)> open) override;
+   bool CanOpen(const WBFL::EAF::InputLocation& location) const override;
+   void Open(const WBFL::EAF::InputLocation& location) const override;
+   bool AddResolutionWindow(const std::_tstring& rule, const std::_tstring& resolutionID, std::function<void(StatusItemIDType)> open) override;
    IndexType Count() override;
 
 // IEAFNotification
@@ -193,6 +208,7 @@ protected:
    EAF_DECLARE_AGENT_DATA;
 
    CEAFBrokerDocument* m_pDoc;
+   WBFL::EAF::InputWindows m_InputWindows; // of the agents, for the items of the Status Center
    CEAFMainFrame* m_pMainFrame;
 
    std::unique_ptr<WBFL::EAF::ProgressWindow> m_pProgressWindow;

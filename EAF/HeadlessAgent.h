@@ -94,6 +94,12 @@ namespace WBFL::EAF
       StatusSeverityType GetSeverity(std::shared_ptr<const StatusItem> pItem) override { return m_StatusCenter.GetSeverity(pItem->GetCallbackID()); }
       StatusSeverityType GetSeverity() override { return m_StatusCenter.GetSeverity(); }
       IndexType Count() override { return m_StatusCenter.Count(); }
+      StatusItemIDType Post(StatusGroupIDType groupID, StatusEntry entry) override { return m_StatusCenter.Post(groupID, std::move(entry)); }
+      std::vector<StatusItemIDType> GetItems() const override { return m_StatusCenter.GetItems(); }
+      StatusEntry GetEntry(StatusItemIDType id) const override { return m_StatusCenter.GetEntry(id); }
+      void Resolve(StatusItemIDType id, const std::_tstring& resolutionID, const ResolutionValues& values) override { m_StatusCenter.Resolve(id, resolutionID, values); }
+      bool CanRemove(StatusItemIDType id) const override { return m_StatusCenter.CanRemove(id); }
+      void Remove(StatusItemIDType id) override { m_StatusCenter.Remove(id); }
 
       // IEAFTransactions
       void Execute(const Transaction& rTxn) override { m_TxnManager.Execute(rTxn); }

@@ -135,14 +135,20 @@
 #define IDC_LIC_TEXT                    1041
 #define IDC_DISCLAIMER                  1042
 #define IDC_CHECK                       1043
+#define IDD_STATUS_ENTRY                165
+#define IDC_RESOLUTION_LABEL            1044
+#define IDC_RESOLUTIONS                 1045
+#define IDC_EXPLANATION                 1046
+#define IDC_APPLY_RESOLUTION            1047
+#define IDC_GOTO_INPUT                  1048
 
 // Next default values for new objects
 //
 #ifdef APSTUDIO_INVOKED
 #ifndef APSTUDIO_READONLY_SYMBOLS
-#define _APS_NEXT_RESOURCE_VALUE        165
+#define _APS_NEXT_RESOURCE_VALUE        166
 #define _APS_NEXT_COMMAND_VALUE         32779
-#define _APS_NEXT_CONTROL_VALUE         1044
+#define _APS_NEXT_CONTROL_VALUE         1049
 #define _APS_NEXT_SYMED_VALUE           1015
 #endif
 #endif

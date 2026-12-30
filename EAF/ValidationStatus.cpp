@@ -34,10 +34,7 @@ using WBFL::System::ValidationSeverity;
 
 ValidationStatus::ValidationStatus(StatusCenter& statusCenter, const TxnManager& txnManager) :
    m_StatusCenter(statusCenter), m_TxnManager(txnManager),
-   m_GroupID(statusCenter.CreateStatusGroupID()),
-   m_InfoID(statusCenter.RegisterCallbackItem(std::make_shared<StatusItemCallback>(StatusSeverityType::Information))),
-   m_WarningID(statusCenter.RegisterCallbackItem(std::make_shared<StatusItemCallback>(StatusSeverityType::Warning))),
-   m_ErrorID(statusCenter.RegisterCallbackItem(std::make_shared<StatusItemCallback>(StatusSeverityType::Error)))
+   m_GroupID(statusCenter.CreateStatusGroupID())
 {
 }
 
@@ -61,8 +58,7 @@ void ValidationStatus::Update() noexcept
          {
             WBFL_LOG(m_TxnManager.GetLogCategory(), Warning, _T("{} {}: {}"), WBFL::System::GetValidationSeverityName(entry.Severity), entry.Rule, entry.Message);
          }
-         const auto callbackID = entry.Severity == ValidationSeverity::Error ? m_ErrorID : entry.Severity == ValidationSeverity::Warning ? m_WarningID : m_InfoID;
-         m_StatusCenter.Add(std::make_shared<DefaultStatusItem>(m_GroupID, callbackID, entry.Message.c_str()));
+         m_StatusCenter.Post(m_GroupID, { entry });
       }
       m_Listed = std::move(text);
    }

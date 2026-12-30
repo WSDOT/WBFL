@@ -87,6 +87,9 @@
     <ClCompile Include="TestPluginManagerBase.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="TestStatusCenter.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="TestTemplateGroup.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>

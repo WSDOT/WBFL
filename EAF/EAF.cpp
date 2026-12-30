@@ -30,6 +30,7 @@
 #include "BackDoor.h"
 
 #include <initguid.h>
+#include <EAF\EAFInputWindows.h>
 #include <EAF\PluginApp.h>
 #include <EAF\EAFUIIntegration.h>
 #include <EAF\EAFDisplayUnits.h>

@@ -23,6 +23,7 @@
 
 #pragma once
 
+#include <EAF\StatusEntry.h>
 #include <EAF\EAFExp.h>
 #include <EAF\StatusItem.h>
 #include <set>
@@ -75,6 +76,17 @@ namespace WBFL
 
          void EditItem(StatusItemIDType id);
 
+         // Items as data, see IEAFStatusCenter
+         StatusItemIDType Post(StatusGroupIDType statusGroupID, StatusEntry entry);
+         std::vector<StatusItemIDType> GetItems() const;
+         StatusEntry GetEntry(StatusItemIDType id) const;
+         void Resolve(StatusItemIDType id, const std::_tstring& resolutionID, const ResolutionValues& values = {});
+         bool CanRemove(StatusItemIDType id) const;
+         void Remove(StatusItemIDType id);
+
+         /// How a program with windows shows an item that is data. Without this, EditItem shows its message only.
+         void SetEntryWindow(std::function<void(StatusItemIDType)> show) { m_ShowEntry = std::move(show); }
+
          /// @brief Registers an event sink that is notified of status center events
          /// @param pSink 
          IDType RegisterEventSink(std::shared_ptr<StatusCenterEventSink> pSink);
@@ -96,6 +108,8 @@ namespace WBFL
 
          using Callbacks = std::map<StatusCallbackIDType,std::shared_ptr<StatusCallback>>;
          Callbacks m_Callbacks;
+         std::function<void(StatusItemIDType)> m_ShowEntry;
+         StatusCallbackIDType m_EntryCallbackIDs[3]; // for items that are data, by severity
 
          std::shared_ptr<StatusCallback> FindCallback(StatusCallbackIDType callbackID);
          const std::shared_ptr<StatusCallback> FindCallback(StatusCallbackIDType callbackID) const;

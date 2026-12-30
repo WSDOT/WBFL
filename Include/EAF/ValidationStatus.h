@@ -59,7 +59,6 @@ namespace WBFL
          StatusCenter& m_StatusCenter;
          const TxnManager& m_TxnManager;
          StatusGroupIDType m_GroupID;
-         StatusCallbackIDType m_InfoID, m_WarningID, m_ErrorID;
          std::_tstring m_Listed; // the text of the problems that are listed
       };
    };
