@@ -4,6 +4,8 @@ This page is the standard for errors, checks, validation and state changes in WB
 
 > **Status (December 2026):** this standard has been decided but is still being implemented. Names marked *(planned)* don't exist yet; they arrive with the System and EAF work that follows this page. Until a library has been brought in line, its code may still do things this page says not to do. New code follows this page.
 
+A user has reported an error? \ref WBFL_Reported_Errors goes through it step by step.
+
 ## The model
 
 Every operation is either an **edit** (it changes input) or a **query** (it reads input and computes). Both end at a **boundary** that belongs to the host (the UI, the command line, a script, a server).

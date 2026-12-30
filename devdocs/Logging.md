@@ -151,6 +151,8 @@ EAF's logging-verbosity command keeps working. EAF reads `WBFL_LOG` first and th
 - Something that can't be added is noted in the report's `Report.txt`, and the rest goes on (`ProblemReport::Collect`). A project that can't be copied is replaced by its last saved file, and the note says so.
 - If the session before this one left a crash dump, `CEAFApp::OfferProblemReport` offers a report at the start. That is after the project is opened or recovered, so the project is in it.
 
+What to do with a report that a user sends is in \ref WBFL_Reported_Errors.
+
 The zip code (`System/zip.h`, `System/unzip.h`) is Info-ZIP's, as repackaged by Lucian Wischik. PGSuper's configuration packages use it too.
 
 ## What replaces what
