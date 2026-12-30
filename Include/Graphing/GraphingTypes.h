@@ -30,11 +30,6 @@ namespace WBFL
 {
    namespace Graphing
    {
-      // Causes the compiler to instantiate the class and export it's symbols
-      GRAPHINGTEMPLATE SimplePointT<Float64>;
-      GRAPHINGTEMPLATE SimpleSizeT<Float64>;
-      GRAPHINGTEMPLATE SimpleRectT<Float64>;
-
       // Use alias declarations for a nice name (this is the modern version of typedef, see Modern Effective C++, Scott Meyers, Item #9)
       using Point = SimplePointT<Float64>;
       using Size = SimpleSizeT<Float64>;
