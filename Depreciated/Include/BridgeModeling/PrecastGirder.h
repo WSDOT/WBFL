@@ -1,6 +1,6 @@
 ///////////////////////////////////////////////////////////////////////
 // BMF - Bridge Modeling Framework - Product modeling of bridge structures
-// Copyright © 1999-2022  Washington State Department of Transportation
+// Copyright © 1999-2026  Washington State Department of Transportation
 //                        Bridge and Structures Office
 //
 // This library is a part of the Washington Bridge Foundation Libraries
@@ -61,7 +61,7 @@ DESCRIPTION
    (i.e. concrete).
 
 COPYRIGHT
-   Copyright (c) 1997
+   Copyright © 1999-2026
    Washington State Department Of Transportation
    All Rights Reserved
 
@@ -333,7 +333,7 @@ public:
 
    //------------------------------------------------------------------------
    // Returns the number of harping points in the girder.
-   IndexType GetHarpingPointCount() const;
+   Uint32 GetHarpingPointCount() const;
 
    //------------------------------------------------------------------------
    // Returns the location of the harping points, measured from left
@@ -368,7 +368,7 @@ protected:
    void MakeCopy( const bmfPrecastGirder& rOther );
 
    //------------------------------------------------------------------------
-   virtual void MakeAssignment( const bmfPrecastGirder& rOther );
+   void MakeAssignment( const bmfPrecastGirder& rOther );
 
    // GROUP: ACCESS
    // GROUP: INQUIRY

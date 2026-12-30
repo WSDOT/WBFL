@@ -24,6 +24,7 @@
 #pragma once
 
 #include <Stability/StabilityExp.h>
+#include <Stability/StabilityTypes.h>
 #include <Stability/AnalysisPoint.h>
 #include <GenericBridgeModel/RebarLayout.h>
 #include <GeomModel/Shape.h>

@@ -25,7 +25,7 @@
 
 #include <MfcTools\MfcToolsExp.h>
 #include <Units\Units.h>
-#include <WBFLCogo.h>
+#include <CoordGeom/CoordGeom.h>
 
 
 // Helper function for formatting text
@@ -57,5 +57,5 @@ CString MFCTOOLSFUNC FormatOffset(Float64 offset,const WBFL::Units::LengthData& 
 CString MFCTOOLSFUNC FormatScalar(Float64 value,const WBFL::Units::ScalarData& indirectMeasure);
 CString MFCTOOLSFUNC FormatPercentage(Float64 value,bool bIncludeUnitTag = true);
 CString MFCTOOLSFUNC FormatStation(const WBFL::Units::StationFormat& format,Float64 value,ZoneIndexType zoneIdx = INVALID_INDEX);
-CString MFCTOOLSFUNC FormatDirection(IDirection* pDirection);
-CString MFCTOOLSFUNC FormatAngle(IAngle* pAngle);
+CString MFCTOOLSFUNC FormatDirection(const WBFL::COGO::Direction& direction);
+CString MFCTOOLSFUNC FormatAngle(const WBFL::COGO::Angle& angle);

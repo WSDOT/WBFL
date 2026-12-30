@@ -28,14 +28,11 @@
 
 #include <Units\StationFormat.h>
 
-#include <WBFLTools.h>
-#include <WBFLGeometry.h>
-#include <WBFLUnitServer.h>
-#include <WBFLCogo.h>
+#include <CoordGeom/CoordGeom.h>
 
-// For AutoWBFL COGO items
-void MFCTOOLSFUNC DDX_Direction(CDataExchange* pDX,int nIDC,IDirection* pDirection,IDisplayUnitFormatter* formatter);
-void MFCTOOLSFUNC DDX_Angle(CDataExchange* pDX,int nIDC,IAngle* pAngle,IDisplayUnitFormatter* formatter);
+// A direction is shown as a bearing. Minutes and seconds that are zero are left out.
+void MFCTOOLSFUNC DDX_Direction(CDataExchange* pDX,int nIDC,WBFL::COGO::Direction& direction);
+void MFCTOOLSFUNC DDX_Angle(CDataExchange* pDX,int nIDC,WBFL::COGO::Angle& angle);
 
 void MFCTOOLSFUNC DDX_Station( CDataExchange* pDX, int nIDC, Float64& station, bool bUnitsModeSI);
 void MFCTOOLSFUNC DDX_Station( CDataExchange* pDX, int nIDC, Float64& station, const WBFL::Units::StationFormat& unitStation );

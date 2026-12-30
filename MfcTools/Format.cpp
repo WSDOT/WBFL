@@ -26,40 +26,22 @@
 
 
 
-CString FormatDirection(IDirection* pDirection)
+CString FormatDirection(const WBFL::COGO::Direction& direction)
 {
-   NSDirectionType nsDir;
-   EWDirectionType ewDir;
-   long deg;
-   long min;
-   Float64 sec;
-
-   pDirection->get_NSDirection(&nsDir);
-   pDirection->get_EWDirection(&ewDir);
-   pDirection->get_Degree(&deg);
-   pDirection->get_Minute(&min);
-   pDirection->get_Second(&sec);
+   const auto [nsDir, deg, min, sec, ewDir] = direction.GetDMS();
 
    CString str;
-   str.Format(_T("%c %02d %02d %04.1f %c"),nsDir == nsNorth ? _T('N') : _T('S'), deg, min, sec, ewDir == ewEast ? _T('E') : _T('W'));
+   str.Format(_T("%c %02d %02d %04.1f %c"), nsDir == WBFL::COGO::Direction::NSDirection::North ? _T('N') : _T('S'), deg, min, sec, ewDir == WBFL::COGO::Direction::EWDirection::East ? _T('E') : _T('W'));
    str.TrimLeft();
    return str;
 }
 
-CString FormatAngle(IAngle* pAngle)
+CString FormatAngle(const WBFL::COGO::Angle& angle)
 {
-   long deg;
-   long min;
-   Float64 sec;
-
-   pAngle->get_Degree(&deg);
-   pAngle->get_Minute(&min);
-   pAngle->get_Second(&sec);
-
-   char cDir = (deg < 0 ? _T('R') : _T('L'));
+   const auto [deg, min, sec] = angle.GetDMS();
 
    CString str;
-   str.Format(_T("%02d %02d %04.1f %c"),abs(deg), min, sec, cDir);
+   str.Format(_T("%02d %02d %04.1f %c"), abs(deg), min, sec, deg < 0 ? _T('R') : _T('L'));
    str.TrimLeft();
    return str;
 }

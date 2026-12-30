@@ -28,101 +28,61 @@
 #include <Units\Convert.h>
 #include <CoordGeom/Station.h>
 #include <algorithm>
+#include <optional>
 #include <cctype>
 
 
 
-void DDX_Direction(CDataExchange* pDX,int nIDC,IDirection* pDirection,IDisplayUnitFormatter* formatter)
+void DDX_Direction(CDataExchange* pDX,int nIDC,WBFL::COGO::Direction& direction)
 {
    HWND hWndCtrl = pDX->PrepareEditCtrl(nIDC);
    ASSERT( ::IsWindow( hWndCtrl ) );
 
-   int cLength = ::GetWindowTextLength( hWndCtrl ) + 1;
-   cLength = (cLength == 1 ? 32 : cLength );
-   LPTSTR lpszBuffer = new TCHAR[cLength];
-	if (pDX->m_bSaveAndValidate)
-	{
-	   // Transfer data from the control
-	   ::GetWindowText(hWndCtrl, lpszBuffer, cLength);
+   if (pDX->m_bSaveAndValidate)
+   {
+      CString strDirection;
+      CWnd::FromHandle(hWndCtrl)->GetWindowText(strDirection);
 
-      // Convert to BSTR
-      CString strDirection(lpszBuffer);
-      BSTR bstrDirection = strDirection.AllocSysString();
-
-      HRESULT hr = pDirection->FromString(bstrDirection);
-      ::SysFreeString(bstrDirection);
-      delete[] lpszBuffer;
-      lpszBuffer = 0;
-
-      if ( FAILED(hr) )
+      try
+      {
+         direction.FromString(std::_tstring(strDirection));
+      }
+      catch (const WBFL::COGO::XCoordGeom&)
       {
          AfxMessageBox(_T("Invalid Bearing. Valid bearings are of the form\n[N|S] dd (mm (ss.s)) [E|W]\n\nExample: N 25 14 12.5 E\n\nAlso, the total angle may not exceed 90 degrees\n and negative values are not allowed"));
          pDX->Fail();
       }
-    }
-	else
-	{
-      Float64 value;
-      pDirection->get_Value(&value);
-
-      BSTR bstr;
-      formatter->Format(value,nullptr,&bstr);
-
-      CString str(bstr);
-
-      ::SetWindowText( hWndCtrl, str );
-
-      ::SysFreeString(bstr);
-	}
-   delete[] lpszBuffer;
+   }
+   else
+   {
+      ::SetWindowText( hWndCtrl, direction.AsString(_T(",,"),true/*bearing*/,false,true/*condensed*/).c_str() );
+   }
 }
 
-void DDX_Angle(CDataExchange* pDX,int nIDC,IAngle* pAngle,IDisplayUnitFormatter* formatter)
+void DDX_Angle(CDataExchange* pDX,int nIDC,WBFL::COGO::Angle& angle)
 {
    HWND hWndCtrl = pDX->PrepareEditCtrl(nIDC);
    ASSERT( ::IsWindow( hWndCtrl ) );
 
-   int cLength = ::GetWindowTextLength( hWndCtrl ) + 1;
-   cLength = (cLength == 1 ? 32 : cLength );
-   LPTSTR lpszBuffer = new TCHAR[cLength];
-	if (pDX->m_bSaveAndValidate)
-	{
-	   // Transfer data from the control
-	   ::GetWindowText(hWndCtrl, lpszBuffer, cLength);
+   if (pDX->m_bSaveAndValidate)
+   {
+      CString strAngle;
+      CWnd::FromHandle(hWndCtrl)->GetWindowText(strAngle);
 
-      // Convert to BSTR
-      CString strAngle(lpszBuffer);
-      BSTR bstrAngle = strAngle.AllocSysString();
-
-      HRESULT hr = pAngle->FromString(bstrAngle);
-      ::SysFreeString(bstrAngle);
-
-      delete[] lpszBuffer;
-      lpszBuffer = 0;
-
-      if ( FAILED(hr) )
+      try
+      {
+         angle.FromString(std::_tstring(strAngle));
+      }
+      catch (const WBFL::COGO::XCoordGeom&)
       {
          AfxMessageBox(_T("Invalid format.  Valid angles are of the form\n (+|-)ddd ((mm) (ss.s)) or\n ddd ((mm) (ss.s)) [L|R]\n\nExamples:\n -12 32 45.3\n 14 21 14.3 R"));
-
-         // Fail throws an exception.  delete the buffer so we don't leak memory
          pDX->Fail();
       }
-    }
-	else
-	{
-      Float64 value;
-      pAngle->get_Value(&value);
-
-      BSTR bstr;
-      formatter->Format(value,nullptr,&bstr);
-
-      CString str(bstr);
-
-      ::SetWindowText( hWndCtrl, str );
-
-      ::SysFreeString(bstr);
-	}
-   delete[] lpszBuffer;
+   }
+   else
+   {
+      ::SetWindowText( hWndCtrl, angle.AsString(_T(",,"),false/*unsigned, with L or R*/,true/*condensed*/).c_str() );
+   }
 }
 
 void DDX_Station( CDataExchange* pDX, int nIDC, Float64& value, bool bUnitModeSI)
@@ -256,16 +216,23 @@ void DDV_Orientation(CDataExchange* pDX, std::_tstring& strOrientation)
    if ( strOrientation == _T("NORMAL") || (strOrientation.length() == 1 && strOrientation[0] == _T('N') ) )
       return; // valid orientation
 
-   CComPtr<IAngle> angle;
-   angle.CoCreateInstance(CLSID_Angle);
-   HRESULT hr_angle = angle->FromString(CComBSTR(strOrientation.c_str()));
-   if ( SUCCEEDED(hr_angle) )
+   // The orientation is either a skew angle or a direction. FromString throws if the text can't be read.
+   std::optional<Float64> skew;
+   try
    {
-      Float64 stMax_Skew = M_PI*88.0/180.0;
+      WBFL::COGO::Angle angle;
+      angle.FromString(strOrientation);
+      skew = angle.GetValue();
+   }
+   catch (const WBFL::COGO::XCoordGeom&)
+   {
+      // not an angle, it can still be a direction
+   }
 
-      Float64 value;
-      angle->get_Value(&value);
-      if ( value < -stMax_Skew || stMax_Skew < value )
+   if (skew)
+   {
+      constexpr Float64 maxSkew = M_PI*88.0/180.0;
+      if ( *skew < -maxSkew || maxSkew < *skew )
       {
          AfxMessageBox(_T("Skew angle must be less than 88 deg"),MB_ICONEXCLAMATION);
          pDX->Fail();
@@ -273,10 +240,12 @@ void DDV_Orientation(CDataExchange* pDX, std::_tstring& strOrientation)
       return;
    }
 
-   CComPtr<IDirection> direction;
-   direction.CoCreateInstance(CLSID_Direction);
-   HRESULT hr_direction = direction->FromString(CComBSTR( strOrientation.c_str() ));
-   if ( FAILED(hr_direction) )
+   try
+   {
+      WBFL::COGO::Direction direction;
+      direction.FromString(strOrientation);
+   }
+   catch (const WBFL::COGO::XCoordGeom&)
    {
       AfxMessageBox(_T("Orientation is invalid"),MB_ICONEXCLAMATION);
       pDX->Fail();

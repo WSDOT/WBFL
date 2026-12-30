@@ -1,6 +1,6 @@
 ///////////////////////////////////////////////////////////////////////
 // BMF - Bridge Modeling Framework - Product modeling of bridge structures
-// Copyright © 1999-2022  Washington State Department of Transportation
+// Copyright © 1999-2026  Washington State Department of Transportation
 //                        Bridge and Structures Office
 //
 // This library is a part of the Washington Bridge Foundation Libraries
@@ -54,7 +54,7 @@ DESCRIPTION
    properties from the Geometric Modeling Package.
 
 COPYRIGHT
-   Copyright (c) 1997
+   Copyright © 1999-2026
    Washington State Department Of Transportation
    All Rights Reserved
 
@@ -163,7 +163,7 @@ protected:
    // GROUP: OPERATORS
    // GROUP: OPERATIONS
    void MakeCopy(const bmfCompGirderSection& rOther);
-   virtual void MakeAssignment(const bmfCompGirderSection& rOther);
+   void MakeAssignment(const bmfCompGirderSection& rOther);
 
    // GROUP: ACCESS
    // GROUP: INQUIRY

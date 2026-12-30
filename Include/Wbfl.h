@@ -37,9 +37,7 @@
 #include <System\System.h>
 
 #if defined USE_WBFL_DEPRECIATED
-#include <Cogo\Cogo.h>
 #include <BridgeAnalysis\BridgeAnalysis.h>
-#include <BridgeModeling\BridgeModeling.h>
 #endif // USE_WBFL_DEPRECIATED
 
 #include <EngTools\EngTools.h>

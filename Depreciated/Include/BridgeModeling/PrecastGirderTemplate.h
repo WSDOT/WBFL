@@ -1,6 +1,6 @@
 ///////////////////////////////////////////////////////////////////////
 // BMF - Bridge Modeling Framework - Product modeling of bridge structures
-// Copyright © 1999-2022  Washington State Department of Transportation
+// Copyright © 1999-2026  Washington State Department of Transportation
 //                        Bridge and Structures Office
 //
 // This library is a part of the Washington Bridge Foundation Libraries
@@ -62,7 +62,7 @@ DESCRIPTION
    for precast girder strand patterns.
 
 COPYRIGHT
-   Copyright (c) 1997
+   Copyright © 1999-2026
    Washington State Department Of Transportation
    All Rights Reserved
 
@@ -170,7 +170,7 @@ public:
    bmfMeasuredFrom HarpPointLocationMeasuredFrom() const;
 
    //------------------------------------------------------------------------
-   IndexType GetHarpingPointCount() const;
+   Uint32 GetHarpingPointCount() const;
 
    //------------------------------------------------------------------------
    gmIPrecastBeam* CreateShape(Float64 distFromStart,Float64 length) const;
@@ -200,7 +200,7 @@ protected:
    void MakeCopy(const bmfPrecastGirderTemplate& rOther);
 
    //------------------------------------------------------------------------
-   virtual void MakeAssignment(const bmfPrecastGirderTemplate& rOther);
+   void MakeAssignment(const bmfPrecastGirderTemplate& rOther);
 
    // GROUP: ACCESS
    // GROUP: INQUIRY

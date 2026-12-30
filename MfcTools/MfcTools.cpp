@@ -27,12 +27,6 @@
 #include "stdafx.h"
 #include <afxdllx.h>
 
-#include <initguid.h>
-#include <WBFLTools.h>
-#include <WBFLGeometry.h>
-#include <WBFLUnitServer.h>
-#include <WBFLCOGO.h>
-#include <WBFLCogo_i.c>
 
 
 CComModule _Module;

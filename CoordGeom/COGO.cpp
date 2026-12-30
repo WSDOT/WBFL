@@ -146,7 +146,7 @@ WBFL::COGO::Angle COGO::MeasureAngle(const WBFL::Geometry::Point2d& from, const 
    return WBFL::Geometry::GeometricOperations::Angle(from, vertex, to);
 }
 
-Float64 COGO::MeasureArea(std::vector<WBFL::Geometry::Point2d>& vPoints)
+Float64 COGO::MeasureArea(const std::vector<WBFL::Geometry::Point2d>& vPoints)
 {
    WBFL::Geometry::Polygon shape;
    shape.AddPoints(vPoints);

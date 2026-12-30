@@ -1,6 +1,6 @@
 ///////////////////////////////////////////////////////////////////////
 // BMF - Bridge Modeling Framework - Product modeling of bridge structures
-// Copyright © 1999-2022  Washington State Department of Transportation
+// Copyright © 1999-2026  Washington State Department of Transportation
 //                        Bridge and Structures Office
 //
 // This library is a part of the Washington Bridge Foundation Libraries
@@ -60,7 +60,7 @@ DESCRIPTION
    and girders associated with the girder paths.
 
 COPYRIGHT
-   Copyright (c) 1997
+   Copyright © 1999-2026
    Washington State Department Of Transportation
    All Rights Reserved
 *****************************************************************************/
@@ -77,10 +77,18 @@ public:
    bmfSpan();
 
    //------------------------------------------------------------------------
+   // Copy constructor
+   bmfSpan(const bmfSpan& rOther);
+
+   //------------------------------------------------------------------------
    // Destructor
    virtual ~bmfSpan(); 
 
    // GROUP: OPERATORS
+
+   //------------------------------------------------------------------------
+   // Assignment operator
+   bmfSpan& operator=(const bmfSpan& rOther);
 
    // GROUP: OPERATIONS
 
@@ -238,6 +246,12 @@ protected:
    // GROUP: LIFECYCLE
    // GROUP: OPERATORS
    // GROUP: OPERATIONS
+
+   //------------------------------------------------------------------------
+   void MakeCopy(const bmfSpan& rOther);
+
+   //------------------------------------------------------------------------
+   void MakeAssignment(const bmfSpan& rOther);
 
    //------------------------------------------------------------------------
    void UpdateGirderPaths();

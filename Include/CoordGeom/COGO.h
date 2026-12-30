@@ -87,7 +87,7 @@ namespace WBFL
          /// Degenerate polygons (polygon with intersecting edges such as a bow-tie shape) are not detected. An incorrect area will be computed if a degenerate polygon is input.
          /// @param vPoints Collection of points that comprise the polygon
          /// @return The area of the polygon
-         static Float64 MeasureArea(std::vector<WBFL::Geometry::Point2d>& vPoints);
+         static Float64 MeasureArea(const std::vector<WBFL::Geometry::Point2d>& vPoints);
          
          /// @brief Measures the distance between two points.
          /// @image html Images/Distance.jpg

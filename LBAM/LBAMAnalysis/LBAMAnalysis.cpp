@@ -38,7 +38,6 @@
 #include <WBFLLBAMUtility_i.c>
 #include <WBFLTools_i.c>
 #include <WBFLLoading_i.c>
-#include <WBFLGeometry_i.c>
 
 #include "LoadGroupResponse.h"
 #include "Result3Ds.h"

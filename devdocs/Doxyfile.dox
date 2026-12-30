@@ -16,15 +16,13 @@ USE_MDFILE_AS_MAINPAGE = Introduction.md
 GENERATE_TAGFILE       = WBFL.tag
 
 # Links to every library
-TAGFILES               = ../COGO/devdocs/WBFLCogo.tag=../../../COGO/devdocs/API/html \
-                         ../CoordGeom/devdocs/CoordGeom.tag=../../../CoordGeom/devdocs/API/html \
+TAGFILES               = ../CoordGeom/devdocs/CoordGeom.tag=../../../CoordGeom/devdocs/API/html \
                          ../GenericBridgeModel/devdocs/GenericBridgeModel.tag=../../../GenericBridgeModel/devdocs/API/html \
                          ../DManip/devdocs/DManip.tag=../../../DManip/devdocs/API/html \
                          ../EAF/devdocs/WBFLEAF.tag=../../../EAF/devdocs/API/html \
                          ../EngTools/devdocs/WBFLEngTools.tag=../../../EngTools/devdocs/API/html \
                          ../FEA2D/devdocs/FEA2D.tag=../../../FEA2D/devdocs/API/html \
                          ../GeomModel/devdocs/GeomModel.tag=../../../GeomModel/devdocs/API/html \
-                         ../Geometry/devdocs/WBFLGeometry.tag=../../../Geometry/devdocs/API/html \
                          ../Graphing/devdocs/Graphing.tag=../../../Graphing/devdocs/API/html \
                          ../LRFD/devdocs/LRFD.tag=../../../LRFD/devdocs/API/html \
                          ../Materials/devdocs/Materials.tag=../../../Materials/devdocs/API/html \
