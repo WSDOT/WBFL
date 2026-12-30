@@ -56,6 +56,3 @@ VERIFY(pWindows->AddInputWindow(_T("MyExtension.Bearing"), [this](const auto& lo
 A resolution with inputs that are required and have no default can't be applied from this window, because it doesn't ask for values. `AddResolutionWindow` adds a window that does. That window makes the change itself. Without one, *Apply* is disabled for that resolution, and only a script can use it.
 
 Both functions return false if there is already a window for that part or resolution. Nothing is added then.
-
-## Items with a callback
-Older items are a class derived from `StatusItem` with a `StatusCallback` that shows a window. They still work, but a program without windows can't do anything with them. Don't write new ones.

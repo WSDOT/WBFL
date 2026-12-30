@@ -64,7 +64,6 @@ namespace WBFL
       private:
          IEAFStatusCenter& m_StatusCenter;
          StatusGroupIDType m_GroupID;
-         std::vector<std::pair<std::_tstring, StatusItemIDType>> m_Posted; // rule and item
       };
    };
 };

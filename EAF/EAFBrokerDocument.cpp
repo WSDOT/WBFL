@@ -123,7 +123,6 @@ void CEAFBrokerDocument::OnCreateFinalize()
    CEAFDocument::OnCreateFinalize();
 
    GET_IFACE(IEAFStatusCenter,pStatusCenter);
-   m_scidCustomReportWarning = pStatusCenter->RegisterCallback(std::make_shared<WBFL::EAF::StatusItemCallback>(WBFL::EAF::StatusSeverityType::Warning)); 
    m_StatusGroupID = pStatusCenter->CreateStatusGroupID();
 
 
@@ -1061,7 +1060,11 @@ void CEAFBrokerDocument::OnCustomReportError(WBFL::EAF::CustomReportError error,
    };
 
    GET_IFACE(IEAFStatusCenter,pStatusCenter);
-   pStatusCenter->Add(std::make_shared<WBFL::EAF::DefaultStatusItem>(m_StatusGroupID, m_scidCustomReportWarning, strError));
+   WBFL::EAF::StatusEntry entry;
+   entry.Finding.Severity = WBFL::System::ValidationSeverity::Warning;
+   entry.Finding.Rule = _T("EAF.CustomReport");
+   entry.Finding.Message = strError;
+   pStatusCenter->Post(m_StatusGroupID, std::move(entry));
 }
 
 void CEAFBrokerDocument::ShowCustomReportHelp(WBFL::EAF::CustomReportHelp helpType)

@@ -32,14 +32,6 @@
 #include <map>
 
 class CEAFApp;
-namespace WBFL
-{
-   namespace EAF
-   {
-      class StatusItem;
-   };
-};
-
 // Returns the main application object
 EAFFUNC CEAFApp* EAFGetApp();
 
@@ -60,9 +52,6 @@ EAFFUNC CEAFDocument* EAFGetDocument();
 
 // Returns the currently active view
 EAFFUNC CView* EAFGetActiveView();
-
-// Displays the common status center item message dialog box
-EAFFUNC WBFL::EAF::StatusItemDisplayReturn EAFShowStatusMessage(std::shared_ptr<WBFL::EAF::StatusItem> pStatusItem,WBFL::EAF::StatusSeverityType severity,BOOL bRemoveableOnError,BOOL bEnableEdit,LPCTSTR lpszDocSetName=nullptr,UINT helpID=0);
 
 // Compares IIDs
 EAFFUNC bool operator<(REFIID a,REFIID b);

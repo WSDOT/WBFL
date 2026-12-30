@@ -139,15 +139,9 @@ protected:
 
 // IEAFStatusCenter
 public:
-   StatusCallbackIDType RegisterCallback(std::shared_ptr<WBFL::EAF::StatusCallback> pCallback) override;
    StatusGroupIDType CreateStatusGroupID() override;
-   StatusItemIDType Add(std::shared_ptr<WBFL::EAF::StatusItem> pItem) override;
    bool RemoveByID(StatusItemIDType id) override;
-   bool RemoveByIndex(IndexType index) override;
-   bool RemoveByStatusGroupID(StatusGroupIDType statusGroupID) override;
-   std::shared_ptr<WBFL::EAF::StatusItem> FindByID(StatusItemIDType id) override;
-   std::shared_ptr<WBFL::EAF::StatusItem> GetByIndex(IndexType index) override;
-   WBFL::EAF::StatusSeverityType GetSeverity(std::shared_ptr<const WBFL::EAF::StatusItem> pItem) override;
+   bool RemoveByStatusGroupID(StatusGroupIDType statusGroupID, const std::_tstring& rule) override;
    WBFL::EAF::StatusSeverityType GetSeverity() override;
    StatusItemIDType Post(StatusGroupIDType statusGroupID, WBFL::EAF::StatusEntry entry) override;
    std::vector<StatusItemIDType> GetItems() const override;

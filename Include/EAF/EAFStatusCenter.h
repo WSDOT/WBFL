@@ -24,7 +24,6 @@
 #pragma once
 #include <EAF\EAFExp.h>
 #include <EAF\EAFTypes.h>
-#include <EAF\StatusItem.h>
 #include <EAF\StatusEntry.h>
 
 /*****************************************************************************
@@ -44,27 +43,24 @@ class EAFCLASS IEAFStatusCenter
 {
 public:
    virtual StatusGroupIDType CreateStatusGroupID() = 0;
-   virtual StatusItemIDType Add(std::shared_ptr<WBFL::EAF::StatusItem> pItem) = 0;
-   virtual bool RemoveByID(StatusItemIDType id) = 0;
-   virtual bool RemoveByIndex(IndexType index) = 0;
-   virtual bool RemoveByStatusGroupID(StatusGroupIDType statusGroupID) = 0;
-   virtual std::shared_ptr<WBFL::EAF::StatusItem> FindByID(StatusItemIDType id) = 0;
-   virtual std::shared_ptr<WBFL::EAF::StatusItem> GetByIndex(IndexType index) = 0;
-   virtual WBFL::EAF::StatusSeverityType GetSeverity(std::shared_ptr<const WBFL::EAF::StatusItem> pItem) = 0;
-   virtual WBFL::EAF::StatusSeverityType GetSeverity() = 0;
+   virtual WBFL::EAF::StatusSeverityType GetSeverity() = 0; ///< of the most serious item
    virtual IndexType Count() = 0;
-   virtual StatusCallbackIDType RegisterCallback(std::shared_ptr<WBFL::EAF::StatusCallback> pCallback) = 0;
 
-   // Items as data. New code uses these functions, and posts its items with a WBFL::EAF::StatusSource.
+   /// The owner removes an item, because the problem is gone. A user's request goes to Remove.
+   virtual bool RemoveByID(StatusItemIDType id) = 0;
+
+   /// The owner removes the items of a group: those for one rule, or all of them if the rule is empty
+   virtual bool RemoveByStatusGroupID(StatusGroupIDType statusGroupID, const std::_tstring& rule = {}) = 0;
+
+   // An agent posts its items with a WBFL::EAF::StatusSource, or with a group ID.
 
    /// Adds an item to a group. If there is an item with the same message, rule and location, that one stays and its ID is returned.
    virtual StatusItemIDType Post(StatusGroupIDType statusGroupID, WBFL::EAF::StatusEntry entry) = 0;
 
-   /// The IDs of all items, also of those that were added with Add
+   /// The IDs of all items
    virtual std::vector<StatusItemIDType> GetItems() const = 0;
 
-   /// An item as data. This is a copy, because the item can be removed at any time. An item that was added with Add has
-   /// its severity and message only.
+   /// An item as data. This is a copy, because the item can be removed at any time.
    virtual WBFL::EAF::StatusEntry GetEntry(StatusItemIDType id) const = 0;
 
    /// Applies a resolution of an item. The values are checked first. Throws XUnwind, and changes nothing, if the item is gone,

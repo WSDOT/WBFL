@@ -53,7 +53,7 @@ public:
 		// NOTE: the ClassWizard will add data members here
 	//}}AFX_DATA
 
-   void OnStatusItemAdded(std::shared_ptr<const WBFL::EAF::StatusItem> pNewItem);
+   void OnStatusItemAdded(StatusItemIDType id, const WBFL::EAF::StatusEntry& entry);
    void OnStatusItemRemoved(StatusItemIDType id);
 
 
@@ -109,9 +109,9 @@ public:
    {
    }
 
-   void OnStatusItemAdded(std::shared_ptr<const WBFL::EAF::StatusItem> pNewItem) override
+   void OnStatusItemAdded(StatusItemIDType id, const WBFL::EAF::StatusEntry& entry) override
    {
-      m_Dlg.OnStatusItemAdded(pNewItem);
+      m_Dlg.OnStatusItemAdded(id, entry);
    }
    void OnStatusItemRemoved(StatusItemIDType id) override
    {

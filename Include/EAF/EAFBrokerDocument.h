@@ -241,7 +241,6 @@ private:
    BOOL m_bFavoriteReports;
 
    // callback IDs for any status callbacks we register
-   StatusCallbackIDType m_scidCustomReportWarning;
    StatusGroupIDType m_StatusGroupID;
 
    friend CEAFDocProxyAgent;

@@ -40,27 +40,16 @@ StatusSource::~StatusSource()
 
 StatusItemIDType StatusSource::Post(StatusEntry entry)
 {
-   auto rule = entry.Finding.Rule;
-   const auto id = m_StatusCenter.Post(m_GroupID, std::move(entry));
-   m_Posted.emplace_back(std::move(rule), id);
-   return id;
+   return m_StatusCenter.Post(m_GroupID, std::move(entry));
 }
 
 void StatusSource::Clear()
 {
    m_StatusCenter.RemoveByStatusGroupID(m_GroupID);
-   m_Posted.clear();
 }
 
 void StatusSource::Clear(const std::_tstring& rule)
 {
-   std::erase_if(m_Posted, [&](const auto& posted)
-   {
-      if (posted.first != rule) return false;
-
-      // If another owner posted the same item first, it is that owner's item, and it stays
-      const auto pItem = m_StatusCenter.FindByID(posted.second);
-      if (pItem && pItem->GetStatusGroupID() == m_GroupID) m_StatusCenter.RemoveByID(posted.second);
-      return true;
-   });
+   PRECONDITION(!rule.empty()); // that would remove everything
+   m_StatusCenter.RemoveByStatusGroupID(m_GroupID, rule);
 }

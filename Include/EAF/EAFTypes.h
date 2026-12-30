@@ -80,18 +80,9 @@ namespace WBFL
          TopicNotFound
       };
 
-      // Return values from EAFShowStatusMessage
-      enum class StatusItemDisplayReturn
-      {
-         Close,   // dialog closed without doing anything
-         Remove,  // dialog closed after removing status item
-         Edit     // dialog closed 
-      };
-
    };
 };
 
 using StatusGroupIDType = IDType;
-using StatusCallbackIDType = IDType;
 using StatusItemIDType = IDType;
 

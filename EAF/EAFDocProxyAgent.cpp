@@ -302,19 +302,9 @@ WBFL::EAF::UnitMode CEAFDocProxyAgent::GetUnitMode()
 
 //////////////////////////////////////////////////////////////
 // IEAFStatusCenter
-StatusCallbackIDType CEAFDocProxyAgent::RegisterCallback(std::shared_ptr<WBFL::EAF::StatusCallback> pCallback)
-{
-   return m_pDoc->GetStatusCenter().RegisterCallbackItem(pCallback);
-}
-
 StatusGroupIDType CEAFDocProxyAgent::CreateStatusGroupID()
 {
    return m_pDoc->GetStatusCenter().CreateStatusGroupID();
-}
-
-StatusItemIDType CEAFDocProxyAgent::Add(std::shared_ptr<WBFL::EAF::StatusItem> pItem)
-{
-   return m_pDoc->GetStatusCenter().Add(pItem);
 }
 
 bool CEAFDocProxyAgent::RemoveByID(StatusItemIDType id)
@@ -322,29 +312,9 @@ bool CEAFDocProxyAgent::RemoveByID(StatusItemIDType id)
    return m_pDoc->GetStatusCenter().RemoveByID(id);
 }
 
-bool CEAFDocProxyAgent::RemoveByIndex(IndexType index)
+bool CEAFDocProxyAgent::RemoveByStatusGroupID(StatusGroupIDType id, const std::_tstring& rule)
 {
-   return m_pDoc->GetStatusCenter().RemoveByIndex(index);
-}
-
-bool CEAFDocProxyAgent::RemoveByStatusGroupID(StatusGroupIDType id)
-{
-   return m_pDoc->GetStatusCenter().RemoveByStatusGroupID(id);
-}
-
-std::shared_ptr<WBFL::EAF::StatusItem> CEAFDocProxyAgent::FindByID(StatusItemIDType id)
-{
-   return m_pDoc->GetStatusCenter().FindByID(id);
-}
-
-std::shared_ptr<WBFL::EAF::StatusItem> CEAFDocProxyAgent::GetByIndex(IndexType index)
-{
-   return m_pDoc->GetStatusCenter().GetByIndex(index);
-}
-
-WBFL::EAF::StatusSeverityType CEAFDocProxyAgent::GetSeverity(std::shared_ptr<const WBFL::EAF::StatusItem> pItem)
-{
-   return m_pDoc->GetStatusCenter().GetSeverity(pItem->GetCallbackID());
+   return m_pDoc->GetStatusCenter().RemoveByStatusGroupID(id, rule);
 }
 
 WBFL::EAF::StatusSeverityType CEAFDocProxyAgent::GetSeverity()

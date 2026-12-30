@@ -139,7 +139,7 @@ void ShowStatusEntry(StatusCenter& statusCenter, const InputWindows& windows, St
       switch (dlg.GetChoice())
       {
       case CStatusEntryDlg::Choice::Close:     break;
-      case CStatusEntryDlg::Choice::Remove:    statusCenter.Remove(id); break;
+      case CStatusEntryDlg::Choice::Remove:    if (statusCenter.CanRemove(id)) statusCenter.Remove(id); break; // it can be gone already
       case CStatusEntryDlg::Choice::GoToInput: windows.Open(*entry.Location); break;
       case CStatusEntryDlg::Choice::Apply:
          if (const auto* pOpen = windows.FindResolutionWindow(entry.Finding.Rule, dlg.GetResolution().ID)) (*pOpen)(id);

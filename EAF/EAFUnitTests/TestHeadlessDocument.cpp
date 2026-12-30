@@ -256,12 +256,12 @@ namespace EAFUnitTests
          Assert::AreEqual(IndexType(0), statusCenter.Count());
          document.SetValue(2); // any edit lists the problems that are left
          Assert::AreEqual(IndexType(1), statusCenter.Count());
-         Assert::AreEqual(_T("The value can't be negative"), statusCenter.GetByIndex(0)->GetDescription());
+         Assert::AreEqual(_T("The value can't be negative"), statusCenter.GetEntry(statusCenter.GetItems().front()).Finding.Message.c_str());
          Assert::IsTrue(StatusSeverityType::Error == statusCenter.GetSeverity());
 
-         const auto id = statusCenter.GetByIndex(0)->GetID();
+         const auto id = statusCenter.GetItems().front();
          document.SetValue(3); // the same problems: the list isn't touched
-         Assert::AreEqual(id, statusCenter.GetByIndex(0)->GetID());
+         Assert::AreEqual(id, statusCenter.GetItems().front());
 
          document->GetTransactionManager().Execute(*extension.Value.CreateTransaction(_T("Correct it"), 5));
          Assert::AreEqual(IndexType(0), statusCenter.Count());

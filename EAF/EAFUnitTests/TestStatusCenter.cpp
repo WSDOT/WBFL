@@ -58,31 +58,16 @@ namespace EAFUnitTests
          return entry;
       }
 
-      // What a user does in the window of an item with a callback: something happens while the item is open
-      class Callback : public StatusCallback
-      {
-      public:
-         std::function<void()> WhileOpen;
-         StatusSeverityType GetSeverity() const override { return StatusSeverityType::Warning; }
-         void Execute(std::shared_ptr<StatusItem>) override { if (WhileOpen) WhileOpen(); }
-      };
-
       // The part of the interface that StatusSource uses
       class Interface : public IEAFStatusCenter
       {
       public:
          StatusCenter Center;
          StatusGroupIDType CreateStatusGroupID() override { return Center.CreateStatusGroupID(); }
-         StatusItemIDType Add(std::shared_ptr<StatusItem> pItem) override { return Center.Add(pItem); }
          bool RemoveByID(StatusItemIDType id) override { return Center.RemoveByID(id); }
-         bool RemoveByIndex(IndexType index) override { return Center.RemoveByIndex(index); }
-         bool RemoveByStatusGroupID(StatusGroupIDType id) override { return Center.RemoveByStatusGroupID(id); }
-         std::shared_ptr<StatusItem> FindByID(StatusItemIDType id) override { return Center.FindByID(id); }
-         std::shared_ptr<StatusItem> GetByIndex(IndexType index) override { return Center.GetByIndex(index); }
-         StatusSeverityType GetSeverity(std::shared_ptr<const StatusItem> pItem) override { return Center.GetSeverity(pItem->GetCallbackID()); }
+         bool RemoveByStatusGroupID(StatusGroupIDType id, const std::_tstring& rule) override { return Center.RemoveByStatusGroupID(id, rule); }
          StatusSeverityType GetSeverity() override { return Center.GetSeverity(); }
          IndexType Count() override { return Center.Count(); }
-         StatusCallbackIDType RegisterCallback(std::shared_ptr<StatusCallback> pCallback) override { return Center.RegisterCallbackItem(pCallback); }
          StatusItemIDType Post(StatusGroupIDType id, StatusEntry entry) override { return Center.Post(id, std::move(entry)); }
          std::vector<StatusItemIDType> GetItems() const override { return Center.GetItems(); }
          StatusEntry GetEntry(StatusItemIDType id) const override { return Center.GetEntry(id); }
@@ -107,17 +92,6 @@ namespace EAFUnitTests
          Assert::AreEqual(_T("The bearings don't fit"), entry.Finding.Message.c_str());
          Assert::AreEqual(_T("Connections"), entry.Location->Page.c_str());
          Assert::AreEqual(_T("2"), entry.Location->IDs.front().Value.c_str());
-      }
-
-      TEST_METHOD(AnItemWithACallback_CanBeReadAsData)
-      {
-         StatusCenter center;
-         const auto callbackID = center.RegisterCallbackItem(std::make_shared<Callback>());
-         const auto id = center.Add(std::make_shared<DefaultStatusItem>(center.CreateStatusGroupID(), callbackID, _T("Old")));
-         const auto entry = center.GetEntry(id);
-         Assert::IsTrue(ValidationSeverity::Warning == entry.Finding.Severity);
-         Assert::AreEqual(_T("Old"), entry.Finding.Message.c_str());
-         Assert::IsFalse(entry.Location.has_value());
       }
 
       TEST_METHOD(TheSameProblem_IsListedOnce_ButOnceForEachPlace)
@@ -198,58 +172,73 @@ namespace EAFUnitTests
       TEST_METHOD(RemoveByID_LeavesTheOtherItemsAlone)
       {
          StatusCenter center;
-         const auto callbackID = center.RegisterCallbackItem(std::make_shared<Callback>());
          const auto group = center.CreateStatusGroupID();
-         const auto a = center.Add(std::make_shared<DefaultStatusItem>(group, callbackID, _T("A")));
-         const auto b = center.Add(std::make_shared<DefaultStatusItem>(group, callbackID, _T("B")));
+         const auto a = center.Post(group, MakeEntry(ValidationSeverity::Warning, _T("R"), _T("A")));
+         const auto b = center.Post(group, MakeEntry(ValidationSeverity::Error, _T("R"), _T("B")));
          Assert::IsTrue(center.RemoveByID(b));
-         center.EditItem(a); // the user opens the item, and doesn't press Remove
+         Assert::IsFalse(center.RemoveByID(b));
          Assert::IsTrue(center.GetItems() == std::vector{ a });
       }
 
-      TEST_METHOD(RemoveByIndex_RemovesTheItemWithThatIndex)
+      TEST_METHOD(RemoveByStatusGroupID_CanBeForOneRule)
       {
          StatusCenter center;
          const auto group = center.CreateStatusGroupID();
-         for (auto message : { _T("A"), _T("B"), _T("C") }) center.Post(group, MakeEntry(ValidationSeverity::Info, _T("R"), message));
-         Assert::IsTrue(center.RemoveByIndex(1));
-         Assert::AreEqual(_T("A"), center.GetByIndex(0)->GetDescription());
-         Assert::AreEqual(_T("C"), center.GetByIndex(1)->GetDescription());
+         const auto other = center.Post(center.CreateStatusGroupID(), MakeEntry(ValidationSeverity::Info, _T("R"), _T("Other group")));
+         center.Post(group, MakeEntry(ValidationSeverity::Info, _T("R"), _T("A")));
+         center.Post(group, MakeEntry(ValidationSeverity::Info, _T("S"), _T("B")));
+         Assert::IsTrue(center.RemoveByStatusGroupID(group, _T("R")));
+         Assert::AreEqual(IndexType(2), center.Count());
+         Assert::IsTrue(center.RemoveByStatusGroupID(group));
+         Assert::IsFalse(center.RemoveByStatusGroupID(group));
+         Assert::IsTrue(center.GetItems() == std::vector{ other });
+      }
+
+      TEST_METHOD(ASinkHearsOfAChange_WhenTheListIsComplete)
+      {
+         class Sink : public StatusCenterEventSink
+         {
+         public:
+            Sink(StatusCenter& center) : m_Center(center) {}
+            void OnStatusItemAdded(StatusItemIDType, const StatusEntry& entry) override { Added.push_back(entry.Finding.Message); }
+            void OnStatusItemRemoved(StatusItemIDType) override { Severity = m_Center.GetSeverity(); nRemoved++; }
+            std::vector<std::_tstring> Added;
+            StatusSeverityType Severity = StatusSeverityType::Information;
+            int nRemoved = 0;
+         private:
+            StatusCenter& m_Center;
+         };
+
+         StatusCenter center;
+         auto pSink = std::make_shared<Sink>(center);
+         const auto cookie = center.RegisterEventSink(pSink);
+         const auto group = center.CreateStatusGroupID();
+         center.Post(group, MakeEntry(ValidationSeverity::Info, _T("R"), _T("A")));
+         center.Post(group, MakeEntry(ValidationSeverity::Info, _T("R"), _T("B")));
+         center.Post(group, MakeEntry(ValidationSeverity::Info, _T("R"), _T("B"))); // listed already
+         center.Post(center.CreateStatusGroupID(), MakeEntry(ValidationSeverity::Error, _T("R"), _T("Z")));
+         Assert::AreEqual(size_t(3), pSink->Added.size());
+         center.RemoveByStatusGroupID(group);
+         Assert::AreEqual(2, pSink->nRemoved);
+         Assert::IsTrue(StatusSeverityType::Error == pSink->Severity, L"the error of the other group is still there");
+         center.UnregisterEventSink(cookie);
       }
 
       TEST_METHOD(AProblemThatIsFoundAgainWhileItsItemIsOpen_Stays)
       {
-         Interface statusCenter;
-         auto pCallback = std::make_shared<Callback>();
-         const auto callbackID = statusCenter.RegisterCallback(pCallback);
-         const auto group = statusCenter.CreateStatusGroupID();
-         const auto add = [&] { return statusCenter.Add(std::make_shared<DefaultStatusItem>(group, callbackID, _T("A"))); };
-         const auto id = add();
-         pCallback->WhileOpen = [&] { statusCenter.RemoveByID(id); add(); };
-         statusCenter.Center.EditItem(id);
-         Assert::AreEqual(IndexType(1), statusCenter.Count());
-
-         pCallback->WhileOpen = [&] { statusCenter.RemoveByID(id); };
-         statusCenter.Center.EditItem(id);
-         Assert::AreEqual(IndexType(0), statusCenter.Count());
-      }
-
-      TEST_METHOD(OnlyItemsThatAreData_AreShownByTheHost)
-      {
          StatusCenter center;
-         auto pCallback = std::make_shared<Callback>();
-         int nCallback = 0;
-         pCallback->WhileOpen = [&] { nCallback++; };
          const auto group = center.CreateStatusGroupID();
-         const auto oldItem = center.Add(std::make_shared<DefaultStatusItem>(group, center.RegisterCallbackItem(pCallback), _T("Old")));
-         const auto newItem = center.Post(group, MakeEntry(ValidationSeverity::Info, _T("I"), _T("New")));
-         std::vector<StatusItemIDType> shown;
-         center.SetEntryWindow([&](auto id) { shown.push_back(id); center.Remove(id); }); // the user presses Remove
-         center.EditItem(oldItem);
-         center.EditItem(newItem);
-         Assert::AreEqual(1, nCallback);
-         Assert::IsTrue(shown == std::vector{ newItem });
-         Assert::IsTrue(center.GetItems() == std::vector{ oldItem });
+         const auto post = [&] { return center.Post(group, MakeEntry(ValidationSeverity::Warning, _T("R"), _T("A"))); };
+         const auto id = post();
+         center.SetEntryWindow([&](auto) { center.RemoveByStatusGroupID(group); post(); });
+         center.EditItem(id);
+         Assert::AreEqual(IndexType(1), center.Count());
+         Assert::IsFalse(center.CanRemove(id), L"it is a new item");
+
+         int nShown = 0;
+         center.SetEntryWindow([&](auto) { nShown++; });
+         center.EditItem(id); // gone
+         Assert::AreEqual(0, nShown);
       }
 
       TEST_METHOD(InputWindows_APartHasOneWindow)

@@ -27,11 +27,18 @@
 
 #include "stdafx.h"
 #include "StatusCenterDlg.h"
-#include <EAF\StatusItem.h>
 #include <EAF\EAFUtilities.h>
 #include <EAF\EAFStatusBar.h> // for colors
 #include <EAF\EAFApp.h>
 
+
+namespace
+{
+   // The data of a row: the ID of the item and its severity
+   LPARAM MakeRowData(StatusItemIDType id, WBFL::EAF::StatusSeverityType severity) { return (LPARAM)id * 4 + +severity; }
+   StatusItemIDType GetItemID(DWORD_PTR data) { return (StatusItemIDType)(data / 4); }
+   WBFL::EAF::StatusSeverityType GetSeverity(DWORD_PTR data) { return (WBFL::EAF::StatusSeverityType)(data % 4); }
+}
 
 COLORREF CStatusItemListCtrl::OnGetCellBkColor(int nRow,int nColumn)
 {
@@ -40,8 +47,7 @@ COLORREF CStatusItemListCtrl::OnGetCellBkColor(int nRow,int nColumn)
       return ::GetSysColor(COLOR_WINDOW);
    }
 
-   DWORD_PTR dw = GetItemData(nRow);
-   WBFL::EAF::StatusSeverityType severity = (WBFL::EAF::StatusSeverityType)HIWORD(dw); 
+   const auto severity = GetSeverity(GetItemData(nRow));
 
    COLORREF color;
    switch(severity)
@@ -73,15 +79,11 @@ bool SortObject::m_bSortAscending = false; // want to start with errors at the t
 
 int CALLBACK SortObject::SortFunc(LPARAM lParam1,LPARAM lParam2,LPARAM lParamSort)
 {
-   WBFL::EAF::StatusSeverityType severity1 = (WBFL::EAF::StatusSeverityType)HIWORD(lParam1);
-   WBFL::EAF::StatusSeverityType severity2 = (WBFL::EAF::StatusSeverityType)HIWORD(lParam2);
-   int result =  severity1 < severity2;
-   if ( !SortObject::m_bSortAscending )
-   {
-      result = !result;
-   }
-
-   return result;
+   WBFL::EAF::StatusSeverityType severity1 = GetSeverity(lParam1);
+   WBFL::EAF::StatusSeverityType severity2 = GetSeverity(lParam2);
+   const int result = +severity1 - +severity2;
+   if (result == 0) return GetItemID(lParam1) < GetItemID(lParam2) ? -1 : 1; // otherwise in the order in which they were found
+   return SortObject::m_bSortAscending ? -result : result;
 }
 
 /////////////////////////////////////////////////////////////////////////////
@@ -166,16 +168,18 @@ BOOL CStatusCenterDlg::OnInitDialog()
 	              // EXCEPTION: OCX Property Pages should return FALSE
 }
 
-void CStatusCenterDlg::OnStatusItemAdded(std::shared_ptr<const WBFL::EAF::StatusItem> pNewItem)
+void CStatusCenterDlg::OnStatusItemAdded(StatusItemIDType id, const WBFL::EAF::StatusEntry& entry)
 {
-   WBFL::EAF::StatusSeverityType severity = m_StatusCenter.GetSeverity(pNewItem->GetCallbackID());
+   using enum WBFL::System::ValidationSeverity;
+   const auto severity = entry.Finding.Severity == Error ? WBFL::EAF::StatusSeverityType::Error :
+      entry.Finding.Severity == Warning ? WBFL::EAF::StatusSeverityType::Warning : WBFL::EAF::StatusSeverityType::Information;
 
    CString strSeverityType[] = { _T("Info"), _T("Warn"), _T("Error") };
    CString strSeverity;
    strSeverity.Format(_T("%s"),strSeverityType[+severity]);
-   int idx = m_ctrlList.InsertItem((int)pNewItem->GetID(),strSeverity);
-   VERIFY( m_ctrlList.SetItemText(idx,1,pNewItem->GetDescription()) );
-   VERIFY( m_ctrlList.SetItemData(idx,MAKELONG(pNewItem->GetID(),severity)) );
+   int idx = m_ctrlList.InsertItem(m_ctrlList.GetItemCount(),strSeverity);
+   VERIFY( m_ctrlList.SetItemText(idx,1,entry.Finding.Message.c_str()) );
+   VERIFY( m_ctrlList.SetItemData(idx,MakeRowData(id,severity)) );
 
    if ( severity == WBFL::EAF::StatusSeverityType::Information )
    {
@@ -204,20 +208,20 @@ void CStatusCenterDlg::OnStatusItemRemoved(StatusItemIDType id)
    LVFINDINFO info;
    severity = WBFL::EAF::StatusSeverityType::Information;
    info.flags = LVFI_PARAM;
-   info.lParam = MAKELONG(id,severity);
+   info.lParam = MakeRowData(id,severity);
 
    int idx = m_ctrlList.FindItem(&info);
    if ( idx == -1 )
    {
       severity = WBFL::EAF::StatusSeverityType::Warning;
-      info.lParam = MAKELONG(id,severity);
+      info.lParam = MakeRowData(id,severity);
       idx = m_ctrlList.FindItem(&info);
    }
 
    if ( idx == -1 )
    {
       severity = WBFL::EAF::StatusSeverityType::Error;
-      info.lParam = MAKELONG(id,severity);
+      info.lParam = MakeRowData(id,severity);
       idx = m_ctrlList.FindItem(&info);
    }
 
@@ -295,8 +299,7 @@ void CStatusCenterDlg::OnDoubleClick(NMHDR* pNotifyStruct,LRESULT* pResult)
    if ( 0 <= idx )
    {
       DWORD_PTR dw = m_ctrlList.GetItemData(idx);
-      StatusItemIDType id = LOWORD(dw); 
-      m_StatusCenter.EditItem((StatusItemIDType)id);
+      m_StatusCenter.EditItem(GetItemID(dw));
    }
 }
 

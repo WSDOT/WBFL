@@ -83,15 +83,9 @@ namespace WBFL::EAF
       void UpdateAllViews(CView*, LPARAM, CObject*) override {} // there are none
 
       // IEAFStatusCenter
-      StatusCallbackIDType RegisterCallback(std::shared_ptr<StatusCallback> pCallback) override { return m_StatusCenter.RegisterCallbackItem(pCallback); }
       StatusGroupIDType CreateStatusGroupID() override { return m_StatusCenter.CreateStatusGroupID(); }
-      StatusItemIDType Add(std::shared_ptr<StatusItem> pItem) override { return m_StatusCenter.Add(pItem); }
       bool RemoveByID(StatusItemIDType id) override { return m_StatusCenter.RemoveByID(id); }
-      bool RemoveByIndex(IndexType index) override { return m_StatusCenter.RemoveByIndex(index); }
-      bool RemoveByStatusGroupID(StatusGroupIDType id) override { return m_StatusCenter.RemoveByStatusGroupID(id); }
-      std::shared_ptr<StatusItem> FindByID(StatusItemIDType id) override { return m_StatusCenter.FindByID(id); }
-      std::shared_ptr<StatusItem> GetByIndex(IndexType index) override { return m_StatusCenter.GetByIndex(index); }
-      StatusSeverityType GetSeverity(std::shared_ptr<const StatusItem> pItem) override { return m_StatusCenter.GetSeverity(pItem->GetCallbackID()); }
+      bool RemoveByStatusGroupID(StatusGroupIDType id, const std::_tstring& rule) override { return m_StatusCenter.RemoveByStatusGroupID(id, rule); }
       StatusSeverityType GetSeverity() override { return m_StatusCenter.GetSeverity(); }
       IndexType Count() override { return m_StatusCenter.Count(); }
       StatusItemIDType Post(StatusGroupIDType groupID, StatusEntry entry) override { return m_StatusCenter.Post(groupID, std::move(entry)); }

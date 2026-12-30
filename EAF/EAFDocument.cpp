@@ -73,7 +73,7 @@ public:
       m_pDoc = pDoc;
    }
 
-   virtual void OnStatusItemAdded(std::shared_ptr<const WBFL::EAF::StatusItem> pItem)
+   virtual void OnStatusItemAdded(StatusItemIDType id, const WBFL::EAF::StatusEntry& entry)
    {
       m_pDoc->OnStatusChanged();
    }

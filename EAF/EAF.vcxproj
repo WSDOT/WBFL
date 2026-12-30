@@ -284,7 +284,6 @@
     <ClCompile Include="EAFSplashScreen.cpp" />
     <ClCompile Include="EAFStartPageWnd.cpp" />
     <ClCompile Include="EAFStatusBar.cpp" />
-    <ClCompile Include="StatusItem.cpp" />
     <ClCompile Include="InputWindows.cpp" />
     <ClCompile Include="StatusEntryDlg.cpp" />
     <ClCompile Include="StatusSource.cpp" />
@@ -309,7 +308,6 @@
     <ClCompile Include="ReportButton.cpp" />
     <ClCompile Include="StatusCenter.cpp" />
     <ClCompile Include="StatusCenterDlg.cpp" />
-    <ClCompile Include="StatusMessageDialog.cpp" />
     <ClCompile Include="StdAfx.cpp">
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Create</PrecompiledHeader>
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Create</PrecompiledHeader>
@@ -418,7 +416,6 @@
     <ClInclude Include="..\Include\EAF\EAFStartPageWnd.h" />
     <ClInclude Include="..\Include\EAF\EAFStatusBar.h" />
     <ClInclude Include="..\Include\EAF\EAFStatusCenter.h" />
-    <ClInclude Include="..\Include\EAF\StatusItem.h" />
     <ClInclude Include="..\Include\EAF\EAFTemplateGroup.h" />
     <ClInclude Include="..\Include\EAF\ToolBar.h" />
     <ClInclude Include="..\Include\EAF\Transaction.h" />
@@ -469,7 +466,6 @@
     <ClInclude Include="ReportManagerAgent.h" />
     <ClInclude Include="Resource.h" />
     <ClInclude Include="StatusCenterDlg.h" />
-    <ClInclude Include="StatusMessageDialog.h" />
     <ClInclude Include="StdAfx.h" />
     <ClInclude Include="TipDlg.h" />
     <ClInclude Include="ToolBarDlg.h" />

@@ -24,11 +24,9 @@
 #include "stdafx.h"
 #include <EAF\EAFUtilities.h>
 #include <EAF\EAFBrokerDocument.h>
-#include <EAF\StatusItem.h>
 #include <EAF\EAFExceptions.h>
 
 #include "ManagePluginsDlg.h"
-#include "StatusMessageDialog.h"
 #include "UIHintsDlg.h"
 
 #include <AfxInet.h>
@@ -91,29 +89,6 @@ CView* EAFGetActiveView()
    }
 
    return nullptr;
-}
-
-WBFL::EAF::StatusItemDisplayReturn EAFShowStatusMessage(std::shared_ptr<WBFL::EAF::StatusItem> pStatusItem,WBFL::EAF::StatusSeverityType severity,BOOL bRemoveableOnError,BOOL bEnableEdit,LPCTSTR lpszDocSetName,UINT helpID)
-{
-   AFX_MANAGE_STATE(AfxGetAppModuleState());
-   CStatusMessageDialog dlg(pStatusItem,severity,bRemoveableOnError,bEnableEdit,lpszDocSetName,helpID);
-
-   WBFL::EAF::StatusItemDisplayReturn retVal(WBFL::EAF::StatusItemDisplayReturn::Close);
-   if (dlg.DoModal() == IDOK)
-   {
-      retVal = dlg.GetReturnValue();
-
-      if ( retVal==WBFL::EAF::StatusItemDisplayReturn::Remove && ( bRemoveableOnError || severity != WBFL::EAF::StatusSeverityType::Error ))
-      {
-         pStatusItem->RemoveAfterEdit(TRUE);
-      }
-      else
-      {
-         pStatusItem->RemoveAfterEdit(FALSE);
-      }
-   }
-
-   return retVal;
 }
 
 BOOL EAFShowUIHints(LPCTSTR lpszText,LPCTSTR lpszTitle)

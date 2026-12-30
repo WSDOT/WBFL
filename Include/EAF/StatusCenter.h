@@ -25,8 +25,6 @@
 
 #include <EAF\StatusEntry.h>
 #include <EAF\EAFExp.h>
-#include <EAF\StatusItem.h>
-#include <set>
 #include <map>
 
 namespace WBFL
@@ -36,14 +34,8 @@ namespace WBFL
       class StatusCenterEventSink
       {
       public:
-         virtual void OnStatusItemAdded(std::shared_ptr<const StatusItem> pItem) = 0;
+         virtual void OnStatusItemAdded(StatusItemIDType id, const StatusEntry& entry) = 0;
          virtual void OnStatusItemRemoved(StatusItemIDType id) = 0;
-      };
-
-      class StatusItemCompare
-      {
-      public:
-         bool operator()(const std::shared_ptr<StatusItem>& a, const std::shared_ptr<StatusItem>& b) const;
       };
 
       class EAFCLASS StatusCenter
@@ -56,27 +48,15 @@ namespace WBFL
          void Enable(bool bEnable);
 
          StatusGroupIDType CreateStatusGroupID();
-         StatusItemIDType Add(std::shared_ptr<StatusItem> pItem);
          bool RemoveByID(StatusItemIDType id);
-         bool RemoveByIndex(IndexType index);
-         bool RemoveByStatusGroupID(StatusGroupIDType id);
-         std::shared_ptr<StatusItem> FindByID(StatusItemIDType id);
-         std::shared_ptr<const StatusItem> FindByID(StatusItemIDType id) const;
-         std::shared_ptr<StatusItem> GetByIndex(IndexType index);
-         std::shared_ptr<const StatusItem> GetByIndex(IndexType index) const;
+         bool RemoveByStatusGroupID(StatusGroupIDType id, const std::_tstring& rule = {});
          IndexType Count() const;
+         StatusSeverityType GetSeverity() const;
 
-         WBFL::EAF::StatusSeverityType GetSeverity() const;
-
-         /// @brief Registers a callback object that is called upon when a status item needs to provide its severity or execute a remidation action
-         /// @param pCallback 
-         /// @return 
-         StatusCallbackIDType RegisterCallbackItem(std::shared_ptr<StatusCallback> pCallback);
-         WBFL::EAF::StatusSeverityType GetSeverity(StatusCallbackIDType callbackID) const;
-
+         /// The user opens an item, see SetEntryWindow
          void EditItem(StatusItemIDType id);
 
-         // Items as data, see IEAFStatusCenter
+         // See IEAFStatusCenter
          StatusItemIDType Post(StatusGroupIDType statusGroupID, StatusEntry entry);
          std::vector<StatusItemIDType> GetItems() const;
          StatusEntry GetEntry(StatusItemIDType id) const;
@@ -84,7 +64,7 @@ namespace WBFL
          bool CanRemove(StatusItemIDType id) const;
          void Remove(StatusItemIDType id);
 
-         /// How a program with windows shows an item that is data. Without this, EditItem shows its message only.
+         /// How a program with windows shows an item. Without this, EditItem shows its message only.
          void SetEntryWindow(std::function<void(StatusItemIDType)> show) { m_ShowEntry = std::move(show); }
 
          /// @brief Registers an event sink that is notified of status center events
@@ -96,25 +76,28 @@ namespace WBFL
          bool m_bIsEnabled;
          StatusGroupIDType m_NextStatusGroupID;
          StatusItemIDType m_NextID;
-         StatusCallbackIDType m_NextCallbackID;
-         std::shared_ptr<StatusItem> m_pCurrentItem;
 
-         using Container = std::set<std::shared_ptr<StatusItem>,StatusItemCompare>;
-         Container m_Items;
+         struct Item
+         {
+            StatusItemIDType ID;
+            StatusGroupIDType GroupID;
+            StatusEntry Entry;
+         };
+
+         // By message, and then by rule and location: the same problem in two places is two items, and otherwise it is listed once
+         using Key = std::pair<std::_tstring, std::_tstring>;
+         std::map<Key, Item> m_Items;
+         static Key GetKey(const StatusEntry& entry);
+         const Item* FindItem(StatusItemIDType id) const;
+         template <class Predicate> bool RemoveItems(Predicate shouldRemove);
 
          IDType m_EventSinkCookie = 0;
          using Sinks = std::map<IDType,std::shared_ptr<StatusCenterEventSink>>;
          Sinks m_Sinks;
 
-         using Callbacks = std::map<StatusCallbackIDType,std::shared_ptr<StatusCallback>>;
-         Callbacks m_Callbacks;
          std::function<void(StatusItemIDType)> m_ShowEntry;
-         StatusCallbackIDType m_EntryCallbackIDs[3]; // for items that are data, by severity
 
-         std::shared_ptr<StatusCallback> FindCallback(StatusCallbackIDType callbackID);
-         const std::shared_ptr<StatusCallback> FindCallback(StatusCallbackIDType callbackID) const;
-
-         void NotifyAdded(std::shared_ptr<const StatusItem> pNewItem);
+         void NotifyAdded(const Item& item);
          void NotifyRemoved(StatusItemIDType id);
       };
    };
