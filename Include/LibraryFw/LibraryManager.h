@@ -23,6 +23,7 @@
 
 #pragma once
 
+#include <functional>
 #include <vector>
 #include <memory>
 #include <LibraryFw\LibraryFwExp.h>
@@ -134,6 +135,28 @@ namespace WBFL
 
          std::vector<EntryUsageRecord> GetInUseLibraryEntries() const;
 
+         /// @brief Makes a change to the library entries. name is the name of the change in the Undo list.
+         using ChangeHandler = std::function<void(const std::_tstring& name, const std::function<void()>& change)>;
+
+         /// @brief Sets what makes the changes, so an application with an Undo list can record them. The handler must call the change
+         /// it is given, once. It can throw, when the change isn't accepted, after it has put back the contents.
+         ///
+         /// The functions of the libraries that change entries go through it. Loading, RemoveAll and enabling the editing of entries don't.
+         /// Without a handler, a change is just made.
+         void SetChangeHandler(ChangeHandler handler);
+
+         /// @brief Makes several changes to library entries one change, with one name.
+         void Change(const std::_tstring& name, const std::function<void()>& change);
+
+         /// @brief What is in each library, in the order of their indices
+         using Contents = std::vector<std::shared_ptr<const LibraryContents>>;
+
+         /// @brief Returns what is in the libraries now, for Undo
+         Contents GetContents() const;
+
+         /// @brief Puts back earlier contents, and returns the entries that have other values or another name than before (see ILibrary::SetContents).
+         std::vector<const LibraryEntry*> SetContents(const Contents& contents);
+
       protected:
          using LibraryEntryType = std::shared_ptr<ILibrary>;
          using LibraryContainerType = std::vector<LibraryEntryType>;
@@ -143,6 +166,7 @@ namespace WBFL
 
       private:
          std::_tstring m_Name = _T("");
+         ChangeHandler m_ChangeHandler;
       };
    };
 };

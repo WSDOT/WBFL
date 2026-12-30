@@ -367,6 +367,8 @@ culvert.SetSpan(3.5);
 txnManager.UndoName(); // "Set span"
 ~~~
 
+**Changes of a library.** `WBFL::Library::LibraryManager` doesn't know about edits. Give it a change handler (`SetChangeHandler`), and it hands every change of an entry to it with a name for the Undo list, such as "Rename library entry X". The handler opens an edit scope, makes the change and commits. `GetContents` and `SetContents` are for an `EditPartBase` that keeps the libraries as they were. Without a handler the changes are made at once.
+
 **Several changes as one edit.** Open a scope around them. The setters' own scopes join it, so the model is checked once, at the end, the events fire once, and there is one Undo step. Use it when the model is wrong part way through:
 
 ~~~

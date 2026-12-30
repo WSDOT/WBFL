@@ -152,6 +152,48 @@ void LibraryManager::EnableEditingForAllEntries(bool enable)
    std::for_each(m_Libraries.begin(), m_Libraries.end(), [&enable](auto& library) {library->EnableEditingForAll(enable); });
 }
 
+void LibraryManager::SetChangeHandler(ChangeHandler handler)
+{
+   m_ChangeHandler = std::move(handler);
+}
+
+void LibraryManager::Change(const std::_tstring& name, const std::function<void()>& change)
+{
+   if (m_ChangeHandler)
+   {
+      m_ChangeHandler(name, change);
+   }
+   else
+   {
+      change();
+   }
+}
+
+LibraryManager::Contents LibraryManager::GetContents() const
+{
+   Contents contents;
+   for (const auto& library : m_Libraries)
+   {
+      contents.push_back(library->GetContents());
+   }
+   return contents;
+}
+
+std::vector<const LibraryEntry*> LibraryManager::SetContents(const Contents& contents)
+{
+   PRECONDITION(contents.size() == m_Libraries.size());
+   std::vector<const LibraryEntry*> changed;
+   for (IndexType i = 0; i < contents.size(); i++)
+   {
+      if (!m_Libraries[i]->GetContents()->IsSame(*contents[i]))
+      {
+         const auto entries = m_Libraries[i]->SetContents(*contents[i]);
+         changed.insert(changed.end(), entries.begin(), entries.end());
+      }
+   }
+   return changed;
+}
+
 std::vector<EntryUsageRecord> LibraryManager::GetInUseLibraryEntries() const
 {
    std::vector<EntryUsageRecord> records;

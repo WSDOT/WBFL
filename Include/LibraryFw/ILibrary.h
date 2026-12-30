@@ -41,6 +41,17 @@ namespace WBFL
       using KeyListIterator = KeyListType::iterator;
 
 
+      /// @brief The entries of a library, and their values, at one moment. It doesn't change when the library does.
+      class LibraryContents
+      {
+      public:
+         virtual ~LibraryContents() = default;
+
+         /// @brief Returns true if the library had the same entries with the same values. An entry that was changed and changed
+         /// back isn't the same.
+         virtual bool IsSame(const LibraryContents& other) const = 0;
+      };
+
       /// @brief A abstract generic library interface for storing LibraryEntries.
       ///
       /// USAGE NOTES:
@@ -170,6 +181,15 @@ namespace WBFL
          virtual std::set<std::_tstring> GetReservedNamesList() const = 0;
          virtual void AddReservedName(LPCTSTR strName) = 0;
          virtual bool IsReservedName(LPCTSTR strName) const = 0;
+
+         /// @brief Returns what is in the library now, for Undo. Only the entries that changed since the last time are copied.
+         virtual std::shared_ptr<const LibraryContents> GetContents() const = 0;
+
+         /// @brief Puts back earlier contents of this library (precondition). Entries keep their address, their observers and the
+         /// count of their uses, also those that were deleted in between. The observers aren't notified: the application has to
+         /// put back its own data that goes with the entries, such as their names.
+         /// Returns the entries that have other values or another name than before.
+         virtual std::vector<const LibraryEntry*> SetContents(const LibraryContents& contents) = 0;
       };
    };
 };

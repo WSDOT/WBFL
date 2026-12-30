@@ -165,6 +165,109 @@ namespace LibraryFWUnitTests
          Assert::AreEqual(std::_tstring(_T("A")), entry.GetName());
       }
 
+      TEST_METHOD(EditEntry_UserEditsACopy_WhichIsUsedIfTheEntryIs)
+      {
+         Fixture f;
+         auto& a = f.Get(_T("A"));
+         a.AddRef();
+         a.OnEdit = [&a](TestEntry& e)
+         {
+            Assert::IsFalse(&a == &e);
+            Assert::AreEqual((Uint32)1, e.GetRefCount()); // the dialogs ask for it
+            e.SetValue(3);
+            return false;
+         };
+         Assert::IsTrue(ILibrary::EntryEditOutcome::Cancelled == f.pLib->EditEntry(_T("A")));
+         Assert::AreEqual(0.0, a.GetValue()); // a dialog that changes the entry before it is cancelled doesn't matter
+         a.Release();
+      }
+
+      TEST_METHOD(ChangeHandler_MakesEveryChange_AndHasItsName)
+      {
+         Fixture f;
+         std::vector<std::_tstring> names;
+         f.manager.SetChangeHandler([&](const auto& name, const auto& change) { names.push_back(name); change(); });
+         auto& a = f.Get(_T("A"));
+         a.OnEdit = [](TestEntry& e) { e.SetName(_T("A2")); return true; };
+         TestEntry entry;
+
+         f.pLib->NewEntry(_T("C"));
+         f.pLib->AddEntry(entry, _T("D"));
+         f.pLib->CloneEntry(_T("B"), _T("B2"));
+         f.pLib->EditEntry(_T("A"));
+         f.pLib->UpdateEntry(entry, _T("B"));
+         f.pLib->RenameEntry(_T("C"), _T("C2"));
+         f.pLib->RemoveEntry(_T("D"));
+         Assert::IsTrue(std::vector<std::_tstring>{ _T("Add library entry C"), _T("Add library entry D"), _T("Copy library entry B"), _T("Edit library entry A"),
+            _T("Edit library entry B"), _T("Rename library entry C"), _T("Delete library entry D") } == names);
+
+         // what can't be done isn't a change
+         names.clear();
+         a.AddRef();
+         a.OnEdit = nullptr;
+         f.pLib->NewEntry(_T("B"));
+         f.pLib->AddEntry(entry, _T("B"));
+         f.pLib->CloneEntry(_T("B"), _T("B2"));
+         f.pLib->EditEntry(_T("A2"));
+         f.pLib->UpdateEntry(entry, _T("Unknown"));
+         f.pLib->RenameEntry(_T("B"), _T("B2"));
+         f.pLib->RemoveEntry(_T("A2"));
+         a.Release();
+         Assert::IsTrue(names.empty());
+      }
+
+      TEST_METHOD(Contents_PutBack_SameObjectsWithTheirValues)
+      {
+         Fixture f;
+         auto& a = f.Get(_T("A"));
+         auto& b = f.Get(_T("B"));
+         a.SetValue(1);
+         b.SetValue(2);
+         const auto before = f.manager.GetContents();
+         Assert::IsTrue(before[0]->IsSame(*f.manager.GetContents()[0]));
+
+         TestEntry entry;
+         entry.SetValue(9);
+         f.pLib->UpdateEntry(entry, _T("A"));
+         f.pLib->RenameEntry(_T("A"), _T("A2"));
+         f.pLib->RemoveEntry(_T("B"));
+         f.pLib->NewEntry(_T("C"));
+         a.AddRef();
+         const auto after = f.manager.GetContents();
+         Assert::IsFalse(before[0]->IsSame(*after[0]));
+
+         for (int i = 0; i < 2; i++) // Undo and Redo, again and again
+         {
+            Assert::AreEqual((size_t)2, f.manager.SetContents(before).size()); // A has other values, and B is there again
+            Assert::AreEqual((IndexType)2, f.pLib->GetCount());
+            Assert::IsTrue(&a == &f.Get(_T("A")) && &b == &f.Get(_T("B")));
+            Assert::AreEqual(1.0, a.GetValue());
+            Assert::AreEqual(std::_tstring(_T("A")), a.GetName());
+            Assert::AreEqual(2.0, b.GetValue());
+            Assert::AreEqual((Uint32)1, a.GetRefCount()); // who uses the entry isn't one of its values
+            Assert::IsTrue(before[0]->IsSame(*f.manager.GetContents()[0]));
+
+            f.manager.SetContents(after);
+            Assert::AreEqual((IndexType)2, f.pLib->GetCount());
+            Assert::IsTrue(&a == &f.Get(_T("A2")) && f.pLib->IsEntry(_T("C")));
+            Assert::AreEqual(9.0, a.GetValue());
+         }
+         Assert::IsTrue(f.manager.SetContents(after).empty()); // nothing to do
+         a.Release();
+      }
+
+      TEST_METHOD(Contents_SeeWhetherAnEntryCanBeEdited)
+      {
+         Fixture f;
+         const auto before = f.pLib->GetContents();
+         f.pLib->EnableEditing(_T("A"), false);
+         Assert::IsFalse(before->IsSame(*f.pLib->GetContents()));
+         f.pLib->SetContents(*before);
+         Assert::IsTrue(f.pLib->IsEditingEnabled(_T("A")));
+         f.pLib->EnableEditingForAll(false);
+         Assert::IsFalse(before->IsSame(*f.pLib->GetContents()));
+      }
+
       TEST_METHOD(LookupEntry_And_GetEntryKey_Unknown)
       {
          Fixture f;

@@ -24,6 +24,7 @@
 #pragma once
 
 #include <algorithm>
+#include <functional>
 #include <map>
 #include <System\Logger.h>
 #include <set>
@@ -32,6 +33,7 @@
 
 #include <Checks.h>
 #include <LibraryFw\ILibrary.h>
+#include <LibraryFw\LibraryManager.h>
 #include <LibraryFw\LibraryHints.h>
 #include <System\IStructuredSave.h>
 #include <System\IStructuredLoad.h>
@@ -95,7 +97,7 @@ namespace WBFL
                return false;
             }
 
-            Insert(key, std::make_shared<T>());
+            Change(_T("Add"), key, [&] { Insert(key, std::make_shared<T>()); });
             return true;
          }
 
@@ -112,12 +114,15 @@ namespace WBFL
                return false;
             }
 
-            LibItem item(std::make_shared<T>(rNewValue));
-            if (bAddRef)
+            Change(_T("Add"), key, [&]
             {
-               item->AddRef();
-            }
-            Insert(key, item);
+               LibItem item(std::make_shared<T>(rNewValue));
+               Insert(key, item);
+               if (bAddRef)
+               {
+                  item->AddRef();
+               }
+            });
             return true;
          }
 
@@ -137,12 +142,15 @@ namespace WBFL
                return false;
             }
 
-            Insert(newkey, std::make_shared<T>(*pentry));
+            Change(_T("Copy"), key, [&] { Insert(newkey, std::make_shared<T>(*pentry)); });
             return true;
          }
 
 
-         /// @brief Open the editing interface for the given entry. 
+         /// @brief Open the editing interface for the given entry.
+         ///
+         /// The user edits a copy. The entry gets the new values when the user has accepted them, so the change can be one step in an
+         /// Undo list (LibraryManager::SetChangeHandler), and no edit is open while the dialog is.
          ILibrary::EntryEditOutcome EditEntry( LPCTSTR key,UINT nPage=0 )
          {
             T* pentry = FindEntryPrv(key);
@@ -153,30 +161,44 @@ namespace WBFL
             }
 
             const std::_tstring oldName(key); // key can be the entry's own name, which changes when the entry is edited
-            if (!pentry->Edit(pentry->IsEditingEnabled(),nPage))
-            {
-               return ILibrary::EntryEditOutcome::Cancelled;
-            }
 
-            auto hint = Hint_EntryEdited;
-            std::_tstring name = pentry->GetName();
-            if (name != oldName)
+            T copy(*pentry);
             {
-               // must delete old location and move it to a new one
-               if (!this->RenameEntry(oldName.c_str(), name.c_str()))
+               // The dialogs don't let the user change some of the values of an entry that is used, so the copy is used if the entry is
+               struct Use
                {
-                  // The user gave the entry a name that already exists or is reserved - too bad.
-                  // The entry keeps its name, because it must match its key, and the other edits.
-                  pentry->SetName(oldName.c_str());
-                  pentry->Notify(Hint_EntryEdited);
-                  return ILibrary::EntryEditOutcome::RenameFailed;
-               }
+                  const T& Entry;
+                  const bool bUsed;
+                  Use(const T& entry, bool bUse) : Entry(entry), bUsed(bUse) { if (bUsed) Entry.AddRef(); }
+                  ~Use() { if (bUsed) Entry.Release(); }
+               } use(copy, 0 < pentry->GetRefCount());
 
-               WBFL::System::SetFlags(hint, Hint_EntryRenamed);
+               if (!copy.Edit(pentry->IsEditingEnabled(), nPage))
+               {
+                  return ILibrary::EntryEditOutcome::Cancelled;
+               }
             }
 
-            pentry->Notify(hint);
-            return ILibrary::EntryEditOutcome::Ok;
+            const std::_tstring newName(copy.GetName());
+            const bool bRename = newName != oldName;
+
+            // If the user gave the entry a name that already exists or is reserved - too bad.
+            // The entry keeps its name, because it must match its key, and the other edits.
+            const bool bCanRename = bRename && IsNameAvailable(newName.c_str());
+
+            Change(_T("Edit"), oldName.c_str(), [&]
+            {
+               Assign(*pentry, copy, oldName.c_str());
+
+               auto hint = Hint_EntryEdited;
+               if (bCanRename)
+               {
+                  Rename(oldName.c_str(), newName.c_str());
+                  WBFL::System::SetFlags(hint, Hint_EntryRenamed);
+               }
+               pentry->Notify(hint);
+            });
+            return bRename && !bCanRename ? ILibrary::EntryEditOutcome::RenameFailed : ILibrary::EntryEditOutcome::Ok;
          }
 
          /// @brief Return a pointer to an entry based on its key. Returns zero if failed.
@@ -221,11 +243,11 @@ namespace WBFL
 
             // copy new entry over top of existing - keep existing name and library though
             const std::_tstring name(key); // key can be the entry's own name, which the assignment changes
-            *pentry = rNewValue;
-            pentry->SetName(name.c_str());
-            pentry->SetLibrary(this);
-
-            pentry->Notify(Hint_EntryEdited);
+            Change(_T("Edit"), name.c_str(), [&]
+            {
+               Assign(*pentry, rNewValue, name.c_str());
+               pentry->Notify(Hint_EntryEdited);
+            });
             return true;
          }
 
@@ -238,13 +260,8 @@ namespace WBFL
                return false;
             }
 
-            // must continue to use same pointer
-            LibItem item = found->second;
-            m_EntryList.erase(found);
-            item->SetName(newKey);
-            m_EntryList.insert(typename EntryList::value_type(newKey, item));
-
-            item->Notify(Hint_EntryRenamed);
+            const std::_tstring oldName(oldKey), newName(newKey); // oldKey can be the entry's own name, which changes
+            Change(_T("Rename"), oldName.c_str(), [&] { Rename(oldName.c_str(), newName.c_str()); });
             return true;
          }
 
@@ -262,7 +279,13 @@ namespace WBFL
                return ILibrary::EntryRemoveOutcome::Referenced;
             }
 
-            m_EntryList.erase(found);
+            const std::_tstring name(key); // key can be the name of the entry that is deleted
+            Change(_T("Delete"), name.c_str(), [&]
+            {
+               auto item = m_EntryList.find(name);
+               ForgetValues(item->second.get());
+               m_EntryList.erase(item);
+            });
             return ILibrary::EntryRemoveOutcome::Ok;
          }
 
@@ -280,6 +303,55 @@ namespace WBFL
             }
 
             m_EntryList.clear();
+            m_Values.clear();
+            m_pContents.reset();
+         }
+
+         std::shared_ptr<const LibraryContents> GetContents() const
+         {
+            if (!m_pContents)
+            {
+               auto pContents = std::make_shared<Contents>();
+               for (const auto& [name, item] : m_EntryList)
+               {
+                  // Not m_Values[...] or try_emplace: they use std::tuple<>. In Debug it is then defined here and in WBFLGraphing.dll,
+                  // and a DLL that uses both doesn't link
+                  auto& pValues = m_Values.emplace(item.get(), std::shared_ptr<const T>()).first->second;
+                  if (!pValues)
+                  {
+                     pValues = std::make_shared<T>(*item);
+                  }
+                  pContents->Items.emplace(name, typename Contents::Item{ item, pValues });
+               }
+               m_pContents = pContents;
+            }
+            return m_pContents;
+         }
+
+         std::vector<const LibraryEntry*> SetContents(const LibraryContents& contents)
+         {
+            const auto* pContents = dynamic_cast<const Contents*>(&contents);
+            PRECONDITIONX(pContents != nullptr, _T("The contents must be from this library"));
+
+            m_pContents.reset();
+            std::vector<const LibraryEntry*> changed;
+            EntryList entries;
+            std::map<const T*, std::shared_ptr<const T>> values;
+            for (const auto& [name, item] : pContents->Items)
+            {
+               // The values go into the same object, because others have pointers to it. Its observers and uses aren't values.
+               auto found = m_Values.find(item.pEntry.get());
+               if (found == m_Values.end() || found->second != item.pValues)
+               {
+                  *item.pEntry = *item.pValues;
+                  changed.push_back(item.pEntry.get());
+               }
+               entries.emplace(name, item.pEntry);
+               values.emplace(item.pEntry.get(), item.pValues);
+            }
+            m_EntryList.swap(entries);
+            m_Values.swap(values);
+            return changed;
          }
 
          /// @brief Save to structured storage
@@ -349,6 +421,7 @@ namespace WBFL
                {
                   THROW_LOAD(InvalidFileFormat,pLoad);
                }
+               m_pContents.reset();
 
                if (!pLoad->EndUnit())
                {
@@ -438,7 +511,9 @@ namespace WBFL
 
          virtual void EnableCopy(LPCTSTR key,bool enable)
          {
-            GetEntry(key).EnableCopying(enable);
+            auto& entry = GetEntry(key);
+            entry.EnableCopying(enable);
+            ForgetValues(&entry);
          }
 
          virtual bool IsCopyingEnabled(LPCTSTR key) const
@@ -455,7 +530,9 @@ namespace WBFL
          /// @brief set flag which enables entry to be edited
          virtual void EnableEditing(LPCTSTR key, bool enable) 
          {
-            GetEntry(key).EnableEditing(enable);
+            auto& entry = GetEntry(key);
+            entry.EnableEditing(enable);
+            ForgetValues(&entry);
          }
 
          /// @brief set flag which enables all entries in the library to be edited
@@ -465,6 +542,8 @@ namespace WBFL
             {
                entry.second->EnableEditing(enable);
             }
+            m_Values.clear();
+            m_pContents.reset();
          }
 
          /// @brief Generate a name that's guaranteed not to be in the library
@@ -549,6 +628,22 @@ namespace WBFL
             item->SetName(key);
             item->SetLibrary(this);
             m_EntryList.insert(typename EntryList::value_type(key, item));
+            m_pContents.reset();
+         }
+
+         /// @brief Makes a change that the user can undo, if the application has an Undo list (LibraryManager::SetChangeHandler).
+         /// Every public function that changes entries uses it, so a caller can't forget it. action is the first word of the name
+         /// in the Undo list. Check first whether the change can be made: it isn't an edit if nothing is going to change.
+         void Change(LPCTSTR action, LPCTSTR key, const std::function<void()>& change)
+         {
+            if (m_pLibraryManager)
+            {
+               m_pLibraryManager->Change(std::_tstring(action) + _T(" library entry ") + key, change);
+            }
+            else
+            {
+               change();
+            }
          }
 
          /// @brief Returns the entry with this key. The entry must exist (precondition).
@@ -570,6 +665,63 @@ namespace WBFL
 
             auto found = m_EntryList.find(key);
             return found == m_EntryList.end() ? nullptr : found->second.get();
+         }
+
+      private:
+         /// The entries and their values at one moment. The values are copies that never change, so the contents before and after a
+         /// change share the values of all entries but the changed one, and are compared by their pointers.
+         class Contents : public LibraryContents
+         {
+         public:
+            struct Item
+            {
+               LibItem pEntry;                    // keeps an entry that is deleted, so Undo can put back the same object
+               std::shared_ptr<const T> pValues;
+            };
+            std::map<std::_tstring, Item> Items;
+
+            bool IsSame(const LibraryContents& other) const override
+            {
+               if (this == &other) return true;
+               const auto* pOther = dynamic_cast<const Contents*>(&other);
+               return pOther && std::equal(Items.begin(), Items.end(), pOther->Items.begin(), pOther->Items.end(), [](const auto& a, const auto& b)
+               {
+                  return a.first == b.first && a.second.pEntry == b.second.pEntry && a.second.pValues == b.second.pValues;
+               });
+            }
+         };
+
+         // Made when GetContents needs them. A function that changes an entry must call ForgetValues; one that only adds an entry
+         // resets m_pContents.
+         mutable std::map<const T*, std::shared_ptr<const T>> m_Values;
+         mutable std::shared_ptr<const Contents> m_pContents;
+
+         void ForgetValues(const T* pEntry)
+         {
+            m_Values.erase(pEntry);
+            m_pContents.reset();
+         }
+
+         /// Gives an entry of this library the values of another. It keeps its name and its library.
+         void Assign(T& entry, const T& values, LPCTSTR name)
+         {
+            ForgetValues(&entry); // first, because an exception can leave the entry with some of the values
+            entry = values;
+            entry.SetName(name);
+            entry.SetLibrary(this);
+         }
+
+         /// Renames an entry that exists. The new name must be available.
+         void Rename(LPCTSTR oldKey, LPCTSTR newKey)
+         {
+            auto found = m_EntryList.find(oldKey);
+            LibItem item = found->second; // must continue to use same pointer
+            ForgetValues(item.get());
+            m_EntryList.erase(found);
+            item->SetName(newKey);
+            m_EntryList.insert(typename EntryList::value_type(newKey, item));
+
+            item->Notify(Hint_EntryRenamed);
          }
       };
    };
