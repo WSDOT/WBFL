@@ -2,7 +2,7 @@
 
 GenericBridgeModel models a bridge: its piers, girders, deck, haunches, strands, tendons and reinforcement, stage by stage. The parts of the bridge are in the namespace `WBFL::GenericBridge`. The tools that answer questions about a bridge are in `WBFL::GenericBridgeTools`.
 
-It is the native C++ replacement for the COM libraries GenericBridge and GenericBridgeTools, and is being built one part at a time. Until a part is listed here, use the COM library.
+It replaced the COM libraries GenericBridge and GenericBridgeTools, which are in WBFL's `Depreciated` folder.
 
 | Part | Classes |
 |---|---|

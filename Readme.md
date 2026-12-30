@@ -28,8 +28,7 @@ The engineering services layer (ESL) provides libraries for building engineering
 * COGO - Coordinate geometry modeling
 * EngTools - Engineering tools such as Mohr's circle and biaxial strain plane modeling
 * FEA2D - 2D, plane frame, finite element analysis
-* GenericBridge - Generic bridge modeling
-* GenericBridgeTools - Tools for manipulating and extracting data from a generic bridge model
+* GenericBridgeModel - Generic bridge modeling, and tools for getting data from a bridge model
 * GeometricPrimitives - Geometric primitives such as points, lines, and shapes
 * Geometry - Geometric primitives such as points, lines, and shapes
 * GeomModel - Modeling of geometric shapes such as girder cross sections

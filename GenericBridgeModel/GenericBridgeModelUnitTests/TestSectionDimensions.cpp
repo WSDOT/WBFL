@@ -388,6 +388,21 @@ namespace GenericBridgeModelUnitTests
          Assert::IsFalse(section.IgnoreBiaxialBending());
       }
 
+      // The top falls from the crown to both edges. The dimensions give the height at the lowest edge, here the right one.
+      TEST_METHOD(BulbTeeWithACrownedTop)
+      {
+         BulbTeeSection section(DeckedTee(0.1, -0.2));
+         const auto heights = section.GetHeights();
+         Same(50.0, heights.Min);
+         Same(54.0, heights.Centerline);
+         Same(54.0, heights.Max);
+         const auto top = section.GetTopStressPoints();
+         Assert::AreEqual(size_t(3), top.size());
+         Same({ -10, 53 }, top[0]);
+         Same({ 0, 54 }, top[1]);
+         Same({ 20, 50 }, top[2]);
+      }
+
       TEST_METHOD(JointsTurnWithTheSection)
       {
          BulbTeeSection section(DeckedTee());

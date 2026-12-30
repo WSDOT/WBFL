@@ -172,6 +172,58 @@ namespace GeomModelUnitTests
          Assert::IsTrue(Section().GetBoundingBox() == Rect2d());
       }
 
+      // A girder, a slab on top of it, and a transformed bar in the girder, in bridge coordinates: far from the origin and not symmetrical.
+      // The expected values are the sums of the rectangles, with the bar as E = 28500 - 5000.
+      static Section GirderSlabAndBar(SectionComponent::ComponentType girderType)
+      {
+         using Rect = WBFL::Geometry::Rectangle;
+         Section section;
+         section.AddComponent(Rect(Point2d(40.0, 300.0), 2.0, 6.0), 5000.0, 0.16, 0.0, 0.0, girderType);
+         section.AddComponent(Rect(Point2d(40.5, 303.4), 8.0, 0.8), 4000.0, 0.15, 0.0, 0.0, SectionComponent::ComponentType::Structural);
+         section.AddComponent(Rect(Point2d(40.3, 299.0), 0.5, 0.5), 28500.0, 0.49, 5000.0, 0.16, SectionComponent::ComponentType::Structural);
+         return section;
+      }
+
+      static void Check(const Section& section, Float64 EA, Float64 x, Float64 y, Float64 EIxx, Float64 EIyy, Float64 EIxy)
+      {
+         const auto props = section.GetElasticProperties();
+         Assert::AreEqual(EA, props.GetEA(), 1.0e-4);
+         Assert::AreEqual(x, props.GetCentroid().X(), 1.0e-5);
+         Assert::AreEqual(y, props.GetCentroid().Y(), 1.0e-5);
+         // the parallel axis terms are about 1e10 here, so they round off
+         Assert::AreEqual(EIxx, props.GetEIxx(), 0.01);
+         Assert::AreEqual(EIyy, props.GetEIyy(), 0.01);
+         Assert::AreEqual(EIxy, props.GetEIxy(), 0.01);
+      }
+
+      TEST_METHOD(CompositeSectionAwayFromTheOrigin)
+      {
+         const auto section = GirderSlabAndBar(SectionComponent::ComponentType::Structural);
+         Check(section, 91475.0, 40.159197, 300.887292, 411281.705663, 161266.18011, 28836.315933);
+         Assert::AreEqual(12 * 0.16 + 6.4 * 0.15 + 0.25 * (0.49 - 0.16), section.GetMassProperties().GetMassPerLength(), 1.0e-6);
+      }
+
+      // Before the girder's concrete is cured, only the slab and the bar count
+      TEST_METHOD(CompositeSectionWithAnUncuredFirstPart)
+      {
+         const auto section = GirderSlabAndBar(SectionComponent::ComponentType::Nonstructural);
+         Check(section, 31475.0, 40.462669, 302.578713, 93997.467054, 136846.864989, 4204.988086);
+         const auto box = section.GetBoundingBox(true);
+         Assert::AreEqual(36.5, box.Left(), 1.0e-6);
+         Assert::AreEqual(298.75, box.Bottom(), 1.0e-6);
+      }
+
+      // The line rises to the right. It crosses the girder at 301 on average, below the slab and above the bar.
+      TEST_METHOD(CompositeSectionClippedByASlopedLine)
+      {
+         const auto section = GirderSlabAndBar(SectionComponent::ComponentType::Structural);
+         const auto top = section.CreateClippedSection(Line2d(Point2d(30.0, 300.5), Point2d(50.0, 301.5)), Line2d::Side::Right); // clips away what is on the right, below the line
+         Assert::AreEqual(4.0 * 5000 + 6.4 * 4000, top->GetElasticProperties().GetEA(), 1.0e-4);
+         const auto box = top->GetBoundingBox(true);
+         Assert::AreEqual(300.95, box.Bottom(), 1.0e-6); // at the left side of the girder
+         Assert::AreEqual(303.8, box.Top(), 1.0e-6);
+      }
+
       TEST_METHOD(LocatorPointsAndMoves)
       {
          Section section;
