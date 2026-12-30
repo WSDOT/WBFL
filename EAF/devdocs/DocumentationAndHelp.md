@@ -7,7 +7,7 @@ class EAFCLASS IAgentDocumentationIntegration
 {
 public:
    virtual CString GetDocumentationSetName() const = 0;
-   virtual bool LoadDocumentationMap() = 0;
+   virtual void LoadDocumentationMap() = 0;
    virtual std::pair<WBFL::EAF::HelpResult,CString> GetDocumentLocation(UINT nHID) const = 0;
 };
 ~~~
@@ -16,13 +16,13 @@ public:
 ## The doc-map file
 `LoadDocumentationMap` is expected to populate an in-memory `nHID -> relative URL` map from a `.dm`
 file - a trivially simple line-oriented text format, one `numericHelpID=RelativeTopicPath` pair per
-line. `EAFGetDocumentationMapFile`/`EAFLoadDocumentationMap` (`Include\EAF\EAFUtilities.h`) do the
+line. `EAFGetDocumentationMapFile`/`EAFReadDocumentationMap` (`Include\EAF\EAFUtilities.h`) do the
 file resolution and parsing for you:
 ~~~
-bool CMyAgent::LoadDocumentationMap()
+void CMyAgent::LoadDocumentationMap()
 {
    CString strDocMapFile = EAFGetDocumentationMapFile(GetDocumentationSetName(), GetDocumentationURL());
-   return EAFLoadDocumentationMap(strDocMapFile, m_HelpTopics); // m_HelpTopics: std::map<UINT,CString>
+   EAFReadDocumentationMap(strDocMapFile, m_HelpTopics); // m_HelpTopics: std::map<UINT,CString>
 }
 
 std::pair<WBFL::EAF::HelpResult,CString> CMyAgent::GetDocumentLocation(UINT nHID) const
@@ -36,6 +36,9 @@ std::pair<WBFL::EAF::HelpResult,CString> CMyAgent::GetDocumentLocation(UINT nHID
    return { WBFL::EAF::HelpResult::OK, strURL };
 }
 ~~~
+If the file can't be read, `EAFReadDocumentationMap` throws `XUnwind`. The framework logs that as a warning and the document opens:
+the agent works without its help topics.
+
 `EAFGetDocumentationMapFile` resolves the `.dm` file either over HTTP (if the application is
 configured to use online documentation, `CEAFApp::UseOnlineDocumentation()`) or locally, and the
 documentation root URL it's combined with typically has the product's own (major.minor-trimmed)

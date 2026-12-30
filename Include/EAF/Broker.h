@@ -335,10 +335,10 @@ namespace WBFL
          /// @return 
          LoadResult Load(WBFL::System::IStructuredLoad* pStrLoad);
 
-         /// @brief Saves the Broker's data and the data for all agents implementing the IAgentPersist interface
+         /// @brief Saves the Broker's data and the data for all agents implementing the IAgentPersist interface.
+         /// What an agent throws because it can't save its data is passed on.
          /// @param pStrSave 
-         /// @return 
-         bool Save(WBFL::System::IStructuredSave* pStrSave);
+         void Save(WBFL::System::IStructuredSave* pStrSave);
 
          /// @brief Set this flag to true to save missing agent data. When missing agent data is saved,
          /// it is retained as a blob when Load is called and then saved when Save is called. If the data
@@ -423,7 +423,7 @@ namespace WBFL
          std::pair<bool, AgentError> LoadAgent(const CLSID& clsid, Agents& agents, bool bRequired = true);
          std::pair<bool, AgentError> AddAgent(std::shared_ptr<Agent> pAgent, Agents& agents);
          bool InitAgents(Agents::iterator begin, Agents::iterator end);
-         bool SaveAgentData(WBFL::System::IStructuredSave* pStrSave, Agents::iterator begin, Agents::iterator end);
+         void SaveAgentData(WBFL::System::IStructuredSave* pStrSave, Agents::iterator begin, Agents::iterator end);
          std::shared_ptr<Agent> FindAgent(const CLSID& clsid);
 
          bool m_bIntegrateWithUI = false;

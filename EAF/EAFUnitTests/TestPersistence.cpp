@@ -28,6 +28,11 @@
 
 #include "pch.h"
 #include "CppUnitTest.h"
+#include <System\ExpectThrow.h>
+#include <fstream>
+#include <map>
+#include "..\GraphManagerAgent.h"
+#include <Graphing\GraphBuilder.h>
 #include <EAF\Broker.h>
 #include <EAF\Agent.h>
 #include <EAF\DocPluginManager.h>
@@ -35,6 +40,10 @@
 #include <EAF\EAFPluginPersist.h>
 #include <EAF\EAFDocument.h>
 #include <EAF\EAFStrings.h>
+#include <EAF\EAFExceptions.h>
+#include <EAF\EAFUtilities.h>
+#include <System\XStructuredLoad.h>
+#include <System\XStructuredSave.h>
 #include <System\FileStream.h>
 #include <System\StructuredLoadXml.h>
 #include <System\StructuredSaveXml.h>
@@ -42,6 +51,7 @@
 using namespace Microsoft::VisualStudio::CppUnitTestFramework;
 using namespace WBFL::EAF;
 using LoadResult = WBFL::EAF::Broker::LoadResult;
+using WBFL::System::ExpectThrow;
 
 namespace EAFUnitTests
 {
@@ -149,16 +159,15 @@ namespace EAFUnitTests
             return Result;
          }
 
-         bool Save(WBFL::System::IStructuredSave* pStrSave) override
+         void Save(WBFL::System::IStructuredSave* pStrSave) override
          {
             if (bFailSave)
-               return false;
+               WBFL_THROW(WBFL::System::XStructuredSave, BadWrite);
 
             pStrSave->BeginUnit(_T("AgentData"), 1.0);
             pStrSave->Property(_T("Text"), Text.c_str());
             pStrSave->Property(_T("Value"), Value);
             pStrSave->EndUnit();
-            return true;
          }
 
          std::_tstring Text;
@@ -222,30 +231,28 @@ namespace EAFUnitTests
          CString GetDocumentationSetName() override { return CString(); }
          std::pair<HelpResult, CString> GetDocumentLocation(LPCTSTR lpszDocSetName, UINT nHID) override { return { HelpResult::DocSetNotFound, CString() }; }
 
-         bool Save(WBFL::System::IStructuredSave* pStrSave) override
+         void Save(WBFL::System::IStructuredSave* pStrSave) override
          {
             if (bFailSave)
-               return false;
+               WBFL_THROW(WBFL::System::XStructuredSave, BadWrite);
 
             pStrSave->BeginUnit(_T("PluginData"), 1.0);
             pStrSave->Property(_T("Text"), Text.c_str());
             pStrSave->EndUnit();
-            return true;
          }
 
-         bool Load(WBFL::System::IStructuredLoad* pStrLoad) override
+         void Load(WBFL::System::IStructuredLoad* pStrLoad) override
          {
             nLoadCalls++;
             if (bFailLoad)
-               return false;
+               THROW_LOAD(InvalidFileFormat, pStrLoad);
 
             std::_tstring text;
             if (!pStrLoad->BeginUnit(_T("PluginData")) || !pStrLoad->Property(_T("Text"), &text))
-               return false;
+               THROW_LOAD(InvalidFileFormat, pStrLoad);
 
             pStrLoad->EndUnit();
             Text = text;
-            return true;
          }
 
          std::_tstring Text;
@@ -273,7 +280,7 @@ namespace EAFUnitTests
          TempFile file;
          {
             TestBrokerHolder broker({ MakeAgentA(SpecialText, 1.5), MakeAgentB(_T("second"), -2.25) });
-            Assert::IsTrue(SaveDocument(file.Path(), [&](auto* pSave) { return broker->Save(pSave); }));
+            Assert::IsTrue(SaveDocument(file.Path(), [&](auto* pSave) { broker->Save(pSave); return true; }));
          }
 
          auto a = MakeAgentA();
@@ -291,7 +298,7 @@ namespace EAFUnitTests
          TempFile file;
          {
             TestBrokerHolder broker({ MakeAgentA(_T("a"), 1.0), MakeAgentB(_T("b"), 2.0) });
-            Assert::IsTrue(SaveDocument(file.Path(), [&](auto* pSave) { return broker->Save(pSave); }));
+            Assert::IsTrue(SaveDocument(file.Path(), [&](auto* pSave) { broker->Save(pSave); return true; }));
          }
 
          auto a = MakeAgentA();
@@ -307,7 +314,7 @@ namespace EAFUnitTests
          TempFile file;
          {
             TestBrokerHolder broker({ MakeAgentA(_T("a"), 1.0), MakeAgentB(_T("b"), 2.0) });
-            Assert::IsTrue(SaveDocument(file.Path(), [&](auto* pSave) { return broker->Save(pSave); }));
+            Assert::IsTrue(SaveDocument(file.Path(), [&](auto* pSave) { broker->Save(pSave); return true; }));
          }
 
          auto a = MakeAgentA();
@@ -319,13 +326,13 @@ namespace EAFUnitTests
          Assert::AreEqual(0, a->nLoadCalls);
       }
 
-      TEST_METHOD(Save_ReturnsFalse_WhenAnAgentFails)
+      TEST_METHOD(Save_PassesOnTheException_WhenAnAgentFails)
       {
          TempFile file;
          auto a = MakeAgentA(_T("a"), 1.0);
          a->bFailSave = true;
          TestBrokerHolder broker({ a, MakeAgentB(_T("b"), 2.0) });
-         Assert::IsFalse(SaveDocument(file.Path(), [&](auto* pSave) { return broker->Save(pSave); }));
+         ExpectThrow<WBFL::System::XStructuredSave>([&] { SaveDocument(file.Path(), [&](auto* pSave) { broker->Save(pSave); return true; }); });
       }
 
       TEST_METHOD(MissingAgentData_IsKeptWhenTheDocumentIsSavedAgain)
@@ -335,7 +342,7 @@ namespace EAFUnitTests
          TempFile file1, file2;
          {
             TestBrokerHolder broker({ MakeAgentA(_T("a"), 1.0), MakeAgentB(SpecialText, 2.0) });
-            Assert::IsTrue(SaveDocument(file1.Path(), [&](auto* pSave) { return broker->Save(pSave); }));
+            Assert::IsTrue(SaveDocument(file1.Path(), [&](auto* pSave) { broker->Save(pSave); return true; }));
          }
 
          {
@@ -345,7 +352,7 @@ namespace EAFUnitTests
             Assert::IsTrue(LoadResult::Success == LoadDocument(file1.Path(), [&](auto* pLoad) { return broker->Load(pLoad); }));
             Assert::AreEqual(std::_tstring(_T("a")), a->Text);
             a->Text = _T("a changed");
-            Assert::IsTrue(SaveDocument(file2.Path(), [&](auto* pSave) { return broker->Save(pSave); }));
+            Assert::IsTrue(SaveDocument(file2.Path(), [&](auto* pSave) { broker->Save(pSave); return true; }));
          }
 
          auto a = MakeAgentA();
@@ -365,7 +372,7 @@ namespace EAFUnitTests
          TempFile file1, file2;
          {
             TestBrokerHolder broker({ MakeAgentB(_T("b"), 2.0) });
-            Assert::IsTrue(SaveDocument(file1.Path(), [&](auto* pSave) { return broker->Save(pSave); }));
+            Assert::IsTrue(SaveDocument(file1.Path(), [&](auto* pSave) { broker->Save(pSave); return true; }));
          }
 
          {
@@ -373,7 +380,7 @@ namespace EAFUnitTests
             TestBrokerHolder broker({ a });
             Assert::IsTrue(LoadResult::Success == LoadDocument(file1.Path(), [&](auto* pLoad) { return broker->Load(pLoad); }));
             Assert::AreEqual(0, a->nLoadCalls);
-            Assert::IsTrue(SaveDocument(file2.Path(), [&](auto* pSave) { return broker->Save(pSave); }));
+            Assert::IsTrue(SaveDocument(file2.Path(), [&](auto* pSave) { broker->Save(pSave); return true; }));
          }
 
          auto b = MakeAgentB();
@@ -403,14 +410,14 @@ namespace EAFUnitTests
          TempFile file1, file2;
          {
             TestBrokerHolder broker({ MakeAgentA(_T("a"), 1.0), MakeAgentB(_T("b"), 2.0) });
-            Assert::IsTrue(SaveDocument(file1.Path(), [&](auto* pSave) { return broker->Save(pSave); }));
+            Assert::IsTrue(SaveDocument(file1.Path(), [&](auto* pSave) { broker->Save(pSave); return true; }));
          }
 
          {
             TestBrokerHolder broker({ MakeAgentA() });
             broker->SetSaveMissingAgentDataFlag(false);
             Assert::IsTrue(LoadResult::Success == LoadDocument(file1.Path(), [&](auto* pLoad) { return broker->Load(pLoad); }));
-            Assert::IsTrue(SaveDocument(file2.Path(), [&](auto* pSave) { return broker->Save(pSave); }));
+            Assert::IsTrue(SaveDocument(file2.Path(), [&](auto* pSave) { broker->Save(pSave); return true; }));
          }
 
          auto b = MakeAgentB();
@@ -472,6 +479,73 @@ namespace EAFUnitTests
       }
    };
 
+   TEST_CLASS(TestDocumentationMaps)
+   {
+      class Documentation : public IAgentDocumentationIntegration
+      {
+      public:
+         std::_tstring File;
+         std::map<UINT, CString> Topics;
+         std::_tstring GetDocumentationSetName() const override { return _T("Test"); }
+         void LoadDocumentationMap() override { EAFReadDocumentationMap(File.c_str(), Topics); }
+         std::pair<HelpResult, std::_tstring> GetDocumentLocation(UINT) const override { return { HelpResult::TopicNotFound, _T("") }; }
+      };
+
+   public:
+      TEST_METHOD(AMapIsRead)
+      {
+         TempFile file;
+         { std::ofstream map(file.Path()); map << "12 = Topic.html\n"; }
+         Documentation documentation;
+         documentation.File = file.Path();
+         LoadAgentDocumentationMap(*MakeAgentA(), documentation);
+         Assert::AreEqual(size_t(1), documentation.Topics.size());
+         Assert::IsTrue(documentation.Topics[12] == _T("Topic.html"));
+      }
+
+      TEST_METHOD(AMapThatIsntThere_DoesntStopTheDocument)
+      {
+         Documentation documentation;
+         documentation.File = _T("C:\\No such folder\\Test.dm");
+         const auto e = ExpectThrow<XUnwind>([&] { documentation.LoadDocumentationMap(); });
+         Assert::IsFalse(e.GetUserMessage().empty());
+         LoadAgentDocumentationMap(*MakeAgentA(), documentation); // logs it
+         Assert::IsTrue(documentation.Topics.empty());
+      }
+   };
+
+   TEST_CLASS(TestGraphManagerAgent)
+   {
+      class Graph : public WBFL::Graphing::GraphBuilder
+      {
+      public:
+         Graph(LPCTSTR name) { SetName(name); }
+         int InitializeGraphController(CWnd*, UINT) override { return 0; }
+         void DrawGraph(CWnd*, CDC*) override {}
+         std::unique_ptr<WBFL::Graphing::GraphBuilder> Clone() const override { return std::make_unique<Graph>(*this); }
+      };
+
+   public:
+      TEST_METHOD(AGraphWithANameInUse_CanBeAddedWithAnotherName)
+      {
+         GraphManagerAgent manager;
+         auto first = std::make_unique<Graph>(_T("Alpha"));
+         const auto* pFirst = first.get();
+         Assert::IsTrue(manager.AddGraphBuilder(std::move(first)));
+         Assert::IsTrue(manager.AddGraphBuilder(Graph(_T("Beta"))));
+         Assert::IsFalse(manager.AddGraphBuilder(Graph(_T("Beta"))));
+
+         std::unique_ptr<WBFL::Graphing::GraphBuilder> second = std::make_unique<Graph>(_T("Alpha"));
+         Assert::IsFalse(manager.AddGraphBuilder(std::move(second)));
+         Assert::AreEqual(IndexType(2), manager.GetGraphBuilderCount());
+         Assert::IsNotNull(second.get(), L"the caller still has it");
+         second->SetName(_T("Gamma"));
+         Assert::IsTrue(manager.AddGraphBuilder(std::move(second)));
+         Assert::AreEqual(IndexType(3), manager.GetGraphBuilderCount());
+         Assert::IsTrue(pFirst == &manager.GetGraphBuilder(_T("Alpha")));
+      }
+   };
+
    TEST_CLASS(TestDocPluginPersistence)
    {
    public:
@@ -482,7 +556,7 @@ namespace EAFUnitTests
             DocPluginManager mgr;
             Assert::IsTrue(mgr.AddPlugin(CLSID_PluginA, MakePlugin(_T("A"), SpecialText)));
             Assert::IsTrue(mgr.AddPlugin(CLSID_PluginB, MakePlugin(_T("B"), _T("b"))));
-            Assert::IsTrue(SaveDocument(file.Path(), [&](auto* pSave) { return mgr.SavePluginData(pSave); }));
+            Assert::IsTrue(SaveDocument(file.Path(), [&](auto* pSave) { mgr.SavePluginData(pSave); return true; }));
          }
 
          auto a = MakePlugin(_T("A"));
@@ -490,7 +564,7 @@ namespace EAFUnitTests
          DocPluginManager mgr;
          Assert::IsTrue(mgr.AddPlugin(CLSID_PluginA, a));
          Assert::IsTrue(mgr.AddPlugin(CLSID_PluginB, b));
-         Assert::IsTrue(LoadDocument(file.Path(), [&](auto* pLoad) { return mgr.LoadPluginData(pLoad); }));
+         Assert::IsTrue(LoadDocument(file.Path(), [&](auto* pLoad) { mgr.LoadPluginData(pLoad); return true; }));
          Assert::AreEqual(std::_tstring(SpecialText), a->Text);
          Assert::AreEqual(std::_tstring(_T("b")), b->Text);
       }
@@ -503,34 +577,51 @@ namespace EAFUnitTests
          auto a = MakePlugin(_T("A"));
          DocPluginManager mgr;
          Assert::IsTrue(mgr.AddPlugin(CLSID_PluginA, a));
-         Assert::IsTrue(LoadDocument(file.Path(), [&](auto* pLoad) { return mgr.LoadPluginData(pLoad); }));
+         Assert::IsTrue(LoadDocument(file.Path(), [&](auto* pLoad) { mgr.LoadPluginData(pLoad); return true; }));
          Assert::AreEqual(0, a->nLoadCalls);
       }
 
-      TEST_METHOD(Save_ReturnsFalse_WhenAPluginFails)
+      TEST_METHOD(Save_PassesOnTheException_WhenAPluginFails)
       {
          TempFile file;
          auto a = MakePlugin(_T("A"), _T("a"));
          a->bFailSave = true;
          DocPluginManager mgr;
          Assert::IsTrue(mgr.AddPlugin(CLSID_PluginA, a));
-         Assert::IsFalse(SaveDocument(file.Path(), [&](auto* pSave) { return mgr.SavePluginData(pSave); }));
+         ExpectThrow<WBFL::System::XStructuredSave>([&] { SaveDocument(file.Path(), [&](auto* pSave) { mgr.SavePluginData(pSave); return true; }); });
       }
 
-      TEST_METHOD(Load_ReturnsFalse_WhenAPluginFails)
+      TEST_METHOD(Load_PassesOnTheException_WhenAPluginFails)
       {
          TempFile file;
          {
             DocPluginManager mgr;
             Assert::IsTrue(mgr.AddPlugin(CLSID_PluginA, MakePlugin(_T("A"), _T("a"))));
-            Assert::IsTrue(SaveDocument(file.Path(), [&](auto* pSave) { return mgr.SavePluginData(pSave); }));
+            Assert::IsTrue(SaveDocument(file.Path(), [&](auto* pSave) { mgr.SavePluginData(pSave); return true; }));
          }
 
          auto a = MakePlugin(_T("A"));
          a->bFailLoad = true;
          DocPluginManager mgr;
          Assert::IsTrue(mgr.AddPlugin(CLSID_PluginA, a));
-         Assert::IsFalse(LoadDocument(file.Path(), [&](auto* pLoad) { return mgr.LoadPluginData(pLoad); }));
+         ExpectThrow<WBFL::System::XStructuredLoad>([&] { LoadDocument(file.Path(), [&](auto* pLoad) { mgr.LoadPluginData(pLoad); return true; }); });
+      }
+
+      TEST_METHOD(Load_WithAWrongPluginID_Throws)
+      {
+         TempFile file;
+         SaveDocument(file.Path(), [](auto* pSave)
+            {
+               pSave->BeginUnit(_T("Plugins"), 1.0);
+               pSave->BeginUnit(_T("Plugin"), 1.0);
+               pSave->Property(_T("CLSID"), _T("not a CLSID"));
+               pSave->EndUnit();
+               pSave->EndUnit();
+               return true;
+            });
+         DocPluginManager mgr;
+         const auto e = ExpectThrow<WBFL::System::XStructuredLoad>([&] { LoadDocument(file.Path(), [&](auto* pLoad) { mgr.LoadPluginData(pLoad); return true; }); });
+         Assert::IsTrue(e.GetReasonCode() == WBFL::System::XStructuredLoad::Reason::InvalidFileFormat);
       }
 
       TEST_METHOD(MissingPluginData_IsKeptWhenTheDocumentIsSavedAgain)
@@ -540,21 +631,21 @@ namespace EAFUnitTests
             DocPluginManager mgr;
             Assert::IsTrue(mgr.AddPlugin(CLSID_PluginA, MakePlugin(_T("A"), _T("a"))));
             Assert::IsTrue(mgr.AddPlugin(CLSID_PluginB, MakePlugin(_T("B"), SpecialText)));
-            Assert::IsTrue(SaveDocument(file1.Path(), [&](auto* pSave) { return mgr.SavePluginData(pSave); }));
+            Assert::IsTrue(SaveDocument(file1.Path(), [&](auto* pSave) { mgr.SavePluginData(pSave); return true; }));
          }
 
          {
             DocPluginManager mgr; // plug-in B isn't installed
             Assert::IsTrue(mgr.AddPlugin(CLSID_PluginA, MakePlugin(_T("A"))));
-            Assert::IsTrue(LoadDocument(file1.Path(), [&](auto* pLoad) { return mgr.LoadPluginData(pLoad); }));
-            Assert::IsTrue(SaveDocument(file2.Path(), [&](auto* pSave) { return mgr.SavePluginData(pSave); }));
+            Assert::IsTrue(LoadDocument(file1.Path(), [&](auto* pLoad) { mgr.LoadPluginData(pLoad); return true; }));
+            Assert::IsTrue(SaveDocument(file2.Path(), [&](auto* pSave) { mgr.SavePluginData(pSave); return true; }));
          }
 
          auto b = MakePlugin(_T("B"));
          DocPluginManager mgr;
          Assert::IsTrue(mgr.AddPlugin(CLSID_PluginA, MakePlugin(_T("A"))));
          Assert::IsTrue(mgr.AddPlugin(CLSID_PluginB, b));
-         Assert::IsTrue(LoadDocument(file2.Path(), [&](auto* pLoad) { return mgr.LoadPluginData(pLoad); }));
+         Assert::IsTrue(LoadDocument(file2.Path(), [&](auto* pLoad) { mgr.LoadPluginData(pLoad); return true; }));
          Assert::AreEqual(std::_tstring(SpecialText), b->Text);
       }
 
@@ -565,19 +656,19 @@ namespace EAFUnitTests
          {
             DocPluginManager mgr;
             Assert::IsTrue(mgr.AddPlugin(CLSID_PluginB, MakePlugin(_T("B"), SpecialText)));
-            Assert::IsTrue(SaveDocument(file1.Path(), [&](auto* pSave) { return mgr.SavePluginData(pSave); }));
+            Assert::IsTrue(SaveDocument(file1.Path(), [&](auto* pSave) { mgr.SavePluginData(pSave); return true; }));
          }
 
          {
             DocPluginManager mgr;
-            Assert::IsTrue(LoadDocument(file1.Path(), [&](auto* pLoad) { return mgr.LoadPluginData(pLoad); }));
-            Assert::IsTrue(SaveDocument(file2.Path(), [&](auto* pSave) { return mgr.SavePluginData(pSave); }));
+            Assert::IsTrue(LoadDocument(file1.Path(), [&](auto* pLoad) { mgr.LoadPluginData(pLoad); return true; }));
+            Assert::IsTrue(SaveDocument(file2.Path(), [&](auto* pSave) { mgr.SavePluginData(pSave); return true; }));
          }
 
          auto b = MakePlugin(_T("B"));
          DocPluginManager mgr;
          Assert::IsTrue(mgr.AddPlugin(CLSID_PluginB, b));
-         Assert::IsTrue(LoadDocument(file2.Path(), [&](auto* pLoad) { return mgr.LoadPluginData(pLoad); }));
+         Assert::IsTrue(LoadDocument(file2.Path(), [&](auto* pLoad) { mgr.LoadPluginData(pLoad); return true; }));
          Assert::AreEqual(1, b->nLoadCalls);
          Assert::AreEqual(std::_tstring(SpecialText), b->Text);
       }
@@ -589,22 +680,22 @@ namespace EAFUnitTests
             DocPluginManager mgr;
             Assert::IsTrue(mgr.AddPlugin(CLSID_PluginA, MakePlugin(_T("A"), _T("a"))));
             Assert::IsTrue(mgr.AddPlugin(CLSID_PluginB, MakePlugin(_T("B"), _T("b"))));
-            Assert::IsTrue(SaveDocument(file1.Path(), [&](auto* pSave) { return mgr.SavePluginData(pSave); }));
+            Assert::IsTrue(SaveDocument(file1.Path(), [&](auto* pSave) { mgr.SavePluginData(pSave); return true; }));
          }
 
          {
             DocPluginManager mgr;
             mgr.SetSaveMissingPluginDataFlag(FALSE);
             Assert::IsTrue(mgr.AddPlugin(CLSID_PluginA, MakePlugin(_T("A"))));
-            Assert::IsTrue(LoadDocument(file1.Path(), [&](auto* pLoad) { return mgr.LoadPluginData(pLoad); }));
-            Assert::IsTrue(SaveDocument(file2.Path(), [&](auto* pSave) { return mgr.SavePluginData(pSave); }));
+            Assert::IsTrue(LoadDocument(file1.Path(), [&](auto* pLoad) { mgr.LoadPluginData(pLoad); return true; }));
+            Assert::IsTrue(SaveDocument(file2.Path(), [&](auto* pSave) { mgr.SavePluginData(pSave); return true; }));
          }
 
          auto b = MakePlugin(_T("B"));
          DocPluginManager mgr;
          Assert::IsTrue(mgr.AddPlugin(CLSID_PluginA, MakePlugin(_T("A"))));
          Assert::IsTrue(mgr.AddPlugin(CLSID_PluginB, b));
-         Assert::IsTrue(LoadDocument(file2.Path(), [&](auto* pLoad) { return mgr.LoadPluginData(pLoad); }));
+         Assert::IsTrue(LoadDocument(file2.Path(), [&](auto* pLoad) { mgr.LoadPluginData(pLoad); return true; }));
          Assert::AreEqual(0, b->nLoadCalls);
       }
    };

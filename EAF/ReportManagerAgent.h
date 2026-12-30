@@ -59,7 +59,7 @@ namespace WBFL
 
          // IReportManager
       public:
-         void AddReportBuilder(std::shared_ptr<WBFL::ReportMgr::ReportBuilder>& pReportBuilder) override;
+         [[nodiscard]] bool AddReportBuilder(std::shared_ptr<WBFL::ReportMgr::ReportBuilder>& pReportBuilder) override;
          IndexType GetReportBuilderCount(bool bIncludeHidden) const override;
          std::shared_ptr<WBFL::ReportMgr::ReportBuilder> FindReportBuilder(LPCTSTR strReportName) override;
          std::shared_ptr<WBFL::ReportMgr::ReportBuilder> FindReportBuilder(const std::_tstring& strReportName) override;

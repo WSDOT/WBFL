@@ -25,6 +25,7 @@
 #include <EAF\DocPluginManager.h>
 #include <EAF\EAFPluginPersist.h>
 #include <EAF\EAFDocument.h>
+#include <System\XStructuredLoad.h>
 
 using namespace WBFL::EAF;
 
@@ -38,11 +39,11 @@ BOOL DocPluginManager::GetSaveMissingPluginDataFlag()
    return m_bSaveMissingPluginData;
 }
 
-bool DocPluginManager::SavePluginData(WBFL::System::IStructuredSave* pStrSave)
+void DocPluginManager::SavePluginData(WBFL::System::IStructuredSave* pStrSave)
 {
    // nothing to save; data kept for missing plug-ins must still be saved when no plug-in is loaded
    if (m_Plugins.empty() && (m_MissingPluginData.empty() || !m_bSaveMissingPluginData))
-      return true;
+      return;
 
    pStrSave->BeginUnit(_T("Plugins"), 1.0);
 
@@ -55,8 +56,7 @@ bool DocPluginManager::SavePluginData(WBFL::System::IStructuredSave* pStrSave)
 
          pStrSave->Property(_T("CLSID"), EAFStringFromCLSID(clsid).c_str());
 
-         if (!persist->Save(pStrSave))
-            return false;
+         persist->Save(pStrSave); // throws if it can't
 
          pStrSave->EndUnit();
       }
@@ -68,14 +68,12 @@ bool DocPluginManager::SavePluginData(WBFL::System::IStructuredSave* pStrSave)
    }
 
    pStrSave->EndUnit();
-
-   return true;
 }
 
-bool DocPluginManager::LoadPluginData(WBFL::System::IStructuredLoad* pStrLoad)
+void DocPluginManager::LoadPluginData(WBFL::System::IStructuredLoad* pStrLoad)
 {
    if (!pStrLoad->BeginUnit(_T("Plugins")))
-      return true; // it is ok if there isn't any plugins data
+      return; // it is ok if there isn't any plugins data
 
    // until we run out of "Plugin" units
    while (pStrLoad->BeginUnit(_T("Plugin")))
@@ -83,11 +81,11 @@ bool DocPluginManager::LoadPluginData(WBFL::System::IStructuredLoad* pStrLoad)
       // get CLSID of the plugin
       std::_tstring strCLSID;
       if (!pStrLoad->Property(_T("CLSID"), &strCLSID))
-         return false;
+         THROW_LOAD(InvalidFileFormat, pStrLoad);
 
       CLSID clsid;
       if (FAILED(::CLSIDFromString(strCLSID.c_str(), &clsid)))
-         return false;
+         THROW_LOAD(InvalidFileFormat, pStrLoad);
 
       // get the plugin
       Plugins::iterator found = m_Plugins.find(clsid);
@@ -97,8 +95,7 @@ bool DocPluginManager::LoadPluginData(WBFL::System::IStructuredLoad* pStrLoad)
          auto persist = std::dynamic_pointer_cast<IPluginPersist>(plugin);
          if (persist)
          {
-            if (!persist->Load(pStrLoad))
-               return false;
+            persist->Load(pStrLoad); // throws if it can't
          }
          else
          {
@@ -117,6 +114,4 @@ bool DocPluginManager::LoadPluginData(WBFL::System::IStructuredLoad* pStrLoad)
    };
 
    pStrLoad->EndUnit(); // Plugins
-
-   return true;
 }

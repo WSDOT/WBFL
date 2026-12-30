@@ -25,6 +25,7 @@
 #include <EAF\EAFUtilities.h>
 #include <EAF\EAFBrokerDocument.h>
 #include <EAF\StatusItem.h>
+#include <EAF\EAFExceptions.h>
 
 #include "ManagePluginsDlg.h"
 #include "StatusMessageDialog.h"
@@ -388,6 +389,16 @@ BOOL EAFLoadDocumentationMap(LPCTSTR lpszDocMapFile,std::map<UINT,CString>& topi
    }
 
    return TRUE;
+}
+
+void EAFReadDocumentationMap(LPCTSTR lpszDocMapFile,std::map<UINT,CString>& topicMap)
+{
+   if ( !EAFLoadDocumentationMap(lpszDocMapFile,topicMap) )
+   {
+      WBFL::EAF::XUnwind e(WBFL::EAF::XUnwind::Reason::General, _T(__FILE__), __LINE__, { { _T("file"), lpszDocMapFile } });
+      e.SetUserMessage(_T("The help topics can't be read."));
+      throw e;
+   }
 }
 
 CString EAFGetDocumentationMapFile(LPCTSTR lpszDocSetName,LPCTSTR lpszDocumentationURL)

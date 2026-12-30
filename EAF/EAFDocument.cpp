@@ -886,9 +886,9 @@ BOOL CEAFDocument::OpenTheDocument(LPCTSTR lpszPathName)
             }
 
             // If this document type supports plugins, load the plug in data
-            if (GetDocumentPluginCATID() != CLSID_NULL && !GetDocPluginMgr()->LoadPluginData(&load))
+            if (GetDocumentPluginCATID() != CLSID_NULL)
             {
-               return PersistenceError::Unknown;
+               GetDocPluginMgr()->LoadPluginData(&load);
             }
 
             CloseDocumentRootNode(&load);
@@ -1149,11 +1149,7 @@ BOOL CEAFDocument::SaveTheDocument(LPCTSTR lpszPathName)
       // If this document type supports plugins, save the plug in data
       if ( GetDocumentPluginCATID() != CLSID_NULL )
       {
-         if ( !GetDocPluginMgr()->SavePluginData(&save) )
-         {
-            HandleSaveDocumentError( PersistenceError::Unknown, strFile );
-            return FALSE;
-         }
+         GetDocPluginMgr()->SavePluginData(&save);
       }
 
       CloseDocumentRootNode(&save);

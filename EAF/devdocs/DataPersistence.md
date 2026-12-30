@@ -73,9 +73,12 @@ class EAFCLASS IAgentPersist
 {
 public:
    virtual WBFL::EAF::Broker::LoadResult Load(WBFL::System::IStructuredLoad* pStrLoad) = 0;
-   virtual bool Save(WBFL::System::IStructuredSave* pStrSave) = 0;
+   virtual void Save(WBFL::System::IStructuredSave* pStrSave) = 0;
 };
 ~~~
+`Save` returns nothing. If your data can't be saved, throw, for example `WBFL::System::XStructuredSave`: nothing is saved then, and
+the user's file stays as it was. The functions of `IStructuredSave` throw by themselves if they can't write.
+
 `IStructuredLoad`/`IStructuredSave` (`Include\System\IStructuredLoad.h`/`IStructuredSave.h`) are the
 native, typed structured-storage interfaces. Reading and writing a property is a direct,
 type-overloaded call:
@@ -96,12 +99,11 @@ WBFL::EAF::Broker::LoadResult CMyAgent::Load(WBFL::System::IStructuredLoad* pStr
    return WBFL::EAF::Broker::LoadResult::Success;
 }
 
-bool CMyAgent::Save(WBFL::System::IStructuredSave* pStrSave)
+void CMyAgent::Save(WBFL::System::IStructuredSave* pStrSave)
 {
    pStrSave->BeginUnit(_T("MyAgentData"), 1.0);
    pStrSave->Property(_T("Answer"), m_Answer);
    pStrSave->EndUnit();
-   return true;
 }
 ~~~
 `Property` has overloads for `LPCTSTR`/`std::_tstring`, `Float64`, the signed/unsigned integer
@@ -156,13 +158,14 @@ A document plug-in persists its data by implementing `WBFL::EAF::IPluginPersist`
 class IPluginPersist
 {
 public:
-   virtual bool Save(WBFL::System::IStructuredSave* pStrSave) = 0;
-   virtual bool Load(WBFL::System::IStructuredLoad* pStrLoad) = 0;
+   virtual void Save(WBFL::System::IStructuredSave* pStrSave) = 0;
+   virtual void Load(WBFL::System::IStructuredLoad* pStrLoad) = 0;
 };
 ~~~
 `DocPluginManager` writes a `"Plugins"` unit holding one `"Plugin"` unit per plug-in, tagged with the
 plug-in's CLSID, just as the Broker does for agents. A file without a `"Plugins"` unit loads normally.
-A plug-in returning `false` stops the load or save, and the document reports `Unknown`. Data for a
+A plug-in that can't save or load its data throws (`XStructuredSave`, or `THROW_LOAD(InvalidFileFormat, pStrLoad)`). This stops
+the save or load, and the document tells the user why. Data for a
 plug-in that isn't installed is kept and saved again, as for agents, even when no plug-in is loaded
 at all.
 

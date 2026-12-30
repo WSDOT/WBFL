@@ -55,11 +55,13 @@ namespace WBFL
          /// Returns true if graph names are sorted
          bool SortByName() const;
 
-         /// Adds a graph builder to the manager. Makes a clone of the graph builder
-         bool AddGraphBuilder(const GraphBuilder& graphBuilder);
+         /// Adds a graph builder to the manager. Makes a clone of the graph builder.
+         /// Returns false if there is already a graph builder with this name. Nothing is added then.
+         [[nodiscard]] bool AddGraphBuilder(const GraphBuilder& graphBuilder);
 
          /// Adds a graph builder to the manager.
-         bool AddGraphBuilder(std::unique_ptr<GraphBuilder>&& pGraphBuilder);
+         /// Returns false if there is already a graph builder with this name. pGraphBuilder is unchanged then.
+         [[nodiscard]] bool AddGraphBuilder(std::unique_ptr<GraphBuilder>&& pGraphBuilder);
 
          /// Returns the number of builders
          IndexType GetGraphBuilderCount() const;

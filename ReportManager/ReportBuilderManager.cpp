@@ -24,6 +24,7 @@
 #include "stdafx.h"
 #include "ReportManager.h"
 #include <ReportManager\ReportBuilderManager.h>
+#include <System\Checks.h>
 #include <Reporter\Reporter.h>
 #include "ReportDlg.h"
 
@@ -41,10 +42,11 @@ void ReportBuilderManager::ClearAll()
    m_RptBuilders.clear();
 }
 
-void ReportBuilderManager::AddReportBuilder(std::shared_ptr<ReportBuilder>& pRptBuilder)
+bool ReportBuilderManager::AddReportBuilder(std::shared_ptr<ReportBuilder>& pRptBuilder)
 {
+   PRECONDITION_NOT_NULL(pRptBuilder);
    std::_tstring strName = pRptBuilder->GetName();
-   m_RptBuilders.insert( std::make_pair( strName, pRptBuilder ) );
+   return m_RptBuilders.insert( std::make_pair( strName, pRptBuilder ) ).second;
 }
 
 IndexType ReportBuilderManager::GetReportBuilderCount(bool bIncludeHidden) const

@@ -209,8 +209,7 @@ void HeadlessDocument::Save(const std::filesystem::path& file)
       save.BeginSave(&stream);
       save.BeginUnit(m_Format.RootName.c_str(), m_Format.RootVersion);
       save.Property(_T("Version"), m_Format.ProgramVersion.c_str());
-      if (!m_pBroker->Save(&save))
-         return false;
+      m_pBroker->Save(&save); // throws if it can't
       save.EndUnit();
       save.EndSave();
       return true;

@@ -86,7 +86,7 @@ namespace EAFUnitTests
             pTransactions->SetEditTarget(&Input);
             GET_IFACE(IEAFReportManager, pReportManager);
             auto pReport = std::make_shared<WBFL::ReportMgr::ReportBuilder>(_T("Values"));
-            pReportManager->AddReportBuilder(pReport);
+            VERIFY(pReportManager->AddReportBuilder(pReport));
             return true;
          }
 
@@ -101,10 +101,9 @@ namespace EAFUnitTests
             return Broker::LoadResult::Success;
          }
 
-         bool Save(WBFL::System::IStructuredSave* pSave) override
+         void Save(WBFL::System::IStructuredSave* pSave) override
          {
             pSave->Property(_T("Value"), (long)Input.Value.Get());
-            return true;
          }
       };
 

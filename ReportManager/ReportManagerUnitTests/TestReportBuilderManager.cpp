@@ -15,7 +15,7 @@ namespace ReportManagerUnitTests
       {
          auto mgr = ReportBuilderManager::Create();
          auto builder = std::make_shared<ReportBuilder>(_T("Alpha"));
-         mgr->AddReportBuilder(builder);
+         Assert::IsTrue(mgr->AddReportBuilder(builder));
          return mgr;
       }
    }
@@ -23,6 +23,16 @@ namespace ReportManagerUnitTests
    TEST_CLASS(TestReportBuilderManager)
    {
    public:
+      TEST_METHOD(AddReportBuilder_NameInUse_ReturnsFalse)
+      {
+         auto mgr = CreateManagerWithAlpha();
+         const auto first = mgr->FindReportBuilder(_T("Alpha"));
+         auto second = std::make_shared<ReportBuilder>(_T("Alpha"));
+         Assert::IsFalse(mgr->AddReportBuilder(second));
+         Assert::IsTrue(first == mgr->FindReportBuilder(_T("Alpha")));
+         Assert::AreEqual(IndexType(1), mgr->GetReportBuilderCount(true));
+      }
+
       TEST_METHOD(FindReportBuilder_UnknownName_ReturnsNull)
       {
          auto mgr = CreateManagerWithAlpha();

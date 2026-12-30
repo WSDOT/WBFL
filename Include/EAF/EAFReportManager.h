@@ -35,8 +35,9 @@ DEFINE_GUID(IID_IEAFReportManager,
 class IEAFReportManager
 {
 public:
-   /// @brief Adds a new report to the application. pReportBuilder is moved-from/emptied by this call.
-   virtual void AddReportBuilder(std::shared_ptr<WBFL::ReportMgr::ReportBuilder>&pReportBuilder) = 0;
+   /// @brief Adds a new report to the application. The name of a report is its identity.
+   /// @return false if there is already a report with this name. Nothing is added then. Make the report with another name and add it again.
+   [[nodiscard]] virtual bool AddReportBuilder(std::shared_ptr<WBFL::ReportMgr::ReportBuilder>&pReportBuilder) = 0;
 
    /// @brief Number of registered reports
    virtual IndexType GetReportBuilderCount(bool bIncludeHidden = false) const = 0;

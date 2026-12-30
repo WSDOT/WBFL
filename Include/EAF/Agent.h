@@ -111,10 +111,10 @@ namespace WBFL
          /// @return
          virtual WBFL::EAF::Broker::LoadResult Load(WBFL::System::IStructuredLoad* pStrLoad) = 0;
 
-         /// @brief Called to save the agent's data
+         /// @brief Called to save the agent's data. Throws if the data can't be saved, for example WBFL::System::XStructuredSave.
+         /// Nothing is saved then, and the user's file stays as it was.
          /// @param pStrSave
-         /// @return
-         virtual bool Save(WBFL::System::IStructuredSave* pStrSave) = 0;
+         virtual void Save(WBFL::System::IStructuredSave* pStrSave) = 0;
       };
 
       /// @brief Interface to be implemented by agents that integrate with the application's user interface
@@ -123,22 +123,21 @@ namespace WBFL
       public:
          /// @brief Called by the framework to allow the agent to integrate or remove its user interface elements
          /// @param bIntegrate True when integrating. False when the agent needs to remove its interface elements
-         /// @return 
-         virtual bool IntegrateWithUI(bool bIntegrate) = 0;
+         virtual void IntegrateWithUI(bool bIntegrate) = 0;
       };
 
       /// @brief Interface to be implemented by agents that integrate with the application's reporting system
       class EAFCLASS IAgentReportingIntegration
       {
       public:
-         virtual bool IntegrateWithReporting(bool bIntegrate) = 0;
+         virtual void IntegrateWithReporting(bool bIntegrate) = 0;
       };
 
       /// @brief Interface to be implemented by agents that integrate with the application's graphing system
       class EAFCLASS IAgentGraphingIntegration
       {
       public:
-         virtual bool IntegrateWithGraphing(bool bIntegrate) = 0;
+         virtual void IntegrateWithGraphing(bool bIntegrate) = 0;
       };
 
       /// @brief Interface to be implemented by agents that integrate with the application's documentation system
@@ -148,15 +147,18 @@ namespace WBFL
          /// @brief Returns the documentation set name
          virtual std::_tstring GetDocumentationSetName() const = 0;
 
-         /// @brief Loads the documentation map
-         /// @return true if the map was loaded
-         virtual bool LoadDocumentationMap() = 0;
+         /// @brief Loads the documentation map. Throws WBFL::EAF::XUnwind if it can't be read (EAFReadDocumentationMap does this).
+         /// The framework logs that and goes on: the agent works without its help topics.
+         virtual void LoadDocumentationMap() = 0;
 
          /// @brief Gets the URL of the documentation for its ID
          /// @param nHID Help topic identifier
          /// @return Result information and URL
          virtual std::pair<WBFL::EAF::HelpResult,std::_tstring> GetDocumentLocation(UINT nHID) const = 0;
       };
+
+      /// @brief Loads the documentation map of an agent. If it can't be read, that is logged as a warning, and the agent has no help topics.
+      EAFFUNC void LoadAgentDocumentationMap(const Agent& agent, IAgentDocumentationIntegration& documentation);
    };
 };
 

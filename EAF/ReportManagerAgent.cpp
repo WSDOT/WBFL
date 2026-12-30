@@ -23,6 +23,7 @@
 
 // ReportManager.cpp : Implementation of CReportManagerAgent
 #include "stdafx.h"
+#include <System\Logger.h>
 #include "ReportManagerAgent.h"
 #include "AgentTools.h"
 
@@ -42,9 +43,13 @@ CLSID ReportManagerAgent::GetCLSID() const
 //
 // IReportManager
 //
-void ReportManagerAgent::AddReportBuilder(std::shared_ptr<WBFL::ReportMgr::ReportBuilder>& pReportBuilder)
+bool ReportManagerAgent::AddReportBuilder(std::shared_ptr<WBFL::ReportMgr::ReportBuilder>& pReportBuilder)
 {
-   m_pRptMgr->AddReportBuilder(pReportBuilder);
+   if (m_pRptMgr->AddReportBuilder(pReportBuilder)) return true;
+
+   // The caller can choose another name. If it doesn't, the log says why a report is missing.
+   WBFL_LOG(_T("EAF.ReportManager"), Warning, _T("The report {} wasn't added, because there is already a report with this name"), pReportBuilder->GetName());
+   return false;
 }
 
 IndexType ReportManagerAgent::GetReportBuilderCount(bool bIncludeHidden) const

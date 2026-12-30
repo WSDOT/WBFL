@@ -36,10 +36,12 @@ public:
    /// @brief Controls whether registered graphs are listed alphabetically (true) or in registration order (false)
    virtual void SortByName(bool bSort) = 0;
 
-   /// @brief Adds a new graph, copying pRptBuilder
-   virtual bool AddGraphBuilder(const WBFL::Graphing::GraphBuilder& pRptBuilder) = 0;
-   /// @brief Adds a new graph, taking ownership of pGraphBuilder
-   virtual bool AddGraphBuilder(std::unique_ptr<WBFL::Graphing::GraphBuilder>&& pGraphBuilder) = 0;
+   /// @brief Adds a new graph, copying pRptBuilder. The name of a graph is its identity.
+   /// @return false if there is already a graph with this name. Nothing is added then. Choose another name and add it again.
+   [[nodiscard]] virtual bool AddGraphBuilder(const WBFL::Graphing::GraphBuilder& pRptBuilder) = 0;
+   /// @brief Adds a new graph, taking ownership of pGraphBuilder. 
+   /// @return false if there is already a graph with this name. pGraphBuilder is unchanged then: give it another name (SetName) and add it again.
+   [[nodiscard]] virtual bool AddGraphBuilder(std::unique_ptr<WBFL::Graphing::GraphBuilder>&& pGraphBuilder) = 0;
 
    /// @brief Number of registered graphs
    virtual IndexType GetGraphBuilderCount() const = 0;

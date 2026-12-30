@@ -47,8 +47,8 @@ namespace WBFL
          /// Removes all report builders
          void ClearAll();
 
-         /// Adds a report builder
-         void AddReportBuilder(std::shared_ptr<ReportBuilder>& pRptBuilder);
+         /// Adds a report builder. Returns false if there is already a report builder with this name. Nothing is added then.
+         [[nodiscard]] bool AddReportBuilder(std::shared_ptr<ReportBuilder>& pRptBuilder);
 
          /// Returns the number of report builders
          IndexType GetReportBuilderCount(

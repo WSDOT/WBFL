@@ -40,7 +40,7 @@ namespace WBFL
          0x1611AC48, 0xFDC6, 0x4f3d, 0xAE, 0x54, 0xDB, 0x9F, 0x76, 0x15, 0x82, 0x1D);
 
       /// @brief A specialized agent that implements the IEAFGraphManager interface
-      class GraphManagerAgent : public WBFL::EAF::Agent,
+      class EAFCLASS GraphManagerAgent : public WBFL::EAF::Agent,
          public IEAFGraphManager
       {
       public:
@@ -58,8 +58,8 @@ namespace WBFL
       // IEAFGraphManager
       public:
          void SortByName(bool bSort) override;
-         bool AddGraphBuilder(const WBFL::Graphing::GraphBuilder& graphBuilder) override;
-         bool AddGraphBuilder(std::unique_ptr<WBFL::Graphing::GraphBuilder>&& pGraphBuilder) override;
+         [[nodiscard]] bool AddGraphBuilder(const WBFL::Graphing::GraphBuilder& graphBuilder) override;
+         [[nodiscard]] bool AddGraphBuilder(std::unique_ptr<WBFL::Graphing::GraphBuilder>&& pGraphBuilder) override;
          IndexType GetGraphBuilderCount() const override;
          WBFL::Graphing::GraphBuilder& GetGraphBuilder(IndexType index) override;
          WBFL::Graphing::GraphBuilder& GetGraphBuilder(LPCTSTR strGraphName) override;

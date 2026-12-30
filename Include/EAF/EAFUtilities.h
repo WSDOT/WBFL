@@ -80,5 +80,8 @@ EAFFUNC CString EAFGetDocumentationMapFile(LPCTSTR lpszDocSetName,LPCTSTR lpszDo
 // returns TRUE if successful
 EAFFUNC BOOL EAFLoadDocumentationMap(LPCTSTR lpszDocMapFile,std::map<UINT,CString>& topicMap);
 
+// The same, but throws WBFL::EAF::XUnwind if the file can't be read. For implementations of LoadDocumentationMap in agents and plug-ins.
+EAFFUNC void EAFReadDocumentationMap(LPCTSTR lpszDocMapFile,std::map<UINT,CString>& topicMap);
+
 // Returns true if more than one instance of the current program is running. This is a bad condition for updating configurations
 EAFFUNC bool EAFAreOtherProgramInstancesRunning();

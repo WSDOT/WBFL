@@ -12,8 +12,12 @@ GET_IFACE(IEAFReportManager, pRptMgr);
 auto pRptBuilder = std::make_shared<WBFL::ReportMgr::ReportBuilder>(_T("My Report"));
 pRptBuilder->SetTitlePageBuilder(std::make_shared<CMyTitlePageBuilder>());
 pRptBuilder->AddChapterBuilder(std::make_shared<CMyChapterBuilder>());
-pRptMgr->AddReportBuilder(pRptBuilder);
+bool bAdded = pRptMgr->AddReportBuilder(pRptBuilder);
 ~~~
+The name of a report is its identity. `AddReportBuilder` returns `false` if there is already a report with this name, for example from
+another extension. Nothing is added then. Make the report with another name and add it again.
+`ExampleExtensionAgent::RegisterReports()` shows how. Graphs work the same way.
+
 A report also needs a `ReportSpecificationBuilder`
 (`pRptBuilder->SetReportSpecificationBuilder(...)`) - see \ref WBFL_Reporting_Specifications
 "Report Specifications" for what it's responsible for, and \ref WBFL_EAF_Reporting_QuickReports

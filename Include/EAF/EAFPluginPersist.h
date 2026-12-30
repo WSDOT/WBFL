@@ -43,11 +43,11 @@ namespace WBFL
       public:
          virtual ~IPluginPersist() = default;
 
-         /// Saves the plug-in's data. Returns false if it couldn't.
-         virtual bool Save(WBFL::System::IStructuredSave* pStrSave) = 0;
+         /// Saves the plug-in's data. Throws if it can't be saved, for example WBFL::System::XStructuredSave.
+         virtual void Save(WBFL::System::IStructuredSave* pStrSave) = 0;
 
-         /// Loads the plug-in's data. Returns false if it couldn't.
-         virtual bool Load(WBFL::System::IStructuredLoad* pStrLoad) = 0;
+         /// Loads the plug-in's data. Throws if it can't be loaded, for example WBFL::System::XStructuredLoad (THROW_LOAD).
+         virtual void Load(WBFL::System::IStructuredLoad* pStrLoad) = 0;
       };
    };
 };

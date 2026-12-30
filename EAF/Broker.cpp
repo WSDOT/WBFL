@@ -28,6 +28,7 @@
 #include <EAF\Agent.h>
 #include <EAF\ComponentManager.h>
 #include <EAF\EAFUtilities.h>
+#include <EAF\EAFExceptions.h>
 
 #include <algorithm>
 #include <mutex>
@@ -46,6 +47,20 @@ namespace
    void RemoveCurrentBroker(const Broker* pBroker)
    {
       std::erase_if(g_CurrentBrokers, [pBroker](const auto& other) { const auto p = other.lock(); return p == nullptr || p.get() == pBroker; });
+   }
+}
+
+// The agent works without its help topics, so a map that can't be read doesn't stop the document from opening
+void WBFL::EAF::LoadAgentDocumentationMap(const Agent& agent, IAgentDocumentationIntegration& documentation)
+{
+   try
+   {
+      documentation.LoadDocumentationMap();
+   }
+   catch (WBFL::EAF::XUnwind& e)
+   {
+      e.AddContextField({ _T("agent"), agent.GetName() });
+      WBFL::System::Logger::Exception(_T("EAF.Documentation"), e, WBFL::System::LogSeverity::Warning);
    }
 }
 
@@ -100,7 +115,7 @@ HRESULT Integrate(bool bIntegrating, bool bIntegrateWithUI, bool bIntegrateWithR
             std::_tstringstream os;
             os << _T("Agent: ") << agent->GetName() << _T(" - integrating with Documentation");
             WBFL::System::Logger::Debug(os.str());
-            pUI->LoadDocumentationMap();
+            LoadAgentDocumentationMap(*agent, *pUI);
          }
       }
 
@@ -464,14 +479,12 @@ WBFL::EAF::Broker::LoadResult Broker::Load(WBFL::System::IStructuredLoad* pStrLo
    return max_result;
 }
 
-bool Broker::Save(WBFL::System::IStructuredSave* pStrSave)
+void Broker::Save(WBFL::System::IStructuredSave* pStrSave)
 {
    pStrSave->BeginUnit(_T("Broker"), 1.0);
-   if (!SaveAgentData(pStrSave, m_Agents.begin(), m_Agents.end()))
-      return false;
+   SaveAgentData(pStrSave, m_Agents.begin(), m_Agents.end());
 
-   if (!SaveAgentData(pStrSave, m_ExtensionAgents.begin(), m_ExtensionAgents.end()))
-      return false;
+   SaveAgentData(pStrSave, m_ExtensionAgents.begin(), m_ExtensionAgents.end());
 
    if (m_bSaveMissingAgentData)
    {
@@ -482,7 +495,6 @@ bool Broker::Save(WBFL::System::IStructuredSave* pStrSave)
    }
 
    pStrSave->EndUnit(); // Broker
-   return true;
 }
 
 void Broker::SetSaveMissingAgentDataFlag(bool bSet)
@@ -772,7 +784,7 @@ bool Broker::InitAgents(Agents::iterator begin, Agents::iterator end)
    return true;
 }
 
-bool Broker::SaveAgentData(WBFL::System::IStructuredSave* pStrSave, Agents::iterator begin, Agents::iterator end)
+void Broker::SaveAgentData(WBFL::System::IStructuredSave* pStrSave, Agents::iterator begin, Agents::iterator end)
 {
    while (begin != end)
    {
@@ -786,16 +798,13 @@ bool Broker::SaveAgentData(WBFL::System::IStructuredSave* pStrSave, Agents::iter
          // capture the class id of the agent
          pStrSave->Property(_T("CLSID"), EAFStringFromCLSID(key.second).c_str());
 
-         if (!persist->Save(pStrSave)) // agent to save its own data
-            return false;
+         persist->Save(pStrSave); // agent to save its own data. Throws if it can't
 
          pStrSave->EndUnit(); // end of "Agent" unit
       }
 
       begin++;
    }
-
-   return true;
 }
 
 std::shared_ptr<Agent> Broker::FindAgent(const CLSID& clsid)

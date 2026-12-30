@@ -25,6 +25,8 @@
 #include "stdafx.h"
 #include "GraphManagerAgent.h"
 #include "AgentTools.h"
+#include <System\Checks.h>
+#include <System\Logger.h>
 
 using namespace WBFL::EAF;
 
@@ -51,12 +53,18 @@ void GraphManagerAgent::SortByName(bool bSort)
 
 bool GraphManagerAgent::AddGraphBuilder(const WBFL::Graphing::GraphBuilder& graphBuilder)
 {
-   return m_GraphManager.AddGraphBuilder(graphBuilder);
+   return AddGraphBuilder(graphBuilder.Clone());
 }
 
 bool GraphManagerAgent::AddGraphBuilder(std::unique_ptr<WBFL::Graphing::GraphBuilder>&& pGraphBuilder)
 {
-   return m_GraphManager.AddGraphBuilder(std::move(pGraphBuilder));
+   PRECONDITION_NOT_NULL(pGraphBuilder);
+   const std::_tstring name = pGraphBuilder->GetName(); // the graph manager takes the builder
+   if (m_GraphManager.AddGraphBuilder(std::move(pGraphBuilder))) return true;
+
+   // The caller can choose another name. If it doesn't, the log says why a graph is missing.
+   WBFL_LOG(_T("EAF.GraphManager"), Warning, _T("The graph {} wasn't added, because there is already a graph with this name"), name);
+   return false;
 }
 
 IndexType GraphManagerAgent::GetGraphBuilderCount() const

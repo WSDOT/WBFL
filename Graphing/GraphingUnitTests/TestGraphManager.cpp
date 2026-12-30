@@ -1,6 +1,7 @@
 #include "pch.h"
 #include "CppUnitTest.h"
 #include <System/ExpectThrow.h>
+#include <tuple>
 
 using namespace Microsoft::VisualStudio::CppUnitTestFramework;
 using namespace WBFL::Graphing;
@@ -58,7 +59,7 @@ namespace GraphingUnitTests
 		TEST_METHOD(GetGraphBuilder_IndexPastEnd_Precondition)
 		{
 			GraphManager mgr;
-			mgr.AddGraphBuilder(TestGB(_T("Alpha")));
+			Assert::IsTrue(mgr.AddGraphBuilder(TestGB(_T("Alpha"))));
 
 			auto e = ExpectThrow<XProgrammingError>([&] { mgr.GetGraphBuilder((IndexType)1); });
 			Assert::IsTrue(e.GetReasonCode() == XProgrammingError::Reason::IndexOutOfRange);
@@ -67,7 +68,7 @@ namespace GraphingUnitTests
 		TEST_METHOD(GetGraphBuilder_UnknownName_Precondition)
 		{
 			GraphManager mgr;
-			mgr.AddGraphBuilder(TestGB(_T("Alpha")));
+			Assert::IsTrue(mgr.AddGraphBuilder(TestGB(_T("Alpha"))));
 
 			auto e = ExpectThrow<XProgrammingError>([&] { mgr.GetGraphBuilder(_T("Junk")); });
 			Assert::IsTrue(e.GetReasonCode() == XProgrammingError::Reason::NotFound);
@@ -76,7 +77,7 @@ namespace GraphingUnitTests
 		TEST_METHOD(GetMenuBitmap_UnknownName_Precondition)
 		{
 			GraphManager mgr;
-			mgr.AddGraphBuilder(TestGB(_T("Alpha")));
+			Assert::IsTrue(mgr.AddGraphBuilder(TestGB(_T("Alpha"))));
 
 			auto e = ExpectThrow<XProgrammingError>([&] { mgr.GetMenuBitmap(_T("Junk")); });
 			Assert::IsTrue(e.GetReasonCode() == XProgrammingError::Reason::NotFound);
@@ -85,7 +86,7 @@ namespace GraphingUnitTests
 		TEST_METHOD(RemoveGraphBuilder_IndexPastEnd_Precondition)
 		{
 			GraphManager mgr;
-			mgr.AddGraphBuilder(TestGB(_T("Alpha")));
+			Assert::IsTrue(mgr.AddGraphBuilder(TestGB(_T("Alpha"))));
 
 			auto e = ExpectThrow<XProgrammingError>([&] { mgr.RemoveGraphBuilder((IndexType)1); });
 			Assert::IsTrue(e.GetReasonCode() == XProgrammingError::Reason::IndexOutOfRange);
@@ -96,8 +97,8 @@ namespace GraphingUnitTests
 		{
 			GraphManager mgr;
 			Assert::IsTrue(mgr.SortByName());
-			mgr.AddGraphBuilder(TestGB(_T("Beta")));
-			mgr.AddGraphBuilder(TestGB(_T("Alpha")));
+			Assert::IsTrue(mgr.AddGraphBuilder(TestGB(_T("Beta"))));
+			Assert::IsTrue(mgr.AddGraphBuilder(TestGB(_T("Alpha"))));
 			Assert::AreEqual(_T("Alpha"), mgr.GetGraphBuilder((IndexType)0).GetName().c_str());
 			Assert::AreEqual(_T("Beta"), mgr.GetGraphBuilder(_T("Beta")).GetName().c_str());
 			Assert::IsNull(mgr.GetMenuBitmap(_T("Beta")));
@@ -106,7 +107,7 @@ namespace GraphingUnitTests
 			Assert::AreEqual(_T("Alpha"), builder->GetName().c_str());
 			Assert::AreEqual((IndexType)1, mgr.GetGraphBuilderCount());
 
-			auto e = ExpectThrow<XProgrammingError>([&] { mgr.AddGraphBuilder(std::unique_ptr<GraphBuilder>()); });
+			auto e = ExpectThrow<XProgrammingError>([&] { std::ignore = mgr.AddGraphBuilder(std::unique_ptr<GraphBuilder>()); });
 			Assert::IsTrue(e.GetReasonCode() == XProgrammingError::Reason::NullArgument);
 		}
 	};

@@ -38,6 +38,7 @@
 #include "ConfigureReportsDlg.h"
 
 #include <sstream> // for ostringstream
+#include <tuple>
 #include <System\Flags.h>
 
 
@@ -422,7 +423,8 @@ WBFL::EAF::Broker::LoadResult CEAFBrokerDocument::LoadTheDocument(WBFL::System::
 
 bool CEAFBrokerDocument::WriteTheDocument(WBFL::System::IStructuredSave* pStrSave)
 {
-   return m_pBroker->Save(pStrSave);
+   m_pBroker->Save(pStrSave); // throws if it can't
+   return true;
 }
 
 BOOL CEAFBrokerDocument::OnCmdMsg(UINT nID, int nCode, void* pExtra, AFX_CMDHANDLERINFO* pHandlerInfo) 
@@ -752,8 +754,7 @@ void CEAFBrokerDocument::LoadDocumentationMap()
       auto pDocIntegration = std::dynamic_pointer_cast<WBFL::EAF::IAgentDocumentationIntegration>(agent);
       if ( pDocIntegration )
       {
-         bool bLoaded = pDocIntegration->LoadDocumentationMap();
-         CHECK(bLoaded);
+         WBFL::EAF::LoadAgentDocumentationMap(*agent, *pDocIntegration);
       }
    }
 
@@ -765,8 +766,7 @@ void CEAFBrokerDocument::LoadDocumentationMap()
       auto pDocIntegration = std::dynamic_pointer_cast<WBFL::EAF::IAgentDocumentationIntegration>(agent);
       if ( pDocIntegration )
       {
-         bool bLoaded = pDocIntegration->LoadDocumentationMap();
-         CHECK(bLoaded);
+         WBFL::EAF::LoadAgentDocumentationMap(*agent, *pDocIntegration);
       }
    }
 }
@@ -1168,7 +1168,7 @@ void CEAFBrokerDocument::IntegrateCustomReports(bool bFirst)
             // 
             if(didAddChapter)
             {
-               reportManager->AddReportBuilder(newBuilder);
+               std::ignore = reportManager->AddReportBuilder(newBuilder); // the user chose the name. If it is in use, the log says so
                itcr++;
             }
             else
