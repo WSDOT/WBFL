@@ -255,10 +255,6 @@ copy %(FullPath) $(ProjectDir)..\htmlhelp\LbamAnalysisUtility.hh
     <ClInclude Include="StdAfx.h" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="..\..\Geometry\Geometry.vcxproj">
-      <Project>{16e889a9-e3b0-4541-85b2-3a4d98fccb59}</Project>
-      <ReferenceOutputAssembly>false</ReferenceOutputAssembly>
-    </ProjectReference>
     <ProjectReference Include="..\LBAM.vcxproj">
       <Project>{ccfcc8d4-0c8d-425d-bc11-615f7cc0fbb0}</Project>
       <ReferenceOutputAssembly>false</ReferenceOutputAssembly>

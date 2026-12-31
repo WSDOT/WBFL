@@ -283,10 +283,6 @@ copy %(FullPath) $(ProjectDir)..\htmlhelp\LbamAnalysis.hh
     <ProjectReference Include="..\..\FEA2D\FEA2D.vcxproj">
       <Project>{D745ADBC-E840-4A4B-A94F-6738E008A91E}</Project>
     </ProjectReference>
-    <ProjectReference Include="..\..\Geometry\Geometry.vcxproj">
-      <Project>{16e889a9-e3b0-4541-85b2-3a4d98fccb59}</Project>
-      <ReferenceOutputAssembly>false</ReferenceOutputAssembly>
-    </ProjectReference>
     <ProjectReference Include="..\LBAM.vcxproj">
       <Project>{ccfcc8d4-0c8d-425d-bc11-615f7cc0fbb0}</Project>
       <ReferenceOutputAssembly>false</ReferenceOutputAssembly>
