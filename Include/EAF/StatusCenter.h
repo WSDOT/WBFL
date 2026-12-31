@@ -53,6 +53,10 @@ namespace WBFL
          IndexType Count() const;
          StatusSeverityType GetSeverity() const;
 
+         /// The messages of the errors, with an empty line between them. Empty if there are no errors. A message that is listed for
+         /// several places is given once.
+         std::_tstring GetErrorMessages() const;
+
          /// The user opens an item, see SetEntryWindow
          void EditItem(StatusItemIDType id);
 

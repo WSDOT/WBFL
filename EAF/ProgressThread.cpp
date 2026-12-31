@@ -43,6 +43,17 @@ void CALLBACK EXPORT PumpProgressWndTimerProc(HWND hWnd,UINT nMsg,UINT_PTR nIDEv
    g_pTimerWnd->PumpMessage();
 }
 
+void ShowProgressWnd()
+{
+   g_pTimerWnd->ShowWindow( SW_SHOW );
+   g_pTimerWnd->RedrawWindow( nullptr, nullptr, RDW_INVALIDATE | RDW_UPDATENOW | RDW_ALLCHILDREN ); // the next message can be a long time away
+   g_pTimerWnd->GrabInput();
+
+   // make the progress window pump its message queue every 5 seconds so
+   // it doesn't look like the application is stuck
+   g_pTimerWnd->SetTimer(g_PumpProgressWndTimerID,5000,&PumpProgressWndTimerProc);
+}
+
 void CALLBACK EXPORT ShowProgressWndTimerProc(HWND hWnd,UINT nMsg,UINT_PTR nIDEvent,DWORD dwTime)
 {
    CHECK( g_pTimerWnd != 0 );
@@ -50,12 +61,7 @@ void CALLBACK EXPORT ShowProgressWndTimerProc(HWND hWnd,UINT nMsg,UINT_PTR nIDEv
    CHECK( nIDEvent == g_ShowProgressWndTimerID );
 
    g_pTimerWnd->KillTimer( g_ShowProgressWndTimerID );
-   g_pTimerWnd->ShowWindow( SW_SHOW );
-   g_pTimerWnd->GrabInput();
-
-   // make the progress window pump its message queue every 5 seconds so
-   // it doesn't look like the application is stuck
-   g_pTimerWnd->SetTimer(g_PumpProgressWndTimerID,5000,&PumpProgressWndTimerProc);
+   ShowProgressWnd();
 }
 
 // CProgressThread
@@ -126,7 +132,16 @@ HRESULT CProgressThread::CreateProgressWindow(CWnd* pParentWnd,DWORD dwMask,UINT
    CHECK( m_ProgressDlg.IsWindowVisible() == false );
 
    g_pTimerWnd = &(m_ProgressDlg);
-   m_ProgressDlg.SetTimer( g_ShowProgressWndTimerID, nDelay, &ShowProgressWndTimerProc );
+   if ( nDelay == 0 )
+   {
+      // Not with a timer: its message is only handled when the calculation updates the progress message, and a long
+      // calculation, such as for live loads, doesn't always do that. The window would never be seen.
+      ShowProgressWnd();
+   }
+   else
+   {
+      m_ProgressDlg.SetTimer( g_ShowProgressWndTimerID, nDelay, &ShowProgressWndTimerProc );
+   }
    m_ProgressDlg.PumpMessage();
 
    return S_OK;

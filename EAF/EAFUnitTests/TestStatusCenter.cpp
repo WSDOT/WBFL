@@ -104,6 +104,21 @@ namespace EAFUnitTests
          Assert::AreEqual(IndexType(2), center.Count());
       }
 
+      TEST_METHOD(GetErrorMessages_GivesEachErrorOnce_AndNoWarnings)
+      {
+         StatusCenter center;
+         const auto group = center.CreateStatusGroupID();
+         center.Post(group, MakeEntry(ValidationSeverity::Warning, _T("Test.Warning"), _T("A warning")));
+         Assert::AreEqual(_T(""), center.GetErrorMessages().c_str());
+
+         center.Post(group, MakePierEntry(_T("The bearings don't fit"), 2));
+         center.Post(group, MakePierEntry(_T("The bearings don't fit"), 3));
+         Assert::AreEqual(_T("The bearings don't fit"), center.GetErrorMessages().c_str());
+
+         center.Post(group, MakeEntry(ValidationSeverity::Error, _T("Test.Span"), _T("The span is too long\n")));
+         Assert::AreEqual(_T("The bearings don't fit\n\nThe span is too long"), center.GetErrorMessages().c_str());
+      }
+
       TEST_METHOD(TheUserCanRemoveInformationAndWarnings_ButNotErrors)
       {
          StatusCenter center;

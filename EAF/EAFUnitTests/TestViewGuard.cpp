@@ -76,6 +76,7 @@ namespace
       bool bCanDiscard = true;
       int nDiscards = 0;
       bool HasInputErrors() const override { return bHasInputErrors; }
+      std::_tstring GetInputErrorMessage() const override { return _T("The span is too long"); }
       bool DiscardResults() override { if (bCanDiscard) nDiscards++; return bCanDiscard; }
    };
 
@@ -194,6 +195,18 @@ namespace EAFUnitTests
          session.Update();
          Assert::IsFalse(session.IsProgrammingError());
          Assert::AreEqual(-1, session.Second.Errors.at(0).Find(_T("probably an error in the program")));
+      }
+
+      TEST_METHOD(AViewThatFailsWithInputErrors_ShowsTheDocumentsMessage)
+      {
+         Session<TestView> session;
+         session.Second.OnUpdateDo = [&]
+         {
+            session.Document.bHasInputErrors = true; // the calculation finds the error
+            THROW_UNWIND(_T("Another text"), 1);
+         };
+         session.Update();
+         Assert::AreEqual(_T("The span is too long"), session.Second.Errors.at(0).GetString());
       }
 
       TEST_METHOD(AnUnexpectedError_DiscardsTheResults_BeforeTheNextViewIsUpdated)

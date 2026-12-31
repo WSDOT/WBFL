@@ -51,6 +51,9 @@ namespace WBFL
       /// Code that creates progress windows must destroy them. When exceptions
       /// are thrown, the destroy code is often never called. This class encapsulates
       /// the destroy code and is automatically called as the stack unwinds.
+      ///
+      /// With nDelay = 0, the window is shown immediately. Otherwise it is shown at the first message (IEAFProgress::UpdateMessage)
+      /// after nDelay milliseconds, so not during a long calculation that doesn't update the message.
       class EAFCLASS AutoProgress
       {
       public:

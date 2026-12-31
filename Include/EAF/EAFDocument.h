@@ -161,6 +161,9 @@ public:
    // The Status Center has an error
    bool HasInputErrors() const override;
 
+   // The messages of the errors in the Status Center, an empty line, and "See Status Center for Details"
+   std::_tstring GetInputErrorMessage() const override;
+
    // Override it in a document that can discard all its calculated results. This one can't, so an unexpected error in
    // one of its views closes the program.
    bool DiscardResults() override;

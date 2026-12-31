@@ -65,6 +65,10 @@ namespace WBFL
             /// Returns true if the input has errors that prevent an analysis. A view then has a good reason to fail.
             virtual bool HasInputErrors() const = 0;
 
+            /// What a view shows while HasInputErrors is true. Every view shows this same text: the one that failed, and those
+            /// that aren't updated because of the errors.
+            virtual std::_tstring GetInputErrorMessage() const = 0;
+
             /// Discards every calculated result. After an unexpected error, a calculation that stopped half way can have left results that
             /// are wrong, and the next view would show them. Returns false if the document can't do this. The error then goes to
             /// the application, which closes the program: a wrong result is worse than a closed program.

@@ -185,6 +185,13 @@ bool CEAFDocument::HasInputErrors() const
    return m_pStatusCenter->GetSeverity() == WBFL::EAF::StatusSeverityType::Error;
 }
 
+std::_tstring CEAFDocument::GetInputErrorMessage() const
+{
+   auto message = m_pStatusCenter->GetErrorMessages();
+   if (message.empty()) message = _T("Errors exist that prevent analysis.");
+   return message + _T("\n\nSee Status Center for Details"); // IDS_E_UPDATE adds the period
+}
+
 bool CEAFDocument::DiscardResults()
 {
    return false;

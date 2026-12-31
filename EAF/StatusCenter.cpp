@@ -144,6 +144,24 @@ std::vector<StatusItemIDType> StatusCenter::GetItems() const
    return ids;
 }
 
+std::_tstring StatusCenter::GetErrorMessages() const
+{
+   std::_tstring messages;
+   const std::_tstring* pPrevious = nullptr;
+   for (const auto& [key, item] : m_Items) // sorted by message, so the same messages follow each other
+   {
+      const auto& finding = item.Entry.Finding;
+      if (finding.Severity != WBFL::System::ValidationSeverity::Error) continue;
+      if (pPrevious && *pPrevious == finding.Message) continue;
+
+      if (!messages.empty()) messages += _T("\n\n");
+      messages += finding.Message;
+      messages.erase(messages.find_last_not_of(_T(" \r\n")) + 1); // many messages end with a new line
+      pPrevious = &finding.Message;
+   }
+   return messages;
+}
+
 StatusEntry StatusCenter::GetEntry(StatusItemIDType id) const
 {
    const auto* pItem = FindItem(id);

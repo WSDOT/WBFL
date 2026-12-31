@@ -143,7 +143,11 @@ bool UI::ViewGuard::OnFailed(CView& view, const std::exception_ptr& ex)
    {
       message = GetText(IDS_E_VIEW_UNEXPECTED);
    }
-   else if (dynamic_cast<IInputView*>(&view) && !m_Document.HasInputErrors())
+   else if (m_Document.HasInputErrors())
+   {
+      message = m_Document.GetInputErrorMessage(); // the exception's own message is in the log
+   }
+   else if (dynamic_cast<IInputView*>(&view))
    {
       // Nobody planned for this one either: there is nothing in the input that the user could correct
       WBFL_LOG(LogCategory, Error, _T("The input is valid, but this input view can't show it. This is a programming error: {}"), message);

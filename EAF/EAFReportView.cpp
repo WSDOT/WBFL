@@ -476,7 +476,7 @@ bool CEAFReportView::ShowInputErrors()
       return false;
    }
 
-   ShowError(_T("Errors exist that prevent analysis. Review the errors posted in the status center for more information"));
+   ShowError(pDoc->GetInputErrorMessage().c_str());
    return true;
 }
 
