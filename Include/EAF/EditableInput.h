@@ -189,7 +189,8 @@ namespace WBFL
       ///    WBFL::EAF::WatchedPart<CLoadFactors> m_LoadFactorsPart{ *this, m_LoadFactors };
       /// ~~~
       ///
-      /// Two values that are equal (operator==) are the same: a change that it doesn't see can't be undone.
+      /// Two values that are equal (operator==) are the same: an edit that makes only a change that it doesn't see can't be undone.
+      /// Undo and Redo of any other edit put back the entire value, with the data that operator== leaves out.
       template <class T>
       class WatchedPart : public EditPartBase
       {
@@ -214,11 +215,8 @@ namespace WBFL
          void Put(const std::shared_ptr<void>& value) override
          {
             RequireEdit();
-            const T& newValue = *static_cast<const T*>(value.get());
-            if (!(m_Variable == newValue))
-            {
-               m_Restore(m_Variable, newValue);
-            }
+            // also if the values are equal: operator== can leave out data that later steps in the Undo list need, such as IDs
+            m_Restore(m_Variable, *static_cast<const T*>(value.get()));
          }
 
          void Rollback() noexcept override

@@ -41,6 +41,7 @@
 
 #include <ShellScalingApi.h> // needed for Per Monitor DPI information
 #include <System\Flags.h>
+#include <System\Logger.h>
 
 
 /////////////////////////////////////////////////////////////////////////////
@@ -294,6 +295,9 @@ void CEAFMainFrame::OnShowWindow(BOOL bShow, UINT nStatus)
 void CEAFMainFrame::OnClose()
 {
    CEAFApp* pApp = EAFGetApp();
+
+   // The log tells a program that was closed from one that ended for another reason
+   WBFL_LOG(_T("EAF.App"), Info, _T("The main window was asked to close"));
 
    // Save the layout of the application window
    WINDOWPLACEMENT wp;

@@ -531,9 +531,55 @@ namespace EAFUnitTests
       }
    };
 
+   /// Data that has an ID, which isn't compared
+   struct Event
+   {
+      int ID = 1;
+      double Day = 0;
+      bool operator==(const Event& other) const { return Day == other.Day; }
+   };
+
+   class Schedule : public EditableInput
+   {
+   public:
+      Event Item;
+   protected:
+      void Validate(ValidationReport&) const override {}
+   private:
+      WatchedPart<Event> m_ItemPart{ *this, Item };
+   };
+
+   /// Makes a new event, with a new ID, each time that it is executed
+   class NewEventTxn : public Transaction
+   {
+   public:
+      explicit NewEventTxn(Schedule& schedule) : m_Schedule(schedule) {}
+      void Execute() override { m_Schedule.Item = Event{ ++m_LastID, 28 }; }
+      void Undo() override {}
+      std::unique_ptr<Transaction> CreateClone() const override { return std::make_unique<NewEventTxn>(m_Schedule); }
+      std::_tstring Name() const override { return _T("New event"); }
+      bool IsUndoable() const override { return true; }
+   private:
+      Schedule& m_Schedule;
+      int m_LastID = 1;
+   };
+
    TEST_CLASS(TestWatchedPart)
    {
    public:
+      TEST_METHOD(Redo_PutsBackDataThatIsNotCompared)
+      {
+         Schedule schedule;
+         TxnManager mgr;
+         mgr.SetEditTarget(&schedule);
+         mgr.Execute(std::make_unique<NewEventTxn>(schedule));
+         Assert::AreEqual(2, schedule.Item.ID);
+         mgr.Undo();
+         Assert::AreEqual(1, schedule.Item.ID);
+         mgr.Redo(); // the transaction makes an event with ID 3. The next steps in the Undo list know it as 2
+         Assert::AreEqual(2, schedule.Item.ID);
+      }
+
       TEST_METHOD(AnEdit_IsAnUndoStep)
       {
          OldBridge bridge;
