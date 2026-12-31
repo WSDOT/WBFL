@@ -94,6 +94,10 @@ protected:
    // Shows a message in place of the graph
    void ShowError(LPCTSTR message);
 
+   // Creates the graph and its controls if that failed before, for example because of an error in the input. Returns false if there is
+   // no graph afterwards. Throws if it fails again; the graph can then be created later.
+   bool CreateMissingGraph();
+
 	virtual ~CEAFGraphView();
 #ifdef _DEBUG
 	virtual void AssertValid() const;
@@ -113,4 +117,7 @@ protected:
 	BOOL m_bUpdateError;   // true if an error occurred while updating the report contents
 	std::_tstring m_ErrorMsg;
 
+private:
+   IndexType m_GraphIndex = INVALID_INDEX;
+   bool m_bGraphMissing = false; // the graph couldn't be created. Not while it is being created
 };

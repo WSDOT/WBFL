@@ -106,6 +106,7 @@ void CEAFAutoCalcGraphView::OnUpdate(CView* pSender, LPARAM lHint, CObject* pHin
    {
       // The errors are corrected, or the input that couldn't be calculated has changed. "Select Update Now" is shown instead
       m_bUpdateError = false;
+      CreateMissingGraph(); // with its controls. It isn't calculated
       Invalidate();
    }
 }
@@ -119,14 +120,14 @@ bool CEAFAutoCalcGraphView::DoResultsExist()
 
 void CEAFAutoCalcGraphView::UpdateNow()
 {
-   if (!GetGraphBuilder())
-   {
-      return; // it couldn't be created, and the window tells why
-   }
-
    if (ShowInputErrors())
    {
       return; // it can't be calculated with this input
+   }
+
+   if (!CreateMissingGraph())
+   {
+      return;
    }
 
    std::unique_ptr<WBFL::Graphing::GraphBuilder>& pGraphBuilder = GetGraphBuilder();

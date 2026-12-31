@@ -160,6 +160,7 @@ void CEAFGraphView::OnUpdate(CView* pSender, LPARAM lHint, CObject* pHint)
 
    if (lHint == EAF_HINT_UPDATEERROR && !pBuilder)
    {
+      m_bGraphMissing = true;
       ShowError(*(CString*)pHint);
       return;
    }
@@ -169,9 +170,9 @@ void CEAFGraphView::OnUpdate(CView* pSender, LPARAM lHint, CObject* pHint)
       return;
    }
 
-   if (!pBuilder)
+   if (!CreateMissingGraph())
    {
-      return; // the graph is still being created, or it couldn't be created and the window tells why
+      return; // the graph is still being created
    }
 
    m_bUpdateError = false;
@@ -179,6 +180,17 @@ void CEAFGraphView::OnUpdate(CView* pSender, LPARAM lHint, CObject* pHint)
    CEAFView::OnUpdate( pSender, lHint, pHint ); // base class
 
    pBuilder->OnUpdate(pSender,lHint,pHint); // with EAF_HINT_UPDATEERROR, the builder draws the message
+}
+
+bool CEAFGraphView::CreateMissingGraph()
+{
+   std::unique_ptr<WBFL::Graphing::GraphBuilder>& pBuilder(GetGraphBuilder());
+   if (!pBuilder && m_bGraphMissing)
+   {
+      m_bGraphMissing = false; // if it fails again, OnUpdate gets EAF_HINT_UPDATEERROR
+      GetFrame()->CreateGraph(m_GraphIndex);
+   }
+   return pBuilder != nullptr;
 }
 
 bool CEAFGraphView::ShowInputErrors()
@@ -252,7 +264,8 @@ void CEAFGraphView::OnInitialUpdate()
    pParent->m_pIGraphMgr = pCreateData->m_pIGraphMgr;
    CHECK(pCreateData->m_pGraphMgr != nullptr || pCreateData->m_pIGraphMgr != nullptr); // one of these should not be nullptr
 
-   if ( !pParent->CreateGraph(pCreateData->m_GraphIndex) )
+   m_GraphIndex = pCreateData->m_GraphIndex;
+   if ( !pParent->CreateGraph(m_GraphIndex) )
    {
       CHECK(false); // should have never gotten here
       // can't initialize graph list... that's is probably
