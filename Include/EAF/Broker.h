@@ -111,7 +111,8 @@ namespace WBFL
 
          /// @brief Makes this the broker that GetCurrent returns, until it is shut down or another broker is made the current one.
          /// Called by the object that creates the broker of a project (CEAFBrokerDocument, HeadlessDocument) before it loads the
-         /// agents, because agents may need the broker while they are created.
+         /// agents, because agents may need the broker while they are created. A program that has several projects open calls it
+         /// before it uses another one. The agents that implement IAgentCurrentProject are told.
          void MakeCurrent();
 
          /// @brief Returns the broker of the open project, or nullptr if there isn't one. If several are open, it is the last one that

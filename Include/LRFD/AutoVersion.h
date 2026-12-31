@@ -27,12 +27,20 @@
 #include <Lrfd\LrfdExp.h>
 #include <Lrfd/BDSManager.h>
 #include <Lrfd/MBEManager.h>
+#include <memory>
+
+#pragma warning(push)
+#pragma warning(disable:4251) // std members of exported classes; WBFL and its clients share the C++ run time DLL
 
 namespace WBFL
 {
    namespace LRFD
    {
+      struct SpecificationSettings;
+
       /// @brief Automatic object used to reset LRFD specification edition settings.
+      /// It resets those of the project that is the current one when it is created (see SpecificationContext), even if another
+      /// project is opened or this one is closed in the meantime.
       class LRFDCLASS BDSAutoVersion
       {
       public:
@@ -46,11 +54,12 @@ namespace WBFL
          BDSAutoVersion& operator=(const BDSAutoVersion&) = delete;
 
       private:
+         std::shared_ptr<SpecificationSettings> m_pSettings;
          BDSManager::Edition m_Edition;
          BDSManager::Units m_Units;
       };
 
-      /// @brief Automatic object used to reset LRFR specification edition settings.
+      /// @brief Automatic object used to reset LRFR specification edition settings, in the same way as BDSAutoVersion.
       class LRFDCLASS MBEAutoVersion
       {
       public:
@@ -61,7 +70,10 @@ namespace WBFL
          MBEAutoVersion& operator=(const MBEAutoVersion& rOther) = delete;
 
       private:
+         std::shared_ptr<SpecificationSettings> m_pSettings;
          MBEManager::Edition m_Edition;
       };
    };
 };
+
+#pragma warning(pop)

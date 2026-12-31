@@ -64,6 +64,7 @@
 #include <LRFD\Utility.h>
 #include <Lrfd/BDSManager.h>
 #include <Lrfd/MBEManager.h>
+#include <Lrfd/SpecificationContext.h>
 #include <LRFD\CreepCoefficient.h>
 #include <LRFD\CreepCoefficient2005.h>
 #include <LRFD\CreepShrinkageFactors.h>

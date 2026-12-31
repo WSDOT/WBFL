@@ -378,6 +378,29 @@ TEST_CLASS(TestBroker)
 			pSecond->ShutDown();
 		}
 
+		TEST_METHOD(AgentsAreToldThatTheirProjectIsTheCurrentOne)
+		{
+			class SettingsAgent : public Agent, public IAgentCurrentProject
+			{
+			public:
+				int nMadeCurrent = 0;
+				std::_tstring GetName() const override { return _T("Settings"); }
+				CLSID GetCLSID() const override { return CLSID_Agent1; }
+				void MakeCurrent() override { nMadeCurrent++; }
+			};
+
+			const auto pFirst = MakeBroker(), pSecond = MakeBroker();
+			const auto pAgent = std::make_shared<SettingsAgent>();
+			pFirst->MakeCurrent();
+			Assert::IsTrue(pFirst->AddAgent(pAgent).first);
+			pSecond->MakeCurrent();
+			Assert::AreEqual(0, pAgent->nMadeCurrent); // another project
+			pFirst->MakeCurrent();
+			Assert::AreEqual(1, pAgent->nMadeCurrent);
+			pSecond->ShutDown();
+			pFirst->ShutDown();
+		}
+
 		TEST_METHOD(ABrokerThatWasNeverShutDownIsNotKeptAlive)
 		{
 			{

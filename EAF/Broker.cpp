@@ -212,9 +212,20 @@ Broker::~Broker()
 
 void Broker::MakeCurrent()
 {
-   std::scoped_lock lock(g_CurrentBrokersMutex);
-   RemoveCurrentBroker(this);
-   g_CurrentBrokers.push_back(weak_from_this());
+   {
+      std::scoped_lock lock(g_CurrentBrokersMutex);
+      RemoveCurrentBroker(this);
+      g_CurrentBrokers.push_back(weak_from_this());
+   }
+
+   for (const auto* pAgents : { &m_Agents, &m_ExtensionAgents })
+   {
+      for (const auto& [key, agent] : *pAgents)
+      {
+         if (auto pCurrentProject = std::dynamic_pointer_cast<IAgentCurrentProject>(agent))
+            pCurrentProject->MakeCurrent();
+      }
+   }
 }
 
 std::shared_ptr<Broker> Broker::GetCurrent()

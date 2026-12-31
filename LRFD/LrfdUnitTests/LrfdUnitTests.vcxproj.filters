@@ -162,6 +162,9 @@
     <ClCompile Include="TestLiveLoadDistributionFactorMixin.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="TestSpecificationContext.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="TestMBEManager.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>

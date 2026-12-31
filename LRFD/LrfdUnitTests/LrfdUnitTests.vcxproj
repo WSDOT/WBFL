@@ -125,6 +125,7 @@
     <ClCompile Include="TestLRFDConcreteBase.cpp" />
     <ClCompile Include="TestLRFDTimeDependentConcrete.cpp" />
     <ClCompile Include="TestMBEManager.cpp" />
+    <ClCompile Include="TestSpecificationContext.cpp" />
     <ClCompile Include="TestLumpSumLosses.cpp" />
     <ClCompile Include="TestNoncompositeApproximateLosses2005.cpp" />
     <ClCompile Include="TestPCIUHPCCreepCoefficient.cpp" />

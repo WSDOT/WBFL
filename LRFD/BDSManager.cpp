@@ -25,26 +25,24 @@
 #include <Lrfd\LrfdLib.h>
 #include <System\Logger.h>
 #include <Lrfd/BDSManager.h>
+#include "SpecificationSettings.h"
 
 using namespace WBFL::LRFD;
 
-// Make the default, the most current version
-BDSManager::Edition BDSManager::ms_Edition = BDSManager::GetLatestEdition();
-BDSManager::Units   BDSManager::ms_Units   = BDSManager::Units::US;
-
 BDSManager::Edition BDSManager::SetEdition(Edition edition)
 {
-   if (edition == ms_Edition )
-      return ms_Edition;
+   auto& settings = SpecificationSettings::GetCurrent();
+   if (edition == settings.BDSEdition )
+      return settings.BDSEdition;
 
-   Edition temp = ms_Edition;
-   ms_Edition = edition;
+   Edition temp = settings.BDSEdition;
+   settings.BDSEdition = edition;
 
-   if ( BDSManager::Edition::FourthEdition2007 <= ms_Edition && ms_Units == BDSManager::Units::SI )
+   if ( BDSManager::Edition::FourthEdition2007 <= settings.BDSEdition && settings.BDSUnits == BDSManager::Units::SI )
    {
       // SI units were dropped from LRFD starting with 4th Edition 2007
       WBFL_LOG(_T("WBFL.LRFD"), Debug, _T("LRFD Specification units forced to US"));
-      ms_Units = BDSManager::Units::US;
+      settings.BDSUnits = BDSManager::Units::US;
    }
 
    return temp;
@@ -52,7 +50,7 @@ BDSManager::Edition BDSManager::SetEdition(Edition edition)
 
 BDSManager::Edition BDSManager::GetEdition()
 {
-   return ms_Edition;
+   return SpecificationSettings::GetCurrent().BDSEdition;
 }
 
 BDSManager::Edition BDSManager::GetLatestEdition()
@@ -62,18 +60,19 @@ BDSManager::Edition BDSManager::GetLatestEdition()
 
 BDSManager::Units BDSManager::SetUnits(Units units)
 {
-   if ( units == ms_Units )
-      return ms_Units;
+   auto& settings = SpecificationSettings::GetCurrent();
+   if ( units == settings.BDSUnits )
+      return settings.BDSUnits;
 
-   Units temp = ms_Units;
-   ms_Units = units;
+   Units temp = settings.BDSUnits;
+   settings.BDSUnits = units;
 
 
-   if ( BDSManager::Edition::FourthEdition2007 <= ms_Edition && ms_Units == BDSManager::Units::SI )
+   if ( BDSManager::Edition::FourthEdition2007 <= settings.BDSEdition && settings.BDSUnits == BDSManager::Units::SI )
    {
       // SI units were dropped from LRFD starting with 4th Edition 2007
       WBFL_LOG(_T("WBFL.LRFD"), Debug, _T("LRFD Specification units forced to US"));
-      ms_Units = BDSManager::Units::US;
+      settings.BDSUnits = BDSManager::Units::US;
    }
 
    return temp;
@@ -81,7 +80,7 @@ BDSManager::Units BDSManager::SetUnits(Units units)
 
 BDSManager::Units BDSManager::GetUnits()
 {
-   return ms_Units;
+   return SpecificationSettings::GetCurrent().BDSUnits;
 }
 
 LPCTSTR BDSManager::GetSpecificationName()
@@ -91,7 +90,7 @@ LPCTSTR BDSManager::GetSpecificationName()
 
 LPCTSTR BDSManager::GetEditionAsString(bool bAbbreviated)
 {
-   return BDSManager::GetEditionAsString(ms_Edition,bAbbreviated);
+   return BDSManager::GetEditionAsString(GetEdition(),bAbbreviated);
 }
 
 LPCTSTR BDSManager::GetEditionAsString(BDSManager::Edition edition,bool bAbbreviated)
@@ -184,7 +183,7 @@ LPCTSTR BDSManager::GetEditionAsString(BDSManager::Edition edition,bool bAbbrevi
 
 LPCTSTR BDSManager::GetUnitAsString()
 {
-   return ( ms_Units == Units::SI ? _T("SI Units") : _T("Customary U.S. Units")) ;
+   return ( GetUnits() == Units::SI ? _T("SI Units") : _T("Customary U.S. Units")) ;
 }
 
 std::optional<BDSManager::Edition> BDSManager::FindEdition(LPCTSTR strAbbrev)

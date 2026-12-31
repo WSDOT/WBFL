@@ -31,8 +31,8 @@ namespace WBFL
 {
    namespace LRFD
    {
-      /// @brief LRFD Bridge Design Specification (BDS) manager. This class is a global manager of the
-      /// LRFD specification currently in use.
+      /// @brief LRFD Bridge Design Specification (BDS) manager. This class manages the edition and units of the
+      /// LRFD specification that the current project uses. See SpecificationContext.
       class LRFDCLASS BDSManager
       {
       public:
@@ -114,10 +114,6 @@ namespace WBFL
 
          /// @brief Finds the edition with this abbreviated name (see GetEditionAsString). Empty if there isn't one, for example if the name is from a newer version of the software.
          static std::optional<Edition> FindEdition(LPCTSTR strAbbrev);
-
-      private:
-         static Edition ms_Edition;
-         static Units   ms_Units;
       };
 
       /// @brief Updates a specification reference number to the 8th Edition 2007 specification. 

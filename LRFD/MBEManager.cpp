@@ -24,25 +24,24 @@
 
 #include <Lrfd\LrfdLib.h>
 #include <Lrfd/MBEManager.h>
+#include "SpecificationSettings.h"
 
 using namespace WBFL::LRFD;
 
-// Make the default, the most current version
-MBEManager::Edition MBEManager::ms_Edition = MBEManager::GetLatestEdition();
-
 MBEManager::Edition MBEManager::SetEdition(Edition edition)
 {
-   if (edition == ms_Edition )
-      return ms_Edition;
+   auto& settings = SpecificationSettings::GetCurrent();
+   if (edition == settings.MBEEdition )
+      return settings.MBEEdition;
 
-   Edition temp = ms_Edition;
-   ms_Edition = edition;
+   Edition temp = settings.MBEEdition;
+   settings.MBEEdition = edition;
    return temp;
 }
 
 MBEManager::Edition MBEManager::GetEdition()
 {
-   return ms_Edition;
+   return SpecificationSettings::GetCurrent().MBEEdition;
 }
 
 MBEManager::Edition MBEManager::GetLatestEdition()
@@ -57,7 +56,7 @@ LPCTSTR MBEManager::GetSpecificationName()
 
 LPCTSTR MBEManager::GetEditionAsString(bool bAbbreviated)
 {
-   return GetEditionAsString(ms_Edition,bAbbreviated);
+   return GetEditionAsString(GetEdition(),bAbbreviated);
 }
 
 LPCTSTR MBEManager::GetEditionAsString(MBEManager::Edition edition,bool bAbbreviated)

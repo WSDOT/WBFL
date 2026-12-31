@@ -31,8 +31,8 @@ namespace WBFL
 {
    namespace LRFD
    {
-      /// @brief Manual for Bridge Evaluation (MBE) manager. This class is a global manager of the
-      /// MBE specification currently in use.
+      /// @brief Manual for Bridge Evaluation (MBE) manager. This class manages the edition of the
+      /// MBE specification that the current project uses. See SpecificationContext.
       class LRFDCLASS MBEManager
       {
       public:
@@ -81,9 +81,6 @@ namespace WBFL
 
          /// @brief Finds the edition with this abbreviated name (see GetEditionAsString). Empty if there isn't one, for example if the name is from a newer version of the software.
          static std::optional<Edition> FindEdition(LPCTSTR strAbbrev);
-
-      private:
-         static Edition ms_Edition;
       };
    };
 };

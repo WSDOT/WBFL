@@ -102,6 +102,16 @@ namespace WBFL
          virtual IndexType GetPriority() const = 0;
       };
 
+      /// @brief Interface to be implemented by agents with settings that code outside of the agents uses for the current project,
+      /// such as the editions of the specifications (WBFL::LRFD::SpecificationContext).
+      class EAFCLASS IAgentCurrentProject
+      {
+      public:
+         /// @brief Called when Broker::MakeCurrent makes the agent's project the current one again. The agent does the same with its settings.
+         /// It isn't called when the project is opened, because the agents are created after that.
+         virtual void MakeCurrent() = 0;
+      };
+
       /// @brief Interface to be implemented by agents that persist data
       class EAFCLASS IAgentPersist
       {

@@ -24,30 +24,29 @@
 
 #include <Lrfd\LrfdLib.h>
 #include <Lrfd\AutoVersion.h>
+#include "SpecificationSettings.h"
 
 using namespace WBFL::LRFD;
 
-BDSAutoVersion::BDSAutoVersion()
+BDSAutoVersion::BDSAutoVersion() :
+   m_pSettings(SpecificationSettings::ShareCurrent()), m_Edition(m_pSettings->BDSEdition), m_Units(m_pSettings->BDSUnits)
 {
-   m_Edition = BDSManager::GetEdition();
-   m_Units   = BDSManager::GetUnits();
 }
 
 BDSAutoVersion::~BDSAutoVersion()
 {
-   // edition first: SI units can't be set while the edition is 4th Edition 2007 or later
-   BDSManager::SetEdition(m_Edition);
-   BDSManager::SetUnits(m_Units);
+   m_pSettings->BDSEdition = m_Edition;
+   m_pSettings->BDSUnits = m_Units;
 }
 
 /////////////////
 
-MBEAutoVersion::MBEAutoVersion()
+MBEAutoVersion::MBEAutoVersion() :
+   m_pSettings(SpecificationSettings::ShareCurrent()), m_Edition(m_pSettings->MBEEdition)
 {
-   m_Edition = MBEManager::GetEdition();
 }
 
 MBEAutoVersion::~MBEAutoVersion()
 {
-   MBEManager::SetEdition(m_Edition);
+   m_pSettings->MBEEdition = m_Edition;
 }
