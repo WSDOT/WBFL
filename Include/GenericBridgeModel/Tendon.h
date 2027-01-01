@@ -62,7 +62,7 @@ namespace WBFL
          /// @brief Length along the centerline
          Float64 GetLength() const;
 
-         /// @brief Smallest radius of the vertical profile. It is Float64_Max if the segment is straight.
+         /// @brief Smallest radius of the path, in the plane it curves in. It is Float64_Max if the segment is straight.
          virtual Float64 GetMinimumRadiusOfCurvature() const = 0;
 
       protected:
@@ -166,15 +166,15 @@ namespace WBFL
 
          /// @brief Slope of the tendon in plan and elevation, for the change of its direction from one location to another
          /// @param z location along the girder. The tendon must contain it. Where two segments meet, it is the slope of the first one.
-         /// @param planAngle angle in plan between the first segment of the girder and its segment at this location, in radians.
+         /// @param planAngle angle in plan between the first segment of the girder and its segment at this location, in radians, positive to the right.
          /// It is zero if the girder is straight in plan.
-         /// @return X is the slope in plan, positive to the left, Y is the slope in elevation, positive up, and Z is 1
+         /// @return X is the slope in plan, positive to the right, Y is the slope in elevation, positive up, and Z is 1
          WBFL::Geometry::Vector3d GetSlope(Float64 z, Float64 planAngle = 0.0) const;
 
          Float64 GetLength() const; ///< along the path
          std::vector<WBFL::Geometry::Point3d> GetCenterline() const; ///< points along the path
 
-         /// @brief Smallest radius of the vertical profile, also where the slope changes from one straight segment to the next.
+         /// @brief Smallest radius of the path, in the plane it curves in, also where the slope changes from one straight segment to the next.
          /// It is Float64_Max if the tendon is straight.
          Float64 GetMinimumRadiusOfCurvature() const;
 

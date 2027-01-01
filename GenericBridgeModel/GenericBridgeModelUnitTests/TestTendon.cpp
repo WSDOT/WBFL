@@ -87,7 +87,7 @@ namespace GenericBridgeModelUnitTests
          Check(flatEnd, 10, 0, 5, 0.1, -0.4); // twice the slope of the chord
          Check(flatEnd, 20, 0.75, 2, 0.05, -0.2);
          Check(flatEnd, 30, 1, 1, 0, 0);
-         Assert::AreEqual(50.0, flatEnd.GetMinimumRadiusOfCurvature(), 1.0e-9); // 1/(2A), A = 4/20^2
+         Assert::AreEqual(200.0 / sqrt(17.0), flatEnd.GetMinimumRadiusOfCurvature(), 1.0e-9); // 1/(2A), A = sqrt(4^2 + 1^2)/20^2
 
          const ParabolicTendonSegment flatStart({ 0, 5, 10 }, { 1, 1, 30 }, FlatEnd::Start);
          Check(flatStart, 10, 0, 5, 0, 0);
@@ -95,6 +95,8 @@ namespace GenericBridgeModelUnitTests
          Check(flatStart, 30, 1, 1, 0.1, -0.4);
 
          Assert::AreEqual(Float64_Max, ParabolicTendonSegment({ 0, 5, 0 }, { 0, 5, 9 }, FlatEnd::End).GetMinimumRadiusOfCurvature()); // it is a line
+         Assert::AreEqual(50.0, ParabolicTendonSegment({ 1, 5, 10 }, { 1, 1, 30 }, FlatEnd::End).GetMinimumRadiusOfCurvature(), 1.0e-9); // in a vertical web
+         Assert::AreEqual(50.0, ParabolicTendonSegment({ 5, 1, 10 }, { 1, 1, 30 }, FlatEnd::End).GetMinimumRadiusOfCurvature(), 1.0e-9); // the same curve, lying down
       }
 
       TEST_METHOD(LengthOfAParabola)
@@ -126,13 +128,13 @@ namespace GenericBridgeModelUnitTests
          Assert::IsFalse(tendon.ContainsLocation(43));
       }
 
-      TEST_METHOD(SlopeInPlanIsPositiveToTheLeft)
+      TEST_METHOD(SlopeInPlanIsPositiveToTheRight)
       {
          auto tendon = CreateTendon();
          tendon.AddSegment(Line({ 0, 0, 0 }, { 10, 5, 10 })); // 45 degrees to the right
-         Assert::AreEqual(-1.0, tendon.GetSlope(5).X(), 1.0e-9);
+         Assert::AreEqual(1.0, tendon.GetSlope(5).X(), 1.0e-9);
          Assert::AreEqual(0.5, tendon.GetSlope(5).Y(), 1.0e-9);
-         Assert::AreEqual(-tan(ToRadians(55.0)), tendon.GetSlope(5, ToRadians(10.0)).X(), 1.0e-9);
+         Assert::AreEqual(tan(ToRadians(55.0)), tendon.GetSlope(5, ToRadians(10.0)).X(), 1.0e-9);
       }
 
       TEST_METHOD(RadiusWhereTwoLinesMeet)
@@ -144,6 +146,11 @@ namespace GenericBridgeModelUnitTests
          Assert::AreEqual(Float64_Max, tendon.GetMinimumRadiusOfCurvature());
          tendon.AddSegment(Line({ 0, -1, 30 }, { 0, 1, 40 })); // from -0.2 to 0.2 in 10, level on average
          Assert::AreEqual(25.0, tendon.GetMinimumRadiusOfCurvature(), 1.0e-9);
+
+         auto inSlopedWeb = CreateTendon(); // the same change of slope, in a plane that leans 3 across for 4 up
+         inSlopedWeb.AddSegment(Line({ 0, 0, 0 }, { -1.2, -1.6, 10 }));
+         inSlopedWeb.AddSegment(Line({ -1.2, -1.6, 10 }, { 0, 0, 20 }));
+         Assert::AreEqual(25.0, inSlopedWeb.GetMinimumRadiusOfCurvature(), 1.0e-9);
       }
 
       TEST_METHOD(DuctAndStrands)

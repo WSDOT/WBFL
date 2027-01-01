@@ -76,7 +76,7 @@ namespace WBFL
          /// @brief The shortest distance from the alignment at a station to the line through a segment. Negative if the segment is to the left.
          Float64 GetSegmentOffset(GirderIDType memberID, SegmentIndexType segIdx, const WBFL::COGO::Station& station) const;
 
-         /// @brief The angle in plan between the first segment of a girder and another one, in radians. It is the planAngle of Tendon::GetSlope.
+         /// @brief The angle in plan between the first segment of a girder and another one, in radians, positive if the girder turns to the right. It is the planAngle of Tendon::GetSlope.
          Float64 GetPlanAngle(GirderIDType memberID, SegmentIndexType segIdx) const;
 
          /// @brief The point where a cut crosses a segment

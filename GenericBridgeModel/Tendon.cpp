@@ -149,8 +149,8 @@ Float64 ParabolicTendonSegment::GetMinimumRadiusOfCurvature() const
 {
    // y = Az^2 has its smallest radius, 1/(2A), at the flat end
    const auto change = GetOtherPoint() - GetFlatPoint();
-   const Float64 A = change.Dy() / (change.Dz() * change.Dz());
-   return IsZero(A) ? Float64_Max : fabs(1 / (2 * A));
+   const Float64 A = hypot(change.Dx(), change.Dy()) / (change.Dz() * change.Dz());
+   return IsZero(A) ? Float64_Max : 1 / (2 * A);
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -162,17 +162,21 @@ namespace
       return M_PI * diameter * diameter / 4;
    }
 
-   /// Radius of the vertical profile at the point where two straight segments meet
+   /// Radius of the path at the point where two straight segments meet
    Float64 GetRadiusBetween(const LinearTendonSegment& first, const LinearTendonSegment& second)
    {
       const Float64 length = first.GetEnd().Z() - first.GetStart().Z();
-      const Float64 slope1 = first.GetSlope(first.GetEnd().Z()).Y();
-      const Float64 slope2 = second.GetSlope(second.GetStart().Z()).Y();
-      if (slope1 == slope2) return Float64_Max;
+      const auto slope1 = first.GetSlope(first.GetEnd().Z());
+      const auto slope2 = second.GetSlope(second.GetStart().Z());
+      if (slope1.X() == slope2.X() && slope1.Y() == slope2.Y()) return Float64_Max;
 
-      const Float64 slope = (slope1 + slope2) / 2;
-      const Float64 changeOfSlope = fabs(slope2 - slope1) / length;
-      return pow(1 + slope * slope, 1.5) / changeOfSlope;
+      // radius of a curve in space, |r'|^3 / |r' x r"|, where r' = (x, y, 1) and r" = (dx, dy, 0)
+      const Float64 x = (slope1.X() + slope2.X()) / 2;
+      const Float64 y = (slope1.Y() + slope2.Y()) / 2;
+      const Float64 dx = (slope2.X() - slope1.X()) / length;
+      const Float64 dy = (slope2.Y() - slope1.Y()) / length;
+      const Float64 twist = x * dy - y * dx;
+      return pow(1 + x * x + y * y, 1.5) / sqrt(dx * dx + dy * dy + twist * twist);
    }
 }
 
@@ -269,7 +273,7 @@ Point3d Tendon::GetPosition(Float64 z) const
 Vector3d Tendon::GetSlope(Float64 z, Float64 planAngle) const
 {
    const auto slope = GetSegmentAt(z).GetSlope(z);
-   return Vector3d(-tan(atan(slope.X()) + planAngle), slope.Y(), 1.0);
+   return Vector3d(tan(atan(slope.X()) + planAngle), slope.Y(), 1.0);
 }
 
 Float64 Tendon::GetLength() const
