@@ -204,10 +204,7 @@ std::vector<WebSection> BoxBeamSection::GetWebSections() const
    sections.push_back({ -H1, 2 * (W2 + F1 + flange(H1, W1, H4, H5)), _T("Top slab at top of interior fillet") });
    sections.push_back({ -(H1 + F1), 2 * (W2 + flange(H1 + F1, W1, H4, H5)), _T("Top slab at bottom of interior fillet") });
    sections.push_back({ H3 + F2 - H, 2 * (W2 + flange(H3 + F2, W4, H7, H6)), _T("Bottom slab at top of interior fillet") });
-
-   // In the taper, the COM library has the width of the flange at the top of the fillet. Kept until it is decided what it should be.
-   const auto bottomFlange = H3 < H7 ? W4 : H3 < H6 + H7 ? (W4 / H6) * (H6 + H7 - H3 - F2) : 0.0;
-   sections.push_back({ H3 - H, 2 * (W2 + F2 + bottomFlange), _T("Bottom slab at bottom of interior fillet") });
+   sections.push_back({ H3 - H, 2 * (W2 + F2 + flange(H3, W4, H7, H6)), _T("Bottom slab at bottom of interior fillet") });
 
    const bool smallShearKey = W1 < W2 / 2 || W4 < W2 / 2;
    if (!smallShearKey)

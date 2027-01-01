@@ -638,6 +638,22 @@ namespace GenericBridgeModelUnitTests
          Same({ { -6, 20 }, { -8, 16 }, { -11, 10 }, { -21, 10 }, { -25, 18 }, { -27, 18 }, { -30, 24 } }, BoxBeamSection(BoxGirder()).GetWebSections());
       }
 
+      TEST_METHOD(BoxBeamWithATaperedFlangeBesideTheBottomSlab)
+      {
+         // The bottom flange is 4 wide up to 3, and tapers to nothing at 7. At the top of the slab, 5 up, it is 2 wide.
+         auto beam = BoxGirder();
+         beam.SetH7(3); beam.SetH6(4);
+         const BoxBeamSection section(beam);
+         const auto sections = section.GetWebSections();
+         const auto slab = std::find_if(sections.begin(), sections.end(), [](const auto& s) { return IsEqual(s.Elevation, 5.0 - 35.0); });
+         Assert::IsTrue(slab != sections.end());
+         Same(2 * (5.0 + 3 + 2), slab->Width); // web, fillet and flange
+
+         // The outline agrees: in the 1 above the slab, each web loses 1 of the fillet and 1 of the flange, half of it on average
+         const auto slice = section.GetShape().CreateClippedShape(WBFL::Geometry::Rect2d(-100, 5, 100, 6));
+         Assert::AreEqual(slab->Width - 2, Area(*slice), 1e-6);
+      }
+
       // The exterior flange is as high as the web, and becomes part of it
       TEST_METHOD(BoxBeamWithASmallShearKey)
       {
