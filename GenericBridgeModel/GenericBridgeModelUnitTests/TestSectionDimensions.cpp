@@ -812,24 +812,43 @@ namespace GenericBridgeModelUnitTests
          Same(2.0, section.GetMinWebThickness());
          Same(20.0, section.GetShearWidth());
          Same({ { -7, 72 }, { -17, 72 } }, section.GetWebSections());
-         // 6 high: the elevation of the exterior voids less the radius of the interior ones, as in the COM library
-         Same({ { -36, -24, -29, -18 }, { -21, -24, -17, -18 }, { -7, -24, -5, -18 }, { 5, -24, 7, -18 }, { 17, -24, 21, -18 }, { 29, -24, 36, -18 } },
+         // 7 high: the exterior and the interior voids both start 7 above the bottom
+         Same({ { -36, -24, -29, -17 }, { -21, -24, -17, -17 }, { -7, -24, -5, -17 }, { 5, -24, 7, -17 }, { 17, -24, 21, -17 }, { 29, -24, 36, -17 } },
             section.GetWebWidthProjectionsForDebonding());
       }
 
       TEST_METHOD(SecondVoidedSlabWithFewVoids)
       {
-         Same(31.0, VoidedSlabSection2(Slab2(1)).GetWebThickness(0));
+         VoidedSlabSection2 one(Slab2(1));
+         Same(31.0, one.GetWebThickness(0));
+         Same(31.0, one.GetMinWebThickness());
+         Same(22.0, VoidedSlabSection(Slab(1)).GetMinWebThickness());
 
          VoidedSlabSection2 two(Slab2(2));
          Same(24.5, two.GetWebThickness(0));
          Same(5.0, two.GetWebThickness(1));
          Same(0.0, two.GetWebLocation(1));
-         Same({ { -36, -24, -10.5, -18 }, { -2.5, -24, 2.5, -18 }, { 10.5, -24, 36, -18 } }, two.GetWebWidthProjectionsForDebonding());
+         Same({ { -36, -24, -10.5, -17 }, { -2.5, -24, 2.5, -17 }, { 10.5, -24, 36, -17 } }, two.GetWebWidthProjectionsForDebonding());
 
          VoidedSlabSection2 three(Slab2(3));
          Same(18.0, three.GetWebThickness(0));
          Same(4.0, three.GetWebThickness(1));
+      }
+
+      TEST_METHOD(DebondingZonesEndAtTheLowestVoid)
+      {
+         auto Top = [](const WBFL::Geometry::VoidedSlab2& beam) { return VoidedSlabSection2(beam).GetWebWidthProjectionsForDebonding().front().Top(); };
+         auto beam = Slab2(5);
+         beam.SetInteriorVoidElevation(11); // 6 to 16
+         Same(-18.0, Top(beam));
+         beam.SetInteriorVoidElevation(14); // above the exterior voids, which start at 7
+         Same(-17.0, Top(beam));
+
+         // without interior voids, their dimensions don't count
+         beam = Slab2(2);
+         beam.SetInteriorVoidElevation(0);
+         beam.SetInteriorVoidDiameter(0);
+         Same(-17.0, Top(beam));
       }
 
       TEST_METHOD(VoidsOfTheSecondSlab)

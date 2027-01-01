@@ -54,7 +54,7 @@ Float64 VoidedSlabSectionBase::GetMinWebThickness() const
 {
    if (GetVoidCount() == 0) return GetTopWidth().Total();
    const auto webs = GetWebs();
-   return (std::min)(webs.Exterior, webs.Interior);
+   return GetVoidCount() == 1 ? webs.Exterior : (std::min)(webs.Exterior, webs.Interior); // one void has no web between voids
 }
 
 Float64 VoidedSlabSectionBase::GetShearWidth() const
@@ -386,7 +386,8 @@ MixedVoidSlabSectionBase::VoidLayout VoidedSlabSection2::GetVoidLayout() const
 
 Float64 VoidedSlabSection2::GetDepthBelowVoids() const
 {
-   // The COM library uses the elevation of the exterior voids for the interior ones too. Kept until it is decided what it should be.
    const auto& beam = GetBeam();
-   return beam.GetExteriorVoidElevation() - (std::max)(beam.GetExteriorVoidDiameter(), beam.GetInteriorVoidDiameter()) / 2;
+   const auto exterior = beam.GetExteriorVoidElevation() - beam.GetExteriorVoidDiameter() / 2;
+   if (beam.GetVoidCount() < 3) return exterior; // there are no interior voids, and their dimensions can have any value
+   return (std::min)(exterior, beam.GetInteriorVoidElevation() - beam.GetInteriorVoidDiameter() / 2);
 }
