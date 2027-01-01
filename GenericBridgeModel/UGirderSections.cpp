@@ -241,7 +241,9 @@ std::vector<WebSection> UGirderSection2::GetWebSections() const
    }
    else
    {
-      sections.push_back({ -flange, width + 2 * beam.GetW7() * (transition - flange) / transition, _T("Top Flange - Web") });
+      // Going up from the transition, both faces of the web move away from the centerline, the outside one faster
+      const auto widening = (transition - flange) * (1 / GetWebSlope() - beam.GetW7() / transition);
+      sections.push_back({ -flange, width + 2 * widening, _T("Top Flange - Web") });
       sections.push_back({ -transition, width, _T("Interior Web Transition") });
    }
    sections.push_back({ -beam.GetD1() + beam.GetD2() + beam.GetD3(), width, _T("Bottom Flange - Web") });

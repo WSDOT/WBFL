@@ -519,10 +519,10 @@ namespace GenericBridgeModelUnitTests
 
       TEST_METHOD(WebSectionsOfTheSecondUGirder)
       {
-         // The inside of the web changes at 15 down. The flange ends at 5 down, 2/3 of the way up. The COM library counts only 2/3 of W7 there,
-         // and not the slope of the web. Kept until it is decided what it should be.
+         // The inside of the web changes at 15 down. The flange ends at 5 down: the outside face is 55 from the centerline there and
+         // the inside face 39.5, so each web is 15.5
          auto beam = U2();
-         Same({ { -5, 24 }, { -15, 20 }, { -35, 20 } }, UGirderSection2(beam).GetWebSections());
+         Same({ { -5, 31 }, { -15, 20 }, { -35, 20 } }, UGirderSection2(beam).GetWebSections());
 
          // the inside of the web doesn't change below the flange. It is 14.25 from the centerline at 10 up: 32.5 - 14.25 = 18.25 thick
          beam.SetD6(4);
