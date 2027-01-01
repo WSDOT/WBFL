@@ -225,11 +225,8 @@ Float64 MultiWebSection2::GetWebThickness(WebIndexType webIdx) const
 
 Float64 MultiWebSection2::GetWebSpacing(SpacingIndexType spaceIdx) const
 {
-   const auto& beam = GetBeam();
-   const auto nWebs = GetWebCount();
-   PRECONDITION_INDEX(spaceIdx, nWebs - 1);
-   return spaceIdx == 0 || spaceIdx == nWebs - 2 ? beam.GetT2() / 2 + beam.GetT3() + beam.GetW2() + beam.GetT4() + beam.GetT5() / 2 :
-      2 * beam.GetT4() + beam.GetW2() + beam.GetT5();
+   PRECONDITION_INDEX(spaceIdx, GetWebCount() - 1);
+   return GetWebLocation(spaceIdx + 1) - GetWebLocation(spaceIdx);
 }
 
 Float64 MultiWebSection2::GetMinWebThickness() const

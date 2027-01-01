@@ -609,13 +609,12 @@ namespace GenericBridgeModelUnitTests
          Same({ { -9, 29 }, { -12, 17 } }, MultiWebSection2(Tee2(2)).GetWebSections());
       }
 
-      // The webs are at 10.5 left and right of the centerline: 21 apart. The COM library has the distance between an exterior and an interior web.
-      // Kept until it is decided what it should be.
       TEST_METHOD(WebSpacingOfADoubleTee)
       {
          MultiWebSection2 section(Tee2(2));
          Same(10.5, section.GetWebLocation(1));
-         Same(22.5, section.GetWebSpacing(0));
+         Same(21.0, section.GetWebSpacing(0));
+         Same(10.5, section.GetExteriorWebDistance());
       }
 
       TEST_METHOD(BoxBeamDimensions)
