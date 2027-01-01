@@ -35,6 +35,7 @@
 #include <EAF\EAFChildFrame.h>
 #include <EAF\EAFUIBoundary.h>
 #include <format>
+#include <set>
 #include "ToolBarDlg.h"
 
 #include "MFCToolBar.h"
@@ -274,6 +275,15 @@ int CEAFMainFrame::OnCreate(LPCREATESTRUCT lpCreateStruct)
 void CEAFMainFrame::OnShowWindow(BOOL bShow, UINT nStatus)
 {
    CMDIFrameWnd::OnShowWindow(bShow, nStatus);
+
+   // Only when the window is shown for the first time. This is also called when MFC hides the window to close
+   // the program, before the documents are closed. Changing the size of the window at that time moves the toolbars,
+   // and the documents save the wrong positions.
+   if (!bShow || m_bIsPlacementRestored)
+   {
+      return;
+   }
+   m_bIsPlacementRestored = true;
 
    // Restore the layout of the application window
    WINDOWPLACEMENT wp;
@@ -1300,12 +1310,71 @@ void CEAFMainFrame::ToggleToolBarState(UINT idx)
    }
 }
 
+namespace
+{
+   // Removes the records from a toolbar layout that isUsable returns false for
+   template <typename Predicate>
+   void RemoveUnusableRecords(CDockState& state, Predicate isUsable)
+   {
+      for (INT_PTR i = state.m_arrBarInfo.GetSize() - 1; 0 <= i; i--)
+      {
+         auto* pInfo = (CControlBarInfo*)state.m_arrBarInfo[i];
+         if (!isUsable(*pInfo))
+         {
+            state.m_arrBarInfo.RemoveAt(i);
+            delete pInfo;
+         }
+      }
+   }
+
+   // The list of a dock bar also has 0 for the end of a row, and place holders, which are greater than 0xffff
+   bool IsToolBarID(UINT id) { return id != 0 && id <= 0xffff; }
+
+   // MFC makes a floating frame for every floating record of a layout. A frame without a toolbar is never destroyed, but it
+   // is saved. When such records are loaded, their number doubles every time a document is opened.
+   bool HasToolBar(const CControlBarInfo& info)
+   {
+      for (INT_PTR i = 0; i < info.m_arrBarID.GetSize(); i++)
+      {
+         if (IsToolBarID(info.m_arrBarID[i])) return true;
+      }
+      return false;
+   }
+
+   int GetSavedRecordCount(LPCTSTR lpszProfileName)
+   {
+      return (int)AfxGetApp()->GetProfileInt(CString(lpszProfileName) + _T("-Summary"), _T("Bars"), 0); // names are from MFC, dockstat.cpp
+   }
+}
+
 void CEAFMainFrame::LoadBarState(LPCTSTR lpszProfileName)
 {
 	CDockState state;
 	state.LoadState(lpszProfileName);
    {
       AFX_MANAGE_STATE(AfxGetAppModuleState());
+
+      // The layout can be from another time, or a mix of the layouts of two programs that were closed together.
+      // Keep the records of toolbars that exist, and a toolbar in one place only. Docked comes before floating.
+      std::set<UINT> placed;
+      for (bool bFloating : { false, true })
+      {
+         for (INT_PTR i = 0; i < state.m_arrBarInfo.GetSize(); i++)
+         {
+            auto* pInfo = (CControlBarInfo*)state.m_arrBarInfo[i];
+            if ((pInfo->m_bFloating != FALSE) != bFloating) continue;
+            for (INT_PTR j = pInfo->m_arrBarID.GetSize() - 1; 0 <= j; j--)
+            {
+               const UINT id = pInfo->m_arrBarID[j];
+               if (IsToolBarID(id) && (GetControlBar(id) == nullptr || !placed.insert(id).second))
+               {
+                  pInfo->m_arrBarID.RemoveAt(j);
+               }
+            }
+         }
+      }
+      RemoveUnusableRecords(state, [this](const CControlBarInfo& info) { return info.m_bFloating ? HasToolBar(info) : GetControlBar(info.m_nBarID) != nullptr; });
+
    	SetDockState(state);
    }
 }
@@ -1317,7 +1386,18 @@ void CEAFMainFrame::SaveBarState(LPCTSTR lpszProfileName) const
       AFX_MANAGE_STATE(AfxGetAppModuleState());
 	   GetDockState(state);
    }
+   RemoveUnusableRecords(state, [](const CControlBarInfo& info) { return !info.m_bFloating || HasToolBar(info); });
+
+   const int nOldRecords = GetSavedRecordCount(lpszProfileName);
 	state.SaveState(lpszProfileName);
+
+   // MFC leaves the records after the last one in the registry
+   for (int i = GetSavedRecordCount(lpszProfileName); i < nOldRecords; i++)
+   {
+      CString strSection;
+      strSection.Format(_T("%s-Bar%d"), lpszProfileName, i);
+      AfxGetApp()->WriteProfileString(strSection, nullptr, nullptr);
+   }
 }
 
 void CEAFMainFrame::GetDpi(UINT* pXdpi, UINT* pYdpi)

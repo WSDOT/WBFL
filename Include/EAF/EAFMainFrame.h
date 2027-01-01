@@ -155,6 +155,7 @@ protected:
    // control bar embedded members
    CEAFStatusBar*  m_pStatusBar;
    CToolBar* m_pMainFrameToolBar;
+   bool m_bIsPlacementRestored{ false }; // the position and size of the window are restored once
    BOOL m_bDisableHideMainToolBar;
 
    struct ToolBarRecord
