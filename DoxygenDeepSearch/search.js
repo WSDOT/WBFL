@@ -57,8 +57,8 @@ function escapeHtml(s) {
 function searchFor(query,page,count) {
     if(trim(query).length<3)
     {
-        var results = $('#searchresults');
-        results.html('<p>Query too short (3 chars mininum).</p>');
+        var results = document.getElementById('searchresults');
+        results.innerHTML = '<p>Query too short (3 chars mininum).</p>';
         return;
     }
 
@@ -119,23 +119,24 @@ function searchFor(query,page,count) {
         }
     }
     output+="</table>";
-    var results = $('#searchresults');
+    var results = document.getElementById('searchresults');
     if (count==0) {
-        results.html('<p>'+searchResultsText[0]+'</p>');
+        results.innerHTML = '<p>'+searchResultsText[0]+'</p>';
     } else if (count==1) {
-        results.html('<p>'+searchResultsText[1]+'</p>');
+        results.innerHTML = '<p>'+searchResultsText[1]+'</p>';
     } else {
-        results.html('<p>'+searchResultsText[2].replace(/\$num/,count)+'</p>');
+        results.innerHTML = '<p>'+searchResultsText[2].replace(/\$num/,count)+'</p>';
     }
-    results.append(output);
+    results.insertAdjacentHTML('beforeend', output);
 }
 
-$(document).ready(function() {
+// The pages of newer versions of Doxygen don't have jQuery
+document.addEventListener('DOMContentLoaded', function() {
   var query = trim(getURLParameter('query'));
   if (query) {
     searchFor(query,0,20);
   } else {
-    var results = $('#results');
-    results.html('<p>Sorry, no documents matching your query.</p>');
+    var results = document.getElementById('searchresults');
+    if (results) results.innerHTML = '<p>Sorry, no documents matching your query.</p>';
   }
 });

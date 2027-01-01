@@ -1,4 +1,4 @@
-# Doxygen settings shared by every WBFL documentation project (Doxygen 1.17).
+# Doxygen settings shared by every WBFL documentation project (Doxygen 1.17 or newer).
 #
 # The general WBFL pages (WBFL/devdocs/Doxyfile.dox) include this file directly.
 # The libraries include it through Library.dox. A project's own Doxyfile.dox
