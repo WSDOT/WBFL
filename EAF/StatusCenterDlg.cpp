@@ -178,7 +178,14 @@ void CStatusCenterDlg::OnStatusItemAdded(StatusItemIDType id, const WBFL::EAF::S
    CString strSeverity;
    strSeverity.Format(_T("%s"),strSeverityType[+severity]);
    int idx = m_ctrlList.InsertItem(m_ctrlList.GetItemCount(),strSeverity);
-   VERIFY( m_ctrlList.SetItemText(idx,1,entry.Finding.Message.c_str()) );
+
+   // a row has one line, and the list leaves out line breaks
+   CString message(entry.Finding.Message.c_str());
+   message.Remove(_T('\r'));
+   while (message.Replace(_T("\n\n"), _T("\n")) != 0);
+   message.TrimRight(_T('\n'));
+   message.Replace(_T("\n"), _T(" "));
+   VERIFY( m_ctrlList.SetItemText(idx,1,message) );
    VERIFY( m_ctrlList.SetItemData(idx,MakeRowData(id,severity)) );
 
    if ( severity == WBFL::EAF::StatusSeverityType::Information )

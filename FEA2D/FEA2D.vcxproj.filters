@@ -127,4 +127,17 @@
       <Filter>Source Files</Filter>
     </CustomBuild>
   </ItemGroup>
+  <ItemGroup>
+    <Filter Include="Resource Files">
+      <UniqueIdentifier>{a58660ce-58e3-471d-932e-3c08868e33d1}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <ResourceCompile Include="FEA2D.rc">
+      <Filter>Resource Files</Filter>
+    </ResourceCompile>
+    <None Include="res\FEA2D.rc2">
+      <Filter>Resource Files</Filter>
+    </None>
+  </ItemGroup>
 </Project>
