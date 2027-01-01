@@ -155,29 +155,8 @@ The helpers go the other way for errors. EAF reports document errors from the na
 `STRSAVE_E_BADWRITE` becomes `BadWrite`, and any other failure becomes `Unspecified` (`MemoryError` for
 `E_OUTOFMEMORY` on load). `LoadReason` gives the mapping without throwing.
 
-A document whose data is still persisted through COM keeps its COM code and calls it through the shim
-(from BEToolbox's Bearing document):
+The data classes of PGSuper, XBeamRate and BEToolbox use the native interfaces (since 2026-12-31). The shim
+is only for LBAM's models, which are still COM objects.
 
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-bool CBearingDoc::WriteTheDocument(WBFL::System::IStructuredSave* pStrSave)
-{
-   // the data still persists through COM, so use the WBFLTools persistence shim
-   WBFL::Tools::ThrowIfSaveFailed(WriteTheDocumentCom(WBFL::Tools::WrapAsCom(pStrSave)));
-   return true;
-}
-
-WBFL::EAF::Broker::LoadResult CBearingDoc::LoadTheDocument(WBFL::System::IStructuredLoad* pStrLoad)
-{
-   // the data still persists through COM, so use the WBFLTools persistence shim
-   HRESULT hr = LoadTheDocumentCom(WBFL::Tools::WrapAsCom(pStrLoad));
-   WBFL::Tools::ThrowIfLoadFailed(hr);
-   return hr == S_FALSE ? WBFL::EAF::Broker::LoadResult::Modified : WBFL::EAF::Broker::LoadResult::Success;
-}
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-
-An agent does the same inside its `IAgentPersist::Load`/`Save` (PGSuper's and XBeamRate's project
-agents, for example).
-
-The shim is temporary. It goes with this library's COM structured storage, once applications persist
-through the native interfaces. Don't use it in new code: write new persistence code against
+The shim is temporary. It goes with this library's COM structured storage, once LBAM no longer uses COM. Don't use it in new code: write new persistence code against
 `WBFL::System::IStructuredLoad`/`IStructuredSave` directly.

@@ -3,8 +3,7 @@ Data Persistence {#WBFL_EAF_DataPersistence}
 EAF reads and writes documents with the native structured-storage classes in the WBFL System
 library: `WBFL::System::StructuredLoadXml`/`StructuredSaveXml` on a `WBFL::System::FileStream`. Every
 persistence interface in EAF takes the native `WBFL::System::IStructuredLoad`/`IStructuredSave`. EAF
-doesn't use WBFLTools' COM structured storage; code that still does gets a COM view of the native
-object from WBFLTools (see "Code that still persists through COM" below).
+and the applications' data classes don't use WBFLTools' COM structured storage. Only LBAM still does.
 
 ## How a document is opened and saved
 `CEAFDocument::OpenTheDocument` opens the file and then calls, in order:
@@ -169,9 +168,8 @@ the save or load, and the document tells the user why. Data for a
 plug-in that isn't installed is kept and saved again, as for agents, even when no plug-in is loaded
 at all.
 
-## Code that still persists through COM
-Some applications' data classes still persist through WBFLTools' COM `IStructuredLoad`/
-`IStructuredSave`. They get a COM object that reads or writes through EAF's native object from the
-WBFLTools persistence shim, `WBFL::Tools::WrapAsCom` (`Include\WBFLTools\StructuredStorageShim.h`),
-and turn their HRESULTs into the exceptions above with `WBFL::Tools::ThrowIfLoadFailed`/
-`ThrowIfSaveFailed`. See the WBFLTools devdocs' Structured Storage page. EAF itself never uses the shim.
+## Loading and saving in data classes
+A data class has `void Save(WBFL::System::IStructuredSave* pStrSave)` and `void Load(WBFL::System::IStructuredLoad* pStrLoad)`.
+They throw if they can't do their job, and don't return a result. Required data is read with the functions of
+`System/CheckedRead.h` (see "Checked reads" in the error handling standard). A loader that is called until there are no more
+items returns `bool`: false if the next item isn't there.

@@ -569,6 +569,13 @@ void StructuredSaveXml_Impl::Property(LPCTSTR name, Int64 value)
 
 void StructuredSaveXml_Impl::Property(LPCTSTR name, Uint64 value)
 {
+   if (value == INVALID_INDEX)
+   {
+      // an index or a count that isn't used is -1 in the file. It reads back as INVALID_INDEX
+      Property(name, (Int32)-1);
+      return;
+   }
+
    try
    {
       MSXML::IXMLDOMNodePtr pchild = MakeChildNode(name);

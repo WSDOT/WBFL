@@ -262,6 +262,35 @@ namespace SystemUnitTests
          load.EndLoad();
       }
 
+      TEST_METHOD(IndexThatIsNotUsed_IsSavedAsMinusOne)
+      {
+         // the files have always had -1, and other programs read them
+         TempXml file;
+         {
+            FileStream os;
+            Assert::IsTrue(os.open(file.Path.c_str(), false));
+            StructuredSaveXml save;
+            save.BeginSave(&os);
+            save.BeginUnit(_T("Top"), 1.0);
+            save.Property(_T("Index"), (IndexType)INVALID_INDEX);
+            save.Property(_T("Large"), (IndexType)(INVALID_INDEX - 1));
+            save.EndUnit();
+            save.EndSave();
+         }
+
+         FileStream is;
+         Assert::IsTrue(is.open(file.Path.c_str(), true));
+         StructuredLoadXml load;
+         load.BeginLoad(&is);
+         Assert::IsTrue(load.BeginUnit(_T("Top")));
+         Assert::IsTrue(load.GetUnit().find(_T("<Index>-1</Index>")) != std::_tstring::npos);
+         IndexType index = 0;
+         Assert::IsTrue(load.Property(_T("Index"), &index) && index == INVALID_INDEX);
+         Assert::IsTrue(load.Property(_T("Large"), &index) && index == INVALID_INDEX - 1);
+         Assert::IsTrue(load.EndUnit());
+         load.EndLoad();
+      }
+
       TEST_METHOD(CallsOutOfOrder)
       {
          TempXml file;

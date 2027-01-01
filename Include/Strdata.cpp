@@ -1,22 +1,8 @@
 #include <StrData.h>
 #include <tchar.h>
-#include <comdef.h>
-
 #include <EAF/EAFProgress.h>
-
-static const VARTYPE vartype[] = { VT_I2,
-                                   VT_UI2,
-                                   VT_I4, 
-                                   VT_UI4,
-                                   VT_R8,
-                                   VT_BSTR,
-                                   VT_BSTR,
-                                   VT_BSTR,
-                                   VT_BSTR,
-                                   VT_BSTR,
-                                   VT_BOOL };
-
-#define get_vartype(x) vartype[x]
+#include <System/CheckedRead.h>
+#include <System/XStructuredLoad.h>
 
 template <class T>
 StrStorageDataMap<T>::StrStorageDataMap(LPCTSTR desc,LPCTSTR root,double version)
@@ -25,18 +11,7 @@ StrStorageDataMap<T>::StrStorageDataMap(LPCTSTR desc,LPCTSTR root,double version
    m_Root.m_Description = desc;
    m_Root.m_Version = version;
    m_Root.m_DataType = StrStorageData<T>::Unit;
-   m_Root.m_SDT = SDT_NODE;
-   m_Root.m_pData = 0;
-   m_pCurrent = &m_Root;
-}
 
-template <class T>
-StrStorageDataMap<T>::StrStorageDataMap(const StrStorageDataMap* pOther)
-{
-   if ( pOther )
-   {
-      m_Root = pOther->m_Root;
-   }
    m_pCurrent = &m_Root;
 }
 
@@ -48,11 +23,11 @@ void StrStorageDataMap<T>::BeginUnit(LPCTSTR desc,LPCTSTR unit,double version)
    node.m_Description = desc;
    node.m_Version = version;
    node.m_DataType = StrStorageData<T>::Unit;
-   node.m_SDT = SDT_NODE;
-   node.m_pData = 0;
+
    m_Root.m_Children.push_back( node );
+
    m_Prev.push( m_pCurrent );
-   m_pCurrent = &m_Root.m_Children[m_Root.m_Children.size()-1];
+   m_pCurrent = &m_Root.m_Children.back();
 }
 
 template <class T>
@@ -63,6 +38,7 @@ void StrStorageDataMap<T>::Property(LPCTSTR propName,StrDataType sdt,void* ptr)
    prop.m_DataType = StrStorageData<T>::Prop;
    prop.m_SDT = sdt;
    prop.m_pData = ptr;
+
    m_pCurrent->m_Children.push_back( prop );
 }
 
@@ -71,9 +47,9 @@ void StrStorageDataMap<T>::Callback(typename StrStorageData<T>::CallbackProc pfn
 {
    StrStorageData<T> prop;
    prop.m_DataType = StrStorageData<T>::Callback;
-   prop.m_pData = 0;
    prop.m_pObj = obj;
    prop.m_pfn = pfn;
+
    m_pCurrent->m_Children.push_back( prop );
 }
 
@@ -91,275 +67,110 @@ double StrStorageDataMap<T>::GetVersion()
 }
 
 template <class T>
-HRESULT StrStorageDataMap<T>::Save( IStructuredSave* pSave, std::shared_ptr<IEAFProgress> pProgress)
+void StrStorageDataMap<T>::Save(WBFL::System::IStructuredSave* pSave, std::shared_ptr<IEAFProgress> pProgress)
 {
-   CHECK( m_pCurrent = &m_Root );
+   CHECK( m_pCurrent == &m_Root );
    CHECK( m_Prev.empty() );
-   return Save( pSave, &m_Root, pProgress );
+
+   Save( pSave, m_Root, pProgress );
 }
 
 template <class T>
-HRESULT StrStorageDataMap<T>::Save( IStructuredSave* pSave, StrStorageData<T>* pData, std::shared_ptr<IEAFProgress> pProgress)
+void StrStorageDataMap<T>::Save(WBFL::System::IStructuredSave* pSave, const StrStorageData<T>& data, std::shared_ptr<IEAFProgress> pProgress)
 {
-   HRESULT hr;
-
-   if ( pData->m_DataType == StrStorageData<T>::Prop )
+   if ( data.m_DataType == StrStorageData<T>::Prop )
    {
-      VARIANT var;
-      ::VariantInit( &var );
-      var.vt = get_vartype( pData->m_SDT );
-      switch( pData->m_SDT )
+      LPCTSTR name = data.m_Name.c_str();
+      switch( data.m_SDT )
       {
-      case SDT_I2:
-         var.iVal = *(short*)(pData->m_pData);
-         hr = pSave->put_Property( pData->m_Name.c_str(), var );
-         break;
-
-      case SDT_UI2:
-         var.uiVal = *(unsigned short*)(pData->m_pData);
-         hr = pSave->put_Property( pData->m_Name.c_str(), var );
-         break;
-
-      case SDT_I4:
-         var.lVal = *(long*)(pData->m_pData );
-         hr = pSave->put_Property( pData->m_Name.c_str(), var );
-         break;
-
-      case SDT_UI4:
-         var.ulVal = *(unsigned long*)(pData->m_pData );
-         hr = pSave->put_Property( pData->m_Name.c_str(), var );
-         break;
-
-      case SDT_R8:
-         var.dblVal = *(double*)(pData->m_pData );
-         hr = pSave->put_Property( pData->m_Name.c_str(), var );
-         break;
-
-      case SDT_LPTSTR:
-         var.bstrVal = _bstr_t((LPTSTR)pData->m_pData);
-         hr = pSave->put_Property( pData->m_Name.c_str(), var );
-         break;
-
-      case SDT_LPSTR:
-         var.bstrVal = _bstr_t(*(LPSTR*)(pData->m_pData));
-         hr = pSave->put_Property( pData->m_Name.c_str(), var );
-         break;
-
-      case SDT_LPOLESTR:
-         var.bstrVal = _bstr_t((LPOLESTR)(pData->m_pData));
-         hr = pSave->put_Property( pData->m_Name.c_str(), var );
-         break;
-
-      case SDT_STDSTRING:
-         var.bstrVal = _bstr_t( ((std::_tstring*)pData->m_pData)->c_str() );
-         hr = pSave->put_Property( pData->m_Name.c_str(), var );
-         break;
-
-      case SDT_BSTR:
-         var.bstrVal = _bstr_t( *(BSTR*)(pData->m_pData) );
-         hr = pSave->put_Property( pData->m_Name.c_str(), var );
-         break;
-
-      case SDT_BOOL:
-         var.boolVal = *(bool*)(pData->m_pData) ? VARIANT_TRUE : VARIANT_FALSE;
-         hr = pSave->put_Property( pData->m_Name.c_str(), var );
-         break;
-
-      default:
-         // all other kinds not supported
-         CHECK(false);
-         break;
+      case SDT_I4:        pSave->Property( name, *static_cast<const Int32*>(data.m_pData) ); break;
+      case SDT_R8:        pSave->Property( name, *static_cast<const Float64*>(data.m_pData) ); break;
+      case SDT_STDSTRING: pSave->Property( name, static_cast<const std::_tstring*>(data.m_pData)->c_str() ); break;
+      case SDT_BOOL:      pSave->Property( name, *static_cast<const bool*>(data.m_pData) ); break;
+      default:            CHECK(false); break; // all other kinds not supported
       }
-   ::VariantClear( &var );
    }
-   else if ( pData->m_DataType == StrStorageData<T>::Callback )
+   else if ( data.m_DataType == StrStorageData<T>::Callback )
    {
-      hr = (*pData->m_pfn)(pSave,0,pProgress,pData->m_pObj);
+      (*data.m_pfn)(pSave,nullptr,pProgress,data.m_pObj);
    }
    else
    {
       if ( pProgress )
       {
-         std::_tstring msg(_T("Saving "));
-         msg += pData->m_Description;
-         pProgress->UpdateMessage( msg.c_str() );
+         pProgress->UpdateMessage( (_T("Saving ") + data.m_Description).c_str() );
       }
 
-      hr = pSave->BeginUnit( pData->m_Name.c_str(), pData->m_Version );
-      if ( FAILED(hr) )
+      pSave->BeginUnit( data.m_Name.c_str(), data.m_Version );
+
+      for(const auto& child_data : data.m_Children)
       {
-         return hr;
+         Save( pSave, child_data, pProgress );
       }
 
-      for(auto& child_data : pData->m_Children)
-      {
-         hr = Save( pSave, &child_data, pProgress );
-         if ( FAILED(hr) )
-         {
-            return hr;
-         }
-      }
-
-      hr = pSave->EndUnit();
-      if ( FAILED(hr) )
-      {
-         return hr;
-      }
+      pSave->EndUnit();
    }
-
-   return hr;
 }
 
-
 template <class T>
-HRESULT StrStorageDataMap<T>::Load(IStructuredLoad* pLoad,std::shared_ptr<IEAFProgress> pProgress)
+void StrStorageDataMap<T>::Load(WBFL::System::IStructuredLoad* pLoad, std::shared_ptr<IEAFProgress> pProgress)
 {
-   CHECK( m_pCurrent = &m_Root );
+   CHECK( m_pCurrent == &m_Root );
    CHECK( m_Prev.empty() );
-   return Load( pLoad, &m_Root, pProgress );
+
+   Load( pLoad, m_Root, pProgress );
 }
 
 template <class T>
-HRESULT StrStorageDataMap<T>::Load( IStructuredLoad* pLoad, StrStorageData<T>* pData, std::shared_ptr<IEAFProgress> pProgress)
+void StrStorageDataMap<T>::Load(WBFL::System::IStructuredLoad* pLoad, const StrStorageData<T>& data, std::shared_ptr<IEAFProgress> pProgress)
 {
-   HRESULT hr=S_OK;
-   if ( pData->m_DataType == StrStorageData<T>::Prop )
+   if ( data.m_DataType == StrStorageData<T>::Prop )
    {
-      VARIANT var;
-      var.vt = get_vartype(pData->m_SDT);
-      hr = pLoad->get_Property( pData->m_Name.c_str(), &var );
-      if ( FAILED(hr) )
+      LPCTSTR name = data.m_Name.c_str();
+      switch( data.m_SDT )
       {
-         return hr; // the property isn't in the file, so var doesn't have a value
-      }
-
-      switch( pData->m_SDT )
-      {
-      case SDT_I2:
-         *(short*)(pData->m_pData) = var.iVal;
-         break;
-
-      case SDT_UI2:
-         *(short*)(pData->m_pData) = var.uiVal;
-         break;
-
-      case SDT_I4:
-         *(long*)(pData->m_pData) = var.lVal;
-         break;
-
-      case SDT_UI4:
-         *(unsigned long*)(pData->m_pData) = var.ulVal;
-         break;
-
-      case SDT_R8:
-         *(double*)(pData->m_pData) = var.dblVal;
-         break;
-
-      case SDT_LPTSTR:
-         {
-         _bstr_t bstr(var.bstrVal);
-         pData->m_pData = (TCHAR*)new TCHAR[bstr.length()+1];
-         _tcscpy_s((TCHAR*)(pData->m_pData),bstr.length()+1,bstr);
-         }
-         break;
-
-      case SDT_LPSTR:
-         {
-         _bstr_t bstr(var.bstrVal);
-         pData->m_pData = (TCHAR*)new TCHAR[bstr.length()+1];
-         _tcscpy_s((TCHAR*)(pData->m_pData),bstr.length()+1,bstr);
-         }
-         break;
-
-      case SDT_LPOLESTR:
-         {
-         HRESULT len = ::SysStringLen(var.bstrVal);
-         *(LPOLESTR*)(pData->m_pData) = (LPOLESTR)CoTaskMemAlloc(sizeof(OLECHAR)*(len+1));
-	   	wcscpy_s(*(LPOLESTR*)(pData->m_pData),len+1,var.bstrVal);
-         (*(LPOLESTR*)(pData->m_pData))[len] = L'\0'; // Null terminator
-         }
-         break;
-
-      case SDT_STDSTRING:
-         {
-         const _bstr_t bstr(var.bstrVal,false); // frees the string. It has a null pointer if the string is empty
-         *(std::_tstring*)(pData->m_pData) = bstr.length() == 0 ? std::_tstring() : std::_tstring( bstr );
-         }
-         break;
-
-      case SDT_BSTR:
-         *(BSTR*)(pData->m_pData) = var.bstrVal;
-         break;
-
-      case SDT_BOOL:
-         *(bool*)(pData->m_pData) = (var.boolVal == VARIANT_TRUE ? true : false );
-         break;
-
-      default:
-         // all other kinds not supported
-         CHECK(false);
-         break;
+      case SDT_I4:        WBFL::System::Read( pLoad, name, static_cast<Int32*>(data.m_pData) ); break;
+      case SDT_R8:        WBFL::System::Read( pLoad, name, static_cast<Float64*>(data.m_pData) ); break;
+      case SDT_STDSTRING: WBFL::System::Read( pLoad, name, static_cast<std::_tstring*>(data.m_pData) ); break;
+      case SDT_BOOL:      WBFL::System::Read( pLoad, name, static_cast<bool*>(data.m_pData) ); break;
+      default:            CHECK(false); break; // all other kinds not supported
       }
    }
-   else if ( pData->m_DataType == StrStorageData<T>::Callback )
+   else if ( data.m_DataType == StrStorageData<T>::Callback )
    {
-      hr = (*pData->m_pfn)(0,pLoad,pProgress,pData->m_pObj);
-      if ( FAILED(hr) )
-      {
-         return hr;
-      }
+      (*data.m_pfn)(nullptr,pLoad,pProgress,data.m_pObj);
    }
    else
    {
       if ( pProgress )
       {
-         std::_tstring msg(_T("Loading "));
-         msg += pData->m_Description;
-         pProgress->UpdateMessage( msg.c_str() );
+         pProgress->UpdateMessage( (_T("Loading ") + data.m_Description).c_str() );
       }
 
-      hr = pLoad->BeginUnit( pData->m_Name.c_str() );
-      if ( FAILED(hr) )
+      const double file_ver = WBFL::System::BeginRequiredUnit( pLoad, data.m_Name.c_str() );
+      if ( data.m_Version < file_ver )
       {
-         return hr;
+         THROW_LOAD(BadVersion,pLoad); // the file is from a newer version of the program
       }
 
-      // check version
-      double file_ver;
-      pLoad->get_Version(&file_ver);
-      double prog_ver = pData->m_Version;
-      if (prog_ver < file_ver)
+      for(const auto& child_data : data.m_Children)
       {
-         return STRLOAD_E_BADVERSION;
+         Load( pLoad, child_data, pProgress );
       }
 
-      for(auto& child_data : pData->m_Children)
-      {
-         hr = Load( pLoad, &child_data, pProgress );
-         if ( FAILED(hr) )
-         {
-            return hr;
-         }
-      }
-      hr = pLoad->EndUnit();
-      if ( FAILED(hr) )
-      {
-         return hr;
-      }
+      pLoad->EndUnit();
    }
-
-   return hr;
 }
 
 #define BEGIN_STRSTORAGEMAP(cls,name,version) \
                                             bool cls::_LoadMap() { \
                                             _strstgmap = std::make_unique<StrStorageDataMap<cls>>(TEXT(""),(name),(version));
+
 #define BEGIN_UNIT(name,desc,version) _strstgmap->BeginUnit((desc),(name),(version));
 #define PROPERTY(name,type,var) _strstgmap->Property((name),(type),(void*)(&var));
 #define PROP_CALLBACK(fn) _strstgmap->Callback( &(fn), this );
 #define END_UNIT _strstgmap->EndUnit();
 #define END_STRSTORAGEMAP return true; }
 
-
-#define STRSTG_LOAD(_hr,_ptr,_prog) _LoadMap(); (_hr) = _strstgmap->Load( (_ptr), (_prog) );
-#define STRSTG_SAVE(_hr,_ptr,_prog) _LoadMap(); (_hr) = _strstgmap->Save( (_ptr), (_prog) );
+#define STRSTG_LOAD(_ptr,_prog) _LoadMap(); _strstgmap->Load( (_ptr), (_prog) );
+#define STRSTG_SAVE(_ptr,_prog) _LoadMap(); _strstgmap->Save( (_ptr), (_prog) );

@@ -65,6 +65,27 @@ namespace SystemUnitTests
             });
       }
 
+      TEST_METHOD(RequireFound_GivesTheItemOrSaysItsName)
+      {
+         int item = 5;
+         Assert::IsTrue(RequireFound(&item, _T("W74G")) == &item);
+
+         auto e = ExpectThrow<XStructuredLoad>([] { RequireFound<int>(nullptr, _T("W74G")); });
+         Assert::IsTrue(e.GetReasonCode() == XStructuredLoad::Reason::BadValue);
+         Assert::AreEqual(std::_tstring(_T("W74G")), Field(e, _T("not found")));
+         Assert::IsTrue(e.GetFile().find(_T("TestCheckedRead.cpp")) != std::_tstring::npos);
+      }
+
+      TEST_METHOD(ReadCount_RefusesMoreThanMaxCount)
+      {
+         Load(Document("<Count>10000</Count>"), [](StructuredLoadXml& load) { Assert::AreEqual(MaxCount, ReadCount(&load, _T("Count"), MaxCount)); });
+         for (const auto& count : { "10001", "-1" })
+         {
+            auto e = ExpectLoadError(Document(std::string("<Count>") + count + "</Count>"), [](StructuredLoadXml& load) { (void)ReadCount(&load, _T("Count"), MaxCount); });
+            Assert::IsTrue(e.GetReasonCode() == XStructuredLoad::Reason::BadValue);
+         }
+      }
+
       TEST_METHOD(Read_MissingProperty_SaysWhichAndWhere)
       {
          auto e = ExpectLoadError(Document("<Span><B>1</B></Span>"), [](StructuredLoadXml& load)

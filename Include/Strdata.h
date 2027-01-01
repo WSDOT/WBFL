@@ -1,118 +1,73 @@
 #pragma once
 
-#include <vector>
-#include <stack>
 #include <memory>
+#include <stack>
+#include <string>
+#include <vector>
+#include <System/IStructuredLoad.h>
+#include <System/IStructuredSave.h>
 
-interface IProgress;
-interface IStructuredSave;
-interface IStructuredLoad;
+class IEAFProgress;
 
+/// The types of the properties in a storage map
 enum StrDataType
 {
-   SDT_NODE             = -1,
-   SDT_I2               =  0,
-   SDT_UI2              =  1,
-   SDT_I4               =  2,
-   SDT_UI4              =  3,
-   SDT_R8               =  4,
-   SDT_LPTSTR           =  5,
-   SDT_LPSTR            =  6,
-   SDT_LPOLESTR         =  7,
-   SDT_STDSTRING        =  8,
-   SDT_BSTR             =  9,
-   SDT_BOOL             = 10
+   SDT_NODE,      ///< a unit or a callback, not a property
+   SDT_I4,        ///< a 32-bit integer, or an enumeration that is stored as one
+   SDT_R8,        ///< a Float64
+   SDT_STDSTRING, ///< a std::_tstring
+   SDT_BOOL       ///< a bool
 };
 
-
-
+/// One item of a storage map: a unit, a property, or a callback that saves and loads what a map can't describe
 template <class T>
-HRESULT CallbackProc(IStructuredSave*,IStructuredLoad*, std::shared_ptr<IEAFProgress>,T* obj);
+struct StrStorageData
+{
+   /// Saves if the first argument isn't nullptr, otherwise loads with the second one.
+   /// Failures are thrown: WBFL::System::XStructuredSave and WBFL::System::XStructuredLoad.
+   using CallbackProc = void (*)(WBFL::System::IStructuredSave*, WBFL::System::IStructuredLoad*, std::shared_ptr<IEAFProgress>, T*);
 
-template <class T>
-   struct StrStorageData
-   {
-      typedef typename HRESULT (*CallbackProc)(IStructuredSave*,IStructuredLoad*, std::shared_ptr<IEAFProgress>,T*);
+   enum DataType { Unit, Prop, Callback };
 
-      StrStorageData():
-      m_Version(-1),
-      m_DataType(Prop),
-      m_SDT(SDT_I2),
-      m_pData(0),
-      m_pObj(0), 
-      m_pfn(0)
-      {
-      }
+   std::_tstring m_Name;
+   std::_tstring m_Description;
+   double m_Version = -1;
+   DataType m_DataType = Prop;
+   StrDataType m_SDT = SDT_NODE;
+   void* m_pData = nullptr;
+   T* m_pObj = nullptr;
+   CallbackProc m_pfn = nullptr;
+   std::vector<StrStorageData<T>> m_Children;
+};
 
-      ~StrStorageData()
-      {
-      }
-
-      StrStorageData(const StrStorageData& rOther)
-      {
-         m_Name        = rOther.m_Name;
-         m_Description = rOther.m_Description;
-         m_Version     = rOther.m_Version;
-         m_DataType    = rOther.m_DataType;
-         m_SDT         = rOther.m_SDT;
-         m_pData       = rOther.m_pData;
-         m_pObj        = rOther.m_pObj;
-         m_pfn         = rOther.m_pfn;
-         m_Children    = rOther.m_Children;
-      }
-
-      StrStorageData& operator=(const StrStorageData& rOther)
-      {
-         m_Name        = rOther.m_Name;
-         m_Description = rOther.m_Description;
-         m_Version     = rOther.m_Version;
-         m_DataType    = rOther.m_DataType;
-         m_SDT         = rOther.m_SDT;
-         m_pData       = rOther.m_pData;
-         m_pObj        = rOther.m_pObj;
-         m_pfn         = rOther.m_pfn;
-         m_Children    = rOther.m_Children;
-
-         return *this;
-      }
-
-      std::_tstring m_Name;
-      std::_tstring m_Description;
-      double m_Version;
-      enum DataType { Unit, Prop, Callback } m_DataType;
-      StrDataType m_SDT;
-      void* m_pData;
-      T* m_pObj;
-      CallbackProc m_pfn;
-      std::vector<StrStorageData<T> > m_Children;
-   };
-
+/// Describes how the data of class T is arranged in a file, and saves and loads it
 template <class T>
 class StrStorageDataMap
 {
 public:
-   StrStorageDataMap(const StrStorageDataMap* pOther);
    StrStorageDataMap(LPCTSTR desc,LPCTSTR root,double version);
    void BeginUnit(LPCTSTR desc,LPCTSTR unit,double version);
-   void Property(LPCTSTR prop,StrDataType vt,void* ptr);
+   void Property(LPCTSTR prop,StrDataType sdt,void* ptr);
    void Callback(typename StrStorageData<T>::CallbackProc pfn,T* obj);
    void EndUnit();
    double GetVersion();
 
-   HRESULT Save(IStructuredSave* pSave, std::shared_ptr<IEAFProgress> pProgress);
-   HRESULT Load(IStructuredLoad* pLoad, std::shared_ptr<IEAFProgress> pProgress);
+   /// Throws WBFL::System::XStructuredSave if the data can't be saved
+   void Save(WBFL::System::IStructuredSave* pSave, std::shared_ptr<IEAFProgress> pProgress);
+
+   /// Throws WBFL::System::XStructuredLoad if something is missing or can't be read (MissingProperty, BadValue), or if a unit is from
+   /// a newer version of the program (BadVersion)
+   void Load(WBFL::System::IStructuredLoad* pLoad, std::shared_ptr<IEAFProgress> pProgress);
 
 private:
-
    StrStorageData<T> m_Root;
    StrStorageData<T>* m_pCurrent;
    std::stack<StrStorageData<T>*> m_Prev;
 
-   HRESULT Save( IStructuredSave* pSave, StrStorageData<T>* pData, std::shared_ptr<IEAFProgress> pProgress);
-   HRESULT Load(IStructuredLoad* pSave, StrStorageData<T>* pData, std::shared_ptr<IEAFProgress> pProgress);
+   void Save(WBFL::System::IStructuredSave* pSave, const StrStorageData<T>& data, std::shared_ptr<IEAFProgress> pProgress);
+   void Load(WBFL::System::IStructuredLoad* pLoad, const StrStorageData<T>& data, std::shared_ptr<IEAFProgress> pProgress);
 };
 
 #define DECLARE_STRSTORAGEMAP(cls) \
    std::unique_ptr<StrStorageDataMap<cls> > _strstgmap; \
    bool _LoadMap();
-

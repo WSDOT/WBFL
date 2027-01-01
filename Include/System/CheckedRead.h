@@ -131,6 +131,10 @@ namespace WBFL
       [[nodiscard]] SYSFUNC IndexType ReadCount(IStructuredLoad* pLoad, LPCTSTR name, IndexType max,
          const std::source_location& where = std::source_location::current());
 
+      /// The largest count that loaders of projects accept (see ReadCount). Projects have far fewer of anything. It is only there to
+      /// refuse a damaged file before the memory of the computer is used up: -1 girders, for example, is a very large number of girders.
+      constexpr IndexType MaxCount = 10000;
+
       /// Reads a required index and checks 0 <= index < count, the size of what it indexes.
       /// Throws XStructuredLoad (MissingProperty, BadValue).
       [[nodiscard]] SYSFUNC IndexType ReadIndex(IStructuredLoad* pLoad, LPCTSTR name, IndexType count,
@@ -140,5 +144,20 @@ namespace WBFL
       /// unit isn't the next item.
       SYSFUNC Float64 BeginRequiredUnit(IStructuredLoad* pLoad, LPCTSTR name,
          const std::source_location& where = std::source_location::current());
+
+      /// Returns pItem, something that the file refers to by name (a library entry, for example).
+      /// Throws XStructuredLoad (BadValue, with the name) if it wasn't found (nullptr).
+      template <class T>
+      T* RequireFound(T* pItem, LPCTSTR name, const std::source_location& where = std::source_location::current())
+      {
+         if (pItem == nullptr)
+         {
+            const std::string file(where.file_name());
+            XStructuredLoad e(XStructuredLoadReason::BadValue, std::_tstring(file.begin(), file.end()).c_str(), where.line());
+            e.AddContext(_T("not found"), name);
+            throw e;
+         }
+         return pItem;
+      }
    };
 };
