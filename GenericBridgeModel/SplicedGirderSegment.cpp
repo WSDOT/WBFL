@@ -40,13 +40,14 @@ namespace
    }
 }
 
-Float64 WebThickening::GetWidth(Float64 Xs, SectionBias bias) const
+WebWidth WebThickening::GetWebWidth(Float64 Xs, SectionBias bias, const WebWidth& web) const
 {
    const Float64 distance = fabs(Xs - PierLocation);
    const bool isTowardPier = bias == (Xs < PierLocation ? SectionBias::Right : SectionBias::Left);
-   if (IsLT(distance, Length) || (IsEqual(distance, Length) && (isTowardPier || !IsZero(TransitionLength)))) return Width;
-   if (IsZero(TransitionLength) || Length + TransitionLength < distance) return 0.0;
-   return Width * (1.0 - (distance - Length) / TransitionLength);
+   if (IsLT(distance, Length) || (IsEqual(distance, Length) && (isTowardPier || !IsZero(TransitionLength)))) return { Width, Width };
+   if (IsZero(TransitionLength) || Length + TransitionLength < distance) return web;
+   const Float64 intoTransition = distance - Length;
+   return { ::LinInterp(intoTransition, Width, web.Top, TransitionLength), ::LinInterp(intoTransition, Width, web.Bottom, TransitionLength) };
 }
 
 SplicedGirderSegment::SplicedGirderSegment(const GirderSection& section, std::shared_ptr<const Material> material, std::shared_ptr<const SplicedGirderProfile> profile, SegmentIndexType segIdx, const EndBlocks& endBlocks) :
@@ -82,6 +83,15 @@ void SplicedGirderSegment::SetWebThickening(const std::optional<WebThickening>& 
 const std::optional<WebThickening>& SplicedGirderSegment::GetWebThickening() const
 {
    return m_WebThickening;
+}
+
+Float64 SplicedGirderSegment::GetAddedWebWidthPerFace(Float64 Xs, SectionBias bias) const
+{
+   if (!m_WebThickening) return 0.0;
+   const auto web = dynamic_cast<const WidenableWebSection&>(GetBaseSection()).GetWebWidth();
+   const auto thickened = m_WebThickening->GetWebWidth(Xs, bias, web);
+   auto added = [](Float64 thickened, Float64 web) { return (std::max)(thickened - web, 0.0) / 2; }; // a narrower web has no effect
+   return (added(thickened.Top, web.Top) + added(thickened.Bottom, web.Bottom)) / 2;
 }
 
 Float64 SplicedGirderSegment::GetHeight(Float64 Xs) const
@@ -125,8 +135,8 @@ std::unique_ptr<GirderSection> SplicedGirderSegment::OnCreateGirderSection(Float
       web->WidenWeb(m_EndBlocks.GetWebWidth(Xs, bias, GetLength(), web->GetWebWidth()));
       if (m_WebThickening)
       {
-         const Float64 width = m_WebThickening->GetWidth(Xs, bias);
-         web->WidenWeb({ width, width });
+         const auto& baseWeb = dynamic_cast<const WidenableWebSection&>(GetBaseSection());
+         web->WidenWeb(m_WebThickening->GetWebWidth(Xs, bias, baseWeb.GetWebWidth()));
       }
    }
    section->Move(Shape::LocatorPoint::TopCenter, { 0, 0 });
@@ -141,11 +151,7 @@ std::vector<Float64> SplicedGirderSegment::GetChangePoints() const
    if (m_WebThickening)
    {
       const auto& [pier, width, length, transitionLength] = *m_WebThickening;
-      const auto web = dynamic_cast<const WidenableWebSection&>(GetBaseSection()).GetWebWidth();
-      std::vector<Float64> distances{ length };
-      for (Float64 webWidth : { web.Top, web.Bottom }) // where it stops being wider than the web
-         if (webWidth < width) distances.push_back(length + transitionLength * (1.0 - webWidth / width));
-      for (Float64 distance : distances)
+      for (Float64 distance : { length, length + transitionLength })
       {
          points.push_back(pier - distance);
          points.push_back(pier + distance);

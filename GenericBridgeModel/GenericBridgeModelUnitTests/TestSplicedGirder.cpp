@@ -207,10 +207,15 @@ namespace GenericBridgeModelUnitTests
          Assert::AreEqual(12.0, segment.GetWebThickening()->Width);
          Assert::AreEqual(740.0, Area(segment, 50.0), 1.0e-9); // 260 + 40 x 12
          Assert::AreEqual(740.0, Area(segment, 45.0), 1.0e-9);
-         Assert::AreEqual(620.0, Area(segment, 57.5), 1.0e-9); // 9 wide
-         Assert::AreEqual(500.0, Area(segment, 60.0), 1.0e-9); // 6 wide, as the web
-         Assert::AreEqual(500.0, Area(segment, 63.0), 1.0e-9);
-         Assert::AreEqual(98 * 500.0 + 10 * 240 + 2 * 5 * 120, segment.GetVolumeAndSurfaceArea().Volume, 1.0e-6);
+         Assert::AreEqual(620.0, Area(segment, 60.0), 1.0e-9); // halfway between 12 and the 6 of the web: 9 wide
+         Assert::AreEqual(620.0, Area(segment, 40.0), 1.0e-9);
+         Assert::AreEqual(500.0, Area(segment, 65.0), 1.0e-9); // 6 wide, as the web
+         Assert::AreEqual(500.0, Area(segment, 70.0), 1.0e-9);
+         Assert::AreEqual(98 * 500.0 + 10 * 240 + 2 * 10 * 120, segment.GetVolumeAndSurfaceArea().Volume, 1.0e-6);
+
+         Assert::AreEqual(3.0, segment.GetAddedWebWidthPerFace(50.0, SectionBias::Left), 1.0e-9);
+         Assert::AreEqual(1.5, segment.GetAddedWebWidthPerFace(60.0, SectionBias::Left), 1.0e-9);
+         Assert::AreEqual(0.0, segment.GetAddedWebWidthPerFace(70.0, SectionBias::Left), 1.0e-9);
 
          segment.SetWebThickening(WebThickening{ 50.0, 12.0, 5.0, 0.0 });
          Assert::AreEqual(500.0, Area(segment, 45.0, SectionBias::Left), 1.0e-9);
@@ -253,18 +258,28 @@ namespace GenericBridgeModelUnitTests
 
       TEST_METHOD(WidthOfAThickenedWeb)
       {
+         const WebWidth web{ 0.2, 0.1 };
+         auto IsWidth = [&web](Float64 top, Float64 bottom, const WebThickening& thickening, Float64 Xs, SectionBias bias)
+         {
+            const auto width = thickening.GetWebWidth(Xs, bias, web);
+            Assert::AreEqual(top, width.Top, 1e-12);
+            Assert::AreEqual(bottom, width.Bottom, 1e-12);
+         };
+
          const WebThickening tapered{ 10.0, 0.4, 2.0, 1.0 };
-         Assert::AreEqual(0.4, tapered.GetWidth(10.0, SectionBias::Left), 1e-12);
-         Assert::AreEqual(0.4, tapered.GetWidth(8.0, SectionBias::Left), 1e-12);
-         Assert::AreEqual(0.1, tapered.GetWidth(12.75, SectionBias::Left), 1e-12);
-         Assert::AreEqual(0.0, tapered.GetWidth(13.5, SectionBias::Left), 1e-12);
+         IsWidth(0.4, 0.4, tapered, 10.0, SectionBias::Left);
+         IsWidth(0.4, 0.4, tapered, 8.0, SectionBias::Left);
+         IsWidth(0.25, 0.175, tapered, 12.75, SectionBias::Left); // 3/4 of the way to the web
+         IsWidth(0.25, 0.175, tapered, 7.25, SectionBias::Left);
+         IsWidth(0.2, 0.1, tapered, 13.0, SectionBias::Left);
+         IsWidth(0.2, 0.1, tapered, 13.5, SectionBias::Left);
 
          // the width changes suddenly
          const WebThickening sudden{ 10.0, 0.4, 2.0, 0.0 };
-         Assert::AreEqual(0.0, sudden.GetWidth(8.0, SectionBias::Left), 1e-12);
-         Assert::AreEqual(0.4, sudden.GetWidth(8.0, SectionBias::Right), 1e-12);
-         Assert::AreEqual(0.4, sudden.GetWidth(12.0, SectionBias::Left), 1e-12);
-         Assert::AreEqual(0.0, sudden.GetWidth(12.0, SectionBias::Right), 1e-12);
+         IsWidth(0.2, 0.1, sudden, 8.0, SectionBias::Left);
+         IsWidth(0.4, 0.4, sudden, 8.0, SectionBias::Right);
+         IsWidth(0.4, 0.4, sudden, 12.0, SectionBias::Left);
+         IsWidth(0.2, 0.1, sudden, 12.0, SectionBias::Right);
       }
    };
 }

@@ -38,12 +38,13 @@ namespace WBFL
          Float64 PierLocation; ///< from the start of the segment
          Float64 Width; ///< total width of the web at the pier
          Float64 Length; ///< the web has this width up to this distance on both sides of the pier
-         Float64 TransitionLength; ///< beyond the length. The width changes linearly to zero there, and has an effect while it is more than the width of the web.
+         Float64 TransitionLength; ///< beyond the length, where the width changes linearly back to the width of the web
 
-         /// @brief Width of the web because of the thickening. Zero where there isn't any.
+         /// @brief Width of the web at a location
          /// @param Xs location, from the start of the segment
          /// @param bias the side of a sudden change to look at
-         Float64 GetWidth(Float64 Xs, SectionBias bias) const;
+         /// @param web width of the web without the thickening
+         WebWidth GetWebWidth(Float64 Xs, SectionBias bias, const WebWidth& web) const;
       };
 
       /// @brief A segment of a spliced girder. Its depth can vary, it can have end blocks and a wider web at a pier, and closure joints beside it.
@@ -65,6 +66,9 @@ namespace WBFL
 
          void SetWebThickening(const std::optional<WebThickening>& thickening);
          const std::optional<WebThickening>& GetWebThickening() const;
+
+         /// @brief What the thickening at a pier adds to each face of the web, on average over the height. Zero where there isn't any.
+         Float64 GetAddedWebWidthPerFace(Float64 Xs, SectionBias bias) const;
 
          Float64 GetHeight(Float64 Xs) const;
          Float64 GetBottomFlangeDepth(Float64 Xs) const;
