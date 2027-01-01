@@ -107,6 +107,9 @@ namespace WBFL
       protected:
          using VoidedSlabSectionBase::VoidedSlabSectionBase;
 
+         /// @brief One or two voids are exterior voids. The dimensions of the interior voids have no meaning then.
+         bool HasInteriorVoids() const;
+
          /// @brief Horizontal dimensions of the voids
          struct VoidLayout
          {

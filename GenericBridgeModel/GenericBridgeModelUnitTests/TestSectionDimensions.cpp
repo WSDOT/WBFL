@@ -851,6 +851,25 @@ namespace GenericBridgeModelUnitTests
          Same(-17.0, Top(beam));
       }
 
+      TEST_METHOD(SlabWithoutInteriorVoidsIgnoresTheirDimensions)
+      {
+         // the exterior voids are from 7 to 15, the slab is 24 high
+         auto beam = Slab2(2);
+         beam.SetInteriorVoidElevation(0);
+         beam.SetInteriorVoidDiameter(0);
+         Same(9.0, VoidedSlabSection2(beam).GetMinTopFlangeThickness());
+         Same(7.0, VoidedSlabSection2(beam).GetMinBottomFlangeThickness());
+
+         beam.SetInteriorVoidElevation(12);
+         beam.SetInteriorVoidDiameter(20); // from 2 to 22
+         Same(9.0, VoidedSlabSection2(beam).GetMinTopFlangeThickness());
+         Same(7.0, VoidedSlabSection2(beam).GetMinBottomFlangeThickness());
+
+         beam.SetVoidCount(3);
+         Same(2.0, VoidedSlabSection2(beam).GetMinTopFlangeThickness());
+         Same(2.0, VoidedSlabSection2(beam).GetMinBottomFlangeThickness());
+      }
+
       TEST_METHOD(VoidsOfTheSecondSlab)
       {
          VoidedSlabSection2 section(Slab2(5));

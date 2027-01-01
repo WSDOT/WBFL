@@ -261,6 +261,11 @@ Float64 VoidedSlabSection::GetDepthBelowVoids() const
 
 //////////////////////////////////////////////////////////////////////
 
+bool MixedVoidSlabSectionBase::HasInteriorVoids() const
+{
+   return 2 < GetVoidCount();
+}
+
 LeftRight MixedVoidSlabSectionBase::GetTopWidth() const
 {
    const auto width = GetVoidLayout().SlabWidth / 2;
@@ -360,13 +365,17 @@ Float64 VoidedSlabSection2::GetNominalHeight() const
 Float64 VoidedSlabSection2::GetMinTopFlangeThickness() const
 {
    const auto& beam = GetBeam();
-   return beam.GetHeight() - (std::max)(beam.GetExteriorVoidElevation() + beam.GetExteriorVoidDiameter() / 2, beam.GetInteriorVoidElevation() + beam.GetInteriorVoidDiameter() / 2);
+   auto top = beam.GetExteriorVoidElevation() + beam.GetExteriorVoidDiameter() / 2;
+   if (HasInteriorVoids()) top = (std::max)(top, beam.GetInteriorVoidElevation() + beam.GetInteriorVoidDiameter() / 2);
+   return beam.GetHeight() - top;
 }
 
 Float64 VoidedSlabSection2::GetMinBottomFlangeThickness() const
 {
    const auto& beam = GetBeam();
-   return (std::min)(beam.GetExteriorVoidElevation() - beam.GetExteriorVoidDiameter() / 2, beam.GetInteriorVoidElevation() - beam.GetInteriorVoidDiameter() / 2);
+   auto bottom = beam.GetExteriorVoidElevation() - beam.GetExteriorVoidDiameter() / 2;
+   if (HasInteriorVoids()) bottom = (std::min)(bottom, beam.GetInteriorVoidElevation() - beam.GetInteriorVoidDiameter() / 2);
+   return bottom;
 }
 
 bool VoidedSlabSection2::RemoveSacrificialDepth(Float64 depth)
@@ -386,8 +395,5 @@ MixedVoidSlabSectionBase::VoidLayout VoidedSlabSection2::GetVoidLayout() const
 
 Float64 VoidedSlabSection2::GetDepthBelowVoids() const
 {
-   const auto& beam = GetBeam();
-   const auto exterior = beam.GetExteriorVoidElevation() - beam.GetExteriorVoidDiameter() / 2;
-   if (beam.GetVoidCount() < 3) return exterior; // there are no interior voids, and their dimensions can have any value
-   return (std::min)(exterior, beam.GetInteriorVoidElevation() - beam.GetInteriorVoidDiameter() / 2);
+   return GetMinBottomFlangeThickness();
 }
