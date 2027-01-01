@@ -746,19 +746,19 @@ namespace GenericBridgeModelUnitTests
          Same(54.0, section.GetMatingSurfaceWidth(0, true));
       }
 
-      // The spacing is that of the voids. The exterior webs are farther from the others: 13 and 13.5, so they are at 25 and 32.5
-      // from the centerline. The COM library does it this way. Kept until it is decided what it should be.
+      // The exterior webs are wider than the others, so they are farther away than the voids are from each other
       TEST_METHOD(WebSpacingOfVoidedSlabs)
       {
          VoidedSlabSection section(Slab(4));
-         Same(12.0, section.GetWebSpacing(0));
-         Same(24.0, section.GetExteriorWebDistance());
+         Same(13.0, section.GetWebSpacing(0));
+         Same(12.0, section.GetWebSpacing(1));
+         Same(25.0, section.GetExteriorWebDistance());
 
          VoidedSlabSection2 section2(Slab2(5));
-         Same(13.0, section2.GetWebSpacing(0));
+         Same(13.5, section2.GetWebSpacing(0));
          Same(12.0, section2.GetWebSpacing(2));
-         Same(13.0, section2.GetWebSpacing(4));
-         Same(31.5, section2.GetExteriorWebDistance());
+         Same(13.5, section2.GetWebSpacing(4));
+         Same(32.5, section2.GetExteriorWebDistance());
       }
 
       TEST_METHOD(SlabsHaveNoFlanges)

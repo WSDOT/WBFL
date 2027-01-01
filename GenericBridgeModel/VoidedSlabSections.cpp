@@ -65,12 +65,16 @@ Float64 VoidedSlabSectionBase::GetShearWidth() const
    return 2 * webs.Exterior + (nVoids - 1) * webs.Interior;
 }
 
+Float64 VoidedSlabSectionBase::GetWebSpacing(SpacingIndexType spaceIdx) const
+{
+   const auto nVoids = GetVoidCount();
+   PRECONDITION_INDEX(spaceIdx, (std::max)(nVoids, IndexType(1)));
+   return nVoids == 0 ? 0.0 : GetWebLocation(spaceIdx + 1) - GetWebLocation(spaceIdx);
+}
+
 Float64 VoidedSlabSectionBase::GetExteriorWebDistance() const
 {
-   Float64 distance = 0;
-   for (IndexType voidIdx = 0; voidIdx < GetVoidCount(); voidIdx++)
-      distance += GetWebSpacing(voidIdx);
-   return distance / 2;
+   return GetVoidCount() == 0 ? 0.0 : (GetWebLocation(GetVoidCount()) - GetWebLocation(0)) / 2;
 }
 
 std::vector<Rect2d> VoidedSlabSectionBase::GetWebWidthProjectionsForDebonding() const
@@ -230,13 +234,6 @@ Float64 VoidedSlabSection::GetWebLocation(WebIndexType webIdx) const
    return webs.Exterior + (webIdx - 1) * webs.Interior + webIdx * GetBeam().GetVoidDiameter() + webs.Interior / 2 - W / 2;
 }
 
-Float64 VoidedSlabSection::GetWebSpacing(SpacingIndexType spaceIdx) const
-{
-   const auto nVoids = GetVoidCount();
-   PRECONDITION_INDEX(spaceIdx, (std::max)(nVoids, IndexType(1)));
-   return nVoids == 0 ? 0.0 : GetBeam().GetVoidSpacing();
-}
-
 std::vector<WebSection> VoidedSlabSection::GetWebSections() const
 {
    if (GetVoidCount() == 0) return {};
@@ -287,14 +284,6 @@ Float64 MixedVoidSlabSectionBase::GetWebLocation(WebIndexType webIdx) const
    const auto next = left + edge + voids.ExteriorWidth; // right side of the first void
    if (webIdx == 1) return next + GetProjectedWebWidth(1) / 2;
    return next + GetProjectedWebWidth(1) + (webIdx - 2) * voids.InteriorSpacing + voids.InteriorWidth + GetProjectedWebWidth(webIdx) / 2;
-}
-
-Float64 MixedVoidSlabSectionBase::GetWebSpacing(SpacingIndexType spaceIdx) const
-{
-   const auto nVoids = GetVoidCount();
-   PRECONDITION_INDEX(spaceIdx, (std::max)(nVoids, IndexType(1)));
-   if (nVoids == 0) return 0.0;
-   return spaceIdx <= 1 || nVoids - 1 <= spaceIdx ? GetVoidLayout().ExteriorSpacing : GetVoidLayout().InteriorSpacing;
 }
 
 std::vector<WebSection> MixedVoidSlabSectionBase::GetWebSections() const

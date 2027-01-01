@@ -44,6 +44,7 @@ namespace WBFL
          Float64 GetWebThickness(WebIndexType webIdx) const override;
          Float64 GetMinWebThickness() const override;
          Float64 GetShearWidth() const override;
+         Float64 GetWebSpacing(SpacingIndexType spaceIdx) const override;
          Float64 GetExteriorWebDistance() const override;
          std::vector<WBFL::Geometry::Rect2d> GetWebWidthProjectionsForDebonding() const override; ///< none for a solid slab
          FlangeIndexType GetTopFlangeCount() const override; ///< zero
@@ -87,7 +88,6 @@ namespace WBFL
          Float64 GetMinTopFlangeThickness() const override;
          Float64 GetMinBottomFlangeThickness() const override;
          Float64 GetWebLocation(WebIndexType webIdx) const override;
-         Float64 GetWebSpacing(SpacingIndexType spaceIdx) const override;
          std::vector<WebSection> GetWebSections() const override;
 
       protected:
@@ -102,7 +102,6 @@ namespace WBFL
       public:
          LeftRight GetTopWidth() const override;
          Float64 GetWebLocation(WebIndexType webIdx) const override;
-         Float64 GetWebSpacing(SpacingIndexType spaceIdx) const override;
          std::vector<WebSection> GetWebSections() const override;
 
       protected:
